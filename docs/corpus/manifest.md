@@ -1,0 +1,84 @@
+# Corpus v1 — manifest file nguồn
+
+Ngày tải: 06/10/2026. Mọi file đều từ nguồn chính thống (vbpl.vn ưu tiên theo ADR-0001;
+Công báo/Văn bản Chính phủ/Bộ Công an khi vbpl không cho tải trực tiếp).
+Quy ước tên: `<số-hiệu>.<nguồn>.<định-dạng>` (`vbpl.html` = HTML toàn văn render từ
+trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF ký số;
+`bocongan` = CSDL Bộ Công an).
+
+## Lưu ý kiểm chứng (để chủ dự án xem)
+
+1. Các PDF VBHN/Công báo **để trống ô số hiệu** trong file (kể cả bản ký số):
+   kiểm chứng số hiệu theo trang nguồn + số trang + nội dung header.
+   49/VBHN-VPQH 66 trang, 55/VBHN-VPQH 74 trang (khớp `candidates.md` ¹³);
+   27/VBHN-BXD trong Công báo 352; 29/VBHN-BXD trong Công báo 355;
+   74/2026/VBHN-TT-BXD trong Công báo 530-VBHN.
+2. PDF scan (không có text layer, cần OCR ở P1): `236-2026-ND-CP.vanban.pdf`,
+   `238-2026-ND-CP.signed.pdf`, `94-2026-ND-CP.vanban.pdf` — cả ba đều đã có
+   HTML toàn văn vbpl tương ứng nên parser dùng HTML.
+3. VBHN 14/18/19-VBHN-BCA (26/04/2025) **không lấy được file VBHN** (trang chi tiết
+   vbpl không render nội dung; CSDL Bộ Công an chưa có 3 VBHN 2025 này).
+   Bù bằng toàn văn từng văn bản thành phần (65/2024 + 13/2025; 73/2024 + 13/2025;
+   72/2024 + 13/2025) — đúng nội dung VBHN hợp nhất. Parser P1 chạy được.
+4. `14-VBHN-BCA` từng có 2 ID trên vbpl (177981 tiêu đề "đăng ký xe" vs 178043
+   "kiểm tra kiến thức"); 177981 không render được để đối chiếu nên **loại**,
+   giữ 178043 (shell, không commit) — xem ghi chú ở bảng đơn vị index.
+5. Ô ❓ đã chốt từ nội dung file tải về (chi tiết ở `candidates.md`):
+   41/VBHN-BCA tồn tại (11/09/2025, hợp nhất 79 + 13/2025 + 51/2025);
+   24/2026/TT-BXD tồn tại (hl 01/06/2026, sửa cả 36/2024, 72/2025 **và 47/2024**);
+   37/2026/TT-BCA **không** sửa 47/2024 (chỉ sửa 79/2024 + 82/2024).
+   Phát hiện thêm: 62/2026/TT-BCA (hl 18/05/2026) sửa 79/2024 → +P đơn vị 15;
+   71/2025/TT-BXD (31/12/2025) sửa 47/2024 → +P đơn vị 19.
+6. Cấu trúc thật cho câu hỏi treo: các TT sửa đổi nhiều văn bản chia theo
+   Chương (mỗi chương một TT); 51/2024/TT-BGTVT gồm 5 part Công báo
+   (p3–p5 nặng 20–30MB, là Phụ lục/QCVN). Chưa quyết cách tách provision (P1).
+
+## Bảng file
+
+| # | File | Số hiệu | Đơn vị index | URL nguồn | Định dạng |
+|---|---|---|---|---|---|
+| 1 | 49-VBHN-VPQH.pdf | 49/VBHN-VPQH (03/2026) | 1 | https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/49-vbhn-vpqh.pdf | PDF ký số, 66 trang |
+| 2 | 55-VBHN-VPQH.pdf | 55/VBHN-VPQH (23/03/2026) | 2 | https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/55-vbhn-vpqh.pdf | PDF ký số, 74 trang |
+| 3 | 151-2024-ND-CP.vbpl.html | 151/2024/NĐ-CP | 3 | https://vbpl.vn/van-ban/chi-tiet/x--174961 | HTML toàn văn |
+| 4 | 184-2025-ND-CP.vbpl.html + .congbao.pdf | 184/2025/NĐ-CP | 3 (+P) | vbpl x--179825; https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-184-2025-nd-cp-45448.htm | HTML + PDF 73 trang |
+| 5 | 236-2026-ND-CP.vbpl.html + .vanban.pdf | 236/2026/NĐ-CP | 3 (+P) | vbpl x--224b21d0…; https://vanban.chinhphu.vn/?docid=218618&orggroupid=2&pageid=27160 | HTML + PDF scan 36 trang |
+| 6 | 58-VBHN-BXD.congbao-p1.pdf + p2 | 58/VBHN-BXD (02/07/2026) | 4 | https://vanban.chinhphu.vn/?docid=218764&pageid=27160 | PDF Công báo 2 part |
+| 7 | 158-2024-ND-CP.vbpl.html | 158/2024/NĐ-CP (gốc, trong VBHN 58) | 4 | https://vbpl.vn/van-ban/chi-tiet/x--173412 | HTML toàn văn |
+| 8 | 218-2026-ND-CP.congbao.pdf | 218/2026/NĐ-CP (trong VBHN 58) | 4 | https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-218-2026-nd-cp-469823.htm | PDF 112 trang |
+| 9 | 94-2026-ND-CP.vbpl.html + .vanban.pdf | 94/2026/NĐ-CP | 5 | vbpl x--62779260…; https://vanban.chinhphu.vn/?docid=217390&pageid=27160 | HTML + PDF scan 79 trang |
+| 10 | 65-VBHN-BXD.signed.pdf | 65/2026/VBHN-BXD (27/08/2026) | 6 | https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/8/65-vbhn-bxd.signed.pdf | PDF ký số 192 trang (trống ô số, xem lưu ý 1) |
+| 11 | 168-2024-ND-CP.vbpl.html | 168/2024/NĐ-CP (gốc) | 7 | https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-168-2024-nd-cp--173920 | HTML toàn văn |
+| 12 | 238-2026-ND-CP.vbpl.html + .signed.pdf | 238/2026/NĐ-CP | 7 (+P) | vbpl x--f4b0c320…; https://vanban.chinhphu.vn/?docid=218613&pageid=27160 | HTML + PDF scan 14 trang |
+| 13 | 336-2025-ND-CP.vbpl.html + .signed.pdf + .congbao.pdf | 336/2025/NĐ-CP | 8 | vbpl x--185666; datafiles congbaocdn; https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-336-2025-nd-cp-467811.htm | HTML + 2 PDF 32 trang |
+| 14 | 51-2024-TT-BGTVT.congbao-p1..p5.pdf | 51/2024/TT-BGTVT | 9 | https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm | PDF 5 part (p3–p5 là Phụ lục/QCVN) |
+| 15 | 74-VBHN-TT-BXD.congbao.pdf | 74/2026/VBHN-TT-BXD (15/09/2026) | 10 | https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-74-2026-vbhn-tt-bxd-470578/68818.htm | PDF 9 trang (Công báo 530-VBHN) |
+| 16 | 38-2024-TT-BGTVT.vbpl.html | 38/2024/TT-BGTVT (trong VBHN 74) | 10 | https://vbpl.vn/van-ban/chi-tiet/x--173068 | HTML toàn văn |
+| 17 | 09-2025-TT-BXD.vbpl.html | 09/2025/TT-BXD (trong VBHN 74) | 10 | https://vbpl.vn/van-ban/chi-tiet/x--178499 | HTML toàn văn |
+| 18 | 12-2025-TT-BCA.vbpl.html + .congbao-p1/p2.pdf | 12/2025/TT-BCA | 11 | vbpl x--175618; https://congbao.chinhphu.vn/van-ban/thong-tu-so-12-2025-tt-bca-44366.htm | HTML + PDF 2 part |
+| 19 | 27-VBHN-BXD.congbao.pdf | 27/VBHN-BXD (12/06/2026) | 12 | https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-27-vbhn-bxd-469765.htm | PDF 151 trang (Công báo 352) |
+| 20 | 14-2025-TT-BXD.vbpl.html | 14/2025/TT-BXD (trong VBHN 27) | 12 | https://vbpl.vn/van-ban/chi-tiet/x--179201 | HTML toàn văn |
+| 21 | 17-2026-TT-BXD.vbpl.html | 17/2026/TT-BXD (trong VBHN 27) | 12 | vbpl x--e7ca40d0… | HTML toàn văn |
+| 22 | 65-2024-TT-BCA.vbpl.html + .congbao.pdf | 65/2024/TT-BCA (trong VBHN 14) | 13 | vbpl x--174888; https://congbao.chinhphu.vn/van-ban/thong-tu-so-65-2024-tt-bca-43251.htm | HTML + PDF 10 trang |
+| 23 | 13-2025-TT-BCA.vbpl.html + .congbao-p1/p2.pdf | 13/2025/TT-BCA (trong VBHN 14/18/19) | 13/16/17 | vbpl x--175620; https://congbao.chinhphu.vn/van-ban/thong-tu-so-13-2025-tt-bca-44372/55296.htm | HTML + PDF 2 part |
+| 24 | 105-2026-TT-BCA.vbpl.html + .congbao.pdf | 105/2026/TT-BCA | 13 (+P) | vbpl x--ad0b3790…; https://congbao.chinhphu.vn/van-ban/thong-tu-so-105-2026-tt-bca-470053.htm | HTML + PDF 8 trang |
+| 25 | 36-2024-TT-BYT.vanban.pdf | 36/2024/TT-BYT | 14 | https://vanban.chinhphu.vn/?classid=0&docid=211769&pageid=27160 | PDF 14 trang |
+| 26 | 41-VBHN-BCA.bocongan.doc + .bocongan-bieumau.doc | 41/VBHN-BCA (11/09/2025) | 15 | https://vanban.bocongan.gov.vn/co-so-du-lieu-van-ban/van-ban-hop-nhat-thong-tu-quy-dinh-ve-cap-thu-hoi-chung-nhan-dang-ky-xe-bien-so-xe-co-gioi-xe-may-chuyen-dung-1762763470?tab=related | DOC VBHN + biểu mẫu |
+| 27 | 79-2024-TT-BCA.vbpl.html | 79/2024/TT-BCA (trong VBHN 41) | 15 | https://vbpl.vn/van-ban/chi-tiet/x--174894 | HTML toàn văn |
+| 28 | 51-2025-TT-BCA.vbpl.html | 51/2025/TT-BCA (trong VBHN 41) | 15 | https://vbpl.vn/van-ban/chi-tiet/x--179019 | HTML toàn văn |
+| 29 | 37-2026-TT-BCA.vbpl.html | 37/2026/TT-BCA | 15 (+P) | vbpl x--3e1eb010… | HTML (sửa 79/2024 + 82/2024, không sửa 47/2024) |
+| 30 | 62-2026-TT-BCA.congbao.pdf | 62/2026/TT-BCA | 15 (+P) | https://congbao.chinhphu.vn/van-ban/thong-tu-so-62-2026-tt-bca-469658.htm | PDF 18 trang (sửa 79/2024, hl 18/05/2026) |
+| 31 | 73-2024-TT-BCA.vbpl.html | 73/2024/TT-BCA (trong VBHN 19) | 16 | https://vbpl.vn/van-ban/chi-tiet/x--174932 | HTML toàn văn |
+| 32 | (19/VBHN-BCA: dùng file 31 + 23) | 19/VBHN-BCA (26/04/2025) | 16 | vbpl x--178051 (xác thực tồn tại; không lấy được file) | — (xem lưu ý 3) |
+| 33 | 72-2024-TT-BCA.vbpl.html + .congbao.pdf | 72/2024/TT-BCA (trong VBHN 18) | 17 | vbpl x--174892; https://congbao.chinhphu.vn/van-ban/thong-tu-so-72-2024-tt-bca-43281/52935.htm | HTML + PDF 82 trang |
+| 34 | (18/VBHN-BCA: dùng file 33 + 23) | 18/VBHN-BCA (26/04/2025) | 17 | vbpl x--178050 (xác thực tồn tại; không lấy được file) | — (xem lưu ý 3) |
+| 35 | (14/VBHN-BCA: dùng file 22 + 23) | 14/VBHN-BCA (26/04/2025) | 13 | vbpl x--178043 (xác thực tồn tại; không lấy được file) | — (xem lưu ý 3 + 4) |
+| 36 | 29-VBHN-BXD.congbao.pdf + .signed.pdf | 29/VBHN-BXD (12/06/2026) | 18 | https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-29-vbhn-bxd-469781/66007.htm ; https://vanban.chinhphu.vn/?docid=218441&pageid=27160 | PDF 90 trang ×2 nguồn |
+| 37 | 36-2024-TT-BGTVT.vbpl.html | 36/2024/TT-BGTVT (trong VBHN 29) | 18 | https://vbpl.vn/van-ban/chi-tiet/x--173086 | HTML toàn văn |
+| 38 | 72-2025-TT-BXD.vbpl.html + .signed.pdf | 72/2025/TT-BXD (trong VBHN 29) | 18 | vbpl x--187796; https://congbao.chinhphu.vn/van-ban/thong-tu-so-72-2025-tt-bxd-468850.htm | HTML + PDF 100 trang |
+| 39 | 24-2026-TT-BXD.vbpl.html | 24/2026/TT-BXD | 18 (+P) và 19 (+P) | vbpl x--3518d520… | HTML (hl 01/06/2026; sửa 36/2024, 72/2025 và 47/2024) |
+| 40 | 47-2024-TT-BGTVT.congbao.pdf | 47/2024/TT-BGTVT | 19 | https://congbao.chinhphu.vn/van-ban/thong-tu-so-47-2024-tt-bgtvt-43619.htm | PDF 95 trang (text đầy đủ; HTML vbpl không lấy được qua search) |
+| 41 | 71-2025-TT-BXD.signed.pdf | 71/2025/TT-BXD | 19 (+P) | https://congbao.chinhphu.vn/van-ban/thong-tu-so-71-2025-tt-bxd-468849/62205.htm | PDF 39 trang (Chương VII sửa 47/2024) |
+
+Lưu ý 7. (đã đóng) 47/2024/TT-BGTVT dùng PDF Công báo 95 trang (text đầy đủ) —
+HTML vbpl không lấy được (search vbpl xếp hạng văn bản cũ thấp; ID legacy 43619
+không resolve sang new-UI). Cùng tier PDF-only với các VBHN 49/55/58/65.
