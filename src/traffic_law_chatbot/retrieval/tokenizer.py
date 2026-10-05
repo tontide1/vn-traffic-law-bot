@@ -9,7 +9,7 @@ BM25 đảm nhận để xấp xỉ từ ghép, không dùng thư viện tách t
 import re
 import unicodedata
 
-_SO_HIEU = r"\d+/\d+/[a-zđ]+(?:-[a-zđ]+)*"
+_SO_HIEU = r"\d+/(?:\d+/)?[a-zđ0-9]+(?:-[a-zđ0-9]+)*"
 _DIA_CHI = r"(?:điều|khoản|chương|mục)\s+\d+[a-z]?|điểm\s+[a-zđ]"
 _TOKEN_RE = re.compile(f"({_SO_HIEU})|({_DIA_CHI})|(\\S+)")
 _STRIP = ".,;:()\"“”‘’'…!?–—-"
