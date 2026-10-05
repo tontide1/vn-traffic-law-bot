@@ -6,7 +6,7 @@ Bố cục đã chốt: một project uv ở root, package `traffic_law_chatbot`
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] `uv sync` cài được project `traffic_law_chatbot` (Python 3.11, src layout)
 - [x] `uv run ruff check` và `uv run pytest` đều xanh, có một smoke test import được package
