@@ -9,7 +9,7 @@ Backend FastAPI chạy in-process cả BM25, embedding (AITeamVN/Vietnamese_Embe
 
 ## Considered Options
 
-- **Next.js** (như TRAFFIC_LAW_LLM_RAG_AGENTIC): bị loại, vì chatbot không cần SSR, và stack React của VinaLawRAG cùng Agentic-RAG-Traffic-Law tái dùng được nhiều hơn.
+- **Next.js** (như TRAFFIC_LAW_LLM_RAG_AGENTIC): bị loại, vì chatbot không cần SSR. (Lý do phụ ban đầu là tái dùng được stack React của VinaLawRAG và Agentic-RAG-Traffic-Law; từ 05/10/2026 các repo này chỉ để tham khảo, không port code.)
 - **Redis cho bộ nhớ hội thoại**: bị loại, vì lịch sử đã nằm trong Postgres.
 - **Elasticsearch / Postgres FTS cho truy hồi theo từ khóa**: bị loại, vì Postgres không có từ điển tiếng Việt và Elasticsearch thêm một cluster không cần thiết.
 
