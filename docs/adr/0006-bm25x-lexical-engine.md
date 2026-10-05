@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0014 (BM25X trượt cả 3 cổng spike P0-02)
 date: 2026-10-05
 ---
 

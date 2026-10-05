@@ -27,7 +27,7 @@ Issues and specs live as local markdown files under `.scratch/<feature-slug>/`. 
 
 ### Triage labels
 
-Five canonical triage roles, label strings kept as-is (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+Five canonical triage roles, label strings kept as-is (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), plus `done` for completed work. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
