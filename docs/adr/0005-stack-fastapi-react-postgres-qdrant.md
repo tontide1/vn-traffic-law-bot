@@ -17,3 +17,4 @@ Backend FastAPI chạy in-process cả BM25, embedding (AITeamVN/Vietnamese_Embe
 
 - Mỗi request có hàng đợi stream SSE riêng (Agentic-RAG-Traffic-Law từng có lỗi dùng hàng đợi global, làm lẫn token giữa các request đồng thời).
 - Truy cập model trên GPU được tuần tự hoá qua một hàng đợi.
+- Backend chạy đúng một worker, để mỗi model chỉ nạp vào VRAM một lần.

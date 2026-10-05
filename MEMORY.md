@@ -16,4 +16,4 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 ## Conventions
 
 - Chạy Python qua `uv run`. Các job GPU nặng (fine-tune, full ablation) chạy trên Kaggle.
-- VinaLawRAG và `reference/` chỉ được đọc, không được sửa.
+- VinaLawRAG và `reference/` chỉ được đọc, không được sửa, không port code: chỉ mượn ý tưởng rồi đề xuất cách tốt hơn cho dự án này.

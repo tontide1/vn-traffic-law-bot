@@ -12,5 +12,6 @@ Truy hồi theo từ khóa dùng BM25X (`lightonai/bm25x`, viết bằng Rust, c
 
 ## Consequences
 
-- Nếu spike không đạt, port `BM25Retriever` cùng tokenizer pháp lý của VinaLawRAG (nhánh `main`, `backend/services/retrieval/`) và ghi một ADR mới thay thế ADR này.
+- Nếu spike không đạt, chọn một thư viện BM25 khác nhận được token tách sẵn, hoặc tự viết BM25, dựa trên docs hiện hành; rồi ghi một ADR mới thay thế ADR này. Không port `BM25Retriever` của VinaLawRAG (dự án đã dừng, chỉ dùng để tham khảo).
+- Tokenizer pháp lý được viết mới cho dự án này: chuẩn hoá Unicode NFC, chữ thường, tách theo âm tiết; bigram do BM25 đảm nhận để xấp xỉ từ ghép; regex giữ số hiệu và địa chỉ pháp lý thành một token. Không dùng thư viện tách từ (thêm dependency, dễ tách sai trên văn phong pháp lý) và không loại stopword ("không đội mũ" ngược nghĩa với "đội mũ"). Tách từ bằng thư viện chỉ được đo như một biến thể nếu B0 yếu.
 - Phải tra API của BM25X trong docs hiện hành, không dựa vào trí nhớ.

@@ -140,3 +140,4 @@ Những ô ❓ sẽ chốt khi tải file ở P1; không ô nào chặn việc b
 - ~~ADR-0002 addendum cần sửa~~ → **Đã sửa:** các cặp cần gắn trạng thái theo provision là 168 ↔ 238/2026 và 151 ↔ 184/2025 + 236/2026. Cặp 165 ↔ 241 không cần nữa vì đã có 65/2026/VBHN-BXD. Với 336/2025: Điều 25 bãi bỏ các provision của NĐ 100/2019, không nêu đích danh provision nào của 168 → ở P1 kiểm tra xem điều này có ảnh hưởng gì ngoài Điều 52 của 168 không (Điều 52 là điều 168 dùng để sửa NĐ 100/2019).
 - **Nhóm A còn lại:** A1 mới kiểm tra mẫu 168 và 336 (có HTML toàn văn); các văn bản lõi còn lại kiểm tra lúc tải file ở P1. A5 (danh sách Điều/Khoản của 168 bị 238/2026 sửa đổi/bãi bỏ — lấy từ điều khoản thi hành của 238/2026 khi có file) chưa làm.
 - Nhóm B (Thông tư) đã tra 13 dòng — xem bảng trên.
+- **Cấu trúc ngoài Điều/Khoản/Điểm** (Phụ lục; QCVN kèm 51/2024/TT-BGTVT có thể đánh số thập phân): chưa quyết. Tải file nguồn trước, xem cấu trúc thật rồi mới quyết cách tách provision (P1).

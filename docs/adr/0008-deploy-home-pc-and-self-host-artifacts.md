@@ -10,6 +10,9 @@ Bản public chạy trên PC của chủ dự án (Ryzen 5600, 32GB, GTX 1660S 6
 ## Consequences
 
 - Uptime của bản public phụ thuộc vào PC nhà. Phương án tối ưu deploy (VPS, cloud GPU) sẽ xem lại nếu còn thời gian sau freeze.
-- Bản public bắt buộc có: guest với hạn mức thấp theo IP; tài khoản email/mật khẩu (JWT); rate limit; trần ngân sách LLM theo ngày; CORS giới hạn domain; câu miễn trừ trách nhiệm pháp lý.
+- Bản public bắt buộc có: guest với hạn mức thấp theo IP; tài khoản email/mật khẩu (JWT trong cookie httpOnly `SameSite=Strict`, sống 7 ngày, không có refresh token: token bị lộ vẫn dùng được tới khi hết hạn); rate limit; trần ngân sách LLM theo ngày; CORS giới hạn domain; câu miễn trừ trách nhiệm pháp lý.
+- Tài khoản v1 không xác minh email và không có chức năng quên mật khẩu, vì cả hai đều cần dịch vụ SMTP. Số lần đăng ký bị giới hạn theo IP; chủ dự án đặt mật khẩu tạm qua trang admin, và người dùng tự đổi mật khẩu khi đã đăng nhập (phải nhập mật khẩu cũ). Xác minh email và đặt lại mật khẩu qua SMTP để sau v1.
+- Trang admin là các trang React trong frontend, gọi `/api/admin/*`, và truy cập được từ internet. Mọi endpoint admin kiểm role ở server, không chỉ ẩn trên UI. Admin đầu tiên được tạo bằng lệnh CLI trong container backend; không tự phong admin theo email hay theo người đăng ký đầu tiên, vì email không được xác minh. Ngoài kiểm role, giới hạn đăng nhập sai và mật khẩu mạnh, `/admin` và `/api/admin/*` được đặt sau Cloudflare Access để phải xác thực ở tầng hạ tầng trước khi tới app; nếu ở P5 kiểm thấy gói miễn phí không hỗ trợ chắn theo đường dẫn thì chỉ giữ các lớp bảo vệ trong app.
+- Trace lưu nguyên văn câu hỏi và câu trả lời của mọi người dùng, kể cả guest, để phân tích lỗi và so với gold set; UI thông báo rõ việc này, và dữ liệu được xoá sau khi bảo vệ đồ án. Nghĩa vụ pháp lý về dữ liệu cá nhân chưa tra; phải tra trước khi mở bản public.
 - Deploy chạy thủ công; không chạy lệnh dọn volume (`docker system prune --volumes`).
 - Reranker chạy trên CPU quá chậm (khoảng 47 s/câu theo đo của TRAFFIC_LAW_LLM_RAG_AGENTIC), nên profile `cpu` tắt reranker.

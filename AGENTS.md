@@ -15,8 +15,8 @@
 
 ## Reference (read-only)
 
-- `reference/`: hai repo clone dùng để tham khảo; không sửa và không import trực tiếp.
-- `~/coding/VinaLawRAG/VinaLawRAG`: **không sửa**. Đọc code trên nhánh `main` bằng `git -C ~/coding/VinaLawRAG/VinaLawRAG show main:<path>`.
+- `reference/`: hai repo clone chỉ để đọc, mượn ý tưởng rồi đề xuất phương án tốt hơn cho dự án này; không sửa, không import, không port code.
+- `~/coding/VinaLawRAG/VinaLawRAG`: **không sửa**. Đọc code trên nhánh `main` bằng `git -C ~/coding/VinaLawRAG/VinaLawRAG show main:<path>`. (Hạn chế phụ thuộc quá nhiều vào nguồn VinaLawRAG, vì nó là death project rồi. Hãy brainstorm để tìm cách giải quyết và đề xuất tối ưu mới !)
 
 ## Agent skills
 

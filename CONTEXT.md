@@ -14,6 +14,10 @@ _Avoid_: tài liệu, file, document (khi nói về nội dung pháp lý)
 Mã chính thức của một văn bản, ví dụ `168/2024/NĐ-CP`. Số hiệu VBHN không chứa năm (ví dụ `49/VBHN-VPQH`) nên phải kèm ngày mới định danh được.
 _Avoid_: mã văn bản, doc_id (trong văn nói)
 
+**Tên thường gọi**:
+Cách người dùng gọi một văn bản thay cho số hiệu, ví dụ "luật giao thông", "nghị định 100"; một tên có thể ứng với nhiều văn bản, hoặc với văn bản đã hết hiệu lực.
+_Avoid_: alias, bí danh
+
 **Văn bản gốc**:
 Văn bản được ban hành lần đầu, trước mọi sửa đổi.
 
@@ -43,12 +47,20 @@ Liên kết có kiểu giữa hai văn bản hoặc hai provision: sửa đổi,
 Quan hệ tham chiếu ở mức provision, khi nội dung một provision dẫn tới provision khác ("theo quy định tại khoản 2 Điều 6…").
 _Avoid_: link, liên kết ngoài
 
+**Provision sửa đổi**:
+Provision của một văn bản sửa đổi mang nội dung mới để sửa, bổ sung hoặc thay thế một provision của văn bản khác (provision bị sửa đổi).
+_Avoid_: provision mới, bản sửa
+
 **Loại phương tiện**:
 Nhóm phương tiện mà văn bản quy định riêng mức xử phạt hoặc nghĩa vụ, ví dụ xe ô tô; xe mô tô, xe gắn máy; xe máy chuyên dùng.
 _Avoid_: "xe máy" khi ý là xe mô tô, xe gắn máy — "xe máy chuyên dùng" là loại khác hẳn
 
 **Con số pháp lý**:
 Giá trị định lượng trong một provision: mức phạt tiền, số điểm bị trừ, thời hạn tước giấy phép lái xe.
+
+**Bản corpus**:
+Tập văn bản, provision và chunk được dựng trong một lần build, định danh bằng ngày build và commit; mọi kết quả đo gắn với đúng một bản corpus.
+_Avoid_: snapshot, version dữ liệu
 
 ### Truy hồi và trả lời
 
@@ -68,6 +80,10 @@ _Avoid_: reference, nguồn tham khảo
 Phép kiểm tra tất định rằng mọi trích dẫn thuộc bằng chứng và mọi con số pháp lý trong câu trả lời xuất hiện trong chunk được trích.
 _Avoid_: validator, LLM judge
 
+**Từ chối**:
+Câu trả lời nói rõ chatbot không trả lời được, vì câu hỏi nằm ngoài phạm vi corpus hoặc corpus không có provision nào quy định; không chứa trích dẫn.
+_Avoid_: fallback, "không biết"
+
 ### Đánh giá
 
 **Lớp câu hỏi**:
@@ -86,8 +102,12 @@ Câu hỏi tổng hợp do mô hình ngôn ngữ sinh, không duyệt tay, dùng
 ### Người dùng
 
 **Guest**:
-Người dùng chưa đăng nhập; hỏi được với hạn mức thấp và không có lịch sử hội thoại.
+Người dùng chưa đăng nhập; hỏi được với hạn mức thấp và không có lịch sử hội thoại được lưu.
 
 **Tài khoản**:
 Người dùng đã đăng ký bằng email và mật khẩu; có lịch sử hội thoại và hạn mức cao hơn.
 _Avoid_: member, user (khi cần phân biệt với guest)
+
+**Admin**:
+Tài khoản có quyền quản trị: xem trace, feedback và chi phí; đặt mật khẩu tạm và khoá tài khoản khác. v1 chỉ có chủ dự án.
+_Avoid_: superuser, quản trị viên

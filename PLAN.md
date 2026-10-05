@@ -25,37 +25,48 @@ Metric: Recall@5/10, MRR, nDCG@10 theo gold provision; citation P/R; độ đún
 
 | Giai đoạn | Thời gian | Nội dung | Cổng qua | Trạng thái |
 |---|---|---|---|---|
-| **P0 Khởi tạo + spike** | 05–07/10 | Khung repo (uv, ruff, pytest, compose PG + Qdrant). Spike BM25X (ADR-0006). Gọi thử LiteLLM với Gemini và Ollama để lấy JSON theo schema, pin phiên bản và hash (ADR-0007). Đo VRAM khi chạy embedding + reranker trên GTX 1660S | BM25X đạt, nếu không thì chuyển sang fallback. Model vừa VRAM | ⏳ chưa bắt đầu |
+| **P0 Khởi tạo + spike** | 05–07/10 | Khung repo (uv, ruff, pytest, compose PG + Qdrant). Spike BM25X (ADR-0006). Gọi thử LiteLLM với Gemini, Ollama, vLLM và llama.cpp để lấy JSON theo schema, pin phiên bản và hash (ADR-0007). Đo VRAM khi chạy embedding + reranker trên GTX 1660S | BM25X đạt, nếu không thì chuyển sang fallback. Model vừa VRAM | 🔄 đang làm ([ticket](.scratch/p0-bootstrap/issues/)) |
 | **P1 Corpus** | 06–12/10 | Chốt `docs/corpus/candidates.md`, tải HTML/DOCX. Parser tách văn bản thành provision. Chunker thích ứng. Trích tham chiếu chéo thành quan hệ. Ghi `documents/provisions/relations.jsonl`, nạp vào PG, index vào Qdrant và BM25X | Test parser trên mẫu NĐ 168 và Luật 36 (VBHN) | ⏳ chưa bắt đầu |
 | **P2 Đánh giá** | 09–15/10 | Gold set 100 câu (LLM viết nháp, chủ dự án duyệt). Dev set tổng hợp. Metric ở mức provision kèm paired bootstrap. Chạy B0–B2, R1, R2 | Có số baseline | ⏳ chưa bắt đầu |
 | **P3 Retrieval hiểu cấu trúc + fine-tune** | 13–20/10 | S1–S3. Fine-tune reranker trên Kaggle T4 (R3), theo quy tắc chống rò rỉ ở ADR-0009. **Nếu trễ thì cắt phần fine-tune trước tiên** | Có số RQ1 và RQ2 | ⏳ chưa bắt đầu |
-| **P4 Answer + sản phẩm** | 16–24/10 | Analyzer, generator, kiểm tra trích dẫn (G0/G1). API SSE với hàng đợi riêng cho từng request. Guest + tài khoản (JWT). Rate limit và trần ngân sách. Trace. UI React gồm chat, panel trích dẫn hiện nguyên văn provision, feedback | Chạy được trọn luồng từ câu hỏi đến câu trả lời | ⏳ chưa bắt đầu |
+| **P4 Answer + sản phẩm** | 16–24/10 | Analyzer, generator, kiểm tra trích dẫn (G0/G1). API SSE với hàng đợi riêng cho từng request. Guest + tài khoản (JWT). Rate limit và trần ngân sách. Trace. UI React gồm chat, panel trích dẫn hiện nguyên văn provision, feedback, đổi mật khẩu. Trang admin (tài khoản, trace, feedback, chi phí theo ngày). **Nếu trễ thì cắt nhóm feedback và chi phí của trang admin trước** (xem tạm bằng SQL); không cắt đường lõi từ câu hỏi tới câu trả lời đã qua kiểm tra trích dẫn | Chạy được trọn luồng từ câu hỏi đến câu trả lời | ⏳ chưa bắt đầu |
 | **P5 Đóng gói + deploy** | 24–31/10 | Ba profile compose `cpu`/`gpu`/`local-llm`. Artifact dựng sẵn + `make bootstrap`. PC nhà + Cloudflare Tunnel. CI (ruff, unit, retrieval regression trên fixture nhỏ, build image) | **Freeze 31/10** | ⏳ chưa bắt đầu |
 
 **Đường găng:** P1. Những việc chỉ chủ dự án làm được: kiểm chứng và tải văn bản (P1), duyệt gold set (P2, khoảng 4–5 giờ).
 
-## Tái dùng từ đâu
+## Tham khảo
 
-| Thành phần | Nguồn | Cách dùng |
-|---|---|---|
-| Tokenizer pháp lý, normalize, RRF, union ứng viên, wrapper cross-encoder | VinaLawRAG `main`: `backend/services/retrieval/{tokenizer,text,fusion,union,reranker}.py` | Port gần nguyên |
-| BM25Retriever (fallback của ADR-0006) | VinaLawRAG `main`: `backend/services/retrieval/bm25.py` | Chỉ dùng khi spike BM25X không đạt |
-| Harness đo, paired bootstrap, protocol latency | VinaLawRAG `main`: `benchmarks/` | Port rồi đổi metric sang mức provision |
-| Khung backend (auth, session, message, source, lookup) | VinaLawRAG `main`: `backend/{api,core,db}` | Tham khảo cấu trúc |
-| Regex Điều/Khoản/Điểm, metadata trạng thái, sibling + tham chiếu chéo, prompt generator | `reference/TRAFFIC_LAW_LLM_RAG_AGENTIC/source/` | Port logic |
-| Metric (nDCG, citation P/R), bộ câu hỏi 25 câu (tham khảo) | `reference/TRAFFIC_LAW_LLM_RAG_AGENTIC/research/` | Tham khảo |
-| SSE end-to-end, JWT, nginx proxy | `reference/Agentic-RAG-Traffic-Law/` | Chỉ tham khảo pattern |
-| Danh sách văn bản ứng viên | Metadata của cả hai repo trong `reference/` | Nguyên liệu cho `docs/corpus/candidates.md` |
+Mọi code của dự án được viết mới. VinaLawRAG (dự án đã dừng) và hai repo trong `reference/` chỉ được đọc để mượn ý tưởng, rút bài học, rồi đề xuất cách tốt hơn cho dự án này; không port code.
 
-VinaLawRAG chỉ đọc, không sửa (`git -C ~/coding/VinaLawRAG/VinaLawRAG show main:<path>`).
+| Ý tưởng cần xem | Nguồn |
+|---|---|
+| Tokenizer pháp lý, RRF, union ứng viên, gọi cross-encoder | VinaLawRAG `main`: `backend/services/retrieval/` |
+| Harness đo, paired bootstrap, protocol latency | VinaLawRAG `main`: `benchmarks/` |
+| Khung backend (auth, session, message, source, lookup) | VinaLawRAG `main`: `backend/{api,core,db}` |
+| Regex Điều/Khoản/Điểm, metadata trạng thái, sibling + tham chiếu chéo, prompt generator | `reference/TRAFFIC_LAW_LLM_RAG_AGENTIC/source/` |
+| Metric (nDCG, citation P/R), bộ câu hỏi 25 câu | `reference/TRAFFIC_LAW_LLM_RAG_AGENTIC/research/` |
+| SSE end-to-end, JWT, nginx proxy | `reference/Agentic-RAG-Traffic-Law/` |
+| Danh sách văn bản ứng viên | Metadata của cả hai repo trong `reference/` (đã dùng cho `docs/corpus/candidates.md`) |
+
+Artifact thực nghiệm (không phải code) vẫn được dùng: reranker checkpoint-4500 của UIT-DSC cho dòng R2 (RQ2). Nếu R2 được chọn cho sản phẩm thì phải publish checkpoint để bản tự host tải được.
 
 ## Rủi ro
 
 | Rủi ro | Ứng phó |
 |---|---|
-| BM25X không hỗ trợ input đã tách sẵn hoặc bigram | Fallback sang BM25Retriever (ADR-0006) |
+| BM25X không hỗ trợ input đã tách sẵn hoặc bigram | Fallback theo ADR-0006 |
 | QCVN báo hiệu đường bộ (TT 51/2024/TT-BGTVT) có nhiều hình và bảng | v1 chỉ lấy phần text; bảng và hình để sau |
 | Embedding + reranker vượt 6GB VRAM | Dùng fp16 hoặc giảm số ứng viên rerank; đo ngay ở P0 |
 | Fine-tune quá lâu trên Kaggle | Cắt R3, giữ R1 và R2 |
 | Duyệt gold set chậm, kéo trễ P2 | LLM viết nháp sớm (ngay khi có provision), duyệt theo đợt 25 câu |
 | 100 câu không đủ để thấy khác biệt | Paired bootstrap; báo cáo khoảng tin cậy; không kết luận từ chênh lệch dưới khoảng 5 điểm |
+
+## Để sau v1
+
+Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn thời gian.
+
+- Xác minh email khi đăng ký và tự đặt lại mật khẩu qua SMTP (ADR-0008). v1: chủ dự án đặt lại mật khẩu qua trang admin.
+- Mở rộng dev set; mở rộng gold set cho sản phẩm sau khi bảo vệ đồ án (ADR-0009).
+- Quản lý phiên bản đầy đủ theo provision (ADR-0002).
+- Bảng và hình trong QCVN báo hiệu đường bộ.
+- Tối ưu deploy (VPS, cloud GPU) (ADR-0008).

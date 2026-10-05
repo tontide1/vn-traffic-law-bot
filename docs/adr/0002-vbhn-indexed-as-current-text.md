@@ -11,6 +11,7 @@ Với Luật 35/2024/QH15 và 36/2024/QH15, nội dung được index để truy
 
 - Vì VBHN không phải nguồn pháp lý độc lập, trích dẫn hiển thị số hiệu văn bản gốc (kèm ghi chú "theo VBHN …").
 - Văn bản nào đã bị sửa đổi mà chưa có VBHN thì index văn bản gốc và văn bản sửa đổi như hai văn bản riêng, kèm quan hệ "sửa đổi".
+- Trích dẫn tới một provision sửa đổi hiển thị theo địa chỉ pháp lý của provision bị sửa đổi, kèm ghi chú, ví dụ "Khoản Y Điều X NĐ 168/2024 (được sửa đổi bởi Khoản Z Điều 1 NĐ 238/2026)". ID và gold provision vẫn theo địa chỉ pháp lý của chính provision sửa đổi (ADR-0012).
 - **Addendum 05/10/2026:** với những provision mà văn bản sửa đổi nêu đích danh trong điều khoản thi hành, trạng thái hiệu lực được gắn ở mức provision:
   - provision **bị bãi bỏ** thì không index;
   - provision **bị sửa đổi hoặc thay thế** thì vẫn index, gắn quan hệ tới provision mới, và retrieval ưu tiên provision mới.
