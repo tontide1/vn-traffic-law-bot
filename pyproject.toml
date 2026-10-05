@@ -3,7 +3,9 @@ name = "traffic-law-chatbot"
 version = "0.1.0"
 description = "Chatbot hỏi–đáp pháp luật giao thông đường bộ Việt Nam"
 requires-python = "==3.11.*"
-dependencies = []
+dependencies = [
+  "litellm==1.104.0",
+]
 
 [project.optional-dependencies]
 dev = [
