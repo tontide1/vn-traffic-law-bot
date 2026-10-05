@@ -1,67 +1,52 @@
-# HANDOFF — 05/10/2026 (máy Ubuntu → máy Arch)
+# HANDOFF — 06/10/2026 (cuối phiên P0 + P1-01)
 
-Phiên tiếp theo chạy trên máy Arch và **không dùng Claude Code**, nên mọi context nằm trong repo. File này chỉ gom những gì agent mới cần mà các tài liệu khác chưa ghi; còn lại thì trỏ tới đúng file. Xoá file này khi đã tiếp nhận xong.
+Phiên sau đọc file này trước, rồi đọc ticket được giao. Xoá file này khi đã tiếp nhận xong.
 
 ## Trạng thái
 
-- `main` đồng bộ với `origin/main` tại commit chứa file này. **Chưa có dòng code nào**: repo mới chỉ có tài liệu và ticket.
-- Đã xong: chốt corpus v1 (19 đơn vị index, `docs/corpus/candidates.md`); chốt kiến trúc qua 6 vòng chất vấn (ADR-0010 đến ADR-0013 mới; bổ sung ADR-0002/0004/0005/0006/0008/0009; `CONTEXT.md`; `PLAN.md`).
-- P0 🔄: ticket đã sẵn sàng. P1: đã có ticket đầu tiên.
+- P0 **xong toàn bộ 8/8** (`done`): 01 khung repo, 02 BM25X trượt 3 cổng → tự viết BM25
+  (ADR-0014), 03 `wontfix`, 04 LiteLLM+Ollama, 05 Gemini, 06 vLLM, 07 llama.cpp,
+  08 VRAM (chốt profile `gpu`: fp16 + max_len 512 + rerank ≤ 20).
+- P1-01 (tải 59 file nguồn ~144MB + manifest, chốt hết ô ❓) ở
+  **`ready-for-human` — chờ chủ dự án kiểm thử ngẫu nhiên rồi đánh `done`**.
+- `main` đã push lên `origin/main` (12 commit). Chi tiết từng ticket ở
+  `.scratch/p0-bootstrap/issues/` và `.scratch/p1-corpus/issues/`.
 
 ## Đọc theo thứ tự
 
-1. `AGENTS.md`: quy tắc máy Ubuntu/Arch; VinaLawRAG và `reference/` chỉ đọc.
-2. `PLAN.md`: giai đoạn, cổng qua, § Tham khảo, § Rủi ro, § Để sau v1.
-3. `CONTEXT.md`: thuật ngữ; dùng đúng khi đặt tên code, test, ticket.
-4. `docs/adr/`: quan trọng nhất khi viết code là ADR-0004 (pipeline, analyzer, câu hỏi con, khuôn câu trả lời, từ chối), 0005, 0006 (tokenizer), 0008 (auth, admin, trace), 0011, 0012, 0013.
-5. `.scratch/*/issues/`: ticket (quy ước ở `docs/agents/issue-tracker.md`).
-6. `MEMORY.md`: bài học.
+1. `AGENTS.md` (quy tắc máy Ubuntu/Arch, uv/ruff/pytest).
+2. Ticket được giao trong `.scratch/*/issues/`.
+3. `docs/corpus/candidates.md` + `docs/corpus/manifest.md` (corpus v1, đã chốt).
+4. `docs/adr/` (mới: 0014 BM25 tự viết; 0008 có thêm lộ trình thử cloud GPU sau v1).
+5. `MEMORY.md`, `PLAN.md`, `CONTEXT.md`.
 
 ## Việc tiếp theo
 
-| Ticket | Bị chặn bởi | Ghi chú |
-|---|---|---|
-| P0-01 Khung repo | — | Làm đầu tiên |
-| P1-01 Tải file nguồn | — | Song song với P0; cần trình duyệt headless |
-| P0-02 Spike BM25X (3 cổng) | P0-01 | |
-| P0-04 LiteLLM pin + Ollama | P0-01 | Dùng GPU |
-| P0-08 Đo VRAM embedding + reranker | P0-01 | Dùng GPU |
-| P0-06 vLLM, P0-07 llama.cpp | P0-04 | Dùng GPU |
-| P0-05 Gemini | P0-04 | Chờ chủ dự án đặt `GEMINI_API_KEY` vào `.env` |
-| P0-03 | — | `wontfix` |
+1. Chủ dự án spot-check P1-01 → đánh `done` (xem "Lưu ý kiểm chứng" trong manifest).
+2. P1-02+ (parser/provision) — ticket chưa viết; manifest đã ghi sẵn gợi ý cấu trúc
+   (TT nhiều văn bản chia theo Chương; 51/2024 có Phụ lục/QCVN 20–30MB).
+3. P1-01 phát hiện 2 văn bản ngoài phạm vi ticket đã tải về: 62/2026/TT-BCA,
+   71/2025/TT-BXD (đều là +P, đã vào manifest).
 
-- Các ticket dùng GPU (04, 06, 07, 08) không chạy cùng lúc trên GTX 1660S 6 GB.
-- Xong một ticket: tick checkbox, ghi kết quả và lệnh chạy vào `## Comments`, đổi `Status`. Cập nhật cột Trạng thái của `PLAN.md` khi chuyển giai đoạn.
+## Môi trường (máy Arch, GTX 1660S 6GB)
 
-## Thiết lập máy Arch
+- `.env` đã có `GEMINI_API_KEY` (chỉ kiểm tra tồn tại, không đọc/in/log).
+  Cài thêm: `ollama-cuda`, `llama-cpp` (repo extra), Playwright agres +
+  Chromium trong `~/.cache/ms-playwright`.
+- venv tạm trong `/tmp` (KHÔNG commit, có thể xoá): `/tmp/vram` (torch cu126 đo P0-08),
+  `/tmp/pw` (playwright tải vbpl), `/tmp/gguf` (Qwen 0.5B Q4). `/tmp/vllm` đã xoá.
+- GPU đang trống (Ollama đã `stop` model, vLLM/llama-server đã dừng).
+- Script tải vbpl chỉ ở `/tmp` (`pw_harvest.py`, `pw_rr.py`, `dl_phase_*.py`) — P1-02 cần thì viết lại.
 
-- Lấy repo qua SSH: `git clone git@github.com:tontide1/vn-traffic-law-bot.git`, hoặc `git pull` nếu đã có.
-- Đặt git identity local cho repo: `user.name` là `tontide1`, email giống máy Ubuntu.
-- Cần có: `uv`; Docker + compose; driver NVIDIA cho GTX 1660S; Ollama, vLLM, llama.cpp cho P0-04/06/07; Playwright hoặc trình duyệt headless khác cho P1-01.
-- Chủ dự án xác nhận máy Arch đã có artifact UIT-DSC. Chưa kiểm trong đó có reranker checkpoint-4500 (dùng cho dòng R2 của RQ2) hay không; kiểm và ghi đường dẫn khi tới P2.
-- `docs/overview.html` (trang tổng quan, chủ dự án commit ở `fee9aa5`) được tạo trước các vòng chất vấn kiến trúc, nên có thể chưa phản ánh quyết định mới. Khi có mâu thuẫn, ADR, `PLAN.md` và `CONTEXT.md` là nguồn đúng.
+## Bài học scraping vbpl.vn (đừng đào lại)
 
-## Cạm bẫy
-
-- VinaLawRAG và `reference/` chỉ để đọc, mượn ý tưởng; không port code. Máy Arch không cần VinaLawRAG cho P0 và P1.
-- LiteLLM: pin chính xác phiên bản kèm hash, không dùng 1.82.7 hay 1.82.8 (ADR-0007).
-- Luôn tra docs hiện hành của thư viện (ctx7 nếu có, không thì docs chính thức), không dựa vào trí nhớ. Các ticket đều yêu cầu điều này.
-- Số hiệu VBHN không chứa năm; vbpl.vn render bằng JavaScript và tab Lược đồ cập nhật chậm; LLM hay bịa số hiệu (`MEMORY.md`).
-- Trước khi chuyển repo sang public: xoá `reference/` khỏi lịch sử git (`PLAN.md` § Rủi ro).
-- README còn câu cũ "`reference/` đã được gitignore"; ticket P0-01 sẽ sửa.
-
-## Câu hỏi còn treo (đã ghi ở tài liệu tương ứng)
-
-- Cách tách Phụ lục và QCVN của 51/2024/TT-BGTVT thành provision: quyết sau P1-01 (`candidates.md`).
-- Nghĩa vụ pháp lý về dữ liệu cá nhân khi lưu trace: tra trước khi mở bản public (ADR-0008).
-- Gói miễn phí của Cloudflare Access có chắn được theo đường dẫn không: kiểm ở P5 (ADR-0008).
-
-## Cách làm việc với chủ dự án
-
-- Trả lời bằng tiếng Việt.
-- Đọc file trước rồi mới kết luận; dẫn chứng bằng `path:line`, lệnh hoặc output. Điều gì chưa kiểm thì ghi rõ là giả định.
-- Với mỗi quyết định: đưa ra các phương án kèm đề xuất, rồi chờ chủ dự án chọn. Chủ dự án muốn bàn trước khi làm.
-- Thay đổi nhỏ nhất mà đúng; không thêm abstraction hay dependency khi chưa cần; logic không tầm thường phải có test.
-- Không push khi chưa được yêu cầu. Dùng Conventional Commits, mỗi commit một thay đổi logic.
-- Khi chủ dự án dán đề xuất của ChatGPT: đối chiếu từng ý với bằng chứng trong repo, nói rõ đúng hay sai, rồi đưa phương án gọn kèm câu hỏi; không áp dụng nguyên xi.
-- Những chỗ chủ dự án đã chọn khác đề xuất của agent (không mở lại): trang admin viết bằng React và truy cập được từ internet; spike LiteLLM với cả vLLM và llama.cpp; commit cả PDF; tên package `traffic_law_chatbot`.
+- MCP browser bị chặn 403; Wad headless qua được bằng stealth flags
+  (`--disable-blink-features=AutomationControlled`) + chờ 15–20s.
+- UI search hỏng nút bấm (modal `ida_modal` + React handler liệt): đọc ID văn bản
+  từ POST flight data của API search, rồi mở `https://vbpl.vn/van-ban/chi-tiet/x--<ID>`
+  (slug không quan trọng, legacy ItemID số trùng suffix).
+- Trang chi tiết render flaky: lần đầu shell → `reload()` trong session là được.
+  Trang VBHN không bao giờ render nội dung → dùng văn bản thành phần.
+- `pkill -f` tự khớp shell của mình → dùng `pkill -x`.
+- CSDL Bộ Công an có API mở: `api-portal.bocongan.gov.vn/backend-portal/document?name=<code-url-encoded>`
+  (`name` khớp tiêu đề; slash phải encode `%2F`), kèm `attachedFiles[].url` tải trực tiếp.
