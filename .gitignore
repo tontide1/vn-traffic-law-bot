@@ -1,0 +1,22 @@
+# Reference clones (read-only, not part of this project)
+# reference/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# Local data / artifacts
+artifacts/
+*.log
