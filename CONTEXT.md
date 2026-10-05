@@ -11,7 +11,7 @@ Một văn bản quy phạm pháp luật trong corpus (Luật, Nghị định, T
 _Avoid_: tài liệu, file, document (khi nói về nội dung pháp lý)
 
 **Số hiệu**:
-Mã chính thức của một văn bản, ví dụ `168/2024/NĐ-CP`, `49/VBHN-VPQH`.
+Mã chính thức của một văn bản, ví dụ `168/2024/NĐ-CP`. Số hiệu VBHN không chứa năm (ví dụ `49/VBHN-VPQH`) nên phải kèm ngày mới định danh được.
 _Avoid_: mã văn bản, doc_id (trong văn nói)
 
 **Văn bản gốc**:
@@ -33,7 +33,7 @@ _Avoid_: chunk, đoạn, mục (khi ý là Điều/Khoản/Điểm)
 _Avoid_: vị trí, location
 
 **Trạng thái hiệu lực**:
-Tình trạng áp dụng của văn bản tại một thời điểm: còn hiệu lực, hết hiệu lực một phần, hoặc hết hiệu lực.
+Tình trạng áp dụng của một văn bản hoặc một provision tại một thời điểm: còn hiệu lực, hết hiệu lực một phần, hết hiệu lực; riêng provision còn có thêm trạng thái bị bãi bỏ hoặc bị sửa đổi.
 _Avoid_: status (trong văn nói), active
 
 **Quan hệ**:
