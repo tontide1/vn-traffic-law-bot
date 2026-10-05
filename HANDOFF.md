@@ -39,7 +39,7 @@ Phiên tiếp theo chạy trên máy Arch và **không dùng Claude Code**, nên
 - Đặt git identity local cho repo: `user.name` là `tontide1`, email giống máy Ubuntu.
 - Cần có: `uv`; Docker + compose; driver NVIDIA cho GTX 1660S; Ollama, vLLM, llama.cpp cho P0-04/06/07; Playwright hoặc trình duyệt headless khác cho P1-01.
 - Chủ dự án xác nhận máy Arch đã có artifact UIT-DSC. Chưa kiểm trong đó có reranker checkpoint-4500 (dùng cho dòng R2 của RQ2) hay không; kiểm và ghi đường dẫn khi tới P2.
-- `docs/overview.html` chỉ có trên máy Ubuntu (chưa commit, chưa rõ ai tạo), nên máy Arch không có file này.
+- `docs/overview.html` (trang tổng quan, chủ dự án commit ở `fee9aa5`) được tạo trước các vòng chất vấn kiến trúc, nên có thể chưa phản ánh quyết định mới. Khi có mâu thuẫn, ADR, `PLAN.md` và `CONTEXT.md` là nguồn đúng.
 
 ## Cạm bẫy
 
