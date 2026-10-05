@@ -16,29 +16,31 @@ import sys
 from litellm import completion, completion_cost
 
 MODEL = os.environ.get("LLM_MODEL", "ollama/llama3.2:3b")
-API_BASE = os.environ.get("LLM_API_BASE", "http://localhost:11434")
+API_BASE = os.environ.get("LLM_API_BASE") or None  # None = provider mặc định
 
 # Schema mẫu theo khuôn câu trả lời (ADR-0004): địa chỉ pháp lý + con số.
 REQUIRED_KEYS = ("dieu", "muc_phat_tien")
 
 
 def main() -> int:
-    resp = completion(
-        model=MODEL,
-        api_base=API_BASE,
-        messages=[
+    kwargs: dict = {
+        "model": MODEL,
+        "messages": [
             {
                 "role": "user",
                 "content": (
                     "Trả lời đúng JSON, không thêm chữ nào ngoài JSON. "
-                    'Phạt tiền xe ô tô vượt đèn đỏ theo Nghị định 168 bao nhiêu? '
+                    "Phạt tiền xe ô tô vượt đèn đỏ theo Nghị định 168 bao nhiêu? "
                     'Dạng: {"dieu": "<địa chỉ pháp lý>", '
                     '"muc_phat_tien": "<mức phạt>"}'
                 ),
             }
         ],
-        response_format={"type": "json_object"},
-    )
+        "response_format": {"type": "json_object"},
+    }
+    if API_BASE:
+        kwargs["api_base"] = API_BASE
+    resp = completion(**kwargs)
     content = resp.choices[0].message.content
     print("model:", MODEL)
     print("raw:", content)
