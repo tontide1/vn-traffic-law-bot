@@ -55,7 +55,7 @@ Artifact thực nghiệm (không phải code) vẫn được dùng: reranker che
 | Rủi ro | Ứng phó |
 |---|---|
 | BM25X không hỗ trợ input đã tách sẵn hoặc bigram | Fallback theo ADR-0006 |
-| QCVN báo hiệu đường bộ (TT 51/2024/TT-BGTVT) có nhiều hình và bảng | v1 chỉ lấy phần text; bảng và hình để sau |
+| QCVN báo hiệu đường bộ (TT 51/2024/TT-BGTVT) có nhiều hình và bảng | Parser lấy phần text; bảng/hình/ký hiệu trích sang text bằng model vision (muse-spark-1.3, ticket P1-08), pilot trước khi chạy hàng loạt, gắn nhãn `annex_extracted` |
 | Embedding + reranker vượt 6GB VRAM | Dùng fp16 hoặc giảm số ứng viên rerank; đo ngay ở P0 |
 | Fine-tune quá lâu trên Kaggle | Cắt R3, giữ R1 và R2 |
 | Duyệt gold set chậm, kéo trễ P2 | LLM viết nháp sớm (ngay khi có provision), duyệt theo đợt 25 câu |
@@ -69,5 +69,4 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
 - Xác minh email khi đăng ký và tự đặt lại mật khẩu qua SMTP (ADR-0008). v1: chủ dự án đặt lại mật khẩu qua trang admin.
 - Mở rộng dev set; mở rộng gold set cho sản phẩm sau khi bảo vệ đồ án (ADR-0009).
 - Quản lý phiên bản đầy đủ theo provision (ADR-0002).
-- Bảng và hình trong QCVN báo hiệu đường bộ.
 - Tối ưu deploy (VPS, cloud GPU) (ADR-0008).

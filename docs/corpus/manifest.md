@@ -100,7 +100,7 @@ soffice --headless --convert-to html docs/corpus/sources/41-VBHN-BCA.bocongan.do
 | 11 | 168-2024-ND-CP.vbpl.html + .bocongan.pdf | 168/2024/NĐ-CP (gốc) | 7 | https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-168-2024-nd-cp--173920; https://bocongan.gov.vn/media/bca-media/bo-cong-an/documents/legal_documents/1260/168_2024_N%C4%90-CP_26122024.pdf | HTML toàn văn + PDF scan có lớp OCR (ABBYY) 111 trang, tải bổ sung 06/10/2026 để đối chiếu errata (lưu ý 7) |
 | 12 | 238-2026-ND-CP.vbpl.html + .signed.pdf | 238/2026/NĐ-CP | 7 (+P) | vbpl x--f4b0c320…; https://vanban.chinhphu.vn/?docid=218613&pageid=27160 | HTML + PDF scan 14 trang |
 | 13 | 336-2025-ND-CP.vbpl.html + .signed.pdf + .congbao.pdf | 336/2025/NĐ-CP | 8 | vbpl x--185666; datafiles congbaocdn; https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-336-2025-nd-cp-467811.htm | HTML + 2 PDF 32 trang |
-| 14 | 51-2024-TT-BGTVT.congbao-p1..p5.pdf | 51/2024/TT-BGTVT | 9 | https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm | PDF 5 part (p3–p5 là Phụ lục/QCVN) |
+| 14 | 51-2024-TT-BGTVT.congbao-p1..p4.pdf | 51/2024/TT-BGTVT | 9 | https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm | PDF 4 part (p3–p4 là Phụ lục/QCVN; part 5 bỏ ngày 07/10/2026 do chỉ chứa hình minh họa biển báo) |
 | 15 | 74-VBHN-TT-BXD.congbao.pdf | 74/2026/VBHN-TT-BXD (15/09/2026) | 10 | https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-74-2026-vbhn-tt-bxd-470578/68818.htm | PDF 9 trang (Công báo 530-VBHN) |
 | 16 | 38-2024-TT-BGTVT.vbpl.html | 38/2024/TT-BGTVT (trong VBHN 74) | 10 | https://vbpl.vn/van-ban/chi-tiet/x--173068 | HTML toàn văn |
 | 17 | 09-2025-TT-BXD.vbpl.html | 09/2025/TT-BXD (trong VBHN 74) | 10 | https://vbpl.vn/van-ban/chi-tiet/x--178499 | HTML toàn văn |
