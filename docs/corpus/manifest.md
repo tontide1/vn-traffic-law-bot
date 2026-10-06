@@ -40,6 +40,11 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
    - Điều 40 khoản 3 "c) Lưu trữ hồ sơ, tài liệu, dữ liệu chứng nhận…" → đúng là **e)** (PDF trang 86).
    HTML vbpl có thể còn lỗi kiểu này ở văn bản khác: parser phải báo lỗi khi ID trùng hoặc ký hiệu điểm sai thứ tự.
 
+8. **`55-VBHN-VPQH.pdf` trang 74** là ảnh scan, lớp OCR không dấu ("Nguoi h9c lai xe da dugc…").
+   Text khoản 4–7 Điều 89 chép từ ảnh trang vào `_PAGE_ERRATA` của parser PDF; khoản 4–6
+   đối chiếu khớp nguyên văn toàn văn Luật 36/2024 (hcc.nghean.gov.vn), khoản 7 khớp các số
+   liệu (Nghị quyết số 73/2022/QH15, điểm d khoản 1 Điều 38) nhưng chưa đối chiếu nguyên văn.
+
 ## Bảng file
 
 | # | File | Số hiệu | Đơn vị index | URL nguồn | Định dạng |
