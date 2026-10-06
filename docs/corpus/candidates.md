@@ -80,7 +80,7 @@ Dự thảo "Nghị định sửa đổi, bổ sung một số điều của cá
 ¹⁷ [congbao.chinhphu.vn — VBHN 27/VBHN-BXD (12/06/2026), Công báo 352](https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-27-vbhn-bxd-469765.htm); sửa đổi bởi TT 17/2026/TT-BXD (29/4/2026).
 ¹⁸ vbpl (tìm "14/VBHN-BCA"): "Văn bản hợp nhất số 14/VBHN-BCA ... để được phục hồi điểm giấy phép lái xe — Ngày ký xác thực 26/04/2025"; [TT 105/2026/TT-BCA](https://congbao.chinhphu.vn/van-ban/thong-tu-so-105-2026-tt-bca-470053.htm) (26/6/2026, hl 01/7/2026).
 ¹⁹ [vanban.chinhphu.vn — TT 36/2024/TT-BYT](https://vanban.chinhphu.vn/?classid=0&docid=211769&pageid=27160); vbpl ItemID 171712.
-²⁰ vbpl (tìm "hợp nhất Thông tư quy định về cấp, thu hồi chứng nhận đăng ký xe"): TT 79/2024/TT-BCA trạng thái "**Hết hiệu lực một phần**"; TT 37/2026/TT-BCA (24/4/2026, hl 08/6/2026) "Sửa đổi ... các Thông tư quy định về đăng ký, kiểm định phương tiện"; TT 51/2025/TT-BCA "Còn hiệu lực". VBHN 41/VBHN-BCA (11/9/2025) chỉ thấy từ [luatvietnam](https://luatvietnam.vn/giao-thong/van-ban-hop-nhat-41-vbhn-bca-2025-hop-nhat-thong-tu-quy-dinh-ve-cap-thu-hoi-chung-nhan-dang-ky-xe-bien-so-xe-co-gioi-xe-may-chuyen-dung-418850-d5.html) — chưa xác minh trên vbpl.
+²⁰ ĐÃ XÁC MINH 06/10/2026: 41/VBHN-BCA (11/09/2025) có thật — CSDL Bộ Công an (vanban.bocongan.gov.vn, kèm file `Văn bản hợp nhất 41.2025.doc`) và xaydungchinhsach.chinhphu.vn; hợp nhất 79/2024 + 13/2025 + 51/2025 (không gồm 37/2026). File VBHN trong manifest. (Trước đó chỉ thấy qua luatvietnam.)
 ²¹ vbpl (tìm "18/VBHN-BCA", "19/VBHN-BCA"): 18/VBHN-BCA (quy trình điều tra, giải quyết TNGT) và 19/VBHN-BCA (tuần tra, kiểm soát) đều **ký xác thực 26/04/2025**.
 ²² [congbao.chinhphu.vn — TT 72/2025/TT-BXD](https://congbao.chinhphu.vn/van-ban/thong-tu-so-72-2025-tt-bxd-468850.htm) (31/12/2025, hl 31/12/2025); VBHN 29/VBHN-BXD ngày 12/06/2026 (nguồn moc.gov.vn/luatvietnam).
 ²³ [congbao.chinhphu.vn — TT 47/2024/TT-BGTVT](https://congbao.chinhphu.vn/van-ban/thong-tu-so-47-2024-tt-bgtvt-43619.htm) (15/11/2024, hl 01/01/2025); [TT 30/2024/TT-BGTVT](https://congbao.chinhphu.vn/van-ban/thong-tu-so-30-2024-tt-bgtvt-42631.htm) đã **bị thay thế bởi 47/2024/TT-BGTVT**.
@@ -95,13 +95,13 @@ Dự thảo "Nghị định sửa đổi, bổ sung một số điều của cá
 | Đào tạo lái xe | 14/2025/TT-BXD | 30/6/2025 / 01/9/2025 | 17/2026/TT-BXD (29/4/2026) | **27/VBHN-BXD ngày 12/06/2026** (Công báo 352) | ✅ ¹⁷ |
 | Phục hồi điểm GPLX | 65/2024/TT-BCA | 12/11/2024 / 01/01/2025 | 13/2025/TT-BCA (hl 01/3/2025); **105/2026/TT-BCA** (26/6/2026, hl 01/7/2026) | **14/VBHN-BCA ngày ký xác thực 26/04/2025** — chưa gồm sửa đổi 2026 | ✅ ¹⁸ |
 | Sức khỏe người lái | 36/2024/TT-BYT | 16/11/2024 / 01/01/2025 (thay thế 24/2015/TTLT-BYT-BGTVT) | chưa phát hiện | chưa thấy VBHN | ✅ ¹⁹ |
-| Đăng ký xe, biển số | 79/2024/TT-BCA | 15/11/2024 / 01/01/2025 | 13/2025/TT-BCA; 51/2025/TT-BCA (hl 01/7/2025); **37/2026/TT-BCA** (24/4/2026, hl 08/6/2026). vbpl: "Hết hiệu lực một phần" | 41/VBHN-BCA (11/9/2025) — ❓ chưa xác minh trên vbpl | ✅ ²⁰ |
+| Đăng ký xe, biển số | 79/2024/TT-BCA | 15/11/2024 / 01/01/2025 | 13/2025/TT-BCA; 51/2025/TT-BCA (hl 01/7/2025); **37/2026/TT-BCA** (24/4/2026, hl 08/6/2026); **62/2026/TT-BCA** (18/5/2026, hl 18/5/2026). vbpl: "Hết hiệu lực một phần" | 41/VBHN-BCA (11/9/2025) ✅ (hợp nhất 79 + 13/2025 + 51/2025) | ✅ ²⁰ |
 | Đăng ký xe, biển số | 51/2025/TT-BCA | 30/6/2025 / 01/7/2025 | còn hiệu lực | nằm trong VBHN của 79/2024 | ✅ ²⁰ |
 | Tuần tra, dừng xe | 73/2024/TT-BCA | 15/11/2024 / 01/01/2025 | 13/2025/TT-BCA (Điều 11, hl 01/3/2025) | **19/VBHN-BCA ngày ký xác thực 26/04/2025** | ✅ ²¹ |
 | Tai nạn giao thông | 72/2024/TT-BCA | 13/11/2024 / 01/01/2025 | 13/2025/TT-BCA (Điều 10, hl 01/3/2025) | **18/VBHN-BCA ngày ký xác thực 26/04/2025** | ✅ ²¹ |
 | Vận tải | 36/2024/TT-BGTVT | 15/11/2024 / 01/01/2025 | 72/2025/TT-BXD (31/12/2025); 24/2026/TT-BXD ❓ | **29/VBHN-BXD ngày 12/06/2026** | ✅ ²² |
 | Vận tải | 72/2025/TT-BXD | 31/12/2025 / 31/12/2025 | sửa 36/2024, 40/2024, 41/2024/TT-BGTVT và 22/2014/TT-BGTVT | — | ✅ ²² |
-| Đăng kiểm, khí thải | **47/2024/TT-BGTVT** | 15/11/2024 / 01/01/2025 | cần kiểm tra 37/2026/TT-BCA ❓ | chưa thấy VBHN | ✅ ²³ |
+| Đăng kiểm, khí thải | **47/2024/TT-BGTVT** | 15/11/2024 / 01/01/2025 | 71/2025/TT-BXD (Chương VII); 24/2026/TT-BXD (Chương III) | chưa thấy VBHN | ✅ ²³ |
 | ~~30/2024/TT-BGTVT~~ | ❌ đã hết hiệu lực, bị 47/2024/TT-BGTVT thay thế | — | — | — | ❌ ²³ |
 
 ## Đơn vị index v1 (tổng hợp)
@@ -124,20 +124,20 @@ Dự thảo "Nghị định sửa đổi, bổ sung một số điều của cá
 | 12 | 27/VBHN-BXD (12/06/2026) | TT 14/2025 + 17/2026 | — |
 | 13 | 14/VBHN-BCA (26/04/2025) | TT 65/2024 + 13/2025 | **105/2026/TT-BCA** (VBHN có trước văn bản sửa đổi) |
 | 14 | 36/2024/TT-BYT | — | — |
-| 15 | 41/VBHN-BCA (11/09/2025) ❓ | TT 79/2024 + 13/2025 + 51/2025 | **37/2026/TT-BCA** (VBHN có trước văn bản sửa đổi) |
+| 15 | 41/VBHN-BCA (11/09/2025) ✅ | TT 79/2024 + 13/2025 + 51/2025 | **37/2026/TT-BCA, 62/2026/TT-BCA** (cả hai sửa 79/2024 sau ngày VBHN) |
 | 16 | 19/VBHN-BCA (26/04/2025) | TT 73/2024 + 13/2025 | — |
 | 17 | 18/VBHN-BCA (26/04/2025) | TT 72/2024 + 13/2025 | — |
-| 18 | 29/VBHN-BXD (12/06/2026) | TT 36/2024/TT-BGTVT + 72/2025 | 24/2026/TT-BXD ❓ (nếu có thật và ra sau 12/06/2026) |
-| 19 | 47/2024/TT-BGTVT | — | 37/2026/TT-BCA ❓ (nếu có sửa 47/2024) |
+| 18 | 29/VBHN-BXD (12/06/2026) | TT 36/2024/TT-BGTVT + 72/2025 | 24/2026/TT-BXD (hl 01/06/2026, VBHN 29 chỉ hợp nhất tới 72/2025) |
+| 19 | 47/2024/TT-BGTVT | — | 71/2025/TT-BXD (Chương VII), 24/2026/TT-BXD (Chương III) |
 
-Những ô ❓ sẽ chốt khi tải file ở P1; không ô nào chặn việc bắt đầu P0.
+Những ô ❓ đã chốt hết khi tải file ở P1 (xem manifest và ghi chú Nhóm B).
 
 ## Nghi vấn
 
 - 35/2024/TT-BGTVT (đào tạo, sát hạch): có thể đã bị 12/2025/TT-BCA và 14/2025/TT-BXD thay thế. Mới là suy đoán, chưa kiểm chứng.
-- **Nhóm B còn hở:** (1) TT 37/2026/TT-BCA (sửa các Thông tư về đăng ký, kiểm định phương tiện) có sửa 47/2024/TT-BGTVT không; (2) TT 24/2026/TT-BXD (sửa 36/2024/TT-BGTVT) cần xác minh; (3) VBHN 41/VBHN-BCA chưa xác minh trên vbpl; (4) các dòng ghi "chưa thấy VBHN" là kết luận từ tìm kiếm, chưa quét toàn bộ danh mục VBHN theo bộ.
+- **Nhóm B đã chốt 06/10/2026 (từ file tải về):** (1) TT 37/2026/TT-BCA có thật (hl 08/06/2026, Chương I sửa 79/2024, Chương II sửa 82/2024) nhưng **không** sửa 47/2024 → đơn vị 19 bỏ +P 37/2026, thay bằng 71/2025/TT-BXD (Chương VII sửa 47/2024) và 24/2026/TT-BXD (Chương III sửa 47/2024); 37/2026 giữ làm +P đơn vị 15. Phát hiện thêm 62/2026/TT-BCA (hl 18/05/2026, Điều 7 sửa 79/2024) → +P đơn vị 15. (2) TT 24/2026/TT-BXD có thật (hl 01/06/2026, sửa 36/2024, 72/2025 và 47/2024); VBHN 29/VBHN-BXD (12/06/2026) chỉ hợp nhất tới 72/2025 → 24/2026 làm +P đơn vị 18. (3) VBHN 41/VBHN-BCA đã xác minh (xem ²⁰). (4) các dòng "chưa thấy VBHN" giữ nguyên sau khi quét: 51/2024, 12/2025, 36/2024/TT-BYT, 47/2024.
 - ~~ADR-0002 dựa trên số hiệu VBHN sai~~ → **Đã giải quyết:** 49/VBHN-VPQH và 55/VBHN-VPQH (03/2026) đúng là VBHN của hai Luật. Kết luận ❌ trước đó là do nhầm với VBHN cũ trùng số (¹⁰, ¹³). ADR-0002 giữ nguyên.
 - ~~ADR-0002 addendum cần sửa~~ → **Đã sửa:** các cặp cần gắn trạng thái theo provision là 168 ↔ 238/2026 và 151 ↔ 184/2025 + 236/2026. Cặp 165 ↔ 241 không cần nữa vì đã có 65/2026/VBHN-BXD. Với 336/2025: Điều 25 bãi bỏ các provision của NĐ 100/2019, không nêu đích danh provision nào của 168 → ở P1 kiểm tra xem điều này có ảnh hưởng gì ngoài Điều 52 của 168 không (Điều 52 là điều 168 dùng để sửa NĐ 100/2019).
 - **Nhóm A còn lại:** A1 mới kiểm tra mẫu 168 và 336 (có HTML toàn văn); các văn bản lõi còn lại kiểm tra lúc tải file ở P1. A5 (danh sách Điều/Khoản của 168 bị 238/2026 sửa đổi/bãi bỏ — lấy từ điều khoản thi hành của 238/2026 khi có file) chưa làm.
 - Nhóm B (Thông tư) đã tra 13 dòng — xem bảng trên.
-- **Cấu trúc ngoài Điều/Khoản/Điểm** (Phụ lục; QCVN kèm 51/2024/TT-BGTVT có thể đánh số thập phân): chưa quyết. Tải file nguồn trước, xem cấu trúc thật rồi mới quyết cách tách provision (P1).
+- **Cấu trúc ngoài Điều/Khoản/Điểm** (từ file tải về 06/10/2026): TT sửa nhiều văn bản chia theo Chương (mỗi chương một TT — parser tách theo Chương trước); 51/2024/TT-BGTVT có Phụ lục/QCVN nặng (part p3–p5, 20–30MB). VBHN 14/18/19-VBHN-BCA chưa lấy được file (dùng văn bản thành phần). Chưa quyết cách tách provision (P1).

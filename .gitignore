@@ -20,3 +20,4 @@ dist/
 # Local data / artifacts
 artifacts/
 *.log
+.playwright-mcp/
