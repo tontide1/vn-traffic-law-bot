@@ -13,8 +13,9 @@ Ranh giới văn bản (ticket 05):
 - đoạn sau chỉ thị "… như sau:" tới chỉ thị sửa đổi / Điều / Chương / Mục kế tiếp
   là trích dẫn nội dung bị sửa đổi, không phải provision của chính văn bản sửa
   đổi → gắn vào provision đang mở dưới dạng kind="content", không sinh ID;
-- từ tiêu đề "PHỤ LỤC" trở đi (phụ lục, mẫu biểu) và bảng chữ ký/nơi nhận là
-  kind="annex", không sinh provision và cắt khỏi Điều cuối.
+- từ tiêu đề "PHỤ LỤC" trở đi (phụ lục, mẫu biểu, kể cả tiêu đề OCR hỏng không
+  dấu như "PlltJ LUC I") và bảng chữ ký/nơi nhận là kind="annex", không sinh
+  provision và cắt khỏi Điều cuối.
 """
 
 import re
@@ -34,9 +35,29 @@ _ITEM_RE = re.compile(
     re.I,
 )
 _ITEM_ORDER = "abcdđeghiklmnopqrstuvxy"  # thứ tự điểm trong một khoản
-# Tiêu đề Phụ lục đứng riêng một dòng ("PHỤ LỤC I", "Phụ lục III"); KHÔNG khớp
-# tiêu đề Chương "PHỤ LỤC, BIỂU MẪU, …" hay câu dẫn "… bằng Phụ lục II…".
-_ANNEX_RE = re.compile(r"^PHỤ LỤC(?:\s+[IVXLCĐ0-9]+)?\s*$", re.I)
+# Tiêu đề Phụ lục đúng chính tả, đứng riêng một dòng ("PHỤ LỤC I", "Phụ lục III").
+# KHÔNG khớp tiêu đề Chương "PHỤ LỤC, BIỂU MẪU, …" hay câu dẫn "… bằng Phụ lục II…".
+_ANNEX_RE = re.compile(r"^PHỤ\s+LỤC(?:\s+[IVXLCĐ0-9]+)?\s*$", re.I)
+# Bản OCR không dấu của tiêu đề ("PHU LUC I"; 36-2024-TT-BYT trang 6 gõ
+# "PlltJ LUC I"). Parser PDF gộp dòng theo lề và với 36-BYT lề bị nhận nhầm
+# thành cột bảng nên tiêu đề nằm giữa đoạn → tìm trong đoạn. Chỉ dạng KHÔNG DẤU
+# đi lối này (câu dẫn "… tại Phụ lục XIII Nghị định này" còn dấu nên không lọt).
+_ANNEX_OCR_RE = re.compile(r"P\w{1,6}\s+LUC(?:\s+[IVXLCĐ0-9]+)?", re.I)
+
+
+def _is_annex(text: str) -> bool:
+    """Đoạn mở đầu Phụ lục, kể cả tiêu đề OCR không dấu nằm giữa đoạn (lề bị
+    nhận nhầm). Tiêu đề kiểu đó chỉ nhận khi sau nó là hết đoạn hay mở đầu dòng
+    tiêu đề mới (chữ hoa) — "PHU LUC I ban hành…" không tính."""
+    if _ANNEX_RE.match(text):
+        return True
+    match = _ANNEX_OCR_RE.search(text)
+    if match is None:
+        return False
+    rest = text[match.end() :].lstrip(" \t(")
+    return not rest or rest[0].isupper()
+
+
 # Chỉ thị sửa đổi: đầu khoản/điểm + động từ sửa đổi; kết thúc bằng "… như sau:"
 # thì mở vùng trích dẫn nội dung bị sửa đổi.
 _AMEND_OPEN_RE = re.compile(r"như sau\s*:\s*$", re.I)
@@ -167,7 +188,7 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
     annex = False
     for i, (kind, _raw_text) in enumerate(blocks):
         text = texts[i]
-        if annex or _ANNEX_RE.match(text) or (kind == "table" and "Nơi nhận" in text):
+        if annex or _is_annex(text) or (kind == "table" and "Nơi nhận" in text):
             # Phụ lục / mẫu biểu / bảng chữ ký–nơi nhận: node riêng, không sinh
             # provision và không dính vào Điều cuối.
             annex = True

@@ -241,6 +241,51 @@ def test_annex_cuts_form_articles():
     assert not [p for p in tail if "id" in p]
 
 
+@pytest.mark.parametrize(
+    "title", ["PHỤ LỤC I", "Phụ lục III", "PHU LUC I", "PlltJ LUC I", "Phụ lục"]
+)
+def test_annex_title_variants(title):
+    """Tiêu đề Phụ lục nhận cả bản OCR không dấu (36-2024-TT-BYT trang 6 gõ
+    "PlltJ LUC I"): phần sau tiêu đề là annex, không sinh provision."""
+    doc = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p><p>1. Nội dung.</p>"
+        + f"<p>{title}</p><p>1. Bảng số liệu.</p>"
+    )
+    provisions = parse_vbpl_html(doc)
+    assert [p["kind"] for p in provisions] == ["article", "clause", "annex", "annex"]
+    assert "id" not in provisions[-1]
+
+
+def test_annex_ocr_title_in_merged_paragraph_is_guarded():
+    """Parser PDF gộp dòng theo lề nên tiêu đề OCR có thể nằm giữa đoạn (36-BYT
+    lề bị nhận nhầm thành cột bảng) — vẫn phải cắt; nhưng câu dẫn "… Phụ lục XIII
+    Nghị định này" hay "PlltJ LUC I ban hành…" không phải tiêu đề."""
+    merged = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p>"
+        + "<p>1. In phù hiệu theo mẫu tại Phụ lục XIII Nghị định này.</p>"
+        + "<p>a) Ký tên PlltJ LUC I BẢNG TIÊU CHUẨN SỨC KHỎE</p>"
+        + "<p>1. Dòng trong phụ lục.</p>"
+    )
+    assert [p["kind"] for p in parse_vbpl_html(merged)] == [
+        "article",
+        "clause",
+        "annex",
+        "annex",
+    ]
+    guarded = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p>"
+        + "<p>1. PlltJ LUC I ban hành kèm theo.</p><p>2. Khoản sau.</p>"
+    )
+    assert [p["kind"] for p in parse_vbpl_html(guarded)] == [
+        "article",
+        "clause",
+        "clause",
+    ]
+
+
 def test_signature_table_is_annex_not_last_article_child():
     """Ticket 05: bảng chữ ký/nơi nhận đứng trước Phụ lục (236) là node annex,
     không dính vào Điều cuối."""
