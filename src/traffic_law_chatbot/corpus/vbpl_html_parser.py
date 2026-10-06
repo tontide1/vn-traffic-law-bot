@@ -1,8 +1,10 @@
 """Parser HTML toàn văn vbpl.vn → provision (cây Chương › Mục › Điều › Khoản › Điểm).
 
 Chiến lược (ticket 02): chạy regex trên các đoạn <p> theo thứ tự DOM; class
-`prov-*` trong HTML chỉ dùng để đối chiếu (nhiều file markup yếu, không có
-prov-*). Bảng <table> giữ nguyên dạng text (kind="table").
+`prov-*` chỉ dùng để đối chiếu, riêng `prov-content` được truyền xuống
+`provision_parser` dưới dạng kind="content" (nội dung văn bản bị sửa đổi,
+ticket 05) — nhiều file markup yếu nên không dựa hết vào class. Bảng <table>
+giữ nguyên dạng text (kind="table").
 
 Phần nhận dạng provision nằm ở `provision_parser` (dùng chung với parser PDF,
 ticket 03); ID theo ADR-0012.
@@ -33,6 +35,8 @@ _BLOCK_RE = re.compile(r"(<p\b[^>]*>(.*?)</p>)|(<table\b.*?</table>)", re.S)
 _TABLE_RE = re.compile(r"<table\b.*?</table>", re.S)
 _FOOTNOTE_DIV_RE = re.compile(r'<div id="sdfootnote(\d+)"\s*>')
 _FOOTNOTE_ANCHOR_RE = re.compile(r'<a class="sdfootnoteanc"[^>]*>.*?</a>', re.S)
+# Đoạn vbpl đánh dấu là nội dung văn bản bị sửa đổi (không phải provision).
+_PROV_CONTENT_RE = re.compile(r'class="[^"]*\bprov-content\b')
 _WHITESPACE_RE = re.compile(r"[ \t\r\n\f\v]+")
 
 
@@ -47,8 +51,10 @@ def _strip_tags(fragment: str) -> str:
 
 
 def _walk_blocks(html: str) -> Iterator[tuple[str, str, list[int]]]:
-    """Duyệt DOM theo thứ tự, yield ("text"|"table", text, số chỉ footnote).
+    """Duyệt DOM theo thứ tự, yield ("text"|"content"|"table", text, số chỉ footnote).
 
+    "content" = đoạn mang class `prov-content` của vbpl: nội dung văn bản bị sửa
+    đổi trích trong chỉ thị sửa đổi, không phải provision (ticket 05).
     Chữ số của anchor footnote trong thân bị bỏ khỏi text (như parser PDF bỏ số
     chỉ) vì có thể đứng ngay sau ký hiệu điểm ("c)12") làm sai `_ITEM_RE`.
     """
@@ -66,7 +72,8 @@ def _walk_blocks(html: str) -> Iterator[tuple[str, str, list[int]]]:
 
         text = _strip_tags(_FOOTNOTE_ANCHOR_RE.sub(take, match.group(2)))
         if text:
-            yield "text", text, markers
+            kind = "content" if _PROV_CONTENT_RE.search(match.group(1)) else "text"
+            yield kind, text, markers
 
 
 def _legal_body(html: str) -> str:

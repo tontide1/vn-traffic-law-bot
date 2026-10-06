@@ -6,6 +6,15 @@ gốc; Chương và Mục không vào ID), kiểm ID trùng và thứ tự đi�
 Parser phải KHÔNG âm thầm sinh ID trùng (ADR-0012): phát hiện ID trùng hoặc
 ký hiệu điểm sai thứ tự thì raise ValueError. Errata đã kiểm chứng nằm ở
 `_ERRATA` (sửa đầu đoạn) và `_ERRATA_SUBSTR` (sửa giữa đoạn) — manifest mục 7–9.
+Ngoại lệ: văn bản gốc đánh số trùng (đã đối chiếu bản chính thống, `_DUP_NUMBERING`)
+thì lần xuất hiện thứ hai trở đi thêm hậu tố "#n" thay vì raise.
+
+Ranh giới văn bản (ticket 05):
+- đoạn sau chỉ thị "… như sau:" tới chỉ thị sửa đổi / Điều / Chương / Mục kế tiếp
+  là trích dẫn nội dung bị sửa đổi, không phải provision của chính văn bản sửa
+  đổi → gắn vào provision đang mở dưới dạng kind="content", không sinh ID;
+- từ tiêu đề "PHỤ LỤC" trở đi (phụ lục, mẫu biểu) và bảng chữ ký/nơi nhận là
+  kind="annex", không sinh provision và cắt khỏi Điều cuối.
 """
 
 import re
@@ -25,6 +34,17 @@ _ITEM_RE = re.compile(
     re.I,
 )
 _ITEM_ORDER = "abcdđeghiklmnopqrstuvxy"  # thứ tự điểm trong một khoản
+# Tiêu đề Phụ lục đứng riêng một dòng ("PHỤ LỤC I", "Phụ lục III"); KHÔNG khớp
+# tiêu đề Chương "PHỤ LỤC, BIỂU MẪU, …" hay câu dẫn "… bằng Phụ lục II…".
+_ANNEX_RE = re.compile(r"^PHỤ LỤC(?:\s+[IVXLCĐ0-9]+)?\s*$", re.I)
+# Chỉ thị sửa đổi: đầu khoản/điểm + động từ sửa đổi; kết thúc bằng "… như sau:"
+# thì mở vùng trích dẫn nội dung bị sửa đổi.
+_AMEND_OPEN_RE = re.compile(r"như sau\s*:\s*$", re.I)
+_DIRECTIVE_RE = re.compile(
+    r"^(?:\d+[a-z]?\.|[a-zđ]\))\s*"
+    r"(?:Sửa đổi|Bổ sung|Bãi bỏ|Thay thế|Bỏ\s|Điều chỉnh|Ban hành)",
+    re.I,
+)
 
 # Lỗi gõ ký hiệu điểm trong HTML vbpl, đã đối chiếu bản chính thống (manifest mục 7).
 # Khoá theo số hiệu văn bản; mỗi cặp là (đầu đoạn sai, đầu đoạn đúng).
@@ -52,18 +72,27 @@ _ERRATA_SUBSTR: dict[str, dict[str, str]] = {
     },
 }
 
+# Văn bản gốc đánh số trùng khoản/điểm (không phải lỗi parser): đã đối chiếu Công
+# báo số 911 + 912 ngày 17-7-2025 — 09/2025/TT-BXD Điều 2 in "5." hai lần và
+# Điều 16 in "11." hai lần. ID giữ ký hiệu gốc theo ADR-0012, lần xuất hiện thứ
+# hai trở đi thêm hậu tố "#n"; văn bản khác vẫn raise khi ID trùng.
+_DUP_NUMBERING: frozenset[str] = frozenset({"09/2025/TT-BXD"})
+
 
 def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list[dict]:
     """Nhận danh sách khối text theo thứ tự tài liệu, trả về danh sách provision.
 
-    blocks: cặp (kind, text) — kind là "text" hoặc "table". Mỗi block sinh đúng
-    một node, cùng thứ tự (parser PDF dựa vào đây để gắn footnote).
+    blocks: cặp (kind, text) — kind là "text", "table" hoặc "content" (đoạn
+    parser HTML đánh dấu là nội dung, vd class `prov-content` của vbpl). Mỗi
+    block sinh đúng một node, cùng thứ tự (parser PDF dựa vào đây để gắn
+    footnote). node kind="annex" (từ tiêu đề Phụ lục trở đi) cũng giữ đúng một
+    node mỗi block.
 
     Schema (mỗi phần tử):
       id      — "số hiệu:ĐiềuN.Khoảnn.Điểmx"
                 (ADR-0012); chỉ article/clause/item mới có id
       kind    — chapter | section | article | clause | item
-                | table | content | preamble
+                | table | content | preamble | annex
       address — địa chỉ pháp lý của node ("Điều 5", "Khoản 2", "Điểm đ");
                 chapter/section không ID
       parent  — id của node cha (article/clause; content thuộc khoản đang mở);
@@ -76,14 +105,25 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
     cur_clause: dict | None = None
     last_letter = -1  # idx của điểm cuối trong khoản hiện tại (kiểm thứ tự)
 
-    def _check_dup(pid: str, text: str) -> None:
+    def _check_dup(pid: str, text: str) -> str:
+        """Trả về ID dùng cho node: giữ nguyên, hoặc thêm hậu tố "#n" ở lần xuất
+        hiện thứ hai trở đi với văn bản đã xác minh lỗi đánh số của bản gốc
+        (`_DUP_NUMBERING`); trùng ngoài danh sách đó thì raise."""
         first = seen.get(pid)
-        if first is not None:
+        if first is None:
+            seen[pid] = text
+            return pid
+        if doc_id not in _DUP_NUMBERING:
             raise ValueError(
                 f"ID trùng: {pid} (lần đầu ở text: {first[:60]!r}; "
                 f"lần sau: {text[:60]!r}) — văn bản cần errata hoặc xử lý ở P1"
             )
+        n = 2
+        while f"{pid}#{n}" in seen:
+            n += 1
+        pid = f"{pid}#{n}"
         seen[pid] = text
+        return pid
 
     errata = _ERRATA.get(doc_id, {})
     errata_substr = _ERRATA_SUBSTR.get(doc_id, {})
@@ -97,8 +137,46 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             text = text.replace(old, new)
         return text
 
-    for kind, raw_text in blocks:
-        text = _apply_errata(raw_text)
+    blocks = list(blocks)
+    texts = [_apply_errata(text) for _, text in blocks]
+    # Nội dung văn bản bị sửa đổi (ticket 05): chỉ thị sửa đổi kết thúc bằng
+    # "… như sau:" mở vùng trích dẫn, kéo dài tới chỉ thị sửa đổi kế tiếp hoặc
+    # tiêu đề Điều/Chương/Mục kế tiếp. Đoạn trong vùng không sinh provision.
+    # Đoạn vbpl đánh dấu `prov-content` cũng vậy (markup không phủ đủ mọi file).
+    quoted: list[bool] = []
+    open_quote = False
+    for (kind, _), text in zip(blocks, texts):
+        if kind != "text":
+            quoted.append(kind == "content")
+            continue
+        if open_quote and (
+            _DIRECTIVE_RE.match(text)
+            or _ARTICLE_RE.match(text)
+            or _CHAPTER_RE.match(text)
+            or _SECTION_RE.match(text)
+        ):
+            open_quote = False
+        quoted.append(open_quote)
+        if (
+            open_quote is False
+            and _AMEND_OPEN_RE.search(text)
+            and _DIRECTIVE_RE.match(text)
+        ):
+            open_quote = True
+
+    annex = False
+    for i, (kind, _raw_text) in enumerate(blocks):
+        text = texts[i]
+        if annex or _ANNEX_RE.match(text) or (kind == "table" and "Nơi nhận" in text):
+            # Phụ lục / mẫu biểu / bảng chữ ký–nơi nhận: node riêng, không sinh
+            # provision và không dính vào Điều cuối.
+            annex = True
+            cur_article = None
+            cur_clause = None
+            out.append(
+                {"kind": "annex", "address": None, "parent": None, "text": text}
+            )
+            continue
         if kind == "table":
             # Bảng giữ nguyên dạng text, gắn vào Điều hiện tại (nếu có)
             out.append(
@@ -106,6 +184,20 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
                     "kind": "table",
                     "address": cur_article["address"] if cur_article else None,
                     "parent": cur_article["id"] if cur_article else None,
+                    "text": text,
+                }
+            )
+            continue
+
+        if quoted[i]:
+            # Nội dung văn bản bị sửa đổi (trích dẫn trong chỉ thị sửa đổi): gắn
+            # vào provision đang mở, không sinh ID.
+            owner = cur_clause or cur_article
+            out.append(
+                {
+                    "kind": "content",
+                    "address": owner["address"] if owner else None,
+                    "parent": owner["id"] if owner else None,
                     "text": text,
                 }
             )
@@ -127,7 +219,7 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             continue
         if _ARTICLE_RE.match(text):
             address = re.sub(r"\s+", " ", _ARTICLE_HEAD_RE.match(text).group(1))
-            pid = f"{doc_id}:{address.replace(' ', '')}"
+            pid = _check_dup(f"{doc_id}:{address.replace(' ', '')}", text)
             cur_article = {
                 "id": pid,
                 "kind": "article",
@@ -137,14 +229,13 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             }
             cur_clause = None
             last_letter = -1
-            _check_dup(pid, text)
             out.append(cur_article)
             continue
         clause_match = _CLAUSE_RE.match(text)
         if clause_match and cur_article is not None:
             num = clause_match.group(1)
             address = f"Khoản {num}"
-            pid = f"{cur_article['id']}.{address.replace(' ', '')}"
+            pid = _check_dup(f"{cur_article['id']}.{address.replace(' ', '')}", text)
             cur_clause = {
                 "id": pid,
                 "kind": "clause",
@@ -153,7 +244,6 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
                 "text": text,
             }
             last_letter = -1
-            _check_dup(pid, text)
             out.append(cur_clause)
             continue
         item_match = _ITEM_RE.match(text)
@@ -169,8 +259,7 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             last_letter = idx
             address = f"Điểm {letter}"
             parent = cur_clause if cur_clause is not None else cur_article
-            pid = f"{parent['id']}.{address.replace(' ', '')}"
-            _check_dup(pid, text)
+            pid = _check_dup(f"{parent['id']}.{address.replace(' ', '')}", text)
             out.append(
                 {
                     "id": pid,

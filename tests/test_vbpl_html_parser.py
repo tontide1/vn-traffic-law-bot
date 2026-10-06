@@ -39,16 +39,15 @@ def test_nd168_counts_match_prov_classes():
     - prov-section = 25: tương tự, gồm 8 tiêu đề "Mục n" + 17 dòng tên mục → parser 8.
     - article = 55: khớp.
     - clause = 332: khớp.
-    - item: parser 910, prov-item = 909. Đoạn thừa là "b) Thực hiện hành vi…"
-      trong khoản 3 Điều 52: text trích dẫn của văn bản bị sửa đổi (sau dòng
-      "“a) …"), vbpl xếp là prov-content. Parser hiện nhận nhầm là điểm;
-      ticket 05 xử lý text trích dẫn.
+    - item = 909: khớp. Dòng "b) Thực hiện hành vi…" trong khoản 3 Điều 52 là
+      text trích dẫn văn bản bị sửa đổi (sau dòng "“a) …") → ticket 05 gắn thành
+      node content, không sinh Điểm.
     """
     provisions = parse_vbpl_html(load("168-2024-ND-CP.vbpl.html"))
     kinds = [p["kind"] for p in provisions]
     assert kinds.count("article") == 55
     assert kinds.count("clause") == 332
-    assert kinds.count("item") == 910
+    assert kinds.count("item") == 909
     assert kinds.count("chapter") == 4
     assert kinds.count("section") == 8
 
@@ -147,15 +146,12 @@ def test_item_attaches_to_preceding_clause_not_next_article():
     assert "Điều4" not in items[0]["id"]
 
 
-def test_tables_kept_as_text():
-    """Bảng giữ dạng text, thao tác trên <table> nguyên văn — kiểm bằng văn bản
-    giả lập + kiểm 236 lọc template portal không lẫn cookie modal vào clause/item.
-    Riêng 236 hiện raise ID trùng (Khoản 2 của Điều 2 gán cho cả clause gốc và
-    clause sửa đổi) — đúng chủ đích, ticket 05 xử lý văn bản sửa đổi."""
-    html = load("236-2026-ND-CP.vbpl.html")
-    with pytest.raises(ValueError, match="ID trùng"):
-        parse_vbpl_html(html)
-    # bảng thật trong thân văn bản → node 'table' gắn Điều hiện tại (test dưới)
+def test_236_portal_template_cut_from_provisions():
+    """Template portal vbpl (bảng cookie/modal trước "CỘNG HÒA") không lọt vào
+    provision. Hợp đồng `<table>` → node text do test tổng hợp bên dưới giữ."""
+    provisions = parse_vbpl_html(load("236-2026-ND-CP.vbpl.html"))
+    assert not any("cookie" in p["text"].lower() for p in provisions)
+    assert not any("tiếp tục sử dụng trang web" in p["text"] for p in provisions)
 
 
 def test_synthetic_table_becomes_text_node():
@@ -183,12 +179,111 @@ def test_nd168_with_errata_all_ids_unique():
     assert "168/2024/NĐ-CP:Điều16.Khoản2.Điểmd" in ids
 
 
-def test_amendment_doc_raises_on_duplicates():
-    """Văn bản sửa đổi (184/2025) hiện sinh ID trùng hàng loạt vì text dẫn chiếu
-    'được sửa đổi như sau' bị parse thành provision — phải raise, ticket 05 xử lý."""
-    html = load("184-2025-ND-CP.vbpl.html")
+# --- Ticket 05: ranh giới văn bản sửa đổi, Phụ lục, ID trùng của bản gốc ---
+
+AMENDMENT_DOCS = [
+    "09-2025-TT-BXD.vbpl.html",
+    "105-2026-TT-BCA.vbpl.html",
+    "13-2025-TT-BCA.vbpl.html",
+    "17-2026-TT-BXD.vbpl.html",
+    "184-2025-ND-CP.vbpl.html",
+    "236-2026-ND-CP.vbpl.html",
+    "238-2026-ND-CP.vbpl.html",
+    "24-2026-TT-BXD.vbpl.html",
+    "72-2025-TT-BXD.vbpl.html",
+]
+
+
+@pytest.mark.parametrize("name", AMENDMENT_DOCS)
+def test_amendment_doc_ids_unique(name):
+    """Ticket 05: văn bản sửa đổi parse được, không còn ID trùng (trước đây
+    parser raise ValueError)."""
+    provisions = parse_vbpl_html(load(name))
+    ids = [p["id"] for p in provisions if "id" in p]
+    assert ids
+    assert len(ids) == len(set(ids))
+
+
+def test_amendment_directive_quote_is_content_not_provision():
+    """Ticket 05: đoạn sau chỉ thị "… như sau:" là trích dẫn văn bản bị sửa đổi,
+    gắn vào chỉ thị đang mở dạng kind="content" (không ID), không thành Khoản
+    của chính văn bản sửa đổi."""
+    provisions = parse_vbpl_html(load("184-2025-ND-CP.vbpl.html"))
+    k1 = next(p for p in provisions if p.get("id") == "184/2025/NĐ-CP:Điều3.Khoản1")
+    assert k1["text"].startswith("1. Bổ sung khoản 6, khoản 7")
+    quoted = [p for p in provisions if p.get("parent") == k1["id"]]
+    assert [p["kind"] for p in quoted] == ["content", "content"]
+    assert "id" not in quoted[0]
+    assert quoted[0]["text"].startswith("“6.")
+    assert "184/2025/NĐ-CP:Điều3.Khoản2" in {p.get("id") for p in provisions}
+
+
+def test_nd168_quoted_text_is_content_not_item():
+    """Ticket 05: dòng "b) Thực hiện hành vi…" trong trích dẫn của khoản 3
+    Điều 52 NĐ 168 là content, không sinh Điểm trùng."""
+    provisions = parse_vbpl_html(load("168-2024-ND-CP.vbpl.html"))
+    k3 = next(p for p in provisions if p.get("id") == "168/2024/NĐ-CP:Điều52.Khoản3")
+    children = [p for p in provisions if p.get("parent") == k3["id"]]
+    assert [p["kind"] for p in children] == ["content", "content"]
+    assert children[1]["text"].startswith("b) Thực hiện hành vi vi phạm")
+
+
+def test_annex_cuts_form_articles():
+    """Ticket 05: từ "PHỤ LỤC" trở đi là node annex, không sinh provision; mẫu
+    Quyết định trong phụ lục ("Điều 1. Phê duyệt…") không thành Điều."""
+    provisions = parse_vbpl_html(load("72-2025-TT-BXD.vbpl.html"))
+    first_annex = next(i for i, p in enumerate(provisions) if p["kind"] == "annex")
+    assert provisions[first_annex]["text"].startswith("Nơi nhận")
+    tail = provisions[first_annex:]
+    assert any(p["text"].startswith("PHỤ LỤC I") for p in tail)
+    assert any(p["text"].startswith("Điều 1. Phê duyệt") for p in tail)
+    assert not [p for p in tail if p["kind"] in ("article", "clause", "item")]
+    assert not [p for p in tail if "id" in p]
+
+
+def test_signature_table_is_annex_not_last_article_child():
+    """Ticket 05: bảng chữ ký/nơi nhận đứng trước Phụ lục (236) là node annex,
+    không dính vào Điều cuối."""
+    provisions = parse_vbpl_html(load("236-2026-ND-CP.vbpl.html"))
+    last = [p for p in provisions if p["kind"] == "article"][-1]
+    assert not [
+        p
+        for p in provisions
+        if p.get("parent") == last["id"] and p["kind"] == "table"
+    ]
+    assert any(
+        p["kind"] == "annex" and p["text"].startswith("Nơi nhận")
+        for p in provisions
+    )
+
+
+def test_duplicate_source_numbering_gets_suffix():
+    """Quyết định ticket 05 với ADR-0012: 09/2025/TT-BXD đánh số trùng ở bản
+    gốc (Công báo số 911+912 ngày 17-7-2025 in "5." hai lần ở Điều 2 và "11."
+    hai lần ở Điều 16). Giữ nguyên ký hiệu gốc, lần thứ hai thêm hậu tố "#2";
+    text giữ nguyên như bản gốc."""
+    provisions = parse_vbpl_html(load("09-2025-TT-BXD.vbpl.html"))
+    by_id = {p["id"]: p for p in provisions if "id" in p}
+    assert by_id["09/2025/TT-BXD:Điều2.Khoản5"]["text"].startswith("5. Sửa đổi")
+    assert by_id["09/2025/TT-BXD:Điều2.Khoản5#2"]["text"].startswith("5. Thay thế")
+    assert (
+        by_id["09/2025/TT-BXD:Điều2.Khoản5#2.Điểma"]["parent"]
+        == "09/2025/TT-BXD:Điều2.Khoản5#2"
+    )
+    assert by_id["09/2025/TT-BXD:Điều16.Khoản11#2"]["text"].startswith("11. Bỏ cụm từ")
+
+
+def test_duplicate_id_in_unverified_doc_still_raises():
+    """Lưới an toàn ADR-0012: văn bản chưa xác minh có ID trùng thì vẫn raise,
+    không âm thầm thêm hậu tố."""
+    doc = (
+        FAKE_ID
+        + "<p><strong>Điều 1. Phạm vi</strong></p>"
+        + "<p>1. Nội dung thứ nhất.</p>"
+        + "<p>1. Nội dung trùng số.</p>"
+    )
     with pytest.raises(ValueError, match="ID trùng"):
-        parse_vbpl_html(html)
+        parse_vbpl_html(doc)
 
 
 def test_content_line_with_kinh_word_stays_in_article():
