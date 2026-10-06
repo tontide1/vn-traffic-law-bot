@@ -33,6 +33,13 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
    Chương (mỗi chương một TT); 51/2024/TT-BGTVT gồm 5 part Công báo
    (p3–p5 nặng 20–30MB, là Phụ lục/QCVN). Chưa quyết cách tách provision (P1).
 
+7. **Errata HTML vbpl NĐ 168** (đối chiếu bằng ảnh trang của `168-2024-ND-CP.bocongan.pdf`, không dựa vào lớp OCR):
+   HTML vbpl gõ sai ký hiệu điểm ở 3 chỗ, làm trùng provision ID (ADR-0012).
+   - Điều 16 khoản 2 "đ) Điều khiển xe gắn biển số không đúng…" → đúng là **d)** (PDF trang 41; khoản 4 điểm a cũng dẫn "điểm d khoản 2").
+   - Điều 40 khoản 3 "đ) Sử dụng thiết bị, dụng cụ…" → đúng là **d)** (PDF trang 86).
+   - Điều 40 khoản 3 "c) Lưu trữ hồ sơ, tài liệu, dữ liệu chứng nhận…" → đúng là **e)** (PDF trang 86).
+   HTML vbpl có thể còn lỗi kiểu này ở văn bản khác: parser phải báo lỗi khi ID trùng hoặc ký hiệu điểm sai thứ tự.
+
 ## Bảng file
 
 | # | File | Số hiệu | Đơn vị index | URL nguồn | Định dạng |
@@ -47,7 +54,7 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
 | 8 | 218-2026-ND-CP.congbao.pdf | 218/2026/NĐ-CP (trong VBHN 58) | 4 | https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-218-2026-nd-cp-469823.htm | PDF 112 trang |
 | 9 | 94-2026-ND-CP.vbpl.html + .vanban.pdf | 94/2026/NĐ-CP | 5 | vbpl x--62779260…; https://vanban.chinhphu.vn/?docid=217390&pageid=27160 | HTML + PDF scan 79 trang |
 | 10 | 65-VBHN-BXD.signed.pdf | 65/2026/VBHN-BXD (27/08/2026) | 6 | https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/8/65-vbhn-bxd.signed.pdf | PDF ký số 192 trang (trống ô số, xem lưu ý 1) |
-| 11 | 168-2024-ND-CP.vbpl.html | 168/2024/NĐ-CP (gốc) | 7 | https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-168-2024-nd-cp--173920 | HTML toàn văn |
+| 11 | 168-2024-ND-CP.vbpl.html + .bocongan.pdf | 168/2024/NĐ-CP (gốc) | 7 | https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-168-2024-nd-cp--173920; https://bocongan.gov.vn/media/bca-media/bo-cong-an/documents/legal_documents/1260/168_2024_N%C4%90-CP_26122024.pdf | HTML toàn văn + PDF scan có lớp OCR (ABBYY) 111 trang, tải bổ sung 06/10/2026 để đối chiếu errata (lưu ý 7) |
 | 12 | 238-2026-ND-CP.vbpl.html + .signed.pdf | 238/2026/NĐ-CP | 7 (+P) | vbpl x--f4b0c320…; https://vanban.chinhphu.vn/?docid=218613&pageid=27160 | HTML + PDF scan 14 trang |
 | 13 | 336-2025-ND-CP.vbpl.html + .signed.pdf + .congbao.pdf | 336/2025/NĐ-CP | 8 | vbpl x--185666; datafiles congbaocdn; https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-336-2025-nd-cp-467811.htm | HTML + 2 PDF 32 trang |
 | 14 | 51-2024-TT-BGTVT.congbao-p1..p5.pdf | 51/2024/TT-BGTVT | 9 | https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm | PDF 5 part (p3–p5 là Phụ lục/QCVN) |
