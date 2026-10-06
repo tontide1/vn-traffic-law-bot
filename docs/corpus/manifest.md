@@ -39,11 +39,70 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
    - Điều 40 khoản 3 "đ) Sử dụng thiết bị, dụng cụ…" → đúng là **d)** (PDF trang 86).
    - Điều 40 khoản 3 "c) Lưu trữ hồ sơ, tài liệu, dữ liệu chứng nhận…" → đúng là **e)** (PDF trang 86).
    HTML vbpl có thể còn lỗi kiểu này ở văn bản khác: parser phải báo lỗi khi ID trùng hoặc ký hiệu điểm sai thứ tự.
+   Errata của `41-VBHN-BCA.bocongan.html` (LibreOffice) ghi ở lưu ý 9.
+   **Bản gốc đánh số trùng (không phải lỗi parser): `09/2025/TT-BXD` Điều 2 in "5." hai lần,
+   Điều 16 in "11." hai lần** (đối chiếu Công báo 911+912 ngày 17-7-2025, ticket 05).
+   ID giữ ký hiệu gốc theo ADR-0012, lần xuất hiện thứ hai thêm hậu tố `#2`
+   (`_DUP_NUMBERING` trong `provision_parser`; văn bản khác vẫn raise khi ID trùng):
+   - `09/2025/TT-BXD:Điều2.Khoản5` ("…đ) Bãi bỏ Điều 48.") và `…Khoản5#2`
+     ("5. Thay thế một số nội dung tại Phụ lục I … 05/2024/TT-BXD", kèm điểm a/b);
+   - `09/2025/TT-BXD:Điều16.Khoản11` ("11. Thay thế Phụ lục II … 75/2014/TT-BGTVT")
+     và `…Khoản11#2` ("11. Bỏ cụm từ 'Chi cục Đường thủy nội địa'…").
 
 8. **`55-VBHN-VPQH.pdf` trang 74** là ảnh scan, lớp OCR không dấu ("Nguoi h9c lai xe da dugc…").
    Text khoản 4–7 Điều 89 chép từ ảnh trang vào `_PAGE_ERRATA` của parser PDF; khoản 4–6
    đối chiếu khớp nguyên văn toàn văn Luật 36/2024 (hcc.nghean.gov.vn), khoản 7 khớp các số
    liệu (Nghị quyết số 73/2022/QH15, điểm d khoản 1 Điều 38) nhưng chưa đối chiếu nguyên văn.
+
+9. **Errata HTML LibreOffice `41-VBHN-BCA` — "công ích"** (chủ dự án đồng ý 06/10/2026, ticket 06):
+   79/2024 khoản 2 Điều 17 có "qua dịch vụ bưu chính **công ích** thì đăng ký với đơn vị dịch vụ
+   bưu chính công ích" (điểm c, 2 lần) và "từ đơn vị dịch vụ bưu chính công ích" (điểm d, 1 lần);
+   13/2025 khoản 10 Điều 12 yêu cầu bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2 Điều 17;
+   VBHN chỉ bỏ lần thứ hai ở điểm c (điểm d đã bỏ đúng) → parser sửa lần còn lại.
+   - Nguồn: 13/2025 (khoản 10 Điều 12) + 79/2024 (khoản 2 Điều 17) + 41/VBHN-BCA.
+   - Cơ chế: `_ERRATA_SUBSTR` trong `provision_parser` (thay **chuỗi con** giữa đoạn; `_ERRATA` cũ
+     chỉ thay đầu đoạn, giữ nguyên cho NĐ 168). File `41-VBHN-BCA.bocongan.html` giữ nguyên.
+   - `doc_id` của VBHN: `41/VBHN-BCA@2025-09-11` (VBHN ký xác thực 11/09/2025) theo ADR-0002/0012.
+   - Trích dẫn hiển thị: "theo VBHN, đã đối chiếu 13/2025" (dùng ở giai đoạn trích dẫn).
+
+10. **Errata trang PDF (ticket 07, `_PAGE_ERRATA` trong `vbpl_pdf_parser`)** — chốt với chủ dự án
+    07/10/2026. Tiêu chí "không mất trang": **trang đọc được = trang parse + trang trong errata**.
+    Danh sách rỗng `[]` là trang trắng/bỏ có chủ đích đã ghi nhận; danh sách có nội dung là đoạn
+    chép từ ảnh trang của chính PDF. File part Công báo nhiều part đánh số trang riêng nên
+    `doc_id` dùng hậu tố `#pN` (mỗi part một entry errata).
+    - Trang trắng cuối part (0 dòng text, kèm dòng "(Xem tiếp Công báo số …)" ở trang trước):
+      `47-2024-TT-BGTVT.congbao.pdf` p95; `51-2024-TT-BGTVT.congbao-p1..p4.pdf` p95 mỗi part.
+    - `65-VBHN-BXD.signed.pdf` p109 (kẹp giữa 2 mẫu biểu Phụ lục): chỉ có số trang `109`.
+    - `58-VBHN-BXD.congbao-p2.pdf` p30/31 (chỉ có số trang) và p27/28 (mẫu GMS tiếng Anh,
+      vi_ratio ~0): **BỎ có chủ đích**, chỉ dùng bản tiếng Việt của mẫu.
+    - `49-VBHN-VPQH.pdf` p66 (ảnh scan, OCR không dấu): gõ lại **Điều 86 (tiêu đề + khoản 1–2)
+      + khối chữ ký** từ ảnh trang. Khoản 1–2 đối chiếu khớp nguyên văn Điều 86 Luật 35/2024;
+      `doc_id` chốt `49/VBHN-VPQH@2026-03-17` (ngày 17 đọc từ ảnh trang ký). Khối Nơi nhận
+      không chép. Sau errata: 6 Chương I–VI, **86 Điều 1..86 liên tục**.
+    - `doc_id` errata: `47/2024/TT-BGTVT`, `51/2024/TT-BGTVT#p1..#p4`,
+      `65/2026/VBHN-BXD@2026-08-27`, `58/VBHN-BXD@2026-07-02#p2`.
+    - Tạm thời (chờ ticket 05 phủ đủ): vùng Phụ lục OCR hỏng của 36-BYT (p6 "PlltJ LUC I")
+      latch gộp dòng trong parser PDF để dòng đánh số trong Phụ lục không sinh ID trùng;
+      khi 05 nhận header Phụ lục OCR hỏng thành `kind="annex"` thì bỏ latch.
+
+11. **Kết quả parse PDF-only lượt 2 (ticket 07 + 05, 07/10/2026)** — đo bằng parser hiện tại:
+    - `27-VBHN-BXD.congbao.pdf`: 34 Điều 1..34 liên tục, Phụ lục chương trình → `annex`.
+    - `29-VBHN-BXD.congbao.pdf` và `.signed.pdf`: cùng 47 Điều 1..47 liên tục, Phụ lục mẫu bảng → `annex`.
+    - `58-VBHN-BXD.congbao-p1.pdf`: 78 Điều 1..78 liên tục. Ô số của **bảng** khung chương trình
+      trong Điều 12 (p21: các dòng chỉ gồm "1." … "4.", "5.") không phải tiêu đề khoản/điểm:
+      `_NUM_FRAG_RE` trong `vbpl_pdf_parser` luôn gộp vào đoạn đang mở (trước đây "4. 5."
+      thành `Điều12.Khoản4` giả và raise trùng với khoản 4 thật).
+    - `65/2026/VBHN-BXD`: 71 article (Điều 1..70 + **Điều 52a** chèn thêm của NĐ sửa đổi),
+      mẫu biểu → `annex`. Footnote mở đầu VBHN ("1 Nghị định số 218/2026…") gắn vào preamble
+      (cơ chế như footnote 1 của 74-VBHN).
+    - Leftover header Công báo/ký số trong provision (không tính `annex` mẫu biểu và
+      `footnote`): **0** trên cả 8 file 27, 29 (2 nguồn), 47, 36, 49, 65, 58-p1.
+    - Còn raise: **`51-2024-TT-BGTVT.congbao-p1.pdf` ID trùng `Điều1`** (Điều 1 TT "Ban hành kèm
+      theo… QCVN" vs Điều 1 QCVN 41:2024 "Phạm vi điều chỉnh"). 1756 đoạn của p1 **không đoạn
+      nào khớp `_is_annex`** nên QCVN chưa cắt được phía `provision_parser`; p2/p3 ra `annex`
+      sạch (0 Điều), p4 chỉ còn vài dòng bìa (hình biển báo). Cần hook phía 05: từ đoạn bìa
+      `QCVN 41:2024/…` (parser PDF đã tách riêng làm mốc ổn định) trở đi → `kind="annex"`.
+      Test `test_51p1_qcvn_dup_blocked_pending_hook` ghi nhận blocker này.
 
 ## Chuyển đổi DOC → HTML (đơn vị 15, ticket 04)
 
@@ -65,9 +124,11 @@ soffice --headless --convert-to html docs/corpus/sources/41-VBHN-BCA.bocongan.do
   ở ticket `.scratch/p1-corpus/issues/04-convert-41-vbhn-doc.md`.
 - **Cần chủ dự án xem:** Điều 17 khoản 2 điểm c — 79/2024 có "công ích" 2 lần, 13/2025
   (khoản 10 Điều 12) yêu cầu bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2 Điều 17,
-  nhưng VBHN chỉ bỏ lần thứ hai. File chuyển giữ nguyên VBHN; chờ quyết định errata.
+  nhưng VBHN chỉ bỏ lần thứ hai. File chuyển giữ nguyên VBHN. **Đã chốt (06/10/2026):**
+  áp errata theo 13/2025, thực hiện ở ticket 06.
 - HTML này không có `ld+json` như HTML vbpl: `parse_document_id` sẽ raise, phải truyền
-  `doc_id` tường minh (`41/VBHN-BCA`) khi tích hợp parser.
+  `doc_id` tường minh (`41/VBHN-BCA@2025-09-11`, xem lưu ý 9) khi tích hợp parser
+  (`parse_vbpl_html(html, doc_id)`, ticket 06).
 
 ## Bảng file
 
@@ -86,7 +147,7 @@ soffice --headless --convert-to html docs/corpus/sources/41-VBHN-BCA.bocongan.do
 | 11 | 168-2024-ND-CP.vbpl.html + .bocongan.pdf | 168/2024/NĐ-CP (gốc) | 7 | https://vbpl.vn/van-ban/chi-tiet/nghi-dinh-so-168-2024-nd-cp--173920; https://bocongan.gov.vn/media/bca-media/bo-cong-an/documents/legal_documents/1260/168_2024_N%C4%90-CP_26122024.pdf | HTML toàn văn + PDF scan có lớp OCR (ABBYY) 111 trang, tải bổ sung 06/10/2026 để đối chiếu errata (lưu ý 7) |
 | 12 | 238-2026-ND-CP.vbpl.html + .signed.pdf | 238/2026/NĐ-CP | 7 (+P) | vbpl x--f4b0c320…; https://vanban.chinhphu.vn/?docid=218613&pageid=27160 | HTML + PDF scan 14 trang |
 | 13 | 336-2025-ND-CP.vbpl.html + .signed.pdf + .congbao.pdf | 336/2025/NĐ-CP | 8 | vbpl x--185666; datafiles congbaocdn; https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-336-2025-nd-cp-467811.htm | HTML + 2 PDF 32 trang |
-| 14 | 51-2024-TT-BGTVT.congbao-p1..p5.pdf | 51/2024/TT-BGTVT | 9 | https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm | PDF 5 part (p3–p5 là Phụ lục/QCVN) |
+| 14 | 51-2024-TT-BGTVT.congbao-p1..p4.pdf | 51/2024/TT-BGTVT | 9 | https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm | PDF 4 part (p3–p4 là Phụ lục/QCVN; part 5 bỏ ngày 07/10/2026 do chỉ chứa hình minh họa biển báo) |
 | 15 | 74-VBHN-TT-BXD.congbao.pdf | 74/2026/VBHN-TT-BXD (15/09/2026) | 10 | https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-74-2026-vbhn-tt-bxd-470578/68818.htm | PDF 9 trang (Công báo 530-VBHN) |
 | 16 | 38-2024-TT-BGTVT.vbpl.html | 38/2024/TT-BGTVT (trong VBHN 74) | 10 | https://vbpl.vn/van-ban/chi-tiet/x--173068 | HTML toàn văn |
 | 17 | 09-2025-TT-BXD.vbpl.html | 09/2025/TT-BXD (trong VBHN 74) | 10 | https://vbpl.vn/van-ban/chi-tiet/x--178499 | HTML toàn văn |

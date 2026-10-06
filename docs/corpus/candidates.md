@@ -127,7 +127,7 @@ Dự thảo "Nghị định sửa đổi, bổ sung một số điều của cá
 | 15 | 41/VBHN-BCA (11/09/2025) ✅ | TT 79/2024 + 13/2025 + 51/2025 | **37/2026/TT-BCA, 62/2026/TT-BCA** (cả hai sửa 79/2024 sau ngày VBHN) |
 | 16 | 19/VBHN-BCA (26/04/2025) | TT 73/2024 + 13/2025 | — |
 | 17 | 18/VBHN-BCA (26/04/2025) | TT 72/2024 + 13/2025 | — |
-| 18 | 29/VBHN-BXD (12/06/2026) | TT 36/2024/TT-BGTVT + 72/2025 | 24/2026/TT-BXD (hl 01/06/2026, VBHN 29 chỉ hợp nhất tới 72/2025) |
+| 18 | 29/VBHN-BXD (12/06/2026) | TT 36/2024/TT-BGTVT + 72/2025 + 24/2026 (VBHN liệt kê cả 24/2026 ở mục 2, đối chiếu 07/10/2026 — xem ticket 07) | — |
 | 19 | 47/2024/TT-BGTVT | — | 71/2025/TT-BXD (Chương VII), 24/2026/TT-BXD (Chương III) |
 
 Những ô ❓ đã chốt hết khi tải file ở P1 (xem manifest và ghi chú Nhóm B).
@@ -135,7 +135,7 @@ Những ô ❓ đã chốt hết khi tải file ở P1 (xem manifest và ghi ch�
 ## Nghi vấn
 
 - 35/2024/TT-BGTVT (đào tạo, sát hạch): có thể đã bị 12/2025/TT-BCA và 14/2025/TT-BXD thay thế. Mới là suy đoán, chưa kiểm chứng.
-- **Nhóm B đã chốt 06/10/2026 (từ file tải về):** (1) TT 37/2026/TT-BCA có thật (hl 08/06/2026, Chương I sửa 79/2024, Chương II sửa 82/2024) nhưng **không** sửa 47/2024 → đơn vị 19 bỏ +P 37/2026, thay bằng 71/2025/TT-BXD (Chương VII sửa 47/2024) và 24/2026/TT-BXD (Chương III sửa 47/2024); 37/2026 giữ làm +P đơn vị 15. Phát hiện thêm 62/2026/TT-BCA (hl 18/05/2026, Điều 7 sửa 79/2024) → +P đơn vị 15. (2) TT 24/2026/TT-BXD có thật (hl 01/06/2026, sửa 36/2024, 72/2025 và 47/2024); VBHN 29/VBHN-BXD (12/06/2026) chỉ hợp nhất tới 72/2025 → 24/2026 làm +P đơn vị 18. (3) VBHN 41/VBHN-BCA đã xác minh (xem ²⁰). (4) các dòng "chưa thấy VBHN" giữ nguyên sau khi quét: 51/2024, 12/2025, 36/2024/TT-BYT, 47/2024.
+- **Nhóm B đã chốt 06/10/2026 (từ file tải về):** (1) TT 37/2026/TT-BCA có thật (hl 08/06/2026, Chương I sửa 79/2024, Chương II sửa 82/2024) nhưng **không** sửa 47/2024 → đơn vị 19 bỏ +P 37/2026, thay bằng 71/2025/TT-BXD (Chương VII sửa 47/2024) và 24/2026/TT-BXD (Chương III sửa 47/2024); 37/2026 giữ làm +P đơn vị 15. Phát hiện thêm 62/2026/TT-BCA (hl 18/05/2026, Điều 7 sửa 79/2024) → +P đơn vị 15. (2) TT 24/2026/TT-BXD có thật (hl 01/06/2026, sửa 36/2024, 72/2025 và 47/2024); **SỬA 07/10/2026:** VBHN 29/VBHN-BXD (12/06/2026) hợp nhất cả 24/2026 (header VBHN mục 2 + nội dung Điều 14/15 của 24/2026 có trong Điều 38 của VBHN — xem ticket 07) → 24/2026 chỉ còn là +P của đơn vị 19. (3) VBHN 41/VBHN-BCA đã xác minh (xem ²⁰). (4) các dòng "chưa thấy VBHN" giữ nguyên sau khi quét: 51/2024, 12/2025, 36/2024/TT-BYT, 47/2024.
 - ~~ADR-0002 dựa trên số hiệu VBHN sai~~ → **Đã giải quyết:** 49/VBHN-VPQH và 55/VBHN-VPQH (03/2026) đúng là VBHN của hai Luật. Kết luận ❌ trước đó là do nhầm với VBHN cũ trùng số (¹⁰, ¹³). ADR-0002 giữ nguyên.
 - ~~ADR-0002 addendum cần sửa~~ → **Đã sửa:** các cặp cần gắn trạng thái theo provision là 168 ↔ 238/2026 và 151 ↔ 184/2025 + 236/2026. Cặp 165 ↔ 241 không cần nữa vì đã có 65/2026/VBHN-BXD. Với 336/2025: Điều 25 bãi bỏ các provision của NĐ 100/2019, không nêu đích danh provision nào của 168 → ở P1 kiểm tra xem điều này có ảnh hưởng gì ngoài Điều 52 của 168 không (Điều 52 là điều 168 dùng để sửa NĐ 100/2019).
 - **Nhóm A còn lại:** A1 mới kiểm tra mẫu 168 và 336 (có HTML toàn văn); các văn bản lõi còn lại kiểm tra lúc tải file ở P1. A5 (danh sách Điều/Khoản của 168 bị 238/2026 sửa đổi/bãi bỏ — lấy từ điều khoản thi hành của 238/2026 khi có file) chưa làm.
