@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Với mỗi văn bản: tải bản text (HTML toàn văn hoặc DOC/DOCX) nếu có, ưu tiên vbpl.vn (ADR-0001), kèm bản PDF Công báo/VBHN nếu có. Mọi file đều được commit (ADR-0010)
 - [x] Một file manifest liệt kê từng file: số hiệu (VBHN kèm ngày), đơn vị index số mấy, URL nguồn, ngày tải, định dạng
@@ -20,3 +20,4 @@ Cần trình duyệt headless (vbpl.vn render bằng JavaScript). Việc nhẹ, 
 - 06/10/2026: xong 6/6 checkbox, chờ chủ dự án kiểm thử ngẫu nhiên. 59 file (~144MB) trong `docs/corpus/sources/` + `docs/corpus/manifest.md`; `candidates.md` đã chốt hết ô ❓.
 - Cách tải: PDF trực tiếp bằng curl từ datafiles/congbao/vanban.chinhphu.vn và CSDL Bộ Công an; HTML toàn văn vbpl.vn bằng Playwright (headless + stealth, trang chi tiết mở trực tiếp theo ID — UI search của vbpl hỏng nút bấm, nhưng API search trả về ID trong POST flight data; MCP browser bị chặn 403). Script chỉ ở /tmp, không commit.
 - Kết quả đối chiếu (chi tiết trong manifest): 3 ô ❓ chốt xong (41/VBHN-BCA tồn tại; 24/2026/TT-BXD sửa cả 36/2024, 72/2025 và 47/2024; 37/2026/TT-BCA không sửa 47/2024). Phát hiện thêm 62/2026/TT-BCA (sửa 79/2024) và 71/2025/TT-BXD (sửa 47/2024) → đã tải, đã vào +P. Lệch ghi nhận: PDF VBHN để trống ô số hiệu; 3 PDF scan cần OCR (236/238/94); VBHN 14/18/19 thiếu file (dùng văn bản thành phần); ID vbpl 177981 lạ đã loại.
+- 06/10/2026: chủ dự án đã spot-check, đạt.
