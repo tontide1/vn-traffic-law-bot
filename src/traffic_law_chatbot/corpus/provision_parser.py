@@ -5,7 +5,7 @@ gốc; Chương và Mục không vào ID), kiểm ID trùng và thứ tự đi�
 
 Parser phải KHÔNG âm thầm sinh ID trùng (ADR-0012): phát hiện ID trùng hoặc
 ký hiệu điểm sai thứ tự thì raise ValueError. Errata đã kiểm chứng nằm ở
-`_ERRATA` (manifest mục 7).
+`_ERRATA` (sửa đầu đoạn) và `_ERRATA_SUBSTR` (sửa giữa đoạn) — manifest mục 7–9.
 """
 
 import re
@@ -39,6 +39,16 @@ _ERRATA: dict[str, dict[str, str]] = {
         "c) Lưu trữ hồ sơ, tài liệu, dữ liệu chứng nhận": (
             "e) Lưu trữ hồ sơ, tài liệu, dữ liệu chứng nhận"
         ),
+    },
+}
+
+# Errata sửa giữa đoạn: thay chuỗi con (không phải đầu đoạn như `_ERRATA`).
+_ERRATA_SUBSTR: dict[str, dict[str, str]] = {
+    # 13/2025 khoản 10 Điều 12 bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2
+    # Điều 17; 79/2024 có 2 lần ở điểm c + 1 lần ở điểm d, VBHN chỉ bỏ lần thứ
+    # hai (manifest lưu ý 9). File HTML gốc giữ nguyên.
+    "41/VBHN-BCA@2025-09-11": {
+        "bưu chính công ích thì": "bưu chính thì",
     },
 }
 
@@ -76,11 +86,15 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
         seen[pid] = text
 
     errata = _ERRATA.get(doc_id, {})
+    errata_substr = _ERRATA_SUBSTR.get(doc_id, {})
 
     def _apply_errata(text: str) -> str:
         for old, new in errata.items():
             if text.startswith(old):
-                return new + text[len(old) :]
+                text = new + text[len(old) :]
+                break
+        for old, new in errata_substr.items():
+            text = text.replace(old, new)
         return text
 
     for kind, raw_text in blocks:

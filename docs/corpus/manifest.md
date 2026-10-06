@@ -39,11 +39,23 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
    - Điều 40 khoản 3 "đ) Sử dụng thiết bị, dụng cụ…" → đúng là **d)** (PDF trang 86).
    - Điều 40 khoản 3 "c) Lưu trữ hồ sơ, tài liệu, dữ liệu chứng nhận…" → đúng là **e)** (PDF trang 86).
    HTML vbpl có thể còn lỗi kiểu này ở văn bản khác: parser phải báo lỗi khi ID trùng hoặc ký hiệu điểm sai thứ tự.
+   Errata của `41-VBHN-BCA.bocongan.html` (LibreOffice) ghi ở lưu ý 9.
 
 8. **`55-VBHN-VPQH.pdf` trang 74** là ảnh scan, lớp OCR không dấu ("Nguoi h9c lai xe da dugc…").
    Text khoản 4–7 Điều 89 chép từ ảnh trang vào `_PAGE_ERRATA` của parser PDF; khoản 4–6
    đối chiếu khớp nguyên văn toàn văn Luật 36/2024 (hcc.nghean.gov.vn), khoản 7 khớp các số
    liệu (Nghị quyết số 73/2022/QH15, điểm d khoản 1 Điều 38) nhưng chưa đối chiếu nguyên văn.
+
+9. **Errata HTML LibreOffice `41-VBHN-BCA` — "công ích"** (chủ dự án đồng ý 06/10/2026, ticket 06):
+   79/2024 khoản 2 Điều 17 có "qua dịch vụ bưu chính **công ích** thì đăng ký với đơn vị dịch vụ
+   bưu chính công ích" (điểm c, 2 lần) và "từ đơn vị dịch vụ bưu chính công ích" (điểm d, 1 lần);
+   13/2025 khoản 10 Điều 12 yêu cầu bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2 Điều 17;
+   VBHN chỉ bỏ lần thứ hai ở điểm c (điểm d đã bỏ đúng) → parser sửa lần còn lại.
+   - Nguồn: 13/2025 (khoản 10 Điều 12) + 79/2024 (khoản 2 Điều 17) + 41/VBHN-BCA.
+   - Cơ chế: `_ERRATA_SUBSTR` trong `provision_parser` (thay **chuỗi con** giữa đoạn; `_ERRATA` cũ
+     chỉ thay đầu đoạn, giữ nguyên cho NĐ 168). File `41-VBHN-BCA.bocongan.html` giữ nguyên.
+   - `doc_id` của VBHN: `41/VBHN-BCA@2025-09-11` (VBHN ký xác thực 11/09/2025) theo ADR-0002/0012.
+   - Trích dẫn hiển thị: "theo VBHN, đã đối chiếu 13/2025" (dùng ở giai đoạn trích dẫn).
 
 ## Chuyển đổi DOC → HTML (đơn vị 15, ticket 04)
 
@@ -65,9 +77,11 @@ soffice --headless --convert-to html docs/corpus/sources/41-VBHN-BCA.bocongan.do
   ở ticket `.scratch/p1-corpus/issues/04-convert-41-vbhn-doc.md`.
 - **Cần chủ dự án xem:** Điều 17 khoản 2 điểm c — 79/2024 có "công ích" 2 lần, 13/2025
   (khoản 10 Điều 12) yêu cầu bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2 Điều 17,
-  nhưng VBHN chỉ bỏ lần thứ hai. File chuyển giữ nguyên VBHN; chờ quyết định errata.
+  nhưng VBHN chỉ bỏ lần thứ hai. File chuyển giữ nguyên VBHN. **Đã chốt (06/10/2026):**
+  áp errata theo 13/2025, thực hiện ở ticket 06.
 - HTML này không có `ld+json` như HTML vbpl: `parse_document_id` sẽ raise, phải truyền
-  `doc_id` tường minh (`41/VBHN-BCA`) khi tích hợp parser.
+  `doc_id` tường minh (`41/VBHN-BCA@2025-09-11`, xem lưu ý 9) khi tích hợp parser
+  (`parse_vbpl_html(html, doc_id)`, ticket 06).
 
 ## Bảng file
 

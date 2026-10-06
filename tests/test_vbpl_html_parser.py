@@ -1,4 +1,5 @@
 # Test parser HTML vbpl — cổng qua NĐ 168 (ticket 02)
+import functools
 from pathlib import Path
 
 import pytest
@@ -212,3 +213,95 @@ def test_html_unescape():
     provisions = parse_vbpl_html(doc)
     clause = next(p for p in provisions if p["kind"] == "clause")
     assert "Quy định & hướng dẫn A" + chr(160) + "B." in clause["text"]
+
+
+# --- VBHN 41/VBHN-BCA: HTML do LibreOffice chuyển từ .doc (đơn vị 15, ticket 06) ---
+VBHN_41 = "41-VBHN-BCA.bocongan.html"
+DOC_41 = "41/VBHN-BCA@2025-09-11"  # VBHN định danh kèm ngày (ADR-0002)
+
+
+@functools.lru_cache(maxsize=1)
+def parse_41() -> tuple[dict, ...]:
+    return tuple(parse_vbpl_html(load(VBHN_41), DOC_41))
+
+
+def node41(pid: str) -> dict:
+    return next(p for p in parse_41() if p.get("id") == f"{DOC_41}:{pid}")
+
+
+def test_41_ids_unique_and_articles_1_to_40():
+    """41 dòng tiêu đề Điều đo trên file .doc gồm 1 dòng trong footnote 27
+    ("Điều 3. Điều khoản thi hành" của 51/2025) → thân VBHN phải đúng 40 Điều,
+    footnote không sinh provision (ADR-0012)."""
+    ids = [p["id"] for p in parse_41() if "id" in p]
+    assert len(ids) == len(set(ids))
+    arts = [int(p["address"].split()[1]) for p in parse_41() if p["kind"] == "article"]
+    assert arts == list(range(1, 41))
+    assert not any(p["kind"] == "footnote" and "id" in p for p in parse_41())
+
+
+def test_41_four_chapters():
+    chapters = [p["text"] for p in parse_41() if p["kind"] == "chapter"]
+    assert chapters == ["Chương I", "Chương II", "Chương III", "Chương IV"]
+
+
+def test_41_footnotes_split_from_body():
+    """28 footnote tách khỏi thân (kind="footnote"); số chỉ bị bỏ khỏi text thân
+    để không phá nhận dạng điểm ("c)12" → "c)")."""
+    notes = [p for p in parse_41() if p["kind"] == "footnote"]
+    assert [int(p["text"].split()[0]) for p in notes] == list(range(1, 29))
+    assert notes[26]["text"].startswith("27 Điều 14 của Thông tư số 13/2025")
+    body = [p["text"] for p in parse_41() if p["kind"] != "footnote"]
+    assert not any("bưu chính15" in t for t in body)
+    assert node41("Điều17.Khoản2.Điểmc")["text"].startswith("c)")
+
+
+def test_41_footnote_linked_to_provision_of_marker():
+    """Footnote gắn với provision chứa số chỉ nó (như parser PDF)."""
+    notes = {
+        int(p["text"].split()[0]): p for p in parse_41() if p["kind"] == "footnote"
+    }
+    assert notes[15]["parent"] == f"{DOC_41}:Điều17.Khoản2.Điểmc"
+    assert notes[9]["parent"] == f"{DOC_41}:Điều10.Khoản1"
+    assert notes[28]["parent"] == f"{DOC_41}:Điều40.Khoản2"
+
+
+def test_41_signature_block_not_attached_to_last_article():
+    """Bảng chữ ký / nơi nhận sau Điều 40 không được vào provision."""
+    joined = " ".join(p["text"] for p in parse_41())
+    assert "Nơi nhận" not in joined
+    assert "(Đã ký)" not in joined
+    assert "Lương Tam Quang" not in joined
+    last = next(
+        p for p in parse_41() if p["kind"] == "article" and p["address"] == "Điều 40"
+    )
+    assert not any(
+        p["kind"] == "content" and p["parent"] == last["id"] for p in parse_41()
+    )
+
+
+def test_41_errata_cong_ich_diem_c_khoan_2_dieu_17():
+    """Errata "công ích" (manifest lưu ý 9, chốt 06/10/2026): 13/2025 khoản 10
+    Điều 12 bỏ cụm từ ở điểm c, điểm d khoản 2 Điều 17; VBHN chỉ bỏ lần thứ hai
+    → parser sửa lần còn lại bằng `_ERRATA_SUBSTR`, HTML gốc giữ nguyên."""
+    c = node41("Điều17.Khoản2.Điểmc")
+    assert "công ích" not in c["text"]
+    errata_text = "qua dịch vụ bưu chính thì đăng ký với đơn vị dịch vụ bưu chính;"
+    assert errata_text in c["text"]
+    assert node41("Điều17.Khoản2.Điểmd")["text"] == (
+        "d) Nhận chứng nhận đăng ký xe tại cơ quan đăng ký xe hoặc"
+        " từ đơn vị dịch vụ bưu chính."
+    )
+    # ngoài footnote (trích nguyên văn văn bản sửa đổi), thân không còn "công ích"
+    assert not any(
+        "công ích" in p["text"] for p in parse_41() if p["kind"] != "footnote"
+    )
+    assert "bưu chính công ích thì" in load(VBHN_41)
+
+
+def test_41_explicit_doc_id_param():
+    """HTML LibreOffice không có ld+json: doc_id truyền tường minh; không truyền
+    thì vẫn raise như trước (không đoán số hiệu)."""
+    with pytest.raises(ValueError, match="Không suy ra được số hiệu"):
+        parse_vbpl_html(load(VBHN_41))
+    assert node41("Điều1")["address"] == "Điều 1"
