@@ -7,9 +7,11 @@ Phiên sau đọc file này trước, rồi đọc ticket được giao. Xoá fi
 
 - P0 **xong 8/8**. P1-01 (59 file nguồn + manifest) **`done`**, chủ dự án đã spot-check.
 - Ticket P1 trong `.scratch/p1-corpus/issues/`:
-  - **02** parser HTML vbpl → provision (mẫu NĐ 168): giao cho agent pi trên **máy Ubuntu**,
-    đang làm. Code chưa push thì máy Arch chưa thấy — `git pull` trước khi bắt đầu.
-  - **03** parser PDF có text layer (mẫu 55-VBHN-VPQH): `Blocked by: 02`.
+  - **02** parser HTML vbpl → provision (mẫu NĐ 168): **`done`** (commit `5dc64a6`).
+    Errata NĐ 168 ở manifest mục 7 + `_ERRATA` trong parser.
+  - **03** parser PDF có text layer (mẫu 55-VBHN-VPQH): giao cho agent pi trên **máy Ubuntu**,
+    đang làm — máy Arch đừng làm trùng; `git pull` trước khi bắt đầu.
+  - **05** văn bản sửa đổi + ranh giới Phụ lục: `Blocked by: 02` (đã gỡ), chưa ai nhận.
   - **04** chuyển `41-VBHN-BCA.bocongan.doc` → HTML bằng LibreOffice headless:
     **chạy trên máy Arch** (chủ dự án đã chốt; máy Ubuntu không cài LibreOffice).
 - Đã chốt 06/10: đơn vị 15 dùng chính 41/VBHN-BCA (.doc), văn bản thành phần
@@ -22,7 +24,7 @@ Phiên sau đọc file này trước, rồi đọc ticket được giao. Xoá fi
 1. `git pull`, đọc ticket 04 rồi làm (cài `libreoffice` nếu chưa có). Gặp lỗi chuyển
    đổi (mất Điều, sai dấu, lẫn text cũ) thì dừng và ghi vào ticket, không tự đổi sang
    văn bản thành phần.
-2. Sau khi ticket 02 xong và được push: làm ticket 03.
+2. Nếu còn thời gian: ticket 05 (báo trước để không trùng với pi).
 
 ## Đọc theo thứ tự
 
