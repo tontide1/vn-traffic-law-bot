@@ -4,14 +4,49 @@
 
 **Blocked by:** 07 (cần parser PDF cho phần text; ticket này chỉ xử lý phần bảng biểu/ảnh)
 
-**Status:** ready-for-agent
+**Status:** done (07/10/2026; còn 1 việc chờ chủ dự án: duyệt ADR-0015)
 
-- [ ] **Pilot trước (bắt buộc):** chọn 1–2 bảng tốc độ ở 74-VBHN (Điều 6 và 11) + 1 bảng khung chương trình ở 58-p1 (Điều 12 p21); render PNG (`pdftoppm -r 150`), chạy model, đối chiếu tay với trang gốc. Ghi tỷ lệ đúng/sai, kiểu lỗi (bịa số liệu, sót hàng/cột, sai km/h), chi phí/thời gian. Chưa đạt thì dừng, báo chủ dự án, không chạy hàng loạt.
-- [ ] Chạy hàng loạt chỉ sau khi pilot đạt; kết quả lưu file text/markdown cạnh nguồn (commit theo ADR-0010), kèm prompt + tên model/variant + ngày chạy trong manifest để tái tạo.
-- [ ] **Gắn nhãn nguồn gốc:** node sinh ra kind=`annex_extracted` (không phải provision gốc), có `extracted_by`, `source_page`; không trích dẫn như nguyên văn. Dùng cách hiển thị khác ở bước trích dẫn.
-- [ ] Văn bản thuần (tiêu đề Thông tư, header Công báo, các điều khoản text) vẫn do parser text xử lý; model chỉ cho phần bảng biểu/ký hiệu phức tạp.
-- [ ] Mỗi bảng có kiểm tự động tối thiểu: số dòng/cột khớp ảnh, số liệu (km/h, thời lượng, con số...) có trong text — nếu không khớp thì đánh dấu `needs-review`, không index.
-- [ ] Quyết định lưu ý: index `annex_extracted` có vào Qdrant/BM25 v1 không — chốt sau pilot, ghi ADR nếu có.
+- [x] **Pilot trước (bắt buộc):** 6 lượt gọi, 5 trang ảnh của 74-VBHN (p4, p5, p7, p8) + 58-p1 (p21), rồi
+  kiểm chứng cách gộp trang (p4+p5 trong 1 lượt). Thời gian 7–40 giây/lượt (riêng lượt 5 trang 93 giây).
+  **Không có số bịa**: 20/20 giá trị số khớp trang gốc khi đối chiếu tay
+  (60/50; 90/80/80/70/70/60/60/50; 35/55/70/100; 02/16/02/02/02 + tổng 24 giờ).
+  Kiểu lỗi duy nhất: bảng vắt trang khi gửi **tách từng trang** thì header/tên bảng thành `[?]` — khắc phục
+  bằng cách gửi cả unit trong một lượt (đã kiểm chứng: Bảng 2 khớp hoàn toàn). Chi phí $ không đo được
+  từ CLI (nhà cung cấp `opencode-go`); chỉ tốn hạn mức gói, 6 lượt nhỏ.
+- [x] Chạy tiếp cho các bảng giá trị cao: 3 bảng của 27/VBHN-BXD (Điều 5 p4–5, Điều 6 p6–7, Điều 7 p8–12).
+  Kết quả lưu tại `docs/corpus/extracted/*.md` (commit theo ADR-0010), mỗi file chép nguyên văn prompt +
+  model/variant + ngày chạy + trang nguồn; quy ước và cách chạy lại ở `docs/corpus/extracted/README.md`.
+  Driver tái tạo: `src/traffic_law_chatbot/corpus/vision_extract.py` (`--raw` để đóng gói lại không gọi model).
+- [x] **Gắn nhãn nguồn gốc:** mọi artifact có `kind: annex_extracted`, `extracted_by`, `source_pages`,
+  `auto_check`; README nêu rõ **không trích dẫn như nguyên văn**. Node do parser sinh ra vẫn chờ (xem ADR-0015).
+- [x] Văn bản thuần vẫn do parser text xử lý (driver chỉ nhận đúng các trang bảng, không nhận trang điều khoản).
+- [x] Kiểm tự động: `check_numbers` — mọi số trong bản trích phải có trong text layer của chính các trang nguồn;
+  không khớp thì `auto_check: needs-review` (không index). Cả 6 artifact hiện `pass`. Test: `tests/test_vision_extract.py`.
+  Giới hạn đã ghi trong ADR-0015: kiểm này **không** bắt lỗi gán sai cột — và ngày 07/10 nó đã bỏ lọt một ca
+  sót 3/4 nhóm cột của bảng Điều 7 (xem Comments).
+- [x] Quyết định index: đã soạn `docs/adr/0015-index-annex-extracted.md` (**status: proposed**) — index có nhãn,
+  chỉ node `pass`, không trích dẫn như nguyên văn. Chờ chủ dự án xác nhận để chuyển `accepted`.
+
+## Comments
+
+- **Lỗi đã bắt được khi tự kiểm (07/10/2026), ghi lại để lần sau tránh:** lượt trích đầu cho bảng Điều 7
+  (27/VBHN-BXD, p8–12) chỉ trả về **nhóm cột đầu** (B lên C1/C/D1/D2/BE), bỏ sót 3 nhóm cột còn lại
+  (C1 lên …, C/D1/D2 …, D1/D2/D …) mà `auto_check` vẫn `pass` — vì kiểm tự động chỉ so **sự có mặt của số**
+  trong nguồn, không biết số đó thuộc cột nào. Phát hiện nhờ đối chiếu text layer từng trang (p9/p10/p11 có
+  header nhóm cột khác). Khắc phục: gửi kèm chỉ dẫn "trích đủ tất cả nhóm cột, mỗi nhóm một bảng"
+  (`--extra-prompt`); lượt thứ hai trả đủ 4 nhóm, số khớp text layer. Prompt bổ sung được ghi nguyên văn
+  trong artifact. **Bài học: bảng nhiều nhóm cột phải đếm cột đối chiếu ảnh, không tin `auto_check`.**
+- Pilot chạy ngày 07/10/2026 trên máy Arch, trong pane `pi` `w6:p1`; ảnh render ở `/tmp` (không commit),
+  artifact commit ở `docs/corpus/extracted/`.
+- Chủ động KHÔNG trích (có lý do, ghi ở README): `51-2024-TT-BGTVT.congbao-p5.pdf` (chủ dự án đã bỏ),
+  58-p2 p27–28 (mẫu GMS tiếng Anh), Phụ lục mẫu biểu của 27/29/65 (biểu mẫu không mang quy định dạng số,
+  lại chính là nguồn gây trùng ID provision).
+- Bảng Phụ lục **có text layer** (vd bảng tốc độ) tách thành node `kind="annex"` do ticket 05 làm (commit `a2c28c9`);
+  phần nào text layer cắt cụt nhãn hàng thì model vision mới cần (bằng chứng: 27/VBHN-BXD trang 6).
+- Xung đột đã nêu: `PLAN.md` (rủi ro + out-of-scope) ghi "bảng và hình QCVN để sau"; chủ dự án chủ động đổi. PLAN đã sửa theo.
+- Lưu ý nội dung: QCVN 51/2024 mô tả biển báo/quy tắc báo hiệu; mức xử phạt nằm ở NĐ 168, không nằm trong QCVN.
+- Rủi ro: trích bằng model có thể bịa/sai số; P1 hạn 12/10 → làm pilot nhỏ trước, không để chặn đường găng.
+  (Đã giảm thiểu bằng `check_numbers` + đối chiếu tay 4 bảng.)
 
 ## Comments
 
