@@ -205,12 +205,16 @@ def test_51_parts_p2_p3_p4_are_annex_only():
     assert _articles(provs) == []
 
 
-def test_51p1_qcvn_dup_blocked_pending_hook():
-    # Ranh giới QCVN→annex cần hook phía provision_parser (không được sửa ở
-    # lượt này): 1756 đoạn p1 không có đoạn nào khớp _is_annex nên Điều 1 QCVN
-    # vẫn thành article và trùng Điều 1 TT. Test này ghi nhận blocker.
-    with pytest.raises(ValueError, match=r"ID trùng.*Điều1"):
-        _parse("51-2024-TT-BGTVT.congbao-p1.pdf", DOC51P1)
+def test_51p1_tt_articles_with_qcvn_as_annex():
+    # Thân TT chỉ có 2 Điều; toàn bộ QCVN 41:2024 từ bìa "QCVN 41:2024/…" trở đi
+    # là node kind="annex", không thành Điều (hook ticket 05).
+    provs = _parse("51-2024-TT-BGTVT.congbao-p1.pdf", DOC51P1)
+    arts = [p for p in provs if p["kind"] == "article"]
+    assert [p["address"] for p in arts] == ["Điều 1", "Điều 2"]
+    assert arts[0]["text"].startswith("Điều 1. Ban hành kèm theo")
+    assert any(p["kind"] == "annex" for p in provs)
+    assert _no_provision_leftover(provs) == []
+    parse_vbhn_pdf(SRC / "51-2024-TT-BGTVT.congbao-p1.pdf", DOC51P1, expected_pages=95)
 
 
 def test_no_provision_leftover_on_round1_units():
