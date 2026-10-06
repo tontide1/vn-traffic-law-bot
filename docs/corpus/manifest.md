@@ -57,6 +57,26 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
    - `doc_id` của VBHN: `41/VBHN-BCA@2025-09-11` (VBHN ký xác thực 11/09/2025) theo ADR-0002/0012.
    - Trích dẫn hiển thị: "theo VBHN, đã đối chiếu 13/2025" (dùng ở giai đoạn trích dẫn).
 
+10. **Errata trang PDF (ticket 07, `_PAGE_ERRATA` trong `vbpl_pdf_parser`)** — chốt với chủ dự án
+    07/10/2026. Tiêu chí "không mất trang": **trang đọc được = trang parse + trang trong errata**.
+    Danh sách rỗng `[]` là trang trắng/bỏ có chủ đích đã ghi nhận; danh sách có nội dung là đoạn
+    chép từ ảnh trang của chính PDF. File part Công báo nhiều part đánh số trang riêng nên
+    `doc_id` dùng hậu tố `#pN` (mỗi part một entry errata).
+    - Trang trắng cuối part (0 dòng text, kèm dòng "(Xem tiếp Công báo số …)" ở trang trước):
+      `47-2024-TT-BGTVT.congbao.pdf` p95; `51-2024-TT-BGTVT.congbao-p1..p4.pdf` p95 mỗi part.
+    - `65-VBHN-BXD.signed.pdf` p109 (kẹp giữa 2 mẫu biểu Phụ lục): chỉ có số trang `109`.
+    - `58-VBHN-BXD.congbao-p2.pdf` p30/31 (chỉ có số trang) và p27/28 (mẫu GMS tiếng Anh,
+      vi_ratio ~0): **BỎ có chủ đích**, chỉ dùng bản tiếng Việt của mẫu.
+    - `49-VBHN-VPQH.pdf` p66 (ảnh scan, OCR không dấu): gõ lại **Điều 86 (tiêu đề + khoản 1–2)
+      + khối chữ ký** từ ảnh trang. Khoản 1–2 đối chiếu khớp nguyên văn Điều 86 Luật 35/2024;
+      `doc_id` chốt `49/VBHN-VPQH@2026-03-17` (ngày 17 đọc từ ảnh trang ký). Khối Nơi nhận
+      không chép. Sau errata: 6 Chương I–VI, **86 Điều 1..86 liên tục**.
+    - `doc_id` errata: `47/2024/TT-BGTVT`, `51/2024/TT-BGTVT#p1..#p4`,
+      `65/2026/VBHN-BXD@2026-08-27`, `58/VBHN-BXD@2026-07-02#p2`.
+    - Tạm thời (chờ ticket 05 phủ đủ): vùng Phụ lục OCR hỏng của 36-BYT (p6 "PlltJ LUC I")
+      latch gộp dòng trong parser PDF để dòng đánh số trong Phụ lục không sinh ID trùng;
+      khi 05 nhận header Phụ lục OCR hỏng thành `kind="annex"` thì bỏ latch.
+
 ## Chuyển đổi DOC → HTML (đơn vị 15, ticket 04)
 
 `41-VBHN-BCA.bocongan.doc` là Word 97 OLE (149 revision, fast save) — không tự giải mã

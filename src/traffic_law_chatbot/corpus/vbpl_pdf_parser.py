@@ -41,9 +41,32 @@ _VI_MARK_RE = re.compile(
 _INDENT = 10  # pt lệch khỏi lề trái để coi là dòng đầu đoạn
 _MIN_VI_MARK_RATIO = 0.05  # dưới mức này coi lớp text là OCR không dấu
 
+# Mẫu nhận đoạn cấu trúc (đồng bộ với provision_parser, KHÔNG sửa file đó ở
+# ticket này): dòng mở đầu Chương/Mục/Điều/Khoản/Điểm luôn tách đoạn mới, kể cả
+# khi thụt đầu dòng trùng lề đoạn trước (47-2024-TT-BGTVT, 36-2024-TT-BYT).
+_HEAD_CHAPTER_RE = re.compile(r"^(?:Chương|CHƯƠNG)\s+(?:[IVXLC]+|\d+)(?=\s|$|[A-ZĐ])")
+_HEAD_SECTION_RE = re.compile(r"^(?:Mục|MỤC)\s+\d+[a-z]?\b")
+_HEAD_ARTICLE_RE = re.compile(r"^Điều\s+\d+[a-z]?\s*\.\s", re.I)
+_HEAD_CLAUSE_RE = re.compile(r"^(\d+[a-z]?)\.\s")
+_HEAD_ITEM_RE = re.compile(
+    r"^([a-záàảãạăằẳẵặâầẩẫậéèẻẽẹêềểễệíìỉĩịóòỏõọôồổỗộơờởỡợúùủũụưừửữựýỳỷỹỵđ])\)\s",
+    re.I,
+)
+
+# Latch tạm cho vùng Phụ lục OCR hỏng (36-BYT p6 "PlltJ LUC I"): ticket 05 chỉ
+# nhận tiêu đề "PHỤ LỤC ..." đúng chính tả; từ dòng này trở đi, dòng đánh số
+# "1."/"a)" không tách đoạn mới (không sinh khoản/điểm trùng ID), gộp vào đoạn
+# đang mở. Bỏ latch khi 05 phủ đủ (header Phụ lục OCR hỏng → kind="annex").
+_ANNEX_LATCH_RE = re.compile(r"^P\w+\s+LUC\s+[IVXLC]+\s*$")
+
 # Trang có lớp text hỏng, thay bằng các đoạn chép từ ảnh trang của chính PDF.
 # 55-VBHN trang 74 (ảnh scan, OCR không dấu): khoản 4–7 Điều 89; khoản 4–6 đã
 # đối chiếu khớp toàn văn Luật 36/2024 (06/10/2026). Khối chữ ký không chép.
+#
+# Quy ước errata trang (ticket 07, manifest lưu ý 10): danh sách rỗng [] là
+# trang trắng/bỏ có chủ đích đã ghi nhận (trang đọc được = trang parse + trang
+# trong errata); danh sách có nội dung là đoạn chép từ ảnh trang. doc_id part
+# PDF Công báo nhiều part dùng hậu tố #pN (mỗi part đánh số trang riêng).
 _PAGE_ERRATA: dict[str, dict[int, list[str]]] = {
     "55/VBHN-VPQH@2026-03-23": {
         74: [
@@ -66,6 +89,58 @@ _PAGE_ERRATA: dict[str, dict[int, list[str]]] = {
             " của Quốc hội về thí điểm đấu giá biển số xe ô tô và quy định tại điểm"
             " d khoản 1 Điều 38 của Luật này.",
         ],
+    },
+    # 49/VBHN-VPQH p66 (ảnh scan, OCR không dấu): Điều 86 + khối chữ ký gõ lại
+    # từ ảnh trang; khoản 1–2 đối chiếu khớp nguyên văn Điều 86 Luật 35/2024
+    # (07/10/2026; ngày 17 đọc từ ảnh trang). Khối Nơi nhận không chép.
+    "49/VBHN-VPQH@2026-03-17": {
+        66: [
+            "Điều 86. Quy định chuyển tiếp",
+            "1. Đối với dự án đường cao tốc đã được quyết định chủ trương đầu tư"
+            " trước ngày Luật này có hiệu lực thi hành mà chưa đáp ứng đầy đủ các"
+            " yêu cầu tại Luật này thì được tiếp tục đầu tư theo quyết định chủ"
+            " trương đầu tư được cấp có thẩm quyền phê duyệt.",
+            "2. Đối với đường cao tốc đưa vào khai thác trước ngày Luật này có"
+            " hiệu lực thi hành mà chưa đáp ứng quy định tại khoản 1 Điều 45,"
+            " khoản 2 Điều 47 của Luật này và các tuyến đường cao tốc quy định"
+            " tại khoản 1 Điều này thì lộ trình đầu tư xây dựng đáp ứng quy định"
+            " của Luật này thực hiện theo quy định của Chính phủ.",
+            "VĂN PHÒNG QUỐC HỘI",
+            "Số: 49/VBHN-VPQH",
+            "XÁC THỰC VĂN BẢN HỢP NHẤT",
+            "Hà Nội, ngày 17 tháng 3 năm 2026",
+            "CHỦ NHIỆM",
+            "Lê Quang Mạnh",
+        ],
+    },
+    # Trang trắng cuối part đã ghi nhận (0 dòng text, kèm dòng "(Xem tiếp Công
+    # báo số …)" ở trang trước): bỏ qua, không mất trang.
+    "47/2024/TT-BGTVT": {
+        95: [],
+    },
+    "51/2024/TT-BGTVT#p1": {
+        95: [],
+    },
+    "51/2024/TT-BGTVT#p2": {
+        95: [],
+    },
+    "51/2024/TT-BGTVT#p3": {
+        95: [],
+    },
+    "51/2024/TT-BGTVT#p4": {
+        95: [],
+    },
+    # 65-VBHN p109 (kẹp giữa 2 mẫu biểu Phụ lục): chỉ có số trang.
+    "65/2026/VBHN-BXD@2026-08-27": {
+        109: [],
+    },
+    # 58-VBHN-BXD p2: p27–28 mẫu GMS tiếng Anh (vi_ratio ~0) BỎ có chủ đích
+    # (chỉ dùng bản tiếng Việt của mẫu); p30–31 chỉ có số trang.
+    "58/VBHN-BXD@2026-07-02#p2": {
+        27: [],
+        28: [],
+        30: [],
+        31: [],
     },
 }
 
@@ -140,11 +215,21 @@ def parse_vbhn_pdf(
     margin = Counter(round(r[0]) for r in rows_all if r[3] == body_size)
     margin = margin.most_common(1)[0][0]
     page_errata = _PAGE_ERRATA.get(doc_id, {})
+    in_annex = False  # latch Phụ lục OCR hỏng, xem _ANNEX_LATCH_RE
 
     paragraphs: list[list] = []  # [text, markers]
     footnotes: list[list] = []  # [số, text]
     bad_pages: list[int] = []
     next_marker = next_footnote = 1
+
+    def _is_head(text: str) -> bool:
+        return bool(
+            _HEAD_CHAPTER_RE.match(text)
+            or _HEAD_SECTION_RE.match(text)
+            or _HEAD_ARTICLE_RE.match(text)
+            or _HEAD_CLAUSE_RE.match(text)
+            or _HEAD_ITEM_RE.match(text)
+        )
 
     def take_markers(text: str) -> tuple[str, list[int]]:
         nonlocal next_marker
@@ -185,7 +270,17 @@ def parse_vbhn_pdf(
                     footnotes.append([None, _plain(raw)])
                 continue
             text, markers = take_markers(raw)
-            if not paragraphs or x0 - margin > _INDENT:
+            plain = _plain(raw)
+            if not in_annex and _ANNEX_LATCH_RE.match(plain):
+                in_annex = True
+            head = _is_head(text)
+            if in_annex and not (
+                _HEAD_CHAPTER_RE.match(text)
+                or _HEAD_SECTION_RE.match(text)
+                or _HEAD_ARTICLE_RE.match(text)
+            ):
+                head = False  # dòng đánh số trong Phụ lục: gộp, không sinh ID
+            if not paragraphs or x0 - margin > _INDENT or head:
                 paragraphs.append([text, list(markers)])
             else:
                 paragraphs[-1][0] += " " + text

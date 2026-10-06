@@ -1,0 +1,139 @@
+# Ticket 07: parser PDF trên các đơn vị chỉ có PDF.
+# (1) errata trang (_PAGE_ERRATA): trang trắng/bỏ có chủ đích + 49-p66 gõ lại;
+# (2) 36-2024-TT-BYT parse đủ Điều 1..10; (3) 47-2024-TT-BGTVT tách Chương/Điều.
+# Ranh giới Phụ lục/annex là ticket 05 (provision_parser), không assert ở đây.
+import functools
+from pathlib import Path
+
+import pytest
+
+from traffic_law_chatbot.corpus import vbpl_pdf_parser as P
+from traffic_law_chatbot.corpus.vbpl_pdf_parser import parse_vbhn_pdf
+
+SRC = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"
+DOC49 = "49/VBHN-VPQH@2026-03-17"
+DOC47 = "47/2024/TT-BGTVT"
+DOC36 = "36/2024/TT-BYT"
+DOC51P1 = "51/2024/TT-BGTVT#p1"
+DOC65 = "65/2026/VBHN-BXD@2026-08-27"
+DOC58P2 = "58/VBHN-BXD@2026-07-02#p2"
+
+
+@functools.lru_cache(maxsize=None)
+def _parse(fname: str, doc_id: str) -> tuple:
+    return tuple(parse_vbhn_pdf(SRC / fname, doc_id))
+
+
+def _articles(provs) -> list:
+    arts = [p for p in provs if p["kind"] == "article"]
+    return [int(p["address"].split()[1]) for p in arts]
+
+
+def test_page_errata_keys():
+    assert P._PAGE_ERRATA["47/2024/TT-BGTVT"] == {95: []}
+    for part in ("p1", "p2", "p3", "p4"):
+        assert P._PAGE_ERRATA[f"51/2024/TT-BGTVT#{part}"] == {95: []}
+    assert P._PAGE_ERRATA["65/2026/VBHN-BXD@2026-08-27"] == {109: []}
+    assert P._PAGE_ERRATA["58/VBHN-BXD@2026-07-02#p2"] == {
+        27: [],
+        28: [],
+        30: [],
+        31: [],
+    }
+    assert 66 in P._PAGE_ERRATA[DOC49]
+
+
+def test_49_articles_1_to_86_with_errata_page_66():
+    provs = _parse("49-VBHN-VPQH.pdf", DOC49)
+    assert _articles(provs) == list(range(1, 87))
+    by_id = {p["id"]: p for p in provs if "id" in p}
+    khoan1 = by_id[f"{DOC49}:Điều86.Khoản1"]["text"]
+    assert khoan1.startswith("1. Đối với dự án đường cao tốc")
+    assert khoan1.endswith("được cấp có thẩm quyền phê duyệt.")
+    khoan2 = by_id[f"{DOC49}:Điều86.Khoản2"]["text"]
+    assert "lộ trình đầu tư xây dựng" in khoan2
+    assert khoan2.endswith("thực hiện theo quy định của Chính phủ.")
+    assert not any("Di~u" in p["text"] or "Lu~t" in p["text"] for p in provs)
+
+
+def test_49_signature_kept_and_page_count():
+    provs = _parse("49-VBHN-VPQH.pdf", DOC49)
+    texts = [p["text"] for p in provs]
+    assert any("XÁC THỰC VĂN BẢN HỢP NHẤT" in t for t in texts)
+    assert any("Lê Quang Mạnh" in t for t in texts)
+    parse_vbhn_pdf(SRC / "49-VBHN-VPQH.pdf", DOC49, expected_pages=66)
+
+
+def test_49_without_errata_raises_66(monkeypatch):
+    monkeypatch.delitem(P._PAGE_ERRATA, DOC49)
+    with pytest.raises(ValueError, match=r"\[66\]"):
+        parse_vbhn_pdf(SRC / "49-VBHN-VPQH.pdf", DOC49)
+
+
+def test_47_articles_1_to_35():
+    provs = _parse("47-2024-TT-BGTVT.congbao.pdf", DOC47)
+    assert _articles(provs) == list(range(1, 36))
+    chapters = [p["text"] for p in provs if p["kind"] == "chapter"]
+    assert [c.split()[1] for c in chapters] == ["I", "II", "III", "IV", "V", "VI"]
+    sections = [p["text"] for p in provs if p["kind"] == "section"]
+    assert len(sections) == 6
+    by_id = {p["id"]: p for p in provs if "id" in p}
+    assert by_id[f"{DOC47}:Điều1"]["text"].startswith("Điều 1. Phạm vi điều chỉnh")
+    khoan = by_id[f"{DOC47}:Điều2.Khoản1"]["text"]
+    assert khoan.startswith("1. Thông tư này áp dụng")
+    assert "hoạt động:" in khoan
+    diem_a = by_id[f"{DOC47}:Điều2.Khoản1.Điểma"]["text"]
+    assert "miễn kiểm định lần đầu" in diem_a
+    parse_vbhn_pdf(SRC / "47-2024-TT-BGTVT.congbao.pdf", DOC47, expected_pages=95)
+
+
+def test_47_without_errata_raises_95(monkeypatch):
+    monkeypatch.delitem(P._PAGE_ERRATA, DOC47)
+    with pytest.raises(ValueError, match=r"\[95\]"):
+        parse_vbhn_pdf(SRC / "47-2024-TT-BGTVT.congbao.pdf", DOC47)
+
+
+def test_36_articles_1_to_10():
+    provs = _parse("36-2024-TT-BYT.vanban.pdf", DOC36)
+    assert _articles(provs) == list(range(1, 11))
+    by_id = {p["id"]: p for p in provs if "id" in p}
+    assert by_id[f"{DOC36}:Điều1.Khoản1"]["text"].startswith(
+        "1. Thông tư này quy định về tiêu chuẩn sức khỏe"
+    )
+    assert by_id[f"{DOC36}:Điều10.Khoản3.Điểmb"]["text"].startswith(
+        "b) Thực hiện việc kết nối, chia sẻ dữ liệu"
+    )
+    parse_vbhn_pdf(SRC / "36-2024-TT-BYT.vanban.pdf", DOC36, expected_pages=14)
+
+
+def test_51p1_errata_skips_empty_last_page():
+    try:
+        _parse("51-2024-TT-BGTVT.congbao-p1.pdf", DOC51P1)
+    except ValueError as e:
+        assert "[95]" not in str(e)  # còn raise là do ranh giới QCVN (ticket 05)
+    else:
+        pass
+
+
+def test_51p1_without_errata_raises_95(monkeypatch):
+    monkeypatch.delitem(P._PAGE_ERRATA, DOC51P1)
+    with pytest.raises(ValueError, match=r"\[95\]"):
+        parse_vbhn_pdf(SRC / "51-2024-TT-BGTVT.congbao-p1.pdf", DOC51P1)
+
+
+def test_65_errata_skips_blank_page_109(monkeypatch):
+    try:
+        _parse("65-VBHN-BXD.signed.pdf", DOC65)
+    except ValueError as e:
+        assert "[109]" not in str(e)
+    monkeypatch.delitem(P._PAGE_ERRATA, DOC65)
+    with pytest.raises(ValueError, match=r"\[109\]"):
+        parse_vbhn_pdf(SRC / "65-VBHN-BXD.signed.pdf", DOC65)
+
+
+def test_58p2_errata_skips_english_forms_and_blank_pages(monkeypatch):
+    provs = _parse("58-VBHN-BXD.congbao-p2.pdf", DOC58P2)
+    assert _articles(provs) == []  # p2 toàn Phụ lục mẫu/biểu (ticket 05)
+    monkeypatch.delitem(P._PAGE_ERRATA, DOC58P2)
+    with pytest.raises(ValueError, match=r"\[(27|28|30|31)"):
+        parse_vbhn_pdf(SRC / "58-VBHN-BXD.congbao-p2.pdf", DOC58P2)
