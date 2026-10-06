@@ -40,6 +40,14 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
    - Điều 40 khoản 3 "c) Lưu trữ hồ sơ, tài liệu, dữ liệu chứng nhận…" → đúng là **e)** (PDF trang 86).
    HTML vbpl có thể còn lỗi kiểu này ở văn bản khác: parser phải báo lỗi khi ID trùng hoặc ký hiệu điểm sai thứ tự.
    Errata của `41-VBHN-BCA.bocongan.html` (LibreOffice) ghi ở lưu ý 9.
+   **Bản gốc đánh số trùng (không phải lỗi parser): `09/2025/TT-BXD` Điều 2 in "5." hai lần,
+   Điều 16 in "11." hai lần** (đối chiếu Công báo 911+912 ngày 17-7-2025, ticket 05).
+   ID giữ ký hiệu gốc theo ADR-0012, lần xuất hiện thứ hai thêm hậu tố `#2`
+   (`_DUP_NUMBERING` trong `provision_parser`; văn bản khác vẫn raise khi ID trùng):
+   - `09/2025/TT-BXD:Điều2.Khoản5` ("…đ) Bãi bỏ Điều 48.") và `…Khoản5#2`
+     ("5. Thay thế một số nội dung tại Phụ lục I … 05/2024/TT-BXD", kèm điểm a/b);
+   - `09/2025/TT-BXD:Điều16.Khoản11` ("11. Thay thế Phụ lục II … 75/2014/TT-BGTVT")
+     và `…Khoản11#2` ("11. Bỏ cụm từ 'Chi cục Đường thủy nội địa'…").
 
 8. **`55-VBHN-VPQH.pdf` trang 74** là ảnh scan, lớp OCR không dấu ("Nguoi h9c lai xe da dugc…").
    Text khoản 4–7 Điều 89 chép từ ảnh trang vào `_PAGE_ERRATA` của parser PDF; khoản 4–6
@@ -76,6 +84,25 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
     - Tạm thời (chờ ticket 05 phủ đủ): vùng Phụ lục OCR hỏng của 36-BYT (p6 "PlltJ LUC I")
       latch gộp dòng trong parser PDF để dòng đánh số trong Phụ lục không sinh ID trùng;
       khi 05 nhận header Phụ lục OCR hỏng thành `kind="annex"` thì bỏ latch.
+
+11. **Kết quả parse PDF-only lượt 2 (ticket 07 + 05, 07/10/2026)** — đo bằng parser hiện tại:
+    - `27-VBHN-BXD.congbao.pdf`: 34 Điều 1..34 liên tục, Phụ lục chương trình → `annex`.
+    - `29-VBHN-BXD.congbao.pdf` và `.signed.pdf`: cùng 47 Điều 1..47 liên tục, Phụ lục mẫu bảng → `annex`.
+    - `58-VBHN-BXD.congbao-p1.pdf`: 78 Điều 1..78 liên tục. Ô số của **bảng** khung chương trình
+      trong Điều 12 (p21: các dòng chỉ gồm "1." … "4.", "5.") không phải tiêu đề khoản/điểm:
+      `_NUM_FRAG_RE` trong `vbpl_pdf_parser` luôn gộp vào đoạn đang mở (trước đây "4. 5."
+      thành `Điều12.Khoản4` giả và raise trùng với khoản 4 thật).
+    - `65/2026/VBHN-BXD`: 71 article (Điều 1..70 + **Điều 52a** chèn thêm của NĐ sửa đổi),
+      mẫu biểu → `annex`. Footnote mở đầu VBHN ("1 Nghị định số 218/2026…") gắn vào preamble
+      (cơ chế như footnote 1 của 74-VBHN).
+    - Leftover header Công báo/ký số trong provision (không tính `annex` mẫu biểu và
+      `footnote`): **0** trên cả 8 file 27, 29 (2 nguồn), 47, 36, 49, 65, 58-p1.
+    - Còn raise: **`51-2024-TT-BGTVT.congbao-p1.pdf` ID trùng `Điều1`** (Điều 1 TT "Ban hành kèm
+      theo… QCVN" vs Điều 1 QCVN 41:2024 "Phạm vi điều chỉnh"). 1756 đoạn của p1 **không đoạn
+      nào khớp `_is_annex`** nên QCVN chưa cắt được phía `provision_parser`; p2/p3 ra `annex`
+      sạch (0 Điều), p4 chỉ còn vài dòng bìa (hình biển báo). Cần hook phía 05: từ đoạn bìa
+      `QCVN 41:2024/…` (parser PDF đã tách riêng làm mốc ổn định) trở đi → `kind="annex"`.
+      Test `test_51p1_qcvn_dup_blocked_pending_hook` ghi nhận blocker này.
 
 ## Chuyển đổi DOC → HTML (đơn vị 15, ticket 04)
 

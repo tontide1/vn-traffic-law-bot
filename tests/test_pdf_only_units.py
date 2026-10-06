@@ -3,6 +3,7 @@
 # (2) 36-2024-TT-BYT parse đủ Điều 1..10; (3) 47-2024-TT-BGTVT tách Chương/Điều.
 # Ranh giới Phụ lục/annex là ticket 05 (provision_parser), không assert ở đây.
 import functools
+import re
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,13 @@ DOC47 = "47/2024/TT-BGTVT"
 DOC36 = "36/2024/TT-BYT"
 DOC51P1 = "51/2024/TT-BGTVT#p1"
 DOC65 = "65/2026/VBHN-BXD@2026-08-27"
+DOC58P1 = "58/VBHN-BXD@2026-07-02#p1"
 DOC58P2 = "58/VBHN-BXD@2026-07-02#p2"
+DOC27 = "27/VBHN-BXD@2026-06-12"
+DOC29CB = "29/VBHN-BXD@2026-06-12#cb"
+DOC29SIGNED = "29/VBHN-BXD@2026-06-12#signed"
+
+_CB_LEFTOVER_RE = re.compile(r"CÔNG BÁO|Thời gian ký|Người ký|Cơ quan:|Email:")
 
 
 @functools.lru_cache(maxsize=None)
@@ -26,7 +33,7 @@ def _parse(fname: str, doc_id: str) -> tuple:
 
 def _articles(provs) -> list:
     arts = [p for p in provs if p["kind"] == "article"]
-    return [int(p["address"].split()[1]) for p in arts]
+    return [int(re.match(r"\d+", p["address"].split()[1]).group()) for p in arts]
 
 
 def test_page_errata_keys():
@@ -137,3 +144,79 @@ def test_58p2_errata_skips_english_forms_and_blank_pages(monkeypatch):
     monkeypatch.delitem(P._PAGE_ERRATA, DOC58P2)
     with pytest.raises(ValueError, match=r"\[(27|28|30|31)"):
         parse_vbhn_pdf(SRC / "58-VBHN-BXD.congbao-p2.pdf", DOC58P2)
+
+
+def _no_provision_leftover(provs) -> list:
+    return [
+        p
+        for p in provs
+        if p["kind"] not in ("annex", "footnote") and _CB_LEFTOVER_RE.search(p["text"])
+    ]
+
+
+def test_58p1_table_cell_numbers_do_not_steal_clause_ids():
+    provs = _parse("58-VBHN-BXD.congbao-p1.pdf", DOC58P1)
+    assert _articles(provs) == list(range(1, 79))
+    by_id = {p["id"]: p for p in provs if "id" in p}
+    assert by_id[f"{DOC58P1}:Điều12.Khoản4"]["text"].startswith("4. Cán bộ tập huấn")
+    assert by_id[f"{DOC58P1}:Điều12.Khoản5"]["text"].startswith("5. Sở Xây dựng")
+    assert _no_provision_leftover(provs) == []
+    assert any("218/2026" in p["text"] for p in provs if p["kind"] == "footnote")
+    parse_vbhn_pdf(SRC / "58-VBHN-BXD.congbao-p1.pdf", DOC58P1, expected_pages=111)
+
+
+def test_27_parses_with_annex_cut():
+    provs = _parse("27-VBHN-BXD.congbao.pdf", DOC27)
+    assert _articles(provs) == list(range(1, 35))
+    assert any(p["kind"] == "annex" for p in provs)
+    assert _no_provision_leftover(provs) == []
+    parse_vbhn_pdf(SRC / "27-VBHN-BXD.congbao.pdf", DOC27, expected_pages=151)
+
+
+def test_29_congbao_and_signed_agree():
+    provs_cb = _parse("29-VBHN-BXD.congbao.pdf", DOC29CB)
+    provs_signed = _parse("29-VBHN-BXD.signed.pdf", DOC29SIGNED)
+    assert _articles(provs_cb) == list(range(1, 48))
+    assert _articles(provs_signed) == list(range(1, 48))
+    assert _no_provision_leftover(provs_cb) == []
+    assert _no_provision_leftover(provs_signed) == []
+    parse_vbhn_pdf(SRC / "29-VBHN-BXD.congbao.pdf", DOC29CB, expected_pages=90)
+    parse_vbhn_pdf(SRC / "29-VBHN-BXD.signed.pdf", DOC29SIGNED, expected_pages=90)
+
+
+def test_65_articles_include_inserted_52a():
+    provs = _parse("65-VBHN-BXD.signed.pdf", DOC65)
+    nums = _articles(provs)
+    assert sorted(set(nums)) == list(range(1, 71))
+    assert any(p["kind"] == "article" and p["address"] == "Điều 52a" for p in provs)
+    assert _no_provision_leftover(provs) == []
+    parse_vbhn_pdf(SRC / "65-VBHN-BXD.signed.pdf", DOC65, expected_pages=192)
+
+
+def test_51_parts_p2_p3_p4_are_annex_only():
+    for part in ("p2", "p3"):
+        provs = _parse(
+            f"51-2024-TT-BGTVT.congbao-{part}.pdf", f"51/2024/TT-BGTVT#{part}"
+        )
+        assert _articles(provs) == []
+        assert any(p["kind"] == "annex" for p in provs)
+    # p4 hầu như chỉ có hình biển báo (text layer còn vài dòng bìa): không Điều.
+    provs = _parse("51-2024-TT-BGTVT.congbao-p4.pdf", "51/2024/TT-BGTVT#p4")
+    assert _articles(provs) == []
+
+
+def test_51p1_qcvn_dup_blocked_pending_hook():
+    # Ranh giới QCVN→annex cần hook phía provision_parser (không được sửa ở
+    # lượt này): 1756 đoạn p1 không có đoạn nào khớp _is_annex nên Điều 1 QCVN
+    # vẫn thành article và trùng Điều 1 TT. Test này ghi nhận blocker.
+    with pytest.raises(ValueError, match=r"ID trùng.*Điều1"):
+        _parse("51-2024-TT-BGTVT.congbao-p1.pdf", DOC51P1)
+
+
+def test_no_provision_leftover_on_round1_units():
+    for fname, doc in [
+        ("47-2024-TT-BGTVT.congbao.pdf", DOC47),
+        ("36-2024-TT-BYT.vanban.pdf", DOC36),
+        ("49-VBHN-VPQH.pdf", DOC49),
+    ]:
+        assert _no_provision_leftover(_parse(fname, doc)) == []

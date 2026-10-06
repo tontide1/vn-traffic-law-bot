@@ -52,6 +52,16 @@ _HEAD_ITEM_RE = re.compile(
     r"^([a-záàảãạăằẳẵặâầẩẫậéèẻẽẹêềểễệíìỉĩịóòỏõọôồổỗộơờởỡợúùủũụưừửữựýỳỷỹỵđ])\)\s",
     re.I,
 )
+# Bìa Quy chuẩn ("QCVN 41:2024/…", 51-2024-TT-BGTVT): mốc ranh giới ổn định cho
+# hook annex phía provision_parser (ticket 05+), luôn tách đoạn riêng.
+_HEAD_QCVN_RE = re.compile(r"^QCVN\s+\d+", re.I)
+# Dòng chỉ gồm ô số của bảng ("4.", "a)" — 58-p1 p21): không phải tiêu đề
+# khoản/điểm, luôn gộp vào đoạn đang mở kể cả khi thụt đầu dòng.
+_NUM_FRAG_RE = re.compile(
+    r"^(?:\d+[a-z]?\.|[a-záàảãạăằẳẵặâầẩẫậéèẻẽẹêềểễệíìỉĩịóòỏõọôồổỗộơờởỡợúùủũụưừửữựýỳỷỹỵđ]\))"
+    r"(?:\s+(?:\d+[a-z]?\.|[a-záàảãạăằẳẵặâầẩẫậéèẻẽẹêềểễệíìỉĩịóòỏõọôồổỗộơờởỡợúùủũụưừửữựýỳỷỹỵđ]\)))*\s*$",
+    re.I,
+)
 
 # Latch tạm cho vùng Phụ lục OCR hỏng (36-BYT p6 "PlltJ LUC I"): ticket 05 chỉ
 # nhận tiêu đề "PHỤ LỤC ..." đúng chính tả; từ dòng này trở đi, dòng đánh số
@@ -229,6 +239,7 @@ def parse_vbhn_pdf(
             or _HEAD_ARTICLE_RE.match(text)
             or _HEAD_CLAUSE_RE.match(text)
             or _HEAD_ITEM_RE.match(text)
+            or _HEAD_QCVN_RE.match(text)
         )
 
     def take_markers(text: str) -> tuple[str, list[int]]:
@@ -280,7 +291,9 @@ def parse_vbhn_pdf(
                 or _HEAD_ARTICLE_RE.match(text)
             ):
                 head = False  # dòng đánh số trong Phụ lục: gộp, không sinh ID
-            if not paragraphs or x0 - margin > _INDENT or head:
+            if not paragraphs or (
+                not _NUM_FRAG_RE.match(text) and (x0 - margin > _INDENT or head)
+            ):
                 paragraphs.append([text, list(markers)])
             else:
                 paragraphs[-1][0] += " " + text

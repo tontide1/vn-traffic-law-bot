@@ -17,6 +17,7 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Trong PDF, chữ số nhỏ có thể là số chỉ footnote hoặc số mũ ("cm3"). Footnote VBHN đánh số liên tục, nên chỉ nhận số chỉ khi đúng số kế tiếp.
 - Test xanh không chứng minh parser đúng: luôn chạy parser trên file thật và đọc output (số Chương, text trọn vẹn của một khoản, footnote gắn đúng chỗ).
 - Metadata `pages/words/chars` trong file `.doc` của CSDL BCA là số cũ, không dùng để phán đoán mất chữ: 41-VBHN-BCA ghi 12.543 từ / 71.500 ký tự / 1 trang trong khi thân văn bản thật ~23.000 từ và header tự đánh trang 37. Phán theo nội dung (đếm Điều/Chương, anchor ↔ footnote 1:1, block lặp bất thường) và chạy lại lệnh chuyển để xác nhận file ra byte-identical (LibreOffice 26.8.0.3 xuất deterministic).
+- Đo parser bằng cách drop trang ở runtime (`_pages` bỏ trang hỏng) làm lệch số trang của mọi trang sau (errata `{109: []}` ăn nhầm trang 110): đo "có/không errata" bằng `monkeypatch` `_PAGE_ERRATA`, không drop trang.
 
 ## Conventions
 
