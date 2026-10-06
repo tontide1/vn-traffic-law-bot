@@ -1,75 +1,86 @@
-# HANDOFF — 06/10/2026 (sau P1-03, chuyển sang máy Arch)
+# HANDOFF — 07/10/2026 (ticket P1 xong 8/8, nhưng P1 theo PLAN CHƯA xong)
 
-Phiên sau đọc file này trước, rồi đọc ticket được giao. Xoá file này khi đã tiếp nhận xong
-(trước khi xoá, chuyển mục "Bài học scraping vbpl.vn" sang `MEMORY.md` nếu còn giá trị).
+Tài liệu bàn giao phiên 07/10/2026 (máy Arch/Omarchy). Phiên sau đọc file này trước, rồi đọc ticket
+được giao; **xoá file này khi đã tiếp nhận xong**.
 
-## Trạng thái
+> ⚠️ Đọc kỹ: 8 ticket P1 đã xong, nhưng mục **P1 Corpus** trong `PLAN.md` còn 3 việc **chưa có ticket**:
+> chunker thích ứng, trích tham chiếu chéo thành quan hệ, và ghi `documents/provisions/relations.jsonl`
+> rồi nạp PG + index Qdrant/BM25X. P2 (09/10) chưa bắt đầu. Xem "Việc tiếp theo" mục 1.
 
-- P0 **xong 8/8**. P1 (06–12/10, đường găng; P2 bắt đầu 09/10) — ticket ở `.scratch/p1-corpus/issues/`:
-  - **01** tải 59 file nguồn + manifest: `done`.
-  - **02** parser HTML vbpl → provision (NĐ 168): `done` (`5dc64a6`). Errata NĐ 168 ở manifest mục 7.
-  - **03** parser PDF VBHN → provision (55-VBHN = Luật 36): `done` (`10004d0`). Cổng qua P1 đạt
-    cả hai mẫu: NĐ 168 (55 Điều, không ID trùng) và Luật 36 (9 Chương, 89 Điều, 47 footnote).
-  - **04** chuyển `41-VBHN-BCA.bocongan.doc` → HTML bằng LibreOffice: `ready-for-agent`, **làm trên Arch**.
-  - **05** văn bản sửa đổi + ranh giới Phụ lục/chữ ký: `ready-for-agent`, chưa ai nhận.
-- Không còn agent nào đang làm ticket (pi trên máy Ubuntu đã dừng).
+## Trạng thái repo
 
-## Code hiện có (`src/traffic_law_chatbot/corpus/`)
+- Nhánh `main`, đã push `origin` (`git@github.com:tontide1/vn-traffic-law-bot.git`, **private**).
+- `uv run --extra dev pytest`: **81 passed** · `uv run --extra dev ruff check .`: clean.
+- P0 xong 8/8. **8/8 ticket của P1 xong** (`.scratch/p1-corpus/issues/`), nhưng xem cảnh báo trên:
+  P1 theo PLAN còn việc chưa có ticket.
 
-- `provision_parser.py`: `classify_text_blocks(blocks, doc_id)` dùng chung — nhận dạng
-  Chương/Mục/Điều/Khoản/Điểm, ID theo ADR-0012, `_ERRATA`, **raise** khi ID trùng hoặc điểm sai
-  thứ tự. Mỗi block sinh đúng một node.
-- `vbpl_html_parser.py`: `parse_vbpl_html(html)` — regex trên `<p>`/`<table>` theo thứ tự DOM.
-- `vbpl_pdf_parser.py`: `parse_vbhn_pdf(path, doc_id, expected_pages)` — pdfminer.six, gộp dòng
-  theo thụt đầu dòng, tách footnote, `_PAGE_ERRATA` cho trang OCR hỏng. Dạng ID VBHN:
-  `55/VBHN-VPQH@2026-03-23:Điều7.Khoản1.Điểma`.
-- Test: `uv run --extra dev pytest` → 32 passed (~27s, chủ yếu parse PDF 55).
+| Ticket | Trạng thái | Commit / bằng chứng |
+|---|---|---|
+| 01 tải 59 file nguồn + manifest | done | `docs/corpus/manifest.md` |
+| 02 parser HTML vbpl (NĐ 168) | done | `5dc64a6` |
+| 03 parser PDF VBHN (55-VBHN) | done | `10004d0` |
+| 04 convert `41-VBHN-BCA.doc` → HTML | done | `d3b6f18` |
+| 05 ranh giới văn bản sửa đổi + Phụ lục | done | `a2c28c9`, `3c63f56` |
+| 06 parse 41-VBHN-BCA HTML | done | `2e990a7` |
+| 07 parser đơn vị chỉ có PDF | done | `4ed736e`, `e8fe436`, `446676b`, `21c1695` |
+| 08 trích bảng biểu bằng model vision | done (chờ duyệt ADR-0015) | `docs/corpus/extracted/` |
 
-## Việc tiếp theo
+Số Điều parse được sau phiên này: 49/VBHN-VPQH 86 (1..86), 47/2024/TT-BGTVT 35 (1..35),
+36/2024/TT-BYT 10 (1..10) + 49 node annex, 27/VBHN-BXD 34, 29/VBHN-BXD 47, 65/2026/VBHN-BXD 71
+(1..70 + 52a), 58/VBHN-BXD p1 78, 74/2026/VBHN-TT-BXD 12. 24 file HTML vbpl parse **0 ID trùng**.
+Riêng 51/2024/TT-BGTVT p1: 2 Điều của Thông tư + 1733 node annex (QCVN 41:2024 cắt sang annex),
+p2–p4 toàn annex; **không còn đơn vị nào raise**.
 
-1. `git pull`, `uv sync --extra dev` (mới thêm `pdfminer-six==20260107`).
-2. **Ticket 04** (chỉ Arch làm được): cài `libreoffice` nếu chưa có, chuyển 41-VBHN; gặp lỗi
-   chuyển đổi thì dừng, ghi vào ticket, không tự đổi sang văn bản thành phần.
-3. **Chưa có ticket, cần viết** — chạy parser PDF trên các đơn vị chỉ có PDF: 49, 58, 65,
-   74/2026-VBHN, 27, 29 (VBHN), 47/2024, 51/2024, 36/2024-TT-BYT. Mới kiểm trên 55-VBHN;
-   header Công báo có code lọc nhưng chưa chạy thật. Đo từng file như đã làm với 55
-   (số Chương/Điều, text khoản trọn đoạn, footnote, trang OCR hỏng).
-4. **Ticket 05**: hiện 184/2025, 09/2025, 72/2025, 236/2026, 24/2026, 13/2025 parse sẽ raise ID trùng
-   — đúng chủ đích, chờ ticket này.
-5. Phần còn lại của P1 theo `PLAN.md` chưa có ticket: chunker, trích tham chiếu chéo →
-   `relations.jsonl`, ghi `documents/provisions` jsonl, nạp PG + Qdrant + BM25.
+## Việc đã chốt trong phiên (đừng làm lại)
 
-## Chờ chủ dự án
+1. Bỏ `51-2024-TT-BGTVT.congbao-p5.pdf` (chỉ là hình biển báo) — đã `git rm`.
+2. `29/VBHN-BXD` (12/06/2026) là bản hợp nhất đã gộp `24/2026/TT-BXD`; `candidates.md` đã sửa.
+3. Ranh giới văn bản sửa đổi: nội dung sau "… như sau:" là `kind="content"`, không sinh ID.
+   Phụ lục/mẫu biểu/chữ ký → `kind="annex"`, không sinh provision.
+4. Lỗi đánh số **của bản gốc**: `09/2025/TT-BXD` in "5." hai lần ở Điều 2 và "11." hai lần ở Điều 16
+   (đã đối chiếu Công báo) → giữ ký hiệu gốc + hậu tố `#n` cho lần xuất hiện thứ 2 trở đi; văn bản khác
+   vẫn `raise` khi trùng ID. Ghi chú nằm trong `docs/adr/0012-provision-id-from-legal-address.md`.
+5. Errata trang PDF: `_PAGE_ERRATA` + manifest mục 10 (trang trống/trang chỉ có số trang ghi errata;
+   49/VBHN-VPQH p66 gõ lại Điều 86 + chữ ký; 58-p2 p27–28 bỏ có chủ đích, mẫu GMS tiếng Anh).
+6. `doc_id` của 49/VBHN-VPQH là `49/VBHN-VPQH@2026-03-17` (VBHN kèm ngày, ADR-0002) — dùng doc_id
+   **thiếu ngày** thì `_PAGE_ERRATA` không khớp và parser raise.
+7. Bảng biểu: dùng model `opencode-go/muse-spark-1.3-contributor#xhigh` (không dùng OCR), một "unit" =
+   mọi trang bảng vắt qua, prompt nguyên văn ghi trong artifact; kết quả ở `docs/corpus/extracted/`.
+8. `.pi/mcp.json` đã xoá khỏi repo (chủ dự án chốt): khai báo MCP của pi giữ ở user-level
+   (`~/.pi/agent/mcp.json`) vì entry cấp project **đè** entry cùng tên ở user-level (pi docs `mcp.md`).
 
-- Đối chiếu khoản 7 Điều 89 (55-VBHN trang 74, chép từ ảnh trang vào `_PAGE_ERRATA`) với ảnh
-  trang — manifest mục 8. Khoản 4–6 đã khớp nguyên văn Luật 36.
+## Việc tiếp theo (theo thứ tự)
 
-## Đọc theo thứ tự
+1. **Tạo ticket cho 3 việc P1 còn thiếu** (dùng skill `to-issues`, ghi vào `.scratch/p1-corpus/issues/`):
+   (a) chunker thích ứng trên node provision/annex, (b) trích tham chiếu chéo ("theo quy định tại Điều…") thành
+   quan hệ, (c) ghi `documents/provisions/relations.jsonl` + nạp PG + index Qdrant/BM25X.
+   Đây là đường lõi để P2 đo được, nên làm trước khi bắt gold set.
+2. **Chủ dự án chốt ADR-0015** (`docs/adr/0015-index-annex-extracted.md`, đang `status: proposed`):
+   index `annex_extracted` vào BM25/Qdrant v1 hay không (đề xuất: có, chỉ node `auto_check: pass`,
+   không trích dẫn như nguyên văn).
+3. **P2 (09–15/10)**: gold set 100 câu (LLM viết nháp, chủ dự án duyệt theo đợt 25 câu), metric
+   ở mức provision + paired bootstrap, chạy B0–B2, R1, R2 (xem `PLAN.md`).
 
-1. `AGENTS.md` (quy tắc máy Ubuntu/Arch, uv/ruff/pytest).
-2. Ticket được giao trong `.scratch/p1-corpus/issues/`.
-3. `docs/corpus/candidates.md` + `docs/corpus/manifest.md` (mục 7–8 là errata).
-4. `docs/adr/` (0002 VBHN, 0010 commit nguồn, 0012 provision ID, 0014 BM25 tự viết).
-5. `MEMORY.md` (có bài học mới về errata vbpl, OCR không dấu, số chỉ footnote), `PLAN.md`, `CONTEXT.md`.
+## Cần chủ dự án quyết
 
-## Môi trường máy Arch (GTX 1660S 6GB)
+- ADR-0015: `proposed` → `accepted`? Nếu không index thì nói rõ để khỏi dựng nhánh code.
+- Ghi chú `#n` trong ADR-0012: xác nhận là đủ, hay muốn tách thành ADR riêng.
+- Phạm vi P1-08: phiên này **chủ động không** trích Phụ lục mẫu biểu của 27/29/65 (biểu mẫu, không mang
+  quy định dạng số, lại chính là nguồn gây trùng ID provision) — xác nhận là chấp nhận được.
 
-- `.env` đã có `GEMINI_API_KEY` (chỉ kiểm tra tồn tại, không đọc/in/log).
-  Đã cài: `ollama-cuda`, `llama-cpp` (repo extra), Playwright + Chromium trong
-  `~/.cache/ms-playwright`.
-- venv tạm trong `/tmp` (KHÔNG commit, có thể xoá): `/tmp/vram`, `/tmp/pw`, `/tmp/gguf`.
-- Script tải vbpl chỉ ở `/tmp` (`pw_harvest.py`, `pw_rr.py`, `dl_phase_*.py`).
+## Cảnh báo & bài học
 
-## Bài học scraping vbpl.vn (đừng đào lại)
+- **Vision không đủ để tự tin**: bảng có nhiều nhóm cột mà prompt không nói "trích đủ tất cả nhóm cột"
+  thì model chỉ trả nhóm đầu, `auto_check` vẫn `pass` (kiểm tự động chỉ so sự có mặt của số, không biết
+  số thuộc cột nào). Đã bắt được ca này ở 27/VBHN-BXD Điều 7 và trích lại; lần sau phải đếm cột đối chiếu ảnh.
+- **`reference/` (91MB, 397 file, đang tracked)** chứa chuỗi giống Gemini API key của tác giả gốc
+  (`reference/Agentic-RAG-Traffic-Law/research/claw.ipynb`). Repo GitHub hiện **private**; trước khi public
+  phải purge `reference/` khỏi lịch sử git (PLAN, mục rủi ro).
+- Không chạy workload nặng trên máy Ubuntu (AGENTS.md). Parse toàn corpus ~90–180 giây; mỗi lượt vision
+  7–93 giây — chỉ chạy trên Arch.
 
-- MCP browser bị chặn 403; Playwright headless qua được bằng stealth flags
-  (`--disable-blink-features=AutomationControlled`) + chờ 15–20s.
-- UI search hỏng nút bấm (modal `ida_modal` + React handler liệt): đọc ID văn bản
-  từ POST flight data của API search, rồi mở `https://vbpl.vn/van-ban/chi-tiet/x--<ID>`
-  (slug không quan trọng, legacy ItemID số trùng suffix).
-- Trang chi tiết render flaky: lần đầu shell → `reload()` trong session là được.
-  Trang VBHN không bao giờ render nội dung → dùng văn bản thành phần.
-- `pkill -f` tự khớp shell của mình → dùng `pkill -x`.
-- CSDL Bộ Công an có API mở: `api-portal.bocongan.gov.vn/backend-portal/document?name=<code-url-encoded>`
-  (`name` khớp tiêu đề; slash phải encode `%2F`), kèm `attachedFiles[].url` tải trực tiếp.
-  Dùng được cho cả PDF Nghị định do Bộ Công an trình (đã lấy PDF NĐ 168 theo cách này).
+## Môi trường cần cho máy khác
+
+`uv`, `ruff`, `pytest`; `poppler-utils` (`pdftoppm`, `pdftotext`) cho ticket 07/08; `opencode` CLI (v2.0.24)
+cho phần vision; `libreoffice --headless` cho DOC → HTML; Herdr chỉ cần khi muốn điều phối nhiều agent
+(pane của phiên này chỉ tồn tại trên máy Arch đã chạy phiên).
