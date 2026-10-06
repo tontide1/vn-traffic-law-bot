@@ -45,6 +45,30 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
    đối chiếu khớp nguyên văn toàn văn Luật 36/2024 (hcc.nghean.gov.vn), khoản 7 khớp các số
    liệu (Nghị quyết số 73/2022/QH15, điểm d khoản 1 Điều 38) nhưng chưa đối chiếu nguyên văn.
 
+## Chuyển đổi DOC → HTML (đơn vị 15, ticket 04)
+
+`41-VBHN-BCA.bocongan.doc` là Word 97 OLE (149 revision, fast save) — không tự giải mã
+bằng tay; chuyển một lần bằng LibreOffice headless, commit kết quả cạnh file `.doc`
+(ADR-0010):
+
+```
+soffice --headless --convert-to html docs/corpus/sources/41-VBHN-BCA.bocongan.doc --outdir docs/corpus/sources/
+```
+
+- LibreOffice **26.8.0.3 680(Build:3)**, chạy trên máy Arch (Omarchy) ngày 06/10/2026.
+- Kết quả: `41-VBHN-BCA.bocongan.html` + 5 file `41-VBHN-BCA.bocongan_html_*.gif`
+  (ảnh 1px do HTML tham chiếu — draw object đường kẻ, không phải nội dung).
+- Kiểm trên file chuyển: 40 Điều (1..40, đủ, không trùng), 4 Chương, 28 footnote tách
+  riêng mỗi cái một `<div id="sdfootnoteN">` ở cuối file (16 bãi bỏ / 11 sửa đổi /
+  1 thay thế), dấu tiếng Việt đúng, 0 ký tự lỗi U+FFFD. Đối chiếu 28 khoản có footnote
+  với 79/2024 + 13/2025 + 51/2025: 22 khớp nguyên văn, 6 khác đã giải thích hết — chi tiết
+  ở ticket `.scratch/p1-corpus/issues/04-convert-41-vbhn-doc.md`.
+- **Cần chủ dự án xem:** Điều 17 khoản 2 điểm c — 79/2024 có "công ích" 2 lần, 13/2025
+  (khoản 10 Điều 12) yêu cầu bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2 Điều 17,
+  nhưng VBHN chỉ bỏ lần thứ hai. File chuyển giữ nguyên VBHN; chờ quyết định errata.
+- HTML này không có `ld+json` như HTML vbpl: `parse_document_id` sẽ raise, phải truyền
+  `doc_id` tường minh (`41/VBHN-BCA`) khi tích hợp parser.
+
 ## Bảng file
 
 | # | File | Số hiệu | Đơn vị index | URL nguồn | Định dạng |
@@ -74,7 +98,7 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
 | 23 | 13-2025-TT-BCA.vbpl.html + .congbao-p1/p2.pdf | 13/2025/TT-BCA (trong VBHN 14/18/19) | 13/16/17 | vbpl x--175620; https://congbao.chinhphu.vn/van-ban/thong-tu-so-13-2025-tt-bca-44372/55296.htm | HTML + PDF 2 part |
 | 24 | 105-2026-TT-BCA.vbpl.html + .congbao.pdf | 105/2026/TT-BCA | 13 (+P) | vbpl x--ad0b3790…; https://congbao.chinhphu.vn/van-ban/thong-tu-so-105-2026-tt-bca-470053.htm | HTML + PDF 8 trang |
 | 25 | 36-2024-TT-BYT.vanban.pdf | 36/2024/TT-BYT | 14 | https://vanban.chinhphu.vn/?classid=0&docid=211769&pageid=27160 | PDF 14 trang |
-| 26 | 41-VBHN-BCA.bocongan.doc + .bocongan-bieumau.doc | 41/VBHN-BCA (11/09/2025) | 15 | https://vanban.bocongan.gov.vn/co-so-du-lieu-van-ban/van-ban-hop-nhat-thong-tu-quy-dinh-ve-cap-thu-hoi-chung-nhan-dang-ky-xe-bien-so-xe-co-gioi-xe-may-chuyen-dung-1762763470?tab=related | DOC VBHN + biểu mẫu |
+| 26 | 41-VBHN-BCA.bocongan.doc (+ .bocongan.html, xem mục "Chuyển đổi DOC → HTML") + .bocongan-bieumau.doc | 41/VBHN-BCA (11/09/2025) | 15 | https://vanban.bocongan.gov.vn/co-so-du-lieu-van-ban/van-ban-hop-nhat-thong-tu-quy-dinh-ve-cap-thu-hoi-chung-nhan-dang-ky-xe-bien-so-xe-co-gioi-xe-may-chuyen-dung-1762763470?tab=related | DOC VBHN + HTML (LibreOffice) + biểu mẫu |
 | 27 | 79-2024-TT-BCA.vbpl.html | 79/2024/TT-BCA (trong VBHN 41) | 15 | https://vbpl.vn/van-ban/chi-tiet/x--174894 | HTML toàn văn |
 | 28 | 51-2025-TT-BCA.vbpl.html | 51/2025/TT-BCA (trong VBHN 41) | 15 | https://vbpl.vn/van-ban/chi-tiet/x--179019 | HTML toàn văn |
 | 29 | 37-2026-TT-BCA.vbpl.html | 37/2026/TT-BCA | 15 (+P) | vbpl x--3e1eb010… | HTML (sửa 79/2024 + 82/2024, không sửa 47/2024) |
