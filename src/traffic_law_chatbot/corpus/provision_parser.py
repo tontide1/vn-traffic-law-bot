@@ -13,9 +13,9 @@ Ranh giới văn bản (ticket 05):
 - đoạn sau chỉ thị "… như sau:" tới chỉ thị sửa đổi / Điều / Chương / Mục kế tiếp
   là trích dẫn nội dung bị sửa đổi, không phải provision của chính văn bản sửa
   đổi → gắn vào provision đang mở dưới dạng kind="content", không sinh ID;
-- từ tiêu đề "PHỤ LỤC" trở đi (phụ lục, mẫu biểu, kể cả tiêu đề OCR hỏng không
-  dấu như "PlltJ LUC I") và bảng chữ ký/nơi nhận là kind="annex", không sinh
-  provision và cắt khỏi Điều cuối.
+- từ tiêu đề "PHỤ LỤC" (phụ lục, mẫu biểu, kể cả tiêu đề OCR hỏng không dấu
+  như "PlltJ LUC I") hay bìa QCVN ban hành kèm theo Thông tư trở đi, và bảng
+  chữ ký/nơi nhận là kind="annex", không sinh provision và cắt khỏi Điều cuối.
 """
 
 import re
@@ -43,13 +43,18 @@ _ANNEX_RE = re.compile(r"^PHỤ\s+LỤC(?:\s+[IVXLCĐ0-9]+)?\s*$", re.I)
 # thành cột bảng nên tiêu đề nằm giữa đoạn → tìm trong đoạn. Chỉ dạng KHÔNG DẤU
 # đi lối này (câu dẫn "… tại Phụ lục XIII Nghị định này" còn dấu nên không lọt).
 _ANNEX_OCR_RE = re.compile(r"P\w{1,6}\s+LUC(?:\s+[IVXLCĐ0-9]+)?", re.I)
+# Bìa Quy chuẩn ban hành kèm theo Thông tư ("QCVN 41:2024/BGTVT" — 51/2024/TT-BGTVT;
+# parser PDF tách đoạn riêng theo mốc này): QCVN đánh số lại Điều 1..n nên từ đây
+# trở đi là annex, nếu không sẽ trùng ID "Điều1" với Thông tư ban hành.
+_QCVN_RE = re.compile(r"^QCVN\s+\d+", re.I)
 
 
 def _is_annex(text: str) -> bool:
-    """Đoạn mở đầu Phụ lục, kể cả tiêu đề OCR không dấu nằm giữa đoạn (lề bị
-    nhận nhầm). Tiêu đề kiểu đó chỉ nhận khi sau nó là hết đoạn hay mở đầu dòng
-    tiêu đề mới (chữ hoa) — "PHU LUC I ban hành…" không tính."""
-    if _ANNEX_RE.match(text):
+    """Đoạn mở đầu Phụ lục (tiêu đề "PHỤ LỤC", bìa QCVN), kể cả tiêu đề OCR
+    không dấu nằm giữa đoạn (lề bị nhận nhầm). Tiêu đề kiểu đó chỉ nhận khi sau
+    nó là hết đoạn hay mở đầu dòng tiêu đề mới (chữ hoa) — "PHU LUC I ban hành…"
+    không tính."""
+    if _ANNEX_RE.match(text) or _QCVN_RE.match(text):
         return True
     match = _ANNEX_OCR_RE.search(text)
     if match is None:

@@ -286,6 +286,27 @@ def test_annex_ocr_title_in_merged_paragraph_is_guarded():
     ]
 
 
+def test_annex_qcvn_cover_cuts_provisions():
+    """Bìa QCVN ban hành kèm theo Thông tư (51/2024/TT-BGTVT) đánh số lại Điều
+    1..n → từ đó là annex, không sinh provision; nếu không sẽ trùng ID
+    "Điều1" với Điều 1 của Thông tư ban hành."""
+    doc = (
+        FAKE_ID
+        + "<p>Điều 1. Ban hành kèm theo Thông tư này Quy chuẩn kỹ thuật quốc gia</p>"
+        + "<p>QCVN 41:2024/BGTVT</p>"
+        + "<p>Điều 1. Phạm vi điều chỉnh</p>"
+        + "<p>1. Quy chuẩn này quy định về báo hiệu đường bộ.</p>"
+    )
+    provisions = parse_vbpl_html(doc)
+    assert [p["kind"] for p in provisions] == [
+        "article",
+        "annex",
+        "annex",
+        "annex",
+    ]
+    assert [p["id"] for p in provisions if "id" in p] == ["XX/2024/TEST:Điều1"]
+
+
 def test_signature_table_is_annex_not_last_article_child():
     """Ticket 05: bảng chữ ký/nơi nhận đứng trước Phụ lục (236) là node annex,
     không dính vào Điều cuối."""
