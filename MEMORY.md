@@ -12,6 +12,10 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Tab Lược đồ của vbpl.vn có thể chậm cập nhật (Luật 36/2024 ghi 0 VBHN trong khi 55/VBHN-VPQH đã có từ 23/03/2026). Phải kiểm chéo với datafiles.chinhphu.vn hoặc Công báo.
 - Số đo của champion UIT-DSC là ở mức văn bản, trên 328k chunk, nên không dùng làm baseline (ADR-0003).
 - Ở repo 2, query rewrite làm giảm Recall và reranker không làm tăng Recall (`research/results/metrics/rq9_*`, `rq10_*`). Đo trước khi bật hai bước này.
+- HTML vbpl.vn có lỗi gõ ký hiệu điểm (NĐ 168: "đ)" thay "d)", "c)" thay "e)") làm trùng provision ID. Sửa bằng errata đối chiếu ảnh trang PDF chính thống, không đoán theo thứ tự chữ cái.
+- PDF VBHN có thể có trang cuối là ảnh scan với lớp OCR không dấu (55-VBHN trang 74). Đo tỉ lệ ký tự có dấu theo từng trang trước khi tin lớp text.
+- Trong PDF, chữ số nhỏ có thể là số chỉ footnote hoặc số mũ ("cm3"). Footnote VBHN đánh số liên tục, nên chỉ nhận số chỉ khi đúng số kế tiếp.
+- Test xanh không chứng minh parser đúng: luôn chạy parser trên file thật và đọc output (số Chương, text trọn vẹn của một khoản, footnote gắn đúng chỗ).
 
 ## Conventions
 
