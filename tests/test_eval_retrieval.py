@@ -1,0 +1,251 @@
+"""Test harness P2: metric mức provision (ADR-0013), gold parser, paired bootstrap.
+
+Fixture tổng hợp, giá trị kỳ vọng tính tay được (không dựa vào retriever thật).
+Một smoke-test chạy CLI trên Bản corpus chốt với gold nhỏ + `--limit`.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+
+import pytest
+
+from traffic_law_chatbot.retrieval.eval import (
+    GoldQuestion,
+    branch_hit,
+    evaluate,
+    load_gold,
+    ndcg_at_k,
+    paired_bootstrap,
+    parse_gold_cell,
+    recall_at_k,
+    reciprocal_rank,
+    rrf_fuse,
+)
+
+# Cây 3 tầng: Điều 1 > Khoản 1 > Điểm a, Điểm b; Điều 2 > Khoản 1
+PARENT = {
+    "D:Điều1": None,
+    "D:Điều1.Khoản1": "D:Điều1",
+    "D:Điều1.Khoản1.Điểma": "D:Điều1.Khoản1",
+    "D:Điều1.Khoản1.Điểmb": "D:Điều1.Khoản1",
+    "D:Điều2": None,
+    "D:Điều2.Khoản1": "D:Điều2",
+    "D:Điều9": None,  # ngoài mọi nhánh gold (dùng làm "trượt")
+}
+
+
+def test_parse_gold_cell_tach_doc_va_gold():
+    doc, golds = parse_gold_cell(
+        "168/2024/NĐ-CP + 168/2024/NĐ-CP:Điều6.Khoản5.Điểmh"
+    )
+    assert doc == "168/2024/NĐ-CP"
+    assert golds == ("168/2024/NĐ-CP:Điều6.Khoản5.Điểmh",)
+
+
+def test_parse_gold_cell_nhieu_gold_va_gold_khong_tien_to():
+    doc, golds = parse_gold_cell(
+        "41/VBHN-BCA@2025-09-11 + 41/VBHN-BCA@2025-09-11:Điều19.Khoản1;"
+        " 47/2024/TT-BGTVT:Điều7"
+    )
+    assert doc == "41/VBHN-BCA@2025-09-11"
+    assert golds == (
+        "41/VBHN-BCA@2025-09-11:Điều19.Khoản1",
+        "47/2024/TT-BGTVT:Điều7",
+    )
+
+
+def test_load_gold_bang_markdown_that(tmp_path):
+    gold = tmp_path / "g.md"
+    gold.write_text(
+        "| STT | Câu hỏi | Tầng | Gold | Rủi ro | Ghi chú |\n"
+        "|---|---|---|---|---|---|\n"
+        "| 1 | Vượt đèn đỏ phạt bao nhiêu? | L2 | D + D:Điều1.Khoản1 | số tiền | |\n"
+        "| 2 | Hai provision | L3 | D + D:Điều1.Khoản1.Điểma; D:Điều2.Khoản1 | | |\n",
+        encoding="utf-8",
+    )
+    questions = load_gold(gold)
+    assert [q.qid for q in questions] == ["1", "2"]
+    assert questions[0].golds == ("D:Điều1.Khoản1",)
+    assert questions[1].golds == ("D:Điều1.Khoản1.Điểma", "D:Điều2.Khoản1")
+
+
+def test_load_gold_jsonl(tmp_path):
+    gold = tmp_path / "g.jsonl"
+    gold.write_text(
+        json.dumps(
+            {"qid": "q1", "question": "x", "gold": ["D:Điều1"], "doc_id": "D"},
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    questions = load_gold(gold)
+    assert questions == [
+        GoldQuestion(qid="q1", question="x", tier="", doc_id="D", golds=("D:Điều1",))
+    ]
+
+
+# --- luật trúng gold (ADR-0013) ---------------------------------------------
+
+
+def test_branch_hit_nhan_chinh_no_to_tien_con_chau():
+    gold = "D:Điều1.Khoản1.Điểma"
+    assert branch_hit(gold, gold, PARENT)  # chính nó
+    assert branch_hit("D:Điều1", gold, PARENT)  # tổ tiên (chunk chứa gold)
+    assert branch_hit("D:Điều1.Khoản1", gold, PARENT)  # tổ tiên
+    assert branch_hit("D:Điều1.Khoản1.Điểmb", "D:Điều1.Khoản1", PARENT)  # con cháu
+    assert not branch_hit("D:Điều2.Khoản1", gold, PARENT)  # khác nhánh
+    assert not branch_hit("D:Điều2", "D:Điều1", PARENT)
+
+
+def test_recall_at_k_tinh_tay():
+    golds = ("D:Điều1.Khoản1",)
+    ranked = ["D:Điều2", "D:Điều1.Khoản1.Điểma", "D:Điều1"]
+    assert recall_at_k(ranked, golds, PARENT, 1) == 0.0
+    assert recall_at_k(ranked, golds, PARENT, 2) == 1.0  # Điểm a là con cháu gold
+
+
+def test_recall_nhieu_gold_la_ty_le():
+    golds = ("D:Điều1.Khoản1", "D:Điều2.Khoản1")
+    # Cả hai đều là tổ tiên của một gold → recall@2 = 1,0.
+    assert recall_at_k(["D:Điều1", "D:Điều2"], golds, PARENT, 2) == 1.0
+    # Chỉ trúng gold 1 (hai mục đều thuộc nhánh Điều 1) → 0,5.
+    assert recall_at_k(["D:Điều1", "D:Điều1.Khoản1"], golds, PARENT, 2) == 0.5
+
+
+def test_reciprocal_rank_lay_hang_dau_tien_trung():
+    golds = ("D:Điều1.Khoản1",)
+    assert reciprocal_rank(["D:Điều2", "D:Điều2.Khoản1"], golds, PARENT) == 0.0
+    assert reciprocal_rank(
+        ["D:Điều2", "D:Điều2.Khoản1", "D:Điều1"], golds, PARENT
+    ) == pytest.approx(1 / 3)
+
+
+def test_ndcg_at_10_tinh_tay():
+    """ranked = [trúng, trượt, trúng], 2 gold → DCG = 1/log2(2) + 1/log2(4) = 1,5;
+    IDCG = 1/log2(2) + 1/log2(3)."""
+    golds = ("D:Điều1.Khoản1", "D:Điều2.Khoản1")
+    # hạng 2 là mục ngoài mọi nhánh gold (trượt), hạng 3 trúng gold 2
+    ranked = ["D:Điều1", "D:Điều9", "D:Điều2.Khoản1"]
+    dcg = 1.0 + 1.0 / math.log2(4)
+    idcg = 1.0 + 1.0 / math.log2(3)
+    assert ndcg_at_k(ranked, golds, PARENT, 10) == pytest.approx(dcg / idcg)
+    assert ndcg_at_k([], golds, PARENT, 10) == 0.0
+
+
+def test_evaluate_tra_trung_binh_va_cau_khong_trung_gold():
+    golds = {"q1": ("D:Điều1.Khoản1",), "q2": ("D:Điều2.Khoản1",)}
+    rankings = {
+        "q1": ["D:Điều1"],  # trúng (tổ tiên) ở hạng 1
+        "q2": ["D:Điều1.Khoản1.Điểma"],  # không liên quan tới Điều 2
+    }
+    result = evaluate(rankings, golds, PARENT, ks=(1, 2))
+    assert result["per_question"]["q1"]["recall@1"] == 1.0
+    assert result["per_question"]["q2"]["recall@1"] == 0.0
+    assert result["mean"]["recall@1"] == 0.5
+    assert result["mean"]["mrr"] == pytest.approx(0.5)
+    assert result["no_gold_found"] == ["q2"]
+
+
+# --- paired bootstrap (ADR-0009) --------------------------------------------
+
+
+def test_bootstrap_giong_nhau_cho_chenh_0_va_p_1():
+    scores = {"q1": 1.0, "q2": 0.0, "q3": 0.5}
+    out = paired_bootstrap(scores, dict(scores), samples=200)
+    assert out["diff"] == 0.0 and out["lo"] == 0.0 and out["hi"] == 0.0
+    assert out["p_value"] == 1.0
+
+
+def test_bootstrap_thang_moi_cau_cho_ci_duong():
+    a = {"q1": 1.0, "q2": 1.0, "q3": 1.0, "q4": 1.0}
+    b = {qid: 0.0 for qid in a}
+    out = paired_bootstrap(a, b, samples=200)
+    assert out["diff"] == 1.0
+    assert out["lo"] == 1.0 and out["hi"] == 1.0
+    assert out["p_value"] == 0.0
+
+
+def test_bootstrap_tat_dinh_theo_seed():
+    a = {"q1": 1.0, "q2": 0.5, "q3": 0.0, "q4": 0.75}
+    b = {"q1": 0.5, "q2": 0.5, "q3": 0.5, "q4": 0.25}
+    first = paired_bootstrap(a, b, samples=300, seed=7)
+    second = paired_bootstrap(a, b, samples=300, seed=7)
+    assert first == second
+    # chênh từng câu: +0,5 / 0 / −0,5 / +0,5 → trung bình 0,125
+    assert first["diff"] == pytest.approx(0.125)
+    assert first["lo"] <= first["diff"] <= first["hi"]
+    assert 0.0 <= first["p_value"] <= 1.0
+
+
+def test_bootstrap_bo_qua_cau_khong_co_o_ca_hai():
+    out = paired_bootstrap({"q1": 1.0}, {"q2": 1.0}, samples=50)
+    assert out["samples"] == 0 and out["diff"] == 0.0
+
+
+# --- RRF (biến thể b2) ------------------------------------------------------
+
+
+def test_rrf_fuse_cong_diem_theo_hang():
+    b0 = {"q1": ["A", "B"]}
+    b1 = {"q1": ["B", "C"]}
+    fused = rrf_fuse({"b0": b0, "b1": b1})
+    # B có ở hạng 2 (b0) và hạng 1 (b1) → điểm cao nhất
+    assert fused["q1"][0] == "B"
+    assert set(fused["q1"]) == {"A", "B", "C"}
+    score_b = 1 / 62 + 1 / 61
+    score_a = 1 / 61
+    assert score_b > score_a
+
+
+# --- smoke-test CLI trên Bản corpus chốt -----------------------------------
+
+
+def test_cli_b0_tren_corpus_chot(tmp_path, capsys):
+    """CLI chạy được trên Bản corpus chốt với gold nhỏ; in mã Bản corpus."""
+    gold = tmp_path / "gold-smoke.jsonl"
+    gold.write_text(
+        "\n".join(
+            json.dumps(row, ensure_ascii=False)
+            for row in (
+                {
+                    "qid": "1",
+                    "question": "mức phạt vượt đèn đỏ với xe ô tô",
+                    "doc_id": "168/2024/NĐ-CP",
+                    "gold": ["168/2024/NĐ-CP:Điều6.Khoản5"],
+                },
+                {
+                    "qid": "2",
+                    "question": "thời hạn kiểm định xe ô tô chở người",
+                    "doc_id": "58/VBHN-BXD@2026-07-02",
+                    "gold": ["58/VBHN-BXD@2026-07-02#p1:Điều21"],
+                },
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "out.json"
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location(
+        "eval_retrieval", "scripts/eval_retrieval.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["eval_retrieval"] = module
+    spec.loader.exec_module(module)
+    assert (
+        module.main(
+            ["--gold", str(gold), "--variant", "b0", "--k", "5,10", "--out", str(out)]
+        )
+        == 0
+    )
+    printed = capsys.readouterr().out
+    assert "Bản corpus: 2026-10-08@bfc575b04422" in printed
+    assert "recall@5" in printed and "ndcg@10" in printed
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert written["corpus"] == "2026-10-08@bfc575b04422"
+    assert written["questions"] == 2

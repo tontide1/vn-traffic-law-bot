@@ -1,0 +1,93 @@
+diff --git i/src/traffic_law_chatbot/corpus/provision_parser.py w/src/traffic_law_chatbot/corpus/provision_parser.py
+index e7192f8..7040ea5 100644
+--- i/src/traffic_law_chatbot/corpus/provision_parser.py
++++ w/src/traffic_law_chatbot/corpus/provision_parser.py
+@@ -62,6 +62,10 @@ _ITEM_ORDER = "abcdđeghiklmnopqrstuvxy"  # thứ tự điểm trong một kho
+ # Tiêu đề Phụ lục đúng chính tả, đứng riêng một dòng ("PHỤ LỤC I", "Phụ lục III").
+ # KHÔNG khớp tiêu đề Chương "PHỤ LỤC, BIỂU MẪU, …" hay câu dẫn "… bằng Phụ lục II…".
+ _ANNEX_RE = re.compile(r"^PHỤ\s+LỤC(?:\s+[IVXLCĐ0-9]+)?\s*$", re.I)
++# Tiêu đề mẫu biểu ("Mẫu số 02/TNĐB") là mốc mở vùng Phụ lục: Công báo in tiêu đề ở
++# dòng riêng, parser PDF tách đoạn riêng theo `_HEAD_ANNEX_RE`. Trước đây chỉ nhận
++# "PHỤ LỤC" nên biểu mẫu trong PDF bị parse thành provision (ID trùng Điều/Khoản).
++_FORM_RE = re.compile(r"^Mẫu\s+số\s+\d", re.I)
+ # Bản OCR không dấu của tiêu đề ("PHU LUC I"; 36-2024-TT-BYT trang 6 gõ
+ # "PlltJ LUC I"). Parser PDF gộp dòng theo lề và với 36-BYT lề bị nhận nhầm
+ # thành cột bảng nên tiêu đề nằm giữa đoạn → tìm trong đoạn. Chỉ dạng KHÔNG DẤU
+@@ -78,7 +82,7 @@ def _is_annex(text: str) -> bool:
+     không dấu nằm giữa đoạn (lề bị nhận nhầm). Tiêu đề kiểu đó chỉ nhận khi sau
+     nó là hết đoạn hay mở đầu dòng tiêu đề mới (chữ hoa) — "PHU LUC I ban hành…"
+     không tính."""
+-    if _ANNEX_RE.match(text) or _QCVN_RE.match(text):
++    if _ANNEX_RE.match(text) or _QCVN_RE.match(text) or _FORM_RE.match(text):
+         return True
+     match = _ANNEX_OCR_RE.search(text)
+     if match is None:
+diff --git i/src/traffic_law_chatbot/corpus/vbpl_pdf_parser.py w/src/traffic_law_chatbot/corpus/vbpl_pdf_parser.py
+index f8ae20c..b85da1c 100644
+--- i/src/traffic_law_chatbot/corpus/vbpl_pdf_parser.py
++++ w/src/traffic_law_chatbot/corpus/vbpl_pdf_parser.py
+@@ -156,6 +156,25 @@ _PAGE_ERRATA: dict[str, dict[int, list[str]]] = {
+ }
+ 
+ 
++# Dòng mở đầu Phụ lục / mẫu biểu trong PDF: Công báo đặt tiêu đề ở dòng riêng
++# ("PHỤ LỤC I", "Mẫu số 02/TNĐB"), có khi căn phải nên không neo theo lề. Phải tách
++# đoạn riêng, nếu không tiêu đề bị gộp vào đoạn trước và hook annex (`_is_annex`)
++# không bao giờ thấy → biểu mẫu bị parse thành provision (ID trùng).
++_HEAD_ANNEX_RE = re.compile(r"^(?:PHỤ\s+LỤC|Mẫu\s+số\s+\d)", re.I)
++# Dòng chỉ có số khoản ("3.", "19.") đứng riêng: PDF OCR 168 và cả 55/29 thường.
++# Chỉ nhận là đầu khoản khi dòng thụt vào **sâu hơn hẳn** lề khoản (đo: 168 tr.9
++# "3." lệch 29,3pt; ô số trong bảng 58-p1 tr.21 chỉ lệch 10,4pt) **và** dòng sau
++# thụt sâu hơn nữa — không nới `_INDENT` toàn cục (t13).
++_STANDALONE_CLAUSE_RE = re.compile(r"^\d+[a-z]?\.$")
++_CLAUSE_INDENT = 20.0
++_CLAUSE_DEEPER = 10.0
++
++
++def _opens_clause(indent: float, next_indent: float) -> bool:
++    """Dòng chỉ có số khoản có mở khoản mới không (xem `_STANDALONE_CLAUSE_RE`)."""
++    return indent >= _CLAUSE_INDENT and next_indent - indent >= _CLAUSE_DEEPER
++
++
+ def _norm(text: str) -> str:
+     return re.sub(r"\s+", " ", text).strip()
+ 
+@@ -275,6 +294,7 @@ def parse_vbhn_pdf(
+             or _HEAD_CLAUSE_RE.match(text)
+             or _HEAD_ITEM_RE.match(text)
+             or _HEAD_QCVN_RE.match(text)
++            or _HEAD_ANNEX_RE.match(text)
+         )
+ 
+     def take_markers(text: str) -> tuple[str, list[int]]:
+@@ -312,7 +332,7 @@ def parse_vbhn_pdf(
+             bad_pages.append(page_no)
+             continue
+         floor = min((r[1] for r in rows if r[3] >= body_size - 0.5), default=0)
+-        for x0, y0, y1, size, raw in rows:
++        for pos, (x0, y0, y1, size, raw) in enumerate(rows):
+             noise = _noise_pattern(page_no, height, y0, y1, _plain(raw))
+             if noise is not None:
+                 if log is not None:
+@@ -342,8 +362,19 @@ def parse_vbhn_pdf(
+                 continue
+             text, markers = take_markers(raw)
+             head = _is_head(text)
+-            if not paragraphs or (
+-                not _NUM_FRAG_RE.match(text) and (x0 - margin > _INDENT or head)
++            next_indent = (
++                rows[pos + 1][0] - margin if pos + 1 < len(rows) else 0.0
++            )
++            standalone_clause = bool(
++                _STANDALONE_CLAUSE_RE.match(text)
++            ) and _opens_clause(x0 - margin, next_indent)
++            if (
++                not paragraphs
++                or (
++                    not _NUM_FRAG_RE.match(text)
++                    and (x0 - margin > _INDENT or head)
++                )
++                or standalone_clause
+             ):
+                 paragraphs.append([text, list(markers)])
+             else:
