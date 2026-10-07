@@ -5,7 +5,7 @@ Tài liệu bàn giao phiên 07/10/2026 (máy Arch/Omarchy). Phiên sau đọc f
 
 > ⚠️ Đọc kỹ: 8 ticket P1 đã xong, nhưng mục **P1 Corpus** trong `PLAN.md` còn 3 việc **chưa có ticket**:
 > chunker thích ứng, trích tham chiếu chéo thành quan hệ, và ghi `documents/provisions/relations.jsonl`
-> rồi nạp PG + index Qdrant/BM25X. P2 (09/10) chưa bắt đầu. Xem "Việc tiếp theo" mục 1.
+> rồi nạp PG + index Qdrant/BM25 (BM25 **tự viết** theo ADR-0014, không phải BM25X). P2 (09/10) chưa bắt đầu. Xem "Việc tiếp theo" mục 1.
 
 ## Trạng thái repo
 
@@ -51,19 +51,30 @@ p2–p4 toàn annex; **không còn đơn vị nào raise**.
 
 ## Việc tiếp theo (theo thứ tự)
 
-1. **Tạo ticket cho 3 việc P1 còn thiếu** (dùng skill `to-issues`, ghi vào `.scratch/p1-corpus/issues/`):
+1. **Tạo ticket cho 3 việc P1 còn thiếu** (theo flow `/ask-matt`: `/grill-with-docs` → `/to-spec` → `/to-tickets`,
+   ghi vào `.scratch/p1-corpus/issues/`):
    (a) chunker thích ứng trên node provision/annex, (b) trích tham chiếu chéo ("theo quy định tại Điều…") thành
-   quan hệ, (c) ghi `documents/provisions/relations.jsonl` + nạp PG + index Qdrant/BM25X.
+   quan hệ, (c) ghi `documents/provisions/relations.jsonl` + nạp PG + index Qdrant/BM25 tự viết (ADR-0014, không phải BM25X).
    Đây là đường lõi để P2 đo được, nên làm trước khi bắt gold set.
-2. **Chủ dự án chốt ADR-0015** (`docs/adr/0015-index-annex-extracted.md`, đang `status: proposed`):
-   index `annex_extracted` vào BM25/Qdrant v1 hay không (đề xuất: có, chỉ node `auto_check: pass`,
-   không trích dẫn như nguyên văn).
+
+   **Đã chốt khi grill 07/10/2026** (ADR-0016 chunking, ADR-0017 làm sạch; chủ dự án đặt nặng hai việc này):
+   làm sạch ở biên parser (không regex trên text phẳng), `provisions.jsonl` có cấu trúc là bản chuẩn, markdown chỉ là bản xem;
+   chunk = phân hoạch theo cây, mang lời dẫn cha, header không có Chương/Mục, trần 512 token; quan hệ gồm tham chiếu và
+   sửa đổi/bãi bỏ (ADR-0002 addendum); không index annex thô (QCVN làm sau); chunker độc lập `relations.jsonl`;
+   việc nặng (parse đủ 19 đơn vị, nhúng) chỉ chạy trên Arch. Spec: `.scratch/p1-corpus/spec.md`. **Ticket 09–20 đã viết và duyệt (07/10/2026)** trong `.scratch/p1-corpus/issues/`:
+   09 parser sạch → 10 tracer NĐ 168 (nguồn→chunk→BM25) → 11 registry + corpus 16 văn bản HTML → 12 chunker đầy đủ + bất biến →
+   17 đơn vị PDF + thống kê 19 đơn vị (Arch, đóng băng tham số) → 18 index BM25 / 19 Qdrant (Arch) / 20 nạp PG;
+   luồng B: 14 bộ phân tích địa chỉ (không blocker, chạy song song 09; cạnh đã nới 07/10) → 16 sửa đổi/bãi bỏ + trạng thái (sau 11) → 15 tham chiếu chéo;
+   13 đối chiếu HTML↔PDF (Arch, sau 11). Luồng A giao pi (`wA:p2`), luồng B giao opencode (`wA:p3`); review chéo cho 09, 12, 17.
+   Chưa giao việc cho pi hay opencode.
+2. ~~Chủ dự án chốt ADR-0015~~ — **đã `accepted` (07/10/2026)**: index `annex_extracted` vào BM25/Qdrant v1,
+   chỉ node `auto_check: pass`, không trích dẫn như nguyên văn. Bắt buộc: việc xem ảnh và trích bảng do model
+   Muse Spark 1.3 Contributor xhigh làm, agent **không** tự viết code Python/JS để trích (xem ADR-0015).
 3. **P2 (09–15/10)**: gold set 100 câu (LLM viết nháp, chủ dự án duyệt theo đợt 25 câu), metric
    ở mức provision + paired bootstrap, chạy B0–B2, R1, R2 (xem `PLAN.md`).
 
 ## Cần chủ dự án quyết
 
-- ADR-0015: `proposed` → `accepted`? Nếu không index thì nói rõ để khỏi dựng nhánh code.
 - Ghi chú `#n` trong ADR-0012: xác nhận là đủ, hay muốn tách thành ADR riêng.
 - Phạm vi P1-08: phiên này **chủ động không** trích Phụ lục mẫu biểu của 27/29/65 (biểu mẫu, không mang
   quy định dạng số, lại chính là nguồn gây trùng ID provision) — xác nhận là chấp nhận được.
