@@ -173,7 +173,13 @@ def _read_line(line: LTTextLine) -> tuple[float, str] | None:
 
 
 def _pages(path: str | Path) -> list[tuple[float, list[tuple]]]:
-    """Mỗi trang: (chiều cao, [(x0, y0, y1, size, text), …])."""
+    """Mỗi trang: (chiều cao, [(x0, y0, y1, size, text), …]).
+
+    Dòng được sắp theo **thứ tự đọc** (trên→dưới, trái→phải), không theo thứ tự
+    container của pdfminer: hai thứ tự này khác nhau trên 577/1504 trang của 17
+    part (trang Công báo) và lệch thứ tự làm tiêu đề Chương/Mục đứng *trước*
+    dòng "Chương …"/"Mục …" nên bị gộp vào đoạn trước rồi mất (ticket 17).
+    """
     pages = []
     for layout in extract_pages(path):
         rows = []
@@ -186,8 +192,29 @@ def _pages(path: str | Path) -> list[tuple[float, list[tuple]]]:
                 read = _read_line(line)
                 if read and read[1]:
                     rows.append((line.x0, line.y0, line.y1, *read))
+        rows.sort(key=lambda row: (-row[2], row[0]))
         pages.append((layout.height, rows))
     return pages
+
+
+def _noise_pattern(
+    page_no: int, height: float, y0: float, y1: float, text: str
+) -> str | None:
+    """Mẫu nào khớp (tên mẫu, để ghi nhật ký) hay `None` nếu dòng không phải nhiễu.
+
+    Cùng luật với `_is_noise`, tách ra để nhật ký làm sạch (ADR-0017) ghi được **mẫu
+    đã khớp** chứ không chỉ nói "đã bỏ".
+    """
+    near_edge = height - y1 < 60 or y0 < 40
+    if text.isdigit() and near_edge:
+        return "pdf:so-trang"
+    if page_no > 1 and near_edge and text.startswith(("CỘNG HÒA XÃ HỘI", "Độc lập")):
+        return "pdf:tieu-de-trang"
+    if _CB_HEADER_RE.match(text):
+        return "pdf:header-cong-bao"
+    if _CB_SIGNER_RE.match(text):
+        return "pdf:nguoi-ky-cong-bao"
+    return None
 
 
 def _is_noise(page_no: int, height: float, y0: float, y1: float, text: str) -> bool:
@@ -254,6 +281,17 @@ def parse_vbhn_pdf(
 
     for page_no, (height, rows) in enumerate(pages, start=1):
         if page_no in page_errata:
+            if log is not None:
+                log.append(
+                    {
+                        "doc_id": doc_id,
+                        "pattern": "pdf:errata-trang",
+                        "text": "\n".join(page_errata[page_no]),
+                        "block_index": None,
+                        "position": f"page {page_no}",
+                        "action": "errata",
+                    }
+                )
             paragraphs += [[text, []] for text in page_errata[page_no]]
             continue
         letters = sum(ch.isalpha() for r in rows for ch in r[4])
@@ -263,7 +301,21 @@ def parse_vbhn_pdf(
             continue
         floor = min((r[1] for r in rows if r[3] >= body_size - 0.5), default=0)
         for x0, y0, y1, size, raw in rows:
-            if _is_noise(page_no, height, y0, y1, _plain(raw)):
+            noise = _noise_pattern(page_no, height, y0, y1, _plain(raw))
+            if noise is not None:
+                if log is not None:
+                    log.append(
+                        {
+                            "doc_id": doc_id,
+                            "pattern": noise,
+                            "text": _plain(raw),
+                            "block_index": None,
+                            "position": f"page {page_no} margin"
+                            if (height - y1 < 60 or y0 < 40)
+                            else f"page {page_no} body",
+                            "action": "drop",
+                        }
+                    )
                 continue
             if size < body_size - 0.5 and y1 <= floor + 2:  # vùng footnote
                 lead = re.match(r"\x00(\d+)\x01\s*", raw)

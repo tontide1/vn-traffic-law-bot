@@ -15,7 +15,7 @@ Quy ước phân giải (`resolution`):
 - `tuong_minh`: số hiệu tường minh ("Điều 5 Nghị định số 168/2024/NĐ-CP")
   → tra thẳng trong corpus (`known_docs`).
 - `ten_thuong_goi`: văn bản đích qua bảng viết tay `common_names`
-  (ví dụ "Luật Trật tự, an toàn giao thông đường bộ" → VBHN hiện hành).
+  (tên → số hiệu gốc; ánh xạ gốc → văn bản đang index do tầng trên qua registry).
 - `khong_phan_giai`: có con số nhưng thiếu mảnh cấu trúc (ví dụ "điểm b"
   mà không rõ khoản) hoặc văn bản đích nêu tên mà bảng không có.
 
@@ -41,6 +41,7 @@ __all__ = [
     "AtomicTarget",
     "CurrentPosition",
     "RESOLUTIONS",
+    "find_doc_mentions",
     "parse_legal_references",
 ]
 
@@ -97,14 +98,20 @@ class AtomicTarget:
 
 
 _DOC_TYPE = r"(nghị định|thông tư|quyết định|luật|bộ luật|pháp lệnh)"
-_DOCNUM = r"\d+\s*/\s*(?:\d{4}\s*/\s*)?[A-ZĐ][\w\-/]*"
+# Số hiệu gãy ở gạch nối ("TT- BGTVT", 72/2025): gạch nối chỉ nhận khi theo
+# sau là chữ hoa, nên "TT-BGTVT" và "TT- BGTVT" đều khớp trọn còn "TT- như đã
+# nêu" dừng ở "TT" mà không nuốt từ tiếp theo. `(?-i:…)` giữ nhóm chữ hoa nhạy
+# hoa-thường vì mẫu này còn nhúng vào pattern IGNORECASE (`_EXPLICIT_RE`).
+_DOCNUM = r"\d+\s*/\s*(?:\d{4}\s*/\s*)?[A-ZĐ][\w/]*(?:-\s*(?-i:[A-ZĐ])[\w/]*)*"
 
 # "Điều"/"khoản"/"điểm" đều không phân biệt hoa thường: quét corpus cho thấy
 # "điều" viết thường luôn là tham chiếu thật (vd "các điều 8, 9… Thông tư này").
 _ARTICLE_RE = re.compile(r"điều\s+(\d+[a-z]?|này)\b", re.IGNORECASE)
 _CLAUSE_RE = re.compile(r"khoản\s+(\d+[a-z]?|này)\b", re.IGNORECASE)
 _ITEM_RE = re.compile(r"điểm\s+([a-zđ]|này)\b", re.IGNORECASE)
-_EXPLICIT_RE = re.compile(_DOC_TYPE + r"\s+(?:số\s+)?(" + _DOCNUM + r")", re.IGNORECASE)
+_EXPLICIT_RE = re.compile(
+    _DOC_TYPE + r"\s+(?:số\s*:?\s*)?(" + _DOCNUM + r")", re.IGNORECASE
+)
 _NAY_RE = re.compile(
     _DOC_TYPE + r"(?:\s+số\s+" + _DOCNUM + r")?\s+này\b", re.IGNORECASE
 )
@@ -252,6 +259,25 @@ def _collect_anchors(text: str) -> list[_Anchor]:
     return kept
 
 
+def find_doc_mentions(text: str) -> list[tuple[str, str]]:
+    """Mọi văn bản được nêu trong text: [(doc, kind)] với kind là "explicit"
+    (số hiệu tường minh) hay "name" (tên thường gọi → số hiệu gốc).
+
+    Không cần đầu Điều/Khoản/Điểm nên dùng được cho lời dẫn/tiêu đề ("…Luật
+    Trật tự… bao gồm:", "…THÔNG TƯ SỐ 82/2024…"). "…này" và tên lạ bỏ qua.
+    """
+    out: list[tuple[str, str]] = []
+    for anchor in _collect_anchors(text):
+        if anchor.kind == "explicit":
+            if anchor.doc not in [d for d, _ in out]:
+                out.append((anchor.doc, "explicit"))
+        elif anchor.kind == "name":
+            for original in COMMON_NAMES.get(anchor.doc, []):
+                if original not in [d for d, _ in out]:
+                    out.append((original, "name"))
+    return out
+
+
 def _sentences(text: str) -> list[tuple[int, int]]:
     bounds = [0]
     for m in _SENTENCE_END_RE.finditer(text):
@@ -344,9 +370,7 @@ def _parse_sentence(
     def governing_dieu(pos: int) -> _Head | None:
         par = enclosing_paren(pos)
         if par is not None:
-            inner = next(
-                (d for d in dieu_heads if pos < d.start < par[1]), None
-            )
+            inner = next((d for d in dieu_heads if pos < d.start < par[1]), None)
             if inner is not None:
                 return inner
             return next((d for d in reversed(dieu_heads) if d.end <= par[0]), None)
@@ -377,9 +401,7 @@ def _parse_sentence(
         if kind == "điểm":
             k = next((x for x in khoan_heads if x.start > r_end), None)
             if k is None:
-                k = next(
-                    (x for x in reversed(khoan_heads) if x.end <= r_start), None
-                )
+                k = next((x for x in reversed(khoan_heads) if x.end <= r_start), None)
             d = None
             if k is not None:
                 d = clause_article.get(id(k))
@@ -401,10 +423,27 @@ def _parse_sentence(
 
     def doc_at(pos: int) -> _Anchor | None:
         nxt = next((a for a in sa if a.start > pos), None)
-        if nxt is not None:
+        if nxt is not None and not _stolen_by_later_head(pos, nxt):
             return nxt
         prev = next((a for a in reversed(sa) if a.end <= pos), None)
         return prev
+
+    def _stolen_by_later_head(pos: int, anchor: _Anchor) -> bool:
+        """Neo ngoại ("Điều 6 …, Điều 6 TT 13/2025") thuộc về đầu Điều đứng ngay
+        trước nó; đầu Điều trần trùng số đứng trước nữa giữ văn bản mặc định
+        (người soạn lặp số để phân biệt, không để chia sẻ phạm vi). Neo "này"
+        (= văn bản hiện tại) lan tự do như mặc định."""
+        if anchor.kind == "nay":
+            return False
+        own = next((d for d in reversed(dieu_heads) if d.end <= anchor.start), None)
+        if own is None or own.value.lower() == "này":
+            return False
+        return any(
+            d.start > pos
+            and d.end <= own.start
+            and d.value.lower() == own.value.lower()
+            for d in dieu_heads
+        )
 
     def resolve_doc(anchor: _Anchor | None) -> tuple[str, str, list[str]]:
         """→ (target_doc, resolution, danh sách văn bản ứng viên)."""

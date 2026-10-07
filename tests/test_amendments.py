@@ -17,7 +17,7 @@ from traffic_law_chatbot.corpus.vbpl_html_parser import parse_vbpl_html
 SOURCES = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"
 
 # Cụm trích "…" trong chỉ thị (cũ/mới); test dùng regex riêng, độc lập với code.
-_QUOTED_RE = re.compile("“(.+?)”|\"(.+?)\"")
+_QUOTED_RE = re.compile('“(.+?)”|"(.+?)"')
 
 # Ngoại lệ tường minh của kiểm "cụm cũ phải có trong đích": hiện trống.
 # (Vòng 2 từng liệt 7 đích 37-Điều5; vòng 3 chứng minh cả Điều 3–6 thuộc 82/2024
@@ -149,9 +149,70 @@ def test_title_only_clause_target_other_doc():
         known_docs={TT79, "37/2026/TT-BCA"},
     )
     got = [r for r in rels if r.source_id == "37/2026/TT-BCA:Điều1"]
-    assert [(r.kind, r.target_id) for r in got] == [
-        ("sua_doi", f"{TT79}:Điều3.Khoản6")
+    assert [(r.kind, r.target_id) for r in got] == [("sua_doi", f"{TT79}:Điều3.Khoản6")]
+
+
+VBHN41 = "41/VBHN-BCA@2025-09-11"
+
+
+def test_index_map_remaps_target_to_indexed_doc():
+    # 37/2026 sửa 79/2024 nhưng text được index là VBHN-41: qua `index_map`
+    # (lấy từ registry, không cứng số hiệu) đích phải trỏ vào ID của VBHN-41,
+    # `target_doc` giữ số hiệu gốc để hiển thị.
+    from traffic_law_chatbot.corpus.cross_references import build_index_map
+    from traffic_law_chatbot.corpus.registry import load_documents, load_relations
+
+    index_map = build_index_map(load_documents(), load_relations())
+    assert index_map["79/2024/TT-BCA"] == VBHN41  # từ registry, không cứng
+    ids41 = target_ids(VBHN41, "41-VBHN-BCA.bocongan.html")
+    rels = extract_amendment_relations(
+        list(provisions("37/2026/TT-BCA", "37-2026-TT-BCA.vbpl.html")),
+        amending_doc="37/2026/TT-BCA",
+        target_doc=TT79,
+        target_ids=ids41,
+        targets_by_doc={VBHN41: ids41},
+        index_map=index_map,
+        known_docs={TT79, "37/2026/TT-BCA", VBHN41},
+    )
+    by_source = {r.source_id: r for r in rels}
+    assert by_source["37/2026/TT-BCA:Điều1"].target_id == (f"{VBHN41}:Điều3.Khoản6")
+    assert by_source["37/2026/TT-BCA:Điều2"].target_id == (
+        f"{VBHN41}:Điều16.Khoản2.Điểmc"
+    )
+    assert all(r.target_doc == TT79 for r in rels if r.target_id is not None)
+
+
+def test_broken_hyphen_chapter_title_resolves_full_doc():
+    # 72/2025 Chương I: "…THÔNG TƯ SỐ 36/2024/TT- BGTVT…" (nguồn gõ đứt ở gạch
+    # nối): Điều1.Khoản1 "Sửa đổi điểm d khoản 2 Điều 38" phải trỏ vào số hiệu
+    # đủ, và ID kiểm chứng được trên văn bản đã nạp.
+    rels = extract_amendment_relations(
+        list(provisions("72/2025/TT-BXD", "72-2025-TT-BXD.vbpl.html")),
+        amending_doc="72/2025/TT-BXD",
+        target_doc="36/2024/TT-BGTVT",
+        target_ids=target_ids("36/2024/TT-BGTVT", "36-2024-TT-BGTVT.vbpl.html"),
+        known_docs={"72/2025/TT-BXD", "36/2024/TT-BGTVT"},
+    )
+    got = [r for r in rels if r.source_id == "72/2025/TT-BXD:Điều1.Khoản1"]
+    assert [(r.kind, r.target_doc, r.target_id) for r in got] == [
+        (
+            "sua_doi",
+            "36/2024/TT-BGTVT",
+            "36/2024/TT-BGTVT:Điều38.Khoản2.Điểmd",
+        )
     ]
+
+
+def test_broken_hyphen_does_not_swallow_next_word():
+    # Ca âm: "TT-" đứt mà sau là chữ thường thì dừng ở "TT", không nuốt từ tiếp.
+    from traffic_law_chatbot.corpus.amendments import _explicit_doc
+
+    doc = _explicit_doc(
+        "SỬA ĐỔI MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 41/2024/TT- như đã nêu",
+        "72/2025/TT-BXD",
+    )
+    assert "như" not in (doc or "")
+    assert doc == "41/2024/TT"
 
 
 def test_thay_the_body_lists_each_target():
@@ -254,7 +315,9 @@ def test_status_bo_sung_new_leaves_anchor_alive():
     rels = extract238()
     status = infer_provision_status(ND168, list(ids168()), rels)
     assert status[f"{ND168}:Điều6.Khoản1"] == {
-        "status": "con_hieu_luc", "via": [], "inherited_from": None,
+        "status": "con_hieu_luc",
+        "via": [],
+        "inherited_from": None,
     }
     untouched = [k for k, v in status.items() if v["status"] == "con_hieu_luc"]
     assert len(untouched) < len(status)  # có provision bị tác động thật
@@ -356,16 +419,36 @@ def test_old_phrase_present_in_target_subtree():
     phải có trong text đích hoặc con cháu đích (kể cả content). Ngoại lệ tường
     minh ở QUOTE_CHECK_EXCEPTIONS (giữ quan hệ + note, không bỏ)."""
     pairs = [
-        ("238/2026/NĐ-CP", "238-2026-ND-CP.vbpl.html", ND168,
-         "168-2024-ND-CP.vbpl.html"),
-        ("236/2026/NĐ-CP", "236-2026-ND-CP.vbpl.html", ND151,
-         "151-2024-ND-CP.vbpl.html"),
-        ("105/2026/TT-BCA", "105-2026-TT-BCA.vbpl.html", TT65,
-         "65-2024-TT-BCA.vbpl.html"),
-        ("37/2026/TT-BCA", "37-2026-TT-BCA.vbpl.html", TT79,
-         "79-2024-TT-BCA.vbpl.html"),
-        ("184/2025/NĐ-CP", "184-2025-ND-CP.vbpl.html", ND151,
-         "151-2024-ND-CP.vbpl.html"),
+        (
+            "238/2026/NĐ-CP",
+            "238-2026-ND-CP.vbpl.html",
+            ND168,
+            "168-2024-ND-CP.vbpl.html",
+        ),
+        (
+            "236/2026/NĐ-CP",
+            "236-2026-ND-CP.vbpl.html",
+            ND151,
+            "151-2024-ND-CP.vbpl.html",
+        ),
+        (
+            "105/2026/TT-BCA",
+            "105-2026-TT-BCA.vbpl.html",
+            TT65,
+            "65-2024-TT-BCA.vbpl.html",
+        ),
+        (
+            "37/2026/TT-BCA",
+            "37-2026-TT-BCA.vbpl.html",
+            TT79,
+            "79-2024-TT-BCA.vbpl.html",
+        ),
+        (
+            "184/2025/NĐ-CP",
+            "184-2025-ND-CP.vbpl.html",
+            ND151,
+            "151-2024-ND-CP.vbpl.html",
+        ),
     ]
     checked = 0
     for amending_doc, amending_file, target_doc, target_file in pairs:
@@ -375,8 +458,11 @@ def test_old_phrase_present_in_target_subtree():
         known = {amending_doc, target_doc}
         tids = {p["id"] for p in targets if "id" in p}
         rels = extract_amendment_relations(
-            amending, amending_doc=amending_doc, target_doc=target_doc,
-            target_ids=tids, known_docs=known,
+            amending,
+            amending_doc=amending_doc,
+            target_doc=target_doc,
+            target_ids=tids,
+            known_docs=known,
         )
         for relation in rels:
             if not (
@@ -468,9 +554,10 @@ def test_status_79_has_exactly_two_modified():
     status = infer_provision_status(
         TT79, list(target_ids(TT79, "79-2024-TT-BCA.vbpl.html")), rels
     )
-    assert {
-        k for k, v in status.items() if v["status"] != "con_hieu_luc"
-    } == {f"{TT79}:Điều3.Khoản6", f"{TT79}:Điều16.Khoản2.Điểmc"}
+    assert {k for k, v in status.items() if v["status"] != "con_hieu_luc"} == {
+        f"{TT79}:Điều3.Khoản6",
+        f"{TT79}:Điều16.Khoản2.Điểmc",
+    }
 
 
 def test_bosung_phrase_multiple_anchors():
@@ -505,9 +592,7 @@ def test_bosung_phrase_multiple_anchors():
             if r.source_id.endswith(source_suffix) and r.detail.startswith("cum_tu_vao")
         }
         assert got == expect, source_suffix
-        kinds = {
-            r.kind for r in rels if r.source_id.endswith(source_suffix)
-        }
+        kinds = {r.kind for r in rels if r.source_id.endswith(source_suffix)}
         assert kinds == {"bo_sung"}
 
 
@@ -531,11 +616,7 @@ def test_bosung_236_khoan1_second_anchor():
         target_ids=target_ids(ND151, "151-2024-ND-CP.vbpl.html"),
         known_docs={ND151, "236/2026/NĐ-CP"},
     )
-    got = {
-        r.target_id
-        for r in rels
-        if r.source_id.endswith("Điều16.Khoản1")
-    }
+    got = {r.target_id for r in rels if r.source_id.endswith("Điều16.Khoản1")}
     assert got == {f"{ND151}:Điều1.Khoản4", f"{ND151}:Điều27"}
 
 
@@ -554,6 +635,31 @@ def test_out_of_pair_doc_note_is_out_of_corpus():
     assert len(got) == 1 and got[0].target_id is None
     assert got[0].target_doc == "82/2024/TT-BCA"
     assert got[0].note == "đích ngoài corpus (82/2024/TT-BCA)"
+
+
+def test_targets_by_doc_validates_per_doc():
+    # Một văn bản sửa đổi nhiều đích (13/2025 sửa 65, 72, 73): tập ID theo từng
+    # văn bản đích; target_id chỉ đặt khi thuộc tập của ĐÚNG văn bản đích.
+    provs13 = list(provisions("13/2025/TT-BCA", "13-2025-TT-BCA.vbpl.html"))
+    ids65 = target_ids("65/2024/TT-BCA", "65-2024-TT-BCA.vbpl.html")
+    ids72 = target_ids("72/2024/TT-BCA", "72-2024-TT-BCA.vbpl.html")
+    ids73 = target_ids("73/2024/TT-BCA", "73-2024-TT-BCA.vbpl.html")
+    rels = extract_amendment_relations(
+        provs13,
+        amending_doc="13/2025/TT-BCA",
+        target_doc="65/2024/TT-BCA",
+        target_ids=ids65,
+        targets_by_doc={
+            "65/2024/TT-BCA": ids65,
+            "72/2024/TT-BCA": ids72,
+            "73/2024/TT-BCA": ids73,
+        },
+    )
+    assert rels
+    for r in rels:
+        if r.target_id is not None:
+            assert r.target_id in (ids65 | ids72 | ids73), (r.source_id, r.target_id)
+            assert r.target_id.startswith(r.target_doc + ":")
 
 
 def test_bai_bo_list_gives_atomic_targets():

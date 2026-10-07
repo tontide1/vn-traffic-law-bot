@@ -16,7 +16,9 @@ from traffic_law_chatbot.corpus import registry as reg
 from traffic_law_chatbot.corpus.document_meta import (
     chapter_number,
     effective_date,
+    effective_date_in_text,
     issued_date,
+    issued_date_in_text,
     title_of_document,
 )
 from traffic_law_chatbot.corpus.vbpl_html_parser import parse_vbpl_html
@@ -262,3 +264,136 @@ def test_nd168_belongs_to_unit_seven():
     assert date(2024, 12, 26) == next(
         d for d in DOCUMENTS if d.doc_id == "168/2024/NĐ-CP"
     ).issued
+
+
+# --- Ticket 17 (phần Ubuntu): registry nhóm PDF + ngày trích từ chính văn bản ---
+
+PDF_DOC_IDS = (
+    "49/VBHN-VPQH@2026-03-17",
+    "55/VBHN-VPQH@2026-03-23",
+    "58/VBHN-BXD@2026-07-02",
+    "65/2026/VBHN-BXD@2026-08-27",
+    "74/2026/VBHN-TT-BXD@2026-09-15",
+    "27/VBHN-BXD@2026-06-12",
+    "29/VBHN-BXD@2026-06-12",
+    "51/2024/TT-BGTVT",
+    "36/2024/TT-BYT",
+    "62/2026/TT-BCA",
+    "47/2024/TT-BGTVT",
+    "71/2025/TT-BXD",
+)
+# Ngày KHÔNG trích được từ trang 1 (lý do ghi kèm trong `status_note`): trang ký/ảnh
+# trang ký, bìa Công báo, hoặc Điều hiệu lực nằm ở trang sau. Ticket 17 điền sau khi
+# parse đủ trên máy Arch.
+PDF_DATE_EXCEPTIONS = {
+    "49/VBHN-VPQH@2026-03-17": "issued",
+    "55/VBHN-VPQH@2026-03-23": "issued",
+    "58/VBHN-BXD@2026-07-02": "issued+effective",
+    "27/VBHN-BXD@2026-06-12": "issued+effective",
+    "29/VBHN-BXD@2026-06-12": "issued+effective",
+    "36/2024/TT-BYT": "issued+effective",
+    "62/2026/TT-BCA": "effective",
+    "47/2024/TT-BGTVT": "effective",
+    "71/2025/TT-BXD": "effective",
+    "218/2026/NĐ-CP": "effective",
+}
+
+
+def _pdf_page_one(document: reg.Document) -> str:
+    import shutil
+    import subprocess
+
+    if shutil.which("pdftotext") is None:  # pragma: no cover
+        pytest.skip("thiếu pdftotext")
+    pdf = document.source or document.sources[0]
+    return subprocess.run(
+        ["pdftotext", "-f", "1", "-l", "1", "-layout", str(pdf), "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+
+def test_pdf_documents_declare_sources_and_stay_unloaded():
+    """13 văn bản PDF khai `source`/`sources` + `parser = "vbpl_pdf"` nhưng vẫn
+    `loaded = false`: chỉ parse được trên máy Arch (ticket 17), cờ này khai tường
+    minh nên `documents.jsonl` không gọi parse nhầm."""
+    by_id = {document.doc_id: document for document in DOCUMENTS}
+    for doc_id in PDF_DOC_IDS:
+        document = by_id[doc_id]
+        assert document.parser == "vbpl_pdf", doc_id
+        assert document.loaded is False, doc_id
+        files = list(document.sources) or [document.source]
+        assert files and all(path is not None and path.exists() for path in files)
+        assert all(path.parent == reg.sources_dir() for path in files)
+        assert "ticket 17" in document.status_note, doc_id
+
+
+def test_pdf_sources_are_named_in_manifest():
+    """Mọi file nguồn PDF khai báo phải có tên trong `manifest.md`."""
+    manifest = (REPO / "docs" / "corpus" / "manifest.md").read_text(
+        encoding="utf-8"
+    )
+    for document in DOCUMENTS:
+        if document.parser != "vbpl_pdf":
+            continue
+        for path in document.sources or (document.source,):
+            stem = path.name.split(".")[0]
+            assert path.name in manifest or stem in manifest, path.name
+
+
+@pytest.mark.parametrize("doc_id", PDF_DOC_IDS + ("218/2026/NĐ-CP",))
+def test_pdf_dates_come_from_the_document_page_one(doc_id: str):
+    """Ngày ban hành/hiệu lực ghi trong registry phải trích lại được từ **trang đầu**
+    của chính văn bản (`document_meta`), hoặc nằm trong danh sách ngoại lệ có lý do."""
+    document = next(d for d in DOCUMENTS if d.doc_id == doc_id)
+    text = _pdf_page_one(document)
+    issued = issued_date_in_text(text)
+    effective = effective_date_in_text(
+        text, issued, consolidated=document.type == "vbhn"
+    )
+    if doc_id in PDF_DATE_EXCEPTIONS:
+        exception = PDF_DATE_EXCEPTIONS[doc_id]
+        if "issued" in exception:
+            assert document.issued is None, doc_id
+        if "effective" in exception:
+            assert document.effective is None, doc_id
+        assert "ticket 17" in document.status_note, doc_id
+        return
+    assert document.issued == issued, (doc_id, document.issued, issued)
+    assert document.effective == effective, (doc_id, document.effective, effective)
+
+
+def test_pdf_dates_do_not_contradict_candidates_md():
+    """Đối chiếu cột "Ban hành / hiệu lực" của `candidates.md` (bảng Thông tư) cho
+    những văn bản có mặt ở đó: ngày trong registry không được trái."""
+    patterns = {
+        "51/2024/TT-BGTVT": ("15/11/2024", "01/01/2025"),
+        "36/2024/TT-BYT": ("16/11/2024", "01/01/2025"),
+        "62/2026/TT-BCA": ("18/5/2026", "18/05/2026"),
+        "47/2024/TT-BGTVT": ("15/11/2024", "01/01/2025"),
+        "71/2025/TT-BXD": ("31/12/2025", "31/12/2025"),
+    }
+
+    def same_day(value, written: str) -> bool:
+        day, month, year = (int(part) for part in re.findall(r"\d+", written))
+        return value == date(year, month, day)
+
+    for doc_id, (issued, effective) in patterns.items():
+        document = next(d for d in DOCUMENTS if d.doc_id == doc_id)
+        if document.issued is not None:
+            assert same_day(document.issued, issued), doc_id
+        if document.effective is not None:
+            assert same_day(document.effective, effective), doc_id
+        assert issued in CANDIDATE_TEXT or effective in CANDIDATE_TEXT, doc_id
+
+
+def test_unloaded_documents_have_no_dates_without_extraction():
+    """Mọi hàng `loaded = false` mà registry có ngày đều phải trích lại được từ nguồn
+    (nhóm PDF ở test trên); nhóm không có file nguồn (VBHN-BCA, 35/36-QH15, …) để
+    trống ngày và ghi lý do trong `status_note`."""
+    for document in DOCUMENTS:
+        if document.loaded or document.source or document.sources:
+            continue
+        assert document.issued is None and document.effective is None, document.doc_id
+        assert document.status_note, document.doc_id

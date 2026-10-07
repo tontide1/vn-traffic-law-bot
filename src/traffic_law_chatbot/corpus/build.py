@@ -19,9 +19,19 @@ from datetime import date
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import registry
+from traffic_law_chatbot.corpus.amendments import (
+    extract_amendment_relations,
+    infer_provision_status,
+    resolve_target_ids,
+)
+from traffic_law_chatbot.corpus.cross_references import (
+    build_index_map,
+    extract_cross_references,
+)
 from traffic_law_chatbot.corpus.filters import apply_filter
 from traffic_law_chatbot.corpus.registry import Document, Relation
 from traffic_law_chatbot.corpus.vbpl_html_parser import parse_vbpl_html
+from traffic_law_chatbot.corpus.vbpl_pdf_parser import parse_vbhn_pdf
 
 __all__ = [
     "ARTIFACTS",
@@ -58,6 +68,9 @@ _FIELDS = (
     "section_title",
     "annex_note",
     "index",
+    "status",
+    "status_via",
+    "status_inherited_from",
     "corpus",
 )
 _DOC_FIELDS = (
@@ -86,7 +99,22 @@ _DOC_FIELDS = (
     "nodes_kept",
     "corpus",
 )
-_REL_FIELDS = ("kind", "source_doc", "target_doc", "note", "corpus")
+_REL_FIELDS = (
+    "level",
+    "kind",
+    "source_doc",
+    "target_doc",
+    "source_id",
+    "target_id",
+    "span",
+    "start",
+    "end",
+    "resolution",
+    "detail",
+    "origin",
+    "note",
+    "corpus",
+)
 # Nhật ký làm sạch (ADR-0017) giữ trường của parser, thêm `address` cho dòng bị
 # bộ lọc theo Điều bỏ, và mã Bản corpus.
 _LOG_FIELDS = (
@@ -136,12 +164,50 @@ def document_by_id(doc_id: str) -> Document:
 
 def _parse(document: Document, log: list[dict] | None) -> list[dict]:
     """Parse văn bản nguồn theo `parser` khai trong registry."""
-    if document.parser != "vbpl_html":
-        raise NotImplementedError(
-            f"ticket 11 chỉ dựng HTML vbpl, registry khai báo {document.parser!r}"
+    if document.parser == "vbpl_html":
+        html = document.source.read_text(encoding="utf-8")
+        return parse_vbpl_html(html, document.doc_id, log)
+    if document.parser == "vbpl_pdf":
+        # Nguồn = `sources` theo thứ tự part, hoặc `(source,)` khi một nguồn.
+        # Nhiều part thì doc_id của part thêm hậu tố `#pN` (khớp khoá
+        # `_PAGE_ERRATA`); một nguồn giữ doc_id trần. `doc_id` gốc (không hậu
+        # tố) do `_annotate` gán sau, để join `documents.jsonl` đúng.
+        parts = (
+            tuple(document.sources)
+            if document.sources
+            else ((document.source,) if document.source else ())
         )
-    html = document.source.read_text(encoding="utf-8")
-    return parse_vbpl_html(html, document.doc_id, log)
+        if not parts:
+            raise ValueError(
+                f"{document.doc_id} khai vbpl_pdf nhưng không có file nguồn"
+            )
+        nodes: list[dict] = []
+        for index, part in enumerate(parts, start=1):
+            part_id = (
+                f"{document.doc_id}#p{index}" if len(parts) > 1 else document.doc_id
+            )
+            nodes.extend(
+                parse_vbhn_pdf(
+                    part, part_id, expected_pages=_pdf_page_count(part), log=log
+                )
+            )
+        return nodes
+    raise NotImplementedError(f"parser lạ {document.parser!r} ở {document.doc_id!r}")
+
+
+def _pdf_page_count(path: Path) -> int:
+    """Số trang PDF đọc từ `pdfinfo` ngay lúc parse (không hardcode).
+
+    Cổng sinh từ lỗi thật 55-VBHN mất trang: số trang pdfminer đọc được phải
+    khớp số trang file thật.
+    """
+    out = subprocess.run(
+        ["pdfinfo", str(path)], capture_output=True, text=True, check=True
+    )
+    for line in out.stdout.splitlines():
+        if line.startswith("Pages:"):
+            return int(line.split(":", 1)[1].strip())
+    raise ValueError(f"pdfinfo không cho số trang của {path}")
 
 
 def article_scope_numbers(document: Document) -> tuple[str, ...]:
@@ -163,7 +229,12 @@ def article_scope_numbers(document: Document) -> tuple[str, ...]:
 def _annotate(
     document: Document, nodes: list[dict], built_at: date, commit: str
 ) -> list[dict]:
-    """Gắn metadata Chương/Mục đang mở, cờ index của văn bản và mã Bản corpus."""
+    """Gắn metadata Chương/Mục đang mở, cờ index của văn bản và mã Bản corpus.
+
+    Trạng thái hiệu lực mặc định `con_hieu_luc`; `build_corpus` vá lại từ quan
+    hệ sửa đổi sau khi đã có đủ provision của mọi văn bản (`build_rows` lẻ cho
+    một văn bản không thấy quan hệ nên giữ mặc định).
+    """
     code = corpus_code(built_at, commit)
     rows: list[dict] = []
     chapter = chapter_title = section = section_title = None
@@ -191,6 +262,9 @@ def _annotate(
                 "section_title": section_title,
                 "annex_note": node.get("note"),
                 "index": document.index,
+                "status": "con_hieu_luc",
+                "status_via": [],
+                "status_inherited_from": None,
                 "corpus": code,
             }
         )
@@ -301,8 +375,10 @@ def build_document(
     files["markdown"].write_text(
         render_markdown(rows, document.label), encoding="utf-8"
     )
-    code = rows[0]["corpus"] if rows else corpus_code(
-        built_at or date.today(), commit or current_commit()
+    code = (
+        rows[0]["corpus"]
+        if rows
+        else corpus_code(built_at or date.today(), commit or current_commit())
     )
     files["log"].write_text(
         _dumps([{**entry, "corpus": code} for entry in log], _LOG_FIELDS),
@@ -406,6 +482,7 @@ def build_corpus(
     provisions: list[dict] = []
     log: list[dict] = []
     doc_rows: list[dict] = []
+    rows_by_doc: dict[str, list[dict]] = {}
     for document in documents:
         stats = None
         if document.loaded:
@@ -414,6 +491,7 @@ def build_corpus(
                 document, built_at=built_at, commit=commit, log=log, stats=stats
             )
             provisions.extend(rows)
+            rows_by_doc[document.doc_id] = rows
             (local / f"{document.doc_id.replace('/', '-')}.md").write_text(
                 render_markdown(rows, document.label), encoding="utf-8"
             )
@@ -429,6 +507,13 @@ def build_corpus(
             )
         )
 
+    relation_rows = _relation_rows(relations, code)
+    provision_rows, amend_rels = _provision_relations(
+        documents, relations, rows_by_doc, code
+    )
+    relation_rows.extend(provision_rows)
+    _apply_provision_status(documents, relations, rows_by_doc, amend_rels)
+
     files: dict[str, object] = {
         "documents": target / "documents.jsonl",
         "provisions": target / "provisions.jsonl",
@@ -439,7 +524,7 @@ def build_corpus(
     (files["documents"]).write_text(_dumps(doc_rows, _DOC_FIELDS), encoding="utf-8")
     (files["provisions"]).write_text(_dumps(provisions, _FIELDS), encoding="utf-8")
     (files["relations"]).write_text(
-        _dumps(_relation_rows(relations, code), _REL_FIELDS), encoding="utf-8"
+        _dumps(relation_rows, _REL_FIELDS), encoding="utf-8"
     )
     (files["log"]).write_text(
         _dumps([{**entry, "corpus": code} for entry in log], _LOG_FIELDS),
@@ -451,7 +536,7 @@ def build_corpus(
         {
             "documents_count": len(doc_rows),
             "provisions_count": len(provisions),
-            "relations_count": len(relations),
+            "relations_count": len(relation_rows),
             "log_count": len(log),
             "corpus_code": code,
         }
@@ -459,12 +544,180 @@ def build_corpus(
     return files
 
 
+def _provision_relations(
+    documents: tuple[Document, ...],
+    relations: tuple[Relation, ...],
+    rows_by_doc: dict[str, list[dict]],
+    code: str,
+) -> tuple[list[dict], list]:
+    """Quan hệ mức provision cho `relations.jsonl` (+ quan hệ sửa đổi thô).
+
+    Trích CHỈ trên provision ĐÃ GIỮ sau bộ lọc (hàng artifact) để `source_id`
+    luôn có trong `provisions.jsonl`; đích ngoài corpus giữ `target_id = null`.
+    Đích trỏ vào văn bản đang index qua `index_map` của registry (vd 79/2024 →
+    VBHN-41). Sắp xếp tất định theo (`source_id`, loại, offset).
+
+    Luật cho bước nạp index (ticket 18/19, quyết định 5 lượt 1b): quan hệ có
+    đích là văn bản `index=false` nhưng đã nạp giữ `target_id` kiểm chứng
+    được; bước nạp tự bỏ qua ID không có trong chunk index.
+    """
+    id_sets = {
+        doc_id: {row["id"] for row in rows if row["id"]}
+        for doc_id, rows in rows_by_doc.items()
+    }
+    index_map = build_index_map(documents, relations)
+    known = {d.doc_id for d in documents} | {d.number for d in documents if d.number}
+    indexed = {d.doc_id for d in documents if d.loaded and d.index}
+
+    amend_targets: dict[str, list[str]] = {}
+    for relation in relations:
+        if relation.kind == "amend":
+            amend_targets.setdefault(relation.source, []).append(relation.target)
+    amend_rels = []
+    for amending, targets in amend_targets.items():
+        src_rows = rows_by_doc.get(amending)
+        if not src_rows:
+            continue  # văn bản sửa đổi chưa nạp (vd 118/2025/QH15)
+        by_doc: dict[str, set[str]] = {}
+        for target in targets:
+            resolved = index_map.get(target, target)
+            by_doc.setdefault(resolved, set(id_sets.get(resolved, ())))
+            # Giữ cả tập của số hiệu gốc: VBHN đang index chưa parse (tập rỗng
+            # hoặc vắng) thì `_remap` fallback về text hiện có thay vì null oan
+            # (quyết định 5, lượt 1b).
+            by_doc.setdefault(target, set(id_sets.get(target, ())))
+        first = index_map.get(targets[0], targets[0])
+        amend_rels.extend(
+            extract_amendment_relations(
+                src_rows,
+                amending_doc=amending,
+                target_doc=targets[0],
+                target_ids=by_doc.get(first, set()),
+                targets_by_doc=by_doc,
+                index_map=index_map,
+                known_docs=known,
+            )
+        )
+
+    # Phạm vi đã kiểm của ticket 15: tham chiếu chéo chỉ trích trên văn bản
+    # index=true (hiện 16 HTML) và chỉ trỏ vào tập ID của chính nhóm này;
+    # VBHN/PDF vào (ticket 17) thì mở rộng mà không đổi code.
+    target_index = {
+        doc_id: set(ids) for doc_id, ids in id_sets.items() if doc_id in indexed
+    }
+    cross_rels = []
+    for doc_id, src_rows in rows_by_doc.items():
+        if doc_id not in indexed:
+            continue
+        amend_for_doc = [r for r in amend_rels if r.source_id.startswith(doc_id + ":")]
+        cross_rels.extend(
+            extract_cross_references(
+                src_rows,
+                doc_id=doc_id,
+                target_index=target_index,
+                index_map=index_map,
+                amend_relations=amend_for_doc,
+                known_docs=known,
+            )
+        )
+
+    rows = [
+        {
+            "level": "provision",
+            "kind": relation.kind,
+            "source_doc": relation.source_id.split(":")[0],
+            "target_doc": relation.target_doc,
+            "source_id": relation.source_id,
+            "target_id": relation.target_id,
+            "span": relation.span,
+            "start": relation.start,
+            "end": relation.end,
+            "resolution": relation.resolution,
+            "detail": relation.detail,
+            "origin": relation.origin,
+            "note": relation.note,
+            "corpus": code,
+        }
+        for relation in amend_rels
+    ]
+    rows.extend(
+        {
+            "level": "provision",
+            "kind": "tham_chieu",
+            "source_doc": relation.source_id.split(":")[0],
+            "target_doc": relation.target_doc,
+            "source_id": relation.source_id,
+            "target_id": relation.target_id,
+            "span": relation.span,
+            "start": relation.start,
+            "end": relation.end,
+            "resolution": relation.resolution,
+            "detail": None,
+            # `context` (binh_thuong/noi_dung_sua_doi) cho biết span nằm ở
+            # provision thường hay nội dung trích của văn bản sửa đổi.
+            "origin": relation.context,
+            "note": relation.note,
+            "corpus": code,
+        }
+        for relation in cross_rels
+    )
+    rows.sort(
+        key=lambda row: (
+            row["source_id"] or "",
+            row["kind"],
+            row["start"] or 0,
+            row["end"] or 0,
+            row["target_id"] or "",
+        )
+    )
+    return rows, amend_rels
+
+
+def _apply_provision_status(
+    documents: tuple[Document, ...],
+    relations: tuple[Relation, ...],
+    rows_by_doc: dict[str, list[dict]],
+    amend_rels: list,
+) -> None:
+    """Vá trạng thái hiệu lực từ quan hệ sửa đổi vào hàng provision (tại chỗ)."""
+    id_sets = {
+        doc_id: {row["id"] for row in rows if row["id"]}
+        for doc_id, rows in rows_by_doc.items()
+    }
+    index_map = build_index_map(documents, relations)
+    by_orig: dict[str, list] = {}
+    for relation in amend_rels:
+        if relation.target_id is not None:
+            by_orig.setdefault(relation.target_doc, []).append(relation)
+    by_id = {
+        row["id"]: row for rows in rows_by_doc.values() for row in rows if row["id"]
+    }
+    for orig, rels in by_orig.items():
+        ids = resolve_target_ids(orig, id_sets, index_map)[1] or set()
+        kept = [r for r in rels if r.target_id in ids]
+        for pid, state in infer_provision_status(orig, list(ids), kept).items():
+            row = by_id.get(pid)
+            if row is not None:
+                row["status"] = state["status"]
+                row["status_via"] = state["via"]
+                row["status_inherited_from"] = state["inherited_from"]
+
+
 def _relation_rows(relations: tuple[Relation, ...], code: str) -> list[dict]:
     return [
         {
+            "level": "document",
             "kind": relation.kind,
             "source_doc": relation.source,
             "target_doc": relation.target,
+            "source_id": None,
+            "target_id": None,
+            "span": None,
+            "start": None,
+            "end": None,
+            "resolution": None,
+            "detail": None,
+            "origin": None,
             "note": relation.note,
             "corpus": code,
         }

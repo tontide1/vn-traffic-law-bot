@@ -22,3 +22,6 @@ dist/
 /artifacts/
 *.log
 .playwright-mcp/
+
+# Worktree phụ (kiến trúc sư tự kiểm độc lập trên cây sạch; xem kế hoạch P1)
+/.worktrees/

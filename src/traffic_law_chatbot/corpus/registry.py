@@ -50,9 +50,13 @@ RELATION_KINDS = ("consolidate", "amend", "repeal", "guide")
 class Document:
     """Một văn bản khai trong registry.
 
-    `loaded = False` (không có `source`/`parser`) nghĩa là chưa nạp file nguồn:
-    văn bản vẫn có metadata để định danh, gắn nhãn và nối quan hệ, nhưng không
-    dựng provision. `filter` là bộ lọc theo Điều của văn bản sửa đổi nhiều văn bản.
+    `loaded = False` nghĩa là **chưa dựng provision**: hoặc chưa có file nguồn, hoặc
+    có file nhưng chưa parse được trên máy hiện tại (nhóm PDF chờ máy Arch, ticket
+    17) — cờ này khai tường minh bằng `loaded` trong TOML, không khai thì suy ra từ
+    `source`/`parser`. `sources` là danh sách file theo thứ tự part (PDF Công báo
+    nhiều part: `doc_id` của từng part thêm hậu tố `#pN`); `source` là file chính
+    khi văn bản chỉ có một nguồn (hoặc nguồn dùng để parse). `filter` là bộ lọc theo
+    Điều của văn bản sửa đổi nhiều văn bản.
     """
 
     doc_id: str
@@ -65,19 +69,20 @@ class Document:
     status: str = ""
     status_note: str = ""
     source: Path | None = None
+    sources: tuple[Path, ...] = ()
     parser: str | None = None
     index: bool = True
     filter: ArticleFilter = field(default_factory=ArticleFilter)
     units: tuple[str, ...] = ()
+    # `loaded` là cờ khai tường minh: văn bản PDF đã có file nguồn nhưng chưa parse
+    # được trên máy Ubuntu vẫn là `loaded = false` (ticket 17 bật sau khi chạy Arch);
+    # không khai thì suy ra từ `source`/`parser` (corpus HTML hiện tại).
+    loaded: bool = False
 
     @property
     def kind(self) -> str:
         """Loại văn bản người đọc được ("Nghị định", "Thông tư", …)."""
         return TYPE_LABELS.get(self.type, self.type)
-
-    @property
-    def loaded(self) -> bool:
-        return self.source is not None and self.parser is not None
 
 
 @dataclass(frozen=True)
@@ -119,6 +124,7 @@ def _as_date(value) -> date | None:
 def _document(raw: dict, units: tuple[str, ...]) -> Document:
     raw_filter = raw.get("filter") or {}
     source = raw.get("source")
+    sources = tuple(_CORPUS_DIR / path for path in raw.get("sources", ()))
     return Document(
         doc_id=raw["doc_id"],
         label=raw["label"],
@@ -130,8 +136,14 @@ def _document(raw: dict, units: tuple[str, ...]) -> Document:
         status=raw.get("status", ""),
         status_note=raw.get("status_note", ""),
         source=(_CORPUS_DIR / source) if source else None,
+        sources=sources,
         parser=raw.get("parser"),
         index=bool(raw.get("index", True)),
+        loaded=bool(
+            raw["loaded"]
+            if "loaded" in raw
+            else (source is not None and raw.get("parser") is not None)
+        ),
         filter=ArticleFilter(
             chapters=tuple(raw_filter.get("chapters", ())),
             targets_in_corpus=bool(raw_filter.get("targets_in_corpus", False)),

@@ -15,8 +15,11 @@ from traffic_law_chatbot.corpus.vbpl_html_parser import _legal_body, _strip_tags
 __all__ = [
     "chapter_number",
     "effective_candidates",
+    "effective_candidates_in_text",
     "effective_date",
+    "effective_date_in_text",
     "issued_date",
+    "issued_date_in_text",
     "title_of_document",
 ]
 
@@ -40,14 +43,54 @@ def _normalize(text: str) -> str:
     return _TRAILING.sub("", re.sub(r"[\s\u00a0\u202f]+", " ", text)).strip()
 
 
-def issued_date(html: str) -> date | None:
-    """Ngày ban hành đọc từ dòng "Hà Nội, ngày X tháng Y năm Z" của chính văn bản."""
-    body = _strip_tags(_legal_body(html))
-    match = _HEADER_DATE.search(body)
+def issued_date_in_text(text: str) -> date | None:
+    """Ngày ban hành trong **text** của văn bản: dòng "Hà Nội, ngày X tháng Y năm Z".
+
+    Bản cho nhánh PDF: chỉ cần trang đầu (`pdftotext -f 1 -l 1`) là đủ.
+    """
+    match = _HEADER_DATE.search(text)
     if match is None:
         return None
     day, month, year = (int(part) for part in match.groups())
     return date(year, month, day)
+
+
+def issued_date(html: str) -> date | None:
+    """Ngày ban hành đọc từ dòng "Hà Nội, ngày X tháng Y năm Z" của chính văn bản."""
+    return issued_date_in_text(_strip_tags(_legal_body(html)))
+
+
+def effective_candidates_in_text(text: str, issued: date | None) -> list[date]:
+    """Mọi ngày trong câu "… có hiệu lực … ngày …" của một đoạn text.
+
+    Bản cho nhánh PDF dùng trên text trang đầu: VBHN ghi ngày hiệu lực của văn bản
+    gốc ngay ở khối lịch sử hợp nhất; văn bản thường ghi ngày hiệu lực ở Điều hiệu
+    lực (không có ở trang đầu ⇒ danh sách rỗng, chờ parse đủ trên Arch).
+    """
+    found: set[date] = set()
+    signed = False
+    # Chuẩn hoá về một dòng: câu "có hiệu lực kể từ ngày 01 tháng 01 năm 2025" có thể
+    # bị ngắt dòng trong text layer của PDF.
+    normalized = re.sub(r"[\s\u00a0\u202f]+", " ", text)
+    for match in _EFFECTIVE.finditer(normalized):
+        day, month, year = (int(part) for part in match.groups())
+        found.add(date(year, month, day))
+    signed = bool(_SIGNED_DATE.search(normalized))
+    if signed and issued is not None:
+        found.add(issued)
+    return sorted(found)
+
+
+def effective_date_in_text(
+    text: str, issued: date | None, *, consolidated: bool
+) -> date | None:
+    """Ngày hiệu lực suy từ text (PDF trang đầu): VBHN lấy ngày sớm nhất (ngày hiệu lực
+    của văn bản gốc), văn bản thường lấy ngày sớm nhất không sớm hơn ngày ban hành."""
+    candidates = effective_candidates_in_text(text, issued)
+    if consolidated:
+        return candidates[0] if candidates else None
+    later = [day for day in candidates if issued is None or day >= issued]
+    return later[0] if later else None
 
 
 def title_of_document(nodes: list[dict]) -> str | None:
