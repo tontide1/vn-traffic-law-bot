@@ -1,0 +1,34 @@
+# Registry đơn vị index (spec P1, ADR-0002/0009/0012). Người duy trì tay, không
+# sinh tự động; `documents.jsonl`/`provisions.jsonl` dựng từ file này.
+#
+# Đơn vị (unit) = một mục trong "Đơn vị index v1" của `candidates.md`, gồm một
+# hoặc nhiều văn bản nguồn. Ticket 10 chỉ khai báo đơn vị 168; ticket 11 thêm 15
+# đơn vị HTML còn lại kèm bộ lọc theo Điều (`articles`) và quan hệ cấp văn bản.
+#
+# Trường của một văn bản nguồn:
+#   doc_id    — định danh theo ADR-0002/0012 (VBHN kèm ngày; PDF nhiều part có
+#               hậu tố `#pN`)
+#   label     — nhãn ngắn dùng trong header chunk (ADR-0016)
+#   source    — đường dẫn tương đối từ `docs/corpus/`
+#   parser    — `vbpl_html` | `vbhn_pdf`
+#   kind      — loại văn bản (Nghị định, Thông tư, VBHN, …)
+#   issued    — ngày ban hành; effective: ngày có hiệu lực
+#   status    — trạng thái hiệu lực theo `candidates.md`
+#   index     — true: đưa vào chunk/index v1; false: chỉ lưu (văn bản gốc đã nằm
+#               trong VBHN được index, ADR-0002)
+
+version = 1
+
+[[unit]]
+id = "nd168"
+
+  [[unit.document]]
+  doc_id = "168/2024/NĐ-CP"
+  label = "Nghị định 168/2024/NĐ-CP"
+  source = "sources/168-2024-ND-CP.vbpl.html"
+  parser = "vbpl_html"
+  kind = "Nghị định"
+  issued = 2024-12-26
+  effective = 2025-01-01
+  status = "Hết hiệu lực một phần (238/2026/NĐ-CP sửa đổi, bổ sung; 336/2025/NĐ-CP bãi bỏ một phần)"
+  index = true
