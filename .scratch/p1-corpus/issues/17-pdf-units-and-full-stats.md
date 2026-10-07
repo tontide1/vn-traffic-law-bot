@@ -74,3 +74,78 @@ làm trước, phần chạy đủ 19 đơn vị vẫn để máy Arch.
    chạy trên `chunk_document` của 12 văn bản PDF, ghim số chunk sau khi đo trên Arch.
 7. **Bộ lọc theo Điều cho văn bản PDF sửa nhiều văn bản** (nếu cần): 24/2026 đã xong; các
    văn bản PDF khác chưa thấy ca cần lọc.
+
+### Đã làm trên Ubuntu (việc 1 → 2 → 5 → 3 → 4 được duyệt; 6 và 7 không làm)
+
+**Việc 1 — registry 13 văn bản PDF.** `docs/corpus/units.toml`: 12 văn bản trong danh sách
+(+ `218/2026/NĐ-CP` cũng có file) khai `source`/`sources` + `parser = "vbpl_pdf"` + `loaded
+= false` (cờ khai tường minh; `registry.Document.loaded` đọc cờ này thay vì suy từ
+`source`, nhờ vậy `documents.jsonl` không gọi parse nhầm). PDF nhiều part dùng `sources`
+theo thứ tự (58/VBHN: p1+p2; 51/2024: p1..p4) — `doc_id` từng part thêm hậu tố `#pN` khi
+parse (manifest lưu ý 10); 27/29-VBHN giữ bản Công báo (bản `.signed.pdf` cùng nội dung).
+Test: `test_pdf_documents_declare_sources_and_stay_unloaded`, `test_pdf_sources_are_named_in_manifest`.
+
+**Việc 2 — ngày ban hành/hiệu lực cho 25 hàng `loaded = false`.** `document_meta.py` có
+thêm bản dùng trên **text** (`issued_date_in_text`, `effective_candidates_in_text`,
+`effective_date_in_text`) để đọc trang đầu PDF (`pdftotext -f 1 -l 1`, việc nhẹ). Kết quả:
+trích được ngày cho 7 văn bản (65/2026, 74, 62/2026, 47/2024, 71/2025, 218/2026, 51/2024)
+và ngày hiệu lực của văn bản gốc cho 5 VBHN (49, 55, 65/2026, 74, 51/2024). **Không trích
+được thì để trống + ghi lý do trong `status_note`** (ngày ký ở ảnh trang ký: 49/55/58;
+trang 1 là bìa Công báo: 27, 58; Điều hiệu lực ở trang sau: 36-BYT, 62/2026, 47/2024,
+71/2025, 218) — danh sách ngoại lệ có tên trong test, không chép tay từ `candidates.md`.
+VBHN lấy ngày hiệu lực của văn bản gốc (`consolidated=True`) và **bỏ** giá trị lấy từ
+trang 1 khi trang 1 chỉ nhắc 72/2025, 24/2026 (29/VBHN) — thà trống còn hơn sai. Test:
+`test_pdf_dates_come_from_the_document_page_one` (11 tham số hoá),
+`test_pdf_dates_do_not_contradict_candidates_md`, `test_unloaded_documents_have_no_dates_without_extraction`.
+
+**Việc 5 — cổng "không mất chữ" cho phần cắt trước seam.** Module mới
+`corpus/seam_gate.py` với hai hàm thuần: `html_tail_cut_violations` (phần `_cut_signature`
+bỏ phải là **đuôi liền mạch** và không chứa dòng mở đầu provision) và
+`pdf_page_violations` ("trang đọc được = trang có chữ + nhật ký/errata", kèm cảnh báo
+errata thừa khi text layer vẫn tốt). Test `tests/test_seam_gate.py`: **32 test**, gồm cổng
+thật trên **cả 25 file HTML** (`test_html_signature_cut_is_a_clean_tail`), đếm lại số file
+bị cắt (≥10), fixture cho nhánh PDF, và **phép đọc thật bằng `pdftotext` từng trang** cho
+2 PDF nhỏ (74/2026 9 trang, 36-BYT 14 trang) đối chiếu `_PAGE_ERRATA` — không file nào có
+trang không chữ mà cũng không có errata.
+
+**Việc 3 — nhật ký nhiễu PDF.** `_noise_pattern` tách khỏi `_is_noise` để nhật ký ghi
+**tên mẫu đã khớp** (`pdf:so-trang`, `pdf:tieu-de-trang`, `pdf:header-cong-bao`,
+`pdf:nguoi-ky-cong-bao`) kèm `position` = "page N margin|body"; trang bị thay bằng errata
+ghi một mục `action="errata"`; mọi mục vào `log` sẵn có của `parse_vbhn_pdf` (ADR-0017:
+khớp theo luật vị trí + mẫu, không quét chữ phẳng). Test tổng hợp ở `tests/test_seam_gate.py`
+(`test_pdf_noise_pattern_names_the_rule`) — **chưa kiểm trên PDF thật** (xem danh sách Arch).
+
+**Việc 4 — audit tiêu đề Chương/Mục nhánh PDF.** Luật dùng chung `classify_text_blocks`:
+dòng chỉ gồm số/ký hiệu **không** thành tiêu đề (`isupper()` False), số Chương dán liền giải
+theo dãy liên tục (việc A) — test tổng hợp
+`test_chapter_title_rule_rejects_number_and_symbol_lines` (`Chương IINHỮNG QUY ĐỊNH CHUNG`
+→ `Chương II` + tiêu đề `NHỮNG QUY ĐỊNH CHUNG`, `123`/`---` không lọt vào tiêu đề).
+
+**Chỗ dừng lại (không làm được trên Ubuntu):** mọi khẳng định về nhánh PDF vẫn **chờ máy
+Arch** — 26 test PDF hiện có, nhật ký nhiễu trên trang thật, audit tiêu đề trên PDF thật,
+cổng trang cho các PDF lớn, số chunk/thống kê của 12 đơn vị PDF (việc 6), bộ lọc theo Điều
+cho PDF (việc 7).
+
+**Artifact:** KHÔNG dựng lại `docs/corpus/artifacts/` trong lượt này — bản dựng hiện tại
+(với `build.py` đang được tích hợp ticket 16) đổi **mọi** dòng `provisions.jsonl` (thêm
+trường trạng thái + mã Bản corpus mới) nên để chủ dự án dựng lại sau khi ticket 16 xong
+(artifact đã được khôi phục về đúng HEAD).
+
+### Danh sách test PHẢI chạy trên Arch (chủ dự án ghi vào HANDOFF)
+
+1. `uv run --extra dev pytest tests/test_vbpl_pdf_parser.py tests/test_pdf_only_units.py -q`
+   — 26 test PDF hiện có (chưa chạy lần nào trên bản này; đây là hồi quy chính của ticket 09
+   + 07 + 05 trên nhánh PDF).
+2. `uv run --extra dev pytest tests/test_seam_gate.py -q` — cổng seam; phần HTML đã xanh
+   trên Ubuntu, phần PDF chạy lại trên Arch (đọc `pdftotext` từng trang cho **cả** PDF nhỏ
+   lẫn lớn, đối chiếu `_PAGE_ERRATA`).
+3. Sau khi chạy 1–2: xác nhận nhật ký nhiễu PDF (`log` của `parse_vbhn_pdf`) trên vài trang
+   thật (header Công báo, số trang, người ký) và **không** có dòng luật nào bị ghi là nhiễu.
+4. Audit tiêu đề Chương/Mục trên 12 đơn vị PDF: mọi `title` phải là tiêu đề thật (không
+   phải số trang, ký hiệu, đoạn viết hoa khác) và số Chương theo dãy liên tục.
+5. Sau khi đặt `loaded = true` cho 12 văn bản PDF trong `units.toml`: dựng lại
+   `docs/corpus/artifacts/` đủ **19 đơn vị** và chạy
+   `tests/test_registry.py tests/test_corpus_build.py tests/test_chunk_invariants.py tests/test_chunk_index.py -q`
+   (bất biến chunk (a)–(g) + index BM25 + ngày ban hành/hiệu lực 25/25 hàng).
+6. Kiểm `doc_id` part của PDF nhiều part: `58/VBHN-BXD@2026-07-02#p1..#p2`,
+   `51/2024/TT-BGTVT#p1..#p4` (thứ tự part + không trộn trang).
