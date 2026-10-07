@@ -28,3 +28,13 @@ Không dùng LLM để trích (ADR-0004). Độ chính xác đo bằng **mẫu c
 - [ ] `uv run --extra dev pytest` các test mới xanh, `ruff check` sạch
 
 ## Comments
+
+### Phần trích xuất (08/10/2026, opencode) — đã xong, chờ tích hợp build
+
+Module mới `corpus/cross_references.py` + `tests/test_cross_references.py` (12 test),
+bảng tên tách số hiệu gốc (`common_names.py`), `build_index_map` từ registry.
+Bằng chứng đầy đủ ở REPORT `/tmp/opencode/ticket15-report.md` (số liệu, luật,
+miss, chấm mẫu) và bảng chấm `.scratch/p1-corpus/grading-15-crossref-sample.md`
+(100/100, omp chấm chéo sau). Tích hợp `relations.jsonl` + chiều ngược chờ báo.
+
+- **Review của kiến trúc sư (08/10/2026) cho phần TRÍCH XUẤT của opencode (chưa commit, chưa đóng ticket):** dựng lại độc lập trên dòng `provisions.jsonl`: 2.628 quan hệ, 2.356 hợp lệ (báo cáo ghi 2.929 vì trích trên văn bản parse đầy đủ, chưa qua bộ lọc ticket 11); 0 `target_id` ngoài tập ID, 0 lệch tiền tố; mẫu chấm tay 37 quan hệ phân tầng gần như đều đúng. **Lỗi thật:** văn bản đích NGẦM ở lời dẫn của Điều: 151 Điều 1 ("Nghị định này quy định chi tiết … Luật Trật tự, an toàn giao thông đường bộ bao gồm:") có 7 Khoản "Điều N về …" là Điều của Luật, bị gán vào chính 151 (2 `target_id` hợp lệ sai: Điều1.Khoản1 → 151:Điều6, Điều1.Khoản4 → 151:Điều35.Khoản5; 5 null note sai). Không phải lỗi nguồn như opencode ghi. **Lưu ý tích hợp:** dòng artifact có `"id": null` làm `extract_cross_references` sập; phải trích trên provision đã giữ sau bộ lọc. Mẫu chấm 100/100 do chính opencode chấm: cần chấm chéo độc lập (omp, ép tầng yếu và kiểm cả văn bản đích). Chốt: 105-Điều6.Khoản3.Điểma ("Điểm a khoản 1 Điều 6" trần) ghi nhận bỏ sót, không làm luật phạm vi tổ tiên mới.
