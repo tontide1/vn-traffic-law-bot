@@ -24,6 +24,10 @@ embed = [
   "sentence-transformers==6.1.0",
   "transformers==5.18.0",
   "qdrant-client==1.19.1",
+  # Reranker của cùng tác giả chỉ có `sentencepiece.bpe.model` (không có
+  # `tokenizer.json`): thiếu gói này thì transformers rơi sang TikToken extractor
+  # và nổ `Error parsing line b'\x0e'`.
+  "sentencepiece==0.2.2",
 ]
 
 [build-system]
@@ -42,6 +46,9 @@ select = ["E", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `integration`: cần service ngoài (Qdrant qua docker compose) và/hoặc GPU — tự skip
+# khi thiếu. Chạy riêng: `pytest -m integration`; bỏ qua: `pytest -m "not integration"`.
 markers = [
+  "integration: cần Qdrant/GPU (máy Arch), tự skip khi thiếu service",
   "pg: cần service PostgreSQL (tự skip khi không có, xem tests/test_db_corpus.py)",
 ]
