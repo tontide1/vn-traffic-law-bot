@@ -1,10 +1,13 @@
-"""Cổng cho phần cắt trước seam (việc 5) + nhật ký nhiễu PDF (việc 3), ticket 17.
+"""Cổng cho phần cắt trước seam (việc 5) + nhật ký nhiễu PDF (việc 3), ticket 17;
+cổng mức dòng cho nhánh PDF (ticket 21).
 
-Nhánh HTML kiểm được ngay trên 25 file thật (nhẹ). Nhánh PDF chỉ kiểm bằng fixture nhỏ
-và một phép đọc `pdftotext` vài trang: **không** tuyên bố nhánh PDF đã hồi quy — 26 test
-PDF hiện có vẫn chờ máy Arch (danh sách ở `## Comments` ticket 17).
+Nhánh HTML kiểm được ngay trên 25 file thật (nhẹ). Nhánh PDF kiểm bằng fixture nhỏ, một
+phép đọc `pdftotext` vài trang, và cổng mức dòng trên **5 PDF thật nhỏ** (một trang
+thường, một trang có bảng, một trang có header Công báo, một trang errata, một trang
+lớp OCR hỏng) — 5 PDF này parse hết trong vài giây.
 """
 
+import functools
 import re
 import shutil
 import subprocess
@@ -13,12 +16,25 @@ from pathlib import Path
 import pytest
 
 from traffic_law_chatbot.corpus import vbpl_html_parser
-from traffic_law_chatbot.corpus.provision_parser import classify_text_blocks
+from traffic_law_chatbot.corpus.build import _pdf_page_count
+from traffic_law_chatbot.corpus.provision_parser import (
+    _ERRATA,
+    _ERRATA_SUBSTR,
+    classify_text_blocks,
+)
 from traffic_law_chatbot.corpus.seam_gate import (
     html_tail_cut_violations,
+    pdf_block_violations,
     pdf_page_violations,
 )
-from traffic_law_chatbot.corpus.vbpl_pdf_parser import _PAGE_ERRATA, _noise_pattern
+from traffic_law_chatbot.corpus.vbpl_pdf_parser import (
+    _NUM_FRAG_RE,
+    _PAGE_ERRATA,
+    _noise_pattern,
+    _pages,
+    _plain,
+    parse_vbhn_pdf,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 SOURCES = REPO / "docs" / "corpus" / "sources"
@@ -143,3 +159,133 @@ def test_chapter_title_rule_rejects_number_and_symbol_lines():
     assert "123" not in (chapter.get("title") or "")
     assert "---" not in (chapter.get("title") or "")
     assert not re.search(r"^\d+$", chapter.get("title") or "")
+
+
+# --- Cổng mức dòng cho nhánh PDF (ticket 21) ---------------------------------------
+# 6 PDF thật, chọn để chạm đủ năm tình huống: trang thường; trang có bảng (ô số đứng
+# riêng — 47-BGTVT trang 65); trang có header/số trang Công báo (nhiễu phải vào nhật
+# ký); trang trong `_PAGE_ERRATA` (51-BGTVT#p4 trang 95); trang lớp OCR hỏng
+# (36-BYT trang 1, dòng "//È IƯ"). Parse hết trong khoảng 12 giây.
+PDF_BLOCK_CASES = (
+    ("74-VBHN-TT-BXD.congbao.pdf", "74/2026/VBHN-TT-BXD@2026-09-15"),
+    ("105-2026-TT-BCA.congbao.pdf", "105/2026/TT-BCA"),
+    ("62-2026-TT-BCA.congbao.pdf", "62/2026/TT-BCA"),
+    ("36-2024-TT-BYT.vanban.pdf", "36/2024/TT-BYT"),
+    ("47-2024-TT-BGTVT.congbao.pdf", "47/2024/TT-BGTVT"),
+    ("51-2024-TT-BGTVT.congbao-p4.pdf", "51/2024/TT-BGTVT#p4"),
+)
+
+
+@functools.lru_cache(maxsize=None)
+def _measure_pdf(name: str, doc_id: str) -> tuple[tuple, tuple, tuple]:
+    """Đo đúng thứ cổng cần: (trang, dòng thô), node, nhật ký của **cùng** lần parse."""
+    pdf = SOURCES / name
+    log: list[dict] = []
+    nodes = parse_vbhn_pdf(
+        pdf, doc_id, expected_pages=_pdf_page_count(pdf), log=log
+    )
+    pages = tuple(
+        (page_no, tuple(raw for _x0, _y0, _y1, _size, raw in rows))
+        for page_no, (_height, rows) in enumerate(_pages(pdf), start=1)
+    )
+    return pages, tuple(nodes), tuple(log)
+
+
+def _text_errata(doc_id: str) -> dict[str, str]:
+    return {**_ERRATA.get(doc_id, {}), **_ERRATA_SUBSTR.get(doc_id, {})}
+
+
+def _block_problems(name: str, doc_id: str, log: list[dict] | None = None) -> list[str]:
+    pages, nodes, measured_log = _measure_pdf(name, doc_id)
+    return pdf_block_violations(
+        list(pages),
+        list(nodes),
+        list(measured_log) if log is None else log,
+        _PAGE_ERRATA.get(doc_id, {}),
+        _text_errata(doc_id),
+    )
+
+
+@pytest.mark.parametrize("name,doc_id", PDF_BLOCK_CASES)
+def test_pdf_block_gate_passes_on_real_pdfs(name: str, doc_id: str):
+    """Mọi dòng thô của mọi trang phải được kế toán (chữ/node, nhật ký, errata)."""
+    assert _measure_pdf(name, doc_id)[0], name
+    assert _block_problems(name, doc_id) == []
+
+
+def test_pdf_block_gate_real_cases_cover_the_five_situations():
+    """Bộ PDF phải thật sự chạm đủ năm tình huống (nếu không, test trên vô nghĩa)."""
+    has_table = has_garbled = has_noise = has_errata = has_plain_page = False
+    for name, doc_id in PDF_BLOCK_CASES:
+        pages, nodes, log = _measure_pdf(name, doc_id)
+        has_table |= any(
+            _NUM_FRAG_RE.match(_plain(line)) for _page, lines in pages for line in lines
+        )
+        has_garbled |= any("//È IƯ" in (node.get("text") or "") for node in nodes)
+        has_noise |= any(str(entry["position"]).startswith("page ") for entry in log)
+        has_errata |= bool(_PAGE_ERRATA.get(doc_id))
+        has_plain_page |= any(
+            page_no not in _PAGE_ERRATA.get(doc_id, {}) for page_no, _lines in pages
+        )
+    assert all(
+        (has_table, has_garbled, has_noise, has_errata, has_plain_page)
+    )
+
+
+def test_pdf_block_gate_bites_when_a_logged_line_disappears():
+    """Ca ÂM trên dữ liệu thật: bỏ một dòng khỏi nhật ký ⇒ cổng phải báo đúng trang
+    và đúng dòng đó (đây là lớp lỗi mà cổng mức trang bỏ lọt)."""
+    pages, _nodes, log = _measure_pdf("105-2026-TT-BCA.congbao.pdf", "105/2026/TT-BCA")
+    victim = next(
+        entry for entry in log if str(entry["position"]).startswith("page ")
+    )
+    page_no = int(re.match(r"page (\d+)", victim["position"]).group(1))
+    problems = _block_problems(
+        "105-2026-TT-BCA.congbao.pdf",
+        "105/2026/TT-BCA",
+        [entry for entry in log if entry is not victim],
+    )
+    assert len(problems) == 1, problems
+    assert problems[0].startswith(f"trang {page_no}: ")
+    assert victim["text"] in problems[0]
+
+
+def test_pdf_block_gate_union_of_accounted_sources():
+    """Hợp ba nguồn: chữ trong node (kể cả `title`), dòng trong nhật ký, dòng errata
+    trang, và chữ đã sửa bởi errata chữ; dòng không nguồn nào ⇒ báo vi phạm."""
+    pages = [
+        (1, ["Điều 1. Phạm vi", "\x001\x01 Ghi chú nhỏ", "12", "Dòng chép từ ảnh"]),
+        (2, ["TIÊU ĐỀ CHƯƠNG", "Dòng không nguồn nào"]),
+    ]
+    nodes = [
+        {
+            "kind": "article",
+            "text": "Điều 1. Phạm vi Ghi chú nhỏ",
+            "title": "TIÊU ĐỀ CHƯƠNG",
+        }
+    ]
+    log = [{"text": "12", "position": "page 1 margin", "pattern": "pdf:so-trang"}]
+    problems = pdf_block_violations(pages, nodes, log, {1: ["Dòng chép từ ảnh"]})
+    assert problems == [
+        "trang 2: dòng không có trong provision/node, nhật ký hay errata — "
+        "'Dòng không nguồn nào'"
+    ]
+    # thiếu errata trang 1 thì chính dòng đó bị báo
+    problems = pdf_block_violations(pages, nodes, log, {})
+    assert any("Dòng chép từ ảnh" in problem for problem in problems)
+    # trang có khoá trong errata (kể cả danh sách rỗng = trang bỏ) được bỏ qua
+    assert pdf_block_violations([(1, ["rác"])], [], [], {1: []}) == []
+    # errata chữ đã đối chiếu: dòng nguồn "đ)" khớp node "d)"
+    raw = [(1, ["đ) Điều khiển xe gắn biển số không đúng"])]
+    fixed_node = [{"kind": "item", "text": "d) Điều khiển xe gắn biển số không đúng"}]
+    assert pdf_block_violations(raw, fixed_node, []) != []
+    assert (
+        pdf_block_violations(
+            raw,
+            fixed_node,
+            [],
+            None,
+            {"đ) Điều khiển xe gắn biển số không đúng": "d) Điều khiển xe gắn biển số"},
+        )
+        == []
+    )
