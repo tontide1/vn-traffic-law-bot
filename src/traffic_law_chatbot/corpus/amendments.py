@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from traffic_law_chatbot.corpus.legal_address import (
     CurrentPosition,
     parse_legal_references,
+    tail_index,
 )
 
 __all__ = [
@@ -367,19 +368,25 @@ def _remap(
 ) -> list[tuple]:
     """Đổi đích 'văn bản hiện tại' (văn bản sửa đổi) sang văn bản bị sửa;
     chỉ giữ target_id khi ID thuộc tập kiểm chứng của ĐÚNG văn bản đích
-    (qua `index_map` tới văn bản đang index khi có)."""
+    (qua `index_map` tới văn bản đang index khi có). Phân giải theo đuôi địa
+    chỉ: ID văn bản PDF nhiều part mang tiền tố `#pN` nên ghép chuỗi bằng
+    doc_id trần không bao giờ khớp; trả về ID thật để join được vào index."""
     remapped = []
+    table: dict[str, str] = {}
+    table_source: set[str] | frozenset | None = None
     for target in parsed:
         doc = amended_doc if target.target_doc == amending_doc else target.target_doc
         tid = None
-        prefix, ids = resolve_target_ids(doc, id_sets, index_map)
-        if ids is not None and target.article is not None:
-            candidate = f"{prefix}:Điều{target.article}"
+        _, ids = resolve_target_ids(doc, id_sets, index_map)
+        if ids and target.article is not None:
+            if ids is not table_source:
+                table, table_source = tail_index(ids), ids
+            want = f"Điều{target.article}"
             if target.clause is not None:
-                candidate += f".Khoản{target.clause}"
+                want += f".Khoản{target.clause}"
             if target.item is not None:
-                candidate += f".Điểm{target.item}"
-            tid = candidate if candidate in ids else None
+                want += f".Điểm{target.item}"
+            tid = table.get(want)
         remapped.append((target, doc, tid))
     return remapped
 
@@ -591,7 +598,7 @@ def _extract_bosung_new(
                     origin="chi_thi",
                     note=(
                         "không tách được provision neo"
-                        if amended in id_sets
+                        if id_sets.get(amended)
                         else f"đích ngoài corpus ({amended})"
                     ),
                 )
@@ -608,10 +615,11 @@ def _extract_bosung_new(
             note = ""
             if tid is None:
                 # VIỆC A vòng 3: chỉ khẳng định "không tồn tại" với văn bản có
-                # tập ID; văn bản khác (vd 82/2024) thì ngoài corpus, không đoán.
+                # tập ID (rỗng coi như vắng); văn bản khác (vd 82/2024) thì
+                # ngoài corpus, không đoán.
                 note = (
                     f"provision neo không có trong {doc}"
-                    if doc in id_sets
+                    if id_sets.get(doc)
                     else f"đích ngoài corpus ({doc})"
                 )
             out.append(
@@ -738,7 +746,9 @@ def _relation_from_target(
     detail = _detail(text, kind)
     note = ""
     if tid is None and target.article is not None:
-        if doc not in id_sets:
+        # Tập rỗng coi như vắng (đích chưa nạp/VBHN chưa parse): note trung thực
+        # là ngoài corpus, không phải "không có trong".
+        if not id_sets.get(doc):
             note = f"đích ngoài corpus ({doc})"
         else:
             note = (

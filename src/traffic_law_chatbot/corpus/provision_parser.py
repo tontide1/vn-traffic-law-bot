@@ -26,11 +26,15 @@ _DOC_NUM_RE = re.compile(r"(\d+)-(\d{4})-([A-Z]+)\b")
 # Phân biệt hoa thường để "chương trình…" đầu dòng không thành Chương; vbpl có
 # "CHƯƠNG I" và tên chương dính liền số ("Chương INHỮNG QUY ĐỊNH CHUNG").
 _CHAPTER_RE = re.compile(r"^(?:Chương|CHƯƠNG)\s+(?:[IVXLC]+|\d+)(?=\s|$|[A-ZĐ])")
-_SECTION_RE = re.compile(r"^(?:Mục|MỤC)\s+\d+[a-z]?\b")
+_SECTION_RE = re.compile(
+    r"^(?:Mục|MỤC)\s+\d+[a-z]?(?:\.(?=\s|$))?(?![0-9a-zA-Z])"
+)
 # Đầu dòng Chương/Mục và phần số tách riêng để lấy được địa chỉ sạch: dòng nguồn
-# có thể dán liền tiêu đề ("Chương INHỮNG QUY ĐỊNH CHUNG", "Mục 1\xa0VI PHẠM…").
+# có thể dán liền tiêu đề ("Chương INHỮNG QUY ĐỊNH CHUNG", "Mục 1\xa0VI PHẠM…")
+# hoặc có dấu chấm sau số ("Mục 1. YÊU CẦU CHUNG" — Công báo PDF 29/58/65): dấu
+# chấm thuộc địa chỉ, không được lọt vào `title`.
 _CHAPTER_HEAD_RE = re.compile(r"^(?:Chương|CHƯƠNG)\s+")
-_SECTION_HEAD_RE = re.compile(r"^(?:Mục|MỤC)\s+(\d+[a-z]?)\b")
+_SECTION_HEAD_RE = re.compile(r"^(?:Mục|MỤC)\s+(\d+[a-z]?)(?:\.(?=\s|$))?")
 _ROMAN_RUN_RE = re.compile(r"[IVXLC]+")
 _ROMAN_TABLE = (
     (1000, "M"),

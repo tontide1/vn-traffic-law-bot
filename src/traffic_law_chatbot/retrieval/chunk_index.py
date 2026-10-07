@@ -165,16 +165,21 @@ def apply_status(
     `status_via`, `index`). Trả `(chunk giữ lại, thống kê)`.
     """
     by_id = {row["id"]: row for row in rows if row.get("id")}
-    # Cờ `index` là của cả văn bản: dòng nào của văn bản đó cũng cùng giá trị, nên
-    # "văn bản được index" = có ít nhất một dòng `index = true` (dữ liệu hỗn hợp là lỗi
-    # người khai, không phải ca dùng).
+    # Cờ `index` là của cả văn bản: mọi dòng của cùng `doc_id` phải cùng giá trị.
+    # Dữ liệu hỗn hợp là lỗi người khai (registry/tầng dựng), không phải ca dùng —
+    # `or`-ghép sẽ âm thầm biến "nửa văn bản được index" thành được index.
     doc_indexed: dict[str, bool] = {}
     for row in rows:
         doc_id = row.get("doc_id")
-        if doc_id:
-            doc_indexed[doc_id] = doc_indexed.get(doc_id, False) or bool(
-                row.get("index", True)
+        if not doc_id:
+            continue
+        flag = bool(row.get("index", True))
+        if doc_id in doc_indexed and doc_indexed[doc_id] != flag:
+            raise ValueError(
+                f"{doc_id}: cờ `index` không nhất quán trong cùng văn bản "
+                f"({doc_indexed[doc_id]} vs {flag}) — sửa registry, không đoán"
             )
+        doc_indexed[doc_id] = flag
     children: dict[str, list[dict]] = defaultdict(list)
     for row in rows:
         if row.get("parent"):

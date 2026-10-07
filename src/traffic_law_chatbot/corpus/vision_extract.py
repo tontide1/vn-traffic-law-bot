@@ -81,7 +81,19 @@ def check_numbers(extracted: str, source_text: str) -> list[str]:
     return missing
 
 
-_LABEL_RE = re.compile(r"B[ảa]ng\s*(\d+[a-zA-Z]?)", re.IGNORECASE)
+# Nhãn bảng phải đứng ở **vị trí nhãn**: đầu dòng, hoặc ngay sau mục "a)"/"b)"…
+# (có thể có số footnote xen giữa: "c)6 Bảng số 3:"). Neo như vậy để không bắt nhầm
+# câu dẫn chiếu trong văn xuôi ("quy định tại Bảng số 1 của Thông tư này"). Nhận cả
+# cách viết "Bảng số N" (Bộ Xây dựng — 27/VBHN-BXD tr.8–12) lẫn "Bảng N".
+_LABEL_RE = re.compile(
+    r"(?:^[ \t]*|[a-zđ]\)[ \t]*)\d*[a-z]?[ \t]*"
+    r"B[ảa]ng[ \t]*(?:số[ \t]*)?(\d+[a-zA-Z]?)",
+    re.IGNORECASE | re.MULTILINE,
+)
+# Bản trích: chỉ quét **đúng dòng nhãn đứng ngay trước bảng** nên không cần neo —
+# nhãn có thể nằm giữa dòng văn xuôi của dòng đó ("… (trừ đường cao tốc) - Bảng 1
+# (khoản 1, trong khu vực đông dân cư)", ca thật 74-VBHN Điều 6).
+_BODY_LABEL_RE = re.compile(r"B[ảa]ng[ \t]*(?:số[ \t]*)?(\d+[a-zA-Z]?)", re.IGNORECASE)
 
 
 def source_table_labels(source_text: str) -> list[str]:
@@ -117,7 +129,7 @@ def extracted_table_labels(body: str) -> list[str]:
         candidate = lines[previous].strip()
         if candidate.startswith("#"):
             continue  # dòng tiêu đề, không phải nhãn bảng
-        for match in _LABEL_RE.finditer(candidate):
+        for match in _BODY_LABEL_RE.finditer(candidate):
             if match.group(1) not in labels:
                 labels.append(match.group(1))
     return labels

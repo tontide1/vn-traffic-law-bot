@@ -139,14 +139,14 @@ def test_corpus_covers_every_loaded_document(corpus):
     rows = corpus["provisions"]
     counts = Counter(row["doc_id"] for row in rows)
     assert set(counts) == {d.doc_id for d in LOADED}
-    assert len(counts) == 37
+    assert len(counts) == 38
     assert sum(1 for d in LOADED if d.index) == 28
-    assert len(rows) == 30058
+    assert len(rows) == 32040
     assert sum(1 for row in rows if row["index"]) == 26439
     assert len(corpus["documents"]) == 50
     # 53 quan hệ cấp văn bản + 724 sửa đổi/bổ sung/thay thế/bãi bỏ mức
     # provision (ticket 16) + 2628 tham chiếu chéo (ticket 15).
-    assert len(corpus["relations"]) == 4739
+    assert len(corpus["relations"]) == 4947
     assert sum(1 for row in corpus["relations"] if row["level"] == "document") == 53
 
 
@@ -156,7 +156,7 @@ def test_provision_ids_are_unique_across_the_corpus(corpus):
     ids = [row["id"] for row in corpus["provisions"] if row["id"]]
     duplicates = [key for key, count in Counter(ids).items() if count > 1]
     assert duplicates == []
-    assert len(ids) == 6631
+    assert len(ids) == 11879
     assert "09/2025/TT-BXD:Điều2.Khoản5#2" in set(ids)
     assert "09/2025/TT-BXD:Điều16.Khoản11#2" in set(ids)
 
@@ -306,7 +306,14 @@ def test_documents_artifact_has_required_fields_and_vbhn_notes(corpus):
     # (160/2024, 100/2019, 35/2024/QH15, …) thì không.
     assert all(d["units"] for d in loaded)
     assert all(d["issued"] and d["effective"] and d["title"] for d in loaded)
-    assert all(d["source"] and d["parser"] in ("vbpl_html", "vbpl_pdf") for d in loaded)
+    # `documents.jsonl` chỉ ghi `source` (một file); văn bản nhiều part (58, 51) khai
+    # `sources` nên hàng artifact để `source = null` — kiểm sự tồn tại qua registry.
+    by_id = {d.doc_id: d for d in DOCUMENTS}
+    assert all(
+        (by_id[d["doc_id"]].source or by_id[d["doc_id"]].sources)
+        and d["parser"] in ("vbpl_html", "vbpl_pdf")
+        for d in loaded
+    )
     unloaded = [d for d in corpus["documents"] if not d["loaded"]]
     assert unloaded
     # Hàng chưa nạp: nhóm PDF khai `source` (chờ parse trên Arch, ticket 17), nhóm
@@ -403,8 +410,8 @@ def test_37_amendments_point_into_indexed_vbhn(corpus):
 
 def test_151_leadin_scope_points_at_the_law(corpus):
     """151 Điều 1 liệt kê các Điều/Khoản của Luật 36/2024 (lời dẫn nêu văn bản
-    khác): 7 quan hệ trỏ `target_doc` số hiệu gốc, `target_id` null vì VBHN-55
-    là PDF chưa parse."""
+    khác): 7 quan hệ trỏ `target_doc` số hiệu gốc và **giải được** sang ID provision
+    của 55/VBHN-VPQH (VBHN nay đã nạp — ticket 17; trước đó `target_id` là null)."""
     got = [
         row
         for row in corpus["relations"]
@@ -412,7 +419,11 @@ def test_151_leadin_scope_points_at_the_law(corpus):
     ]
     assert len(got) == 7
     assert {row["target_doc"] for row in got} == {"36/2024/QH15"}
-    assert all(row["target_id"] is None for row in got)
+    ids = {row["id"] for row in corpus["provisions"] if row["id"]}
+    targets = {row["target_id"] for row in got}
+    assert None not in targets
+    assert targets <= ids
+    assert all(target.startswith("55/VBHN-VPQH@2026-03-23:") for target in targets)
 
 
 def test_artifact_null_id_rows_extract_without_crash():
@@ -455,7 +466,7 @@ def test_two_corpus_builds_are_byte_identical(tmp_path: Path):
         assert first[name].read_bytes() == second[name].read_bytes(), name
     markdown_a = sorted((tmp_path / "a-local").glob("*.md"))
     markdown_b = sorted((tmp_path / "b-local").glob("*.md"))
-    assert len(markdown_a) == len(markdown_b) == 37
+    assert len(markdown_a) == len(markdown_b) == 38
     for a, b in zip(markdown_a, markdown_b, strict=True):
         assert a.name == b.name
         assert a.read_bytes() == b.read_bytes()
@@ -484,7 +495,7 @@ def test_markdown_views_written_for_every_loaded_document(corpus):
     """Bản markdown xem sinh được cho mọi văn bản đã nạp (không commit)."""
     local = corpus["root"] / "local"
     files = sorted(path.name for path in local.glob("*.md"))
-    assert len(files) == 37
+    assert len(files) == 38
     assert "168-2024-NĐ-CP.md" in files
     assert "41-VBHN-BCA@2025-09-11.md" in files
     for path in local.glob("*.md"):
@@ -505,10 +516,12 @@ def test_no_truncated_target_doc_in_relations(corpus):
 
 
 def test_index_false_loaded_targets_keep_valid_target_id(corpus):
-    """Quyết định 5 (lượt 1b): đích là văn bản `index=false` nhưng đã nạp giữ
-    `target_id` kiểm chứng được (72/2025 → 36/2024/TT-BGTVT: 4 sua_doi + 58
-    thay_the, trong đó 60 valid, 2 null là đích phụ lục có note); bước nạp
-    index (ticket 18/19) tự bỏ qua ID không có trong chunk index."""
+    """Đích `index=false` nhưng đã nạp giữ `target_id` kiểm chứng được
+    (72/2025 → 36/2024/TT-BGTVT: 62 dòng, 60 valid vào VBHN-29 đã nạp, 2 null
+    là đích phụ lục đúng note). Cơ chế fallback khi VBHN chưa parse được khóa
+    riêng ở `test_fallback_to_original_space_when_indexed_doc_unparsed`
+    (test_amendments); bước nạp index (ticket 18/19) tự bỏ qua ID không có
+    trong chunk index."""
     got = [
         row
         for row in corpus["relations"]
@@ -536,3 +549,60 @@ def test_build_document_keeps_default_status_but_corpus_computes_it(corpus, tmp_
     assert all(row["status"] == "con_hieu_luc" for row in single)
     corp = [row for row in corpus["provisions"] if row["doc_id"] == "168/2024/NĐ-CP"]
     assert any(row["status"] != "con_hieu_luc" for row in corp)
+
+
+def test_bare_letter_list_resolves_to_enclosing_clause(corpus):
+    """47/2024 Điều21.Khoản1.Điểmi: 'điểm b, c, d, đ, e, g khoản này' thuộc khoản
+    bao — 6 target_id thật (trước sửa: null + note "không có trong" sai)."""
+    by_span = {
+        row.get("span"): row
+        for row in corpus["relations"]
+        if row.get("source_id") == "47/2024/TT-BGTVT:Điều21.Khoản1.Điểmi"
+    }
+    assert set(by_span) >= {"điểm b", "c", "d", "đ", "e", "g", "khoản 5"}
+    for letter in ("b", "c", "d", "đ", "e", "g"):
+        span = "điểm b" if letter == "b" else letter
+        assert by_span[span]["target_id"] == (
+            f"47/2024/TT-BGTVT:Điều21.Khoản1.Điểm{letter}"
+        )
+
+
+def test_bare_letter_inventory_unchanged_only_validity_flips(corpus):
+    """Danh sách điểm trần còn null đều trung thực: 4 ca "không có trong" (địa
+    chỉ tường minh nhưng provision không tồn tại, vd 71/2025-Điều56.Điểmb trỏ
+    khoản 1 Điều 10) + 10 ca "ngoài corpus" (văn bản đích không có trong corpus,
+    vd 62/2026→75/2024; loại khác, không thuộc phạm vi sửa này)."""
+    nulls = [
+        row
+        for row in corpus["relations"]
+        if row["kind"] == "tham_chieu"
+        and row["target_id"] is None
+        and re.fullmatch(r"[a-zđ]", row.get("span") or "")
+    ]
+    assert len(nulls) == 14
+    assert sum(1 for row in nulls if "không có trong" in (row["note"] or "")) == 4
+    assert sum(1 for row in nulls if "ngoài corpus" in (row["note"] or "")) == 10
+    # Inventory ổn định: sửa chỉ đổi validity, không thêm/xóa quan hệ.
+    assert sum(1 for row in corpus["relations"] if row["kind"] == "tham_chieu") == (
+        3835
+    )
+
+
+def test_documents_artifact_lists_source_files_in_part_order(corpus):
+    """Quyết định 1e: `documents.jsonl` có trường `sources` (danh sách tệp theo
+    thứ tự part, rỗng khi văn bản chỉ có một tệp); `source` giữ nguyên nghĩa
+    cũ (một file duy nhất). Ticket 20 nạp PostgreSQL cần trường này."""
+    by_id = {d["doc_id"]: d for d in corpus["documents"]}
+    assert by_id["58/VBHN-BXD@2026-07-02"]["sources"] == [
+        "docs/corpus/sources/58-VBHN-BXD.congbao-p1.pdf",
+        "docs/corpus/sources/58-VBHN-BXD.congbao-p2.pdf",
+    ]
+    assert by_id["51/2024/TT-BGTVT"]["sources"] == [
+        f"docs/corpus/sources/51-2024-TT-BGTVT.congbao-p{i}.pdf" for i in (1, 2, 3, 4)
+    ]
+    assert by_id["58/VBHN-BXD@2026-07-02"]["source"] is None
+    assert by_id["168/2024/NĐ-CP"]["sources"] == []
+    assert (
+        by_id["168/2024/NĐ-CP"]["source"]
+        == "docs/corpus/sources/168-2024-ND-CP.vbpl.html"
+    )

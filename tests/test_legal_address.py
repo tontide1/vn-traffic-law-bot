@@ -143,6 +143,24 @@ def test_broken_hyphen_does_not_swallow_next_word():
     assert all(t.target_doc == "41/2024/TT" for t in got)
 
 
+def test_bare_letter_list_scoped_to_enclosing_clause():
+    # 47/2024/TT-BGTVT Điều21.Khoản1.Điểmi thật: "… tại điểm b, c, d, đ, e, g
+    # khoản này … tại khoản 5 Điều 20 …" — danh sách điểm trần theo "khoản này"
+    # thuộc khoản bao (21/1), không bị Điều 20 đứng sau cướp phạm vi.
+    text = (
+        "i) Giấy ủy quyền của chủ sở hữu xe. Các giấy tờ quy định tại điểm b, "
+        "c, d, đ, e, g khoản này không áp dụng đối với trường hợp xe cải tạo "
+        "nêu tại khoản 5 Điều 20 Thông tư này."
+    )
+    position, known = cur("47/2024/TT-BGTVT", "21", "1", "i")
+    out = parse_legal_references(text, position, known)
+    by_span = {t.span: t for t in out}
+    for letter in ("b", "c", "d", "đ", "e", "g"):
+        target = by_span["điểm b"] if letter == "b" else by_span[letter]
+        assert (target.article, target.clause, target.item) == ("21", "1", letter)
+    assert by_span["khoản 5"].article == "20"
+
+
 def test_common_name_resolves_to_original_number():
     # 168 Điều20.Khoản6.Điểmd thật: "khoản 1 Điều 64 của Luật Trật tự, an toàn
     # giao thông đường bộ" → số hiệu gốc 36/2024/QH15 (bảng chỉ ánh xạ tên →

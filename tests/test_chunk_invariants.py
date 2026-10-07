@@ -6,7 +6,6 @@ thiếu Lời dẫn, quá trần, dính footer) và đòi `violations` báo lỗ
 
 import copy
 from datetime import date
-from pathlib import Path
 
 import pytest
 
@@ -87,15 +86,21 @@ def test_violations_catch_broken_chunks(corpus):
 INDEX_DOCS = tuple(
     doc for doc in registry.load_documents() if doc.loaded and doc.index
 )
-# Số chunk đo trên 16 văn bản (07/10/2026, cấu hình mặc định ADR-0016). Đây là
+# Số chunk đo trên **28 văn bản index=true** (08/10/2026, cấu hình mặc định
+# ADR-0016; trước khi nạp 12 văn bản PDF là 1512 trên 16 văn bản HTML). Đây là
 # baseline hồi quy: đổi con số này thì phải giải thích vì sao (đổi tham số chunker
 # hoặc đổi artifact corpus).
-TOTAL_CHUNKS_16 = 1512
-SPLIT_LEAVES = {"105/2026/TT-BCA:Điều2", "236/2026/NĐ-CP:Điều13"}
+TOTAL_CHUNKS_INDEX = 3199
+SPLIT_LEAVES = {
+    "105/2026/TT-BCA:Điều2",
+    "236/2026/NĐ-CP:Điều13",
+    # Mới khi nạp nhóm PDF: 62/2026/TT-BCA Khoản 1 trích nguyên nhiều khoản.
+    "62/2026/TT-BCA:Điều6.Khoản1",
+}
 
 
 @pytest.fixture(scope="module")
-def corpus_16() -> dict:
+def corpus_index() -> dict:
     built = {}
     for document in INDEX_DOCS:
         rows = build.build_rows(document, built_at=BUILT_AT, commit=COMMIT)
@@ -118,21 +123,22 @@ def test_invariant_g_catches_body_repeated_in_header(corpus):
     assert any("thân lặp nguyên văn trong header" in p for p in problems), problems[:3]
 
 
-def test_every_index_document_passes_every_invariant(corpus_16):
+def test_every_index_document_passes_every_invariant(corpus_index):
     """Cổng nghiệm thu ticket 12: (a) không mất chữ/không lặp thân, (b) con số pháp
     lý có trong chunk liên quan, (c) không vượt trần, (d) không footer, (e) ID
     chunk duy nhất, (f) `provision_id` có trong `provisions.jsonl` — chạy trên
-    **cả 16** văn bản index=true, không lỗi nào."""
-    assert len(corpus_16) == 16
+    **cả 28** văn bản index=true, không lỗi nào."""
+    assert len(corpus_index) == 28
+    # (f) đối chiếu với chính corpus đang dựng (không dùng artifact đã commit:
+    # artifact cũ chưa có 12 văn bản PDF, xem ticket 17).
     committed = {
         row["id"]
-        for row in build.read_jsonl(
-            Path(build.COMMITTED) / "provisions.jsonl"
-        )
+        for data in corpus_index.values()
+        for row in data["rows"]
         if row["id"]
     }
     total = 0
-    for doc_id, data in corpus_16.items():
+    for doc_id, data in corpus_index.items():
         chunks = data["chunks"]
         problems = violations(data["rows"], data["chunks"], label=data["label"])
         assert problems == [], (doc_id, problems[:3])
@@ -140,32 +146,33 @@ def test_every_index_document_passes_every_invariant(corpus_16):
         assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks), doc_id
         assert all(chunk["provision_id"] in committed for chunk in chunks), doc_id
         total += len(chunks)
-    assert total == TOTAL_CHUNKS_16
+    assert total == TOTAL_CHUNKS_INDEX
 
 
-def test_oversized_leaves_are_exactly_the_two_measured(corpus_16):
-    """Chỉ 105/2026 Điều 2 và 236/2026 Điều 13 vượt `leaf_max_tokens` và bị tách
-    `~n`; không lá nào khác; mọi phần đều ≤ trần 512 (cả header)."""
+def test_oversized_leaves_are_exactly_the_three_measured(corpus_index):
+    """Chỉ 105/2026 Điều 2, 236/2026 Điều 13 và 62/2026 Điều 6 Khoản 1 vượt
+    `leaf_max_tokens` và bị tách `~n`; không lá nào khác; mọi phần đều ≤ trần 512
+    (cả header)."""
     split = {
         chunk["provision_id"]
-        for data in corpus_16.values()
+        for data in corpus_index.values()
         for chunk in data["chunks"]
         if chunk["part"] == "split"
     }
     assert split == SPLIT_LEAVES
-    for data in corpus_16.values():
+    for data in corpus_index.values():
         for chunk in data["chunks"]:
             if chunk["part"] == "split":
                 assert chunk["n_tokens"] <= 512
 
 
-def test_attached_tables_of_the_16_documents_stay_in_their_chunk(corpus_16):
+def test_attached_tables_of_the_index_documents_stay_in_their_chunk(corpus_index):
     """Bảng text layer gắn vào provision (node `table` có `parent`) nằm trong chunk
     của provision đó — không bị thay bằng bản trích của model (ADR-0015). Trong 16
     văn bản HTML hiện có 1 node `table` nhưng không gắn provision nào (bảng bìa
     của 41/VBHN-BCA, `parent = None`), nên cổng này cũng chấp nhận trường hợp rỗng."""
     checked = 0
-    for data in corpus_16.values():
+    for data in corpus_index.values():
         parents = {row["parent"] for row in data["rows"] if row.get("parent")}
         for table in [r for r in data["rows"] if r["kind"] == "table"]:
             if table["parent"] not in parents:
@@ -178,17 +185,26 @@ def test_attached_tables_of_the_16_documents_stay_in_their_chunk(corpus_16):
     assert checked >= 0
 
 
-def test_no_empty_body_and_caps_everywhere(corpus_16):
-    """Không chunk nào thân rỗng; chunk tách được ≤ 512, **lá không tách được**
-    (Điểm, Khoản/Điều không còn con cấu trúc) ≤ `leaf_max_tokens` 768."""
-    for doc_id, data in corpus_16.items():
+def test_no_empty_text_and_caps_everywhere(corpus_index):
+    """Mọi chunk đều có chữ; thân rỗng chỉ được ở chunk `article` mà **toàn bộ câu
+    luật nằm trong chính dòng tiêu đề Điều** (nhóm PDF: "Điều 83. (được bãi bỏ)",
+    "Điều 18. Thay thế mẫu số 05 …" — 14 chunk, ticket 17), và khi đó chữ đó phải
+    có trong header. Chunk tách được ≤ 512, **lá không tách được** (Điểm, Khoản/Điều
+    không còn con cấu trúc) ≤ `leaf_max_tokens` 768."""
+    for doc_id, data in corpus_index.items():
         structural_parents = {
             row["parent"]
             for row in data["rows"]
             if row["kind"] in ("clause", "item") and row.get("parent")
         }
+        node_text = {row["id"]: row["text"] for row in data["rows"] if row["id"]}
         for chunk in data["chunks"]:
-            assert chunk["body"].strip(), chunk["chunk_id"]
+            assert chunk["text"].strip(), chunk["chunk_id"]
+            if not chunk["body"].strip():
+                assert chunk["kind"] == "article", chunk["chunk_id"]
+                assert node_text[chunk["provision_id"]].strip() in chunk["header"], (
+                    chunk["chunk_id"]
+                )
             is_leaf = chunk["provision_id"] not in structural_parents
             limit = 768 if is_leaf else 512
             if chunk["part"] == "split":

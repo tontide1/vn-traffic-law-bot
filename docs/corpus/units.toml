@@ -400,78 +400,90 @@ doc_id = "49/VBHN-VPQH@2026-03-17"
 number = "49/VBHN-VPQH"
 type = "vbhn"
 label = "Luật 35/2024/QH15 (VBHN 49/VBHN-VPQH, 17/03/2026)"
+title = "Luật Đường bộ"
+issued = 2026-03-17
 effective = 2025-01-01
+status_note = "đơn vị 1; PDF ký số 66 trang (manifest hàng 1). Ngày ban hành 17/03/2026 đọc từ ẢNH trang ký (trang 66), QA vision omp 08/10/2026; ngày hiệu lực 01/01/2025 là của văn bản gốc Luật 35/2024/QH15 (khối lịch sử hợp nhất, trang 1; ADR-0002). Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 1; PDF ký số 66 trang (manifest hàng 1). Ngày ký 17/03/2026 nằm ở ảnh trang ký (trang 66) nên chưa trích được từ trang đầu — ticket 17 điền sau khi parse đủ trên Arch; ngày hiệu lực 01/01/2025 trích từ khối lịch sử hợp nhất ở trang 1."
 source = "sources/49-VBHN-VPQH.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "55/VBHN-VPQH@2026-03-23"
 number = "55/VBHN-VPQH"
 type = "vbhn"
 label = "Luật 36/2024/QH15 (VBHN 55/VBHN-VPQH, 23/03/2026)"
+title = "Luật Trật tự, an toàn giao thông đường bộ"
+issued = 2026-03-23
 effective = 2025-01-01
+status_note = "đơn vị 2; PDF ký số 74 trang (manifest hàng 2). Ngày ban hành 23/03/2026 đọc từ ẢNH trang ký (trang 74), QA vision omp 08/10/2026; ngày hiệu lực 01/01/2025 là của văn bản gốc Luật 36/2024/QH15 (khối lịch sử hợp nhất, trang 1; ADR-0002). Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 2; PDF ký số 74 trang (manifest hàng 2). Ngày ký 23/03/2026 đọc từ ảnh trang ký (trang 74) nên chưa trích được từ trang đầu — ticket 17 điền sau; ngày hiệu lực 01/01/2025 trích từ khối lịch sử hợp nhất ở trang 1."
 source = "sources/55-VBHN-VPQH.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "58/VBHN-BXD@2026-07-02"
 number = "58/VBHN-BXD"
 type = "vbhn"
 label = "Nghị định 158/2024/NĐ-CP (VBHN 58/VBHN-BXD, 02/07/2026)"
+title = "Quy định về hoạt động vận tải đường bộ"
+issued = 2026-07-02
+effective = 2025-01-01
+status_note = "đơn vị 4; PDF Công báo 2 part (manifest hàng 6) — doc_id từng part thêm hậu tố #pN. Ngày ban hành 02/07/2026 đọc từ ẢNH trang ký (trang 111), QA vision omp 08/10/2026; ngày hiệu lực 01/01/2025 là của văn bản gốc NĐ 158/2024/NĐ-CP (Điều 77, trang 110). Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 4; PDF Công báo 2 part (manifest hàng 6) — doc_id của từng part thêm hậu tố #pN khi parse trên Arch (ticket 17). Trang 1 là bìa Công báo nên chưa trích được ngày."
 sources = ["sources/58-VBHN-BXD.congbao-p1.pdf", "sources/58-VBHN-BXD.congbao-p2.pdf"]
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "65/2026/VBHN-BXD@2026-08-27"
 number = "65/2026/VBHN-BXD"
 type = "vbhn"
 label = "Nghị định 165/2024/NĐ-CP (VBHN 65/2026/VBHN-BXD, 27/08/2026)"
+title = "Quy định chi tiết, hướng dẫn thi hành một số điều của Luật Đường bộ và Điều 77 Luật Trật tự, an toàn giao thông đường bộ"
 issued = 2026-08-27
 effective = 2025-01-01
+status_note = "đơn vị 6; PDF ký số 192 trang, ô số hiệu trống trong file (manifest hàng 10 + lưu ý 1). Ngày ban hành và ngày hiệu lực của văn bản gốc trích từ trang 1. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 6; PDF ký số 192 trang, ô số hiệu trống trong file (manifest hàng 10 + lưu ý 1). Ngày ban hành và ngày hiệu lực của văn bản gốc trích từ trang 1 (ticket 17 parse đủ)."
 source = "sources/65-VBHN-BXD.signed.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "74/2026/VBHN-TT-BXD@2026-09-15"
 number = "74/2026/VBHN-TT-BXD"
 type = "vbhn"
 label = "Thông tư 38/2024/TT-BGTVT (VBHN 74/2026/VBHN-TT-BXD, 15/09/2026)"
+title = "Quy định về tốc độ và khoảng cách an toàn của xe cơ giới, xe máy chuyên dùng tham gia giao thông trên đường bộ"
 issued = 2026-09-15
 effective = 2025-01-01
+status_note = "đơn vị 10; PDF 9 trang (manifest hàng 15). Ngày ban hành và ngày hiệu lực của văn bản gốc trích từ trang 1. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 10; PDF 9 trang (manifest hàng 15). Ngày ban hành và ngày hiệu lực của văn bản gốc trích từ trang 1 (ticket 17 parse đủ)."
 source = "sources/74-VBHN-TT-BXD.congbao.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "27/VBHN-BXD@2026-06-12"
 number = "27/VBHN-BXD"
 type = "vbhn"
 label = "Thông tư 14/2025/TT-BXD (VBHN 27/VBHN-BXD, 12/06/2026)"
+title = "Quy định về đào tạo lái xe; bồi dưỡng, kiểm tra, cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ"
+issued = 2026-06-12
+effective = 2025-09-01
+status_note = "đơn vị 12; PDF 151 trang (manifest hàng 19); bản .signed.pdf cùng nội dung nên không parse lại. Ngày ban hành 12/06/2026 đọc từ ẢNH trang ký (trang 39), QA vision omp 08/10/2026; ngày hiệu lực 01/09/2025 là của văn bản gốc TT 14/2025/TT-BXD (Điều 33, trang 38). Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 12; PDF 151 trang (manifest hàng 19); bản .signed.pdf cùng nội dung nên không parse lại. Trang 1 là bìa Công báo nên chưa trích được ngày — ticket 17 điền sau."
 source = "sources/27-VBHN-BXD.congbao.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "14/VBHN-BCA@2025-04-26"
@@ -508,25 +520,30 @@ doc_id = "29/VBHN-BXD@2026-06-12"
 number = "29/VBHN-BXD"
 type = "vbhn"
 label = "Thông tư 36/2024/TT-BGTVT (VBHN 29/VBHN-BXD, 12/06/2026)"
+title = "Quy định về tổ chức, quản lý hoạt động vận tải bằng xe ô tô và hoạt động của bến xe, bãi đỗ xe, trạm dừng nghỉ, điểm dừng xe trên đường bộ; quy định trình tự, thủ tục đưa bến xe, trạm dừng nghỉ vào khai thác"
+issued = 2026-06-12
+effective = 2025-01-01
+status_note = "đơn vị 18; PDF 90 trang ×2 nguồn (manifest hàng 36) — giữ bản Công báo, .signed.pdf cùng nội dung. Ngày ban hành 12/06/2026 đọc từ ẢNH trang ký (trang 50), QA vision omp 08/10/2026; ngày hiệu lực 01/01/2025 là của văn bản gốc TT 36/2024/TT-BGTVT (Điều 47, trang 50) — trang 1 chỉ nhắc 72/2025 và 24/2026 nên suy từ trang 1 sẽ sai. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 18; PDF 90 trang ×2 nguồn (manifest hàng 36) — giữ bản Công báo, .signed.pdf cùng nội dung. Trang 1 không có câu hiệu lực của văn bản gốc (chỉ có 72/2025 và 24/2026) nên để trống — ticket 17 điền sau khi parse đủ."
 source = "sources/29-VBHN-BXD.congbao.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "218/2026/NĐ-CP"
 number = "218/2026/NĐ-CP"
 type = "nghi-dinh"
 label = "Nghị định 218/2026/NĐ-CP"
+title = "Sửa đổi, bổ sung một số điều của Nghị định số 158/2024/NĐ-CP ngày 18 tháng 12 năm 2024 của Chính phủ quy định về hoạt động vận tải đường bộ"
 issued = 2026-06-19
+effective = 2026-08-10
+status_note = "đơn vị 4; PDF 112 trang (manifest hàng 8) — thành phần của VBHN 58; nạp để quan hệ sửa đổi của 218 lan trạng thái sang provision của 58/VBHN (ADR-0002); index=false nên không sinh chunk. Ngày ban hành trích từ trang 1; ngày hiệu lực 10/08/2026 là của văn bản gốc (Điều 39, trang 38) — đọc từ ẢNH, QA vision omp 08/10/2026. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 4; PDF 112 trang (manifest hàng 8) — thành phần của VBHN 58. Ngày ban hành trích từ trang 1; ngày hiệu lực không có ở trang 1 — ticket 17 điền sau."
 source = "sources/218-2026-ND-CP.congbao.pdf"
 parser = "vbpl_pdf"
 index = false
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "165/2024/NĐ-CP"
@@ -563,65 +580,75 @@ doc_id = "51/2024/TT-BGTVT"
 number = "51/2024/TT-BGTVT"
 type = "thong-tu"
 label = "Thông tư 51/2024/TT-BGTVT"
+title = "Ban hành Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ"
 issued = 2024-11-15
 effective = 2025-01-01
+status_note = "đơn vị 9; PDF 4 part (p3–p4 là Phụ lục/QCVN; part 5 đã bỏ ngày 07/10/2026) — doc_id từng part thêm hậu tố #pN. Ngày ban hành và ngày hiệu lực trích từ trang 1. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 9; PDF 4 part (p3–p4 là Phụ lục/QCVN; part 5 đã bỏ ngày 07/10/2026) — doc_id từng part thêm hậu tố #pN khi parse trên Arch (ticket 17). Ngày ban hành và ngày hiệu lực trích từ trang 1."
 sources = ["sources/51-2024-TT-BGTVT.congbao-p1.pdf", "sources/51-2024-TT-BGTVT.congbao-p2.pdf", "sources/51-2024-TT-BGTVT.congbao-p3.pdf", "sources/51-2024-TT-BGTVT.congbao-p4.pdf"]
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "36/2024/TT-BYT"
 number = "36/2024/TT-BYT"
 type = "thong-tu"
 label = "Thông tư 36/2024/TT-BYT"
+title = "Quy định về tiêu chuẩn sức khỏe, việc khám sức khỏe đối với người lái xe, người điều khiển xe máy chuyên dùng; việc khám sức khỏe định kỳ đối với người hành nghề lái xe ô tô; cơ sở dữ liệu về sức khỏe của người lái xe, người điều khiển xe máy chuyên dùng"
+issued = 2024-11-16
+effective = 2025-01-01
+status_note = "đơn vị 14; PDF 14 trang (manifest hàng 25). Ngày ban hành 16/11/2024 đọc từ ẢNH trang 1 (text layer trang 1 hỏng dòng ngày), QA vision omp 08/10/2026; ngày hiệu lực 01/01/2025 là của văn bản gốc (Điều 7, trang 3). Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 14; PDF 14 trang (manifest hàng 25). Trang 1 không có ngày ban hành/hiệu lực — ticket 17 điền sau khi parse đủ (candidates.md ghi ban hành 16/11/2024, hiệu lực 01/01/2025)."
 source = "sources/36-2024-TT-BYT.vanban.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "62/2026/TT-BCA"
 number = "62/2026/TT-BCA"
 type = "thong-tu"
 label = "Thông tư 62/2026/TT-BCA"
+title = "Quy định về phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính thuộc phạm vi quản lý của Bộ Công an"
 issued = 2026-05-18
+effective = 2026-05-18
+status_note = "đơn vị 15 (+P); PDF 18 trang (manifest hàng 30). Ngày ban hành trích từ trang 1; ngày hiệu lực 18/05/2026 là ngày sớm nhất trong Điều hiệu lực (Điều 9, trang 14; Điều 8 từ 01/07/2026) — đọc từ ẢNH, QA vision omp 08/10/2026. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 15 (+P); PDF 18 trang (manifest hàng 30). Ngày ban hành trích từ trang 1; ngày hiệu lực không có ở trang 1 — ticket 17 điền sau (candidates.md ghi hiệu lực 18/05/2026)."
 source = "sources/62-2026-TT-BCA.congbao.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "47/2024/TT-BGTVT"
 number = "47/2024/TT-BGTVT"
 type = "thong-tu"
 label = "Thông tư 47/2024/TT-BGTVT"
+title = "Quy định trình tự, thủ tục kiểm định, miễn kiểm định lần đầu cho xe cơ giới, xe máy chuyên dùng; trình tự, thủ tục chứng nhận an toàn kỹ thuật và bảo vệ môi trường đối với xe cơ giới cải tạo, xe máy chuyên dùng cải tạo; trình tự, thủ tục kiểm định khí thải xe mô tô, xe gắn máy"
 issued = 2024-11-15
+effective = 2025-01-01
+status_note = "đơn vị 19; PDF 95 trang (manifest hàng 40). Ngày ban hành trích từ trang 1; ngày hiệu lực 01/01/2025 là của văn bản gốc (Điều 35, trang 28) — đọc từ ẢNH, QA vision omp 08/10/2026. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 19; PDF 95 trang (manifest hàng 40). Ngày ban hành trích từ trang 1; ngày hiệu lực không có ở trang 1 — ticket 17 điền sau (candidates.md ghi hiệu lực 01/01/2025)."
 source = "sources/47-2024-TT-BGTVT.congbao.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "71/2025/TT-BXD"
 number = "71/2025/TT-BXD"
 type = "thong-tu"
 label = "Thông tư 71/2025/TT-BXD"
+title = "Sửa đổi, bổ sung một số điều của các Thông tư để cắt giảm, đơn giản hóa thủ tục hành chính trong lĩnh vực đăng kiểm, hàng không dân dụng và thanh tra thuộc phạm vi quản lý của Bộ Xây dựng"
 issued = 2025-12-31
+effective = 2025-12-31
+status_note = "đơn vị 19 (+P); PDF 39 trang (manifest hàng 41). Ngày ban hành trích từ trang 1; ngày hiệu lực 31/12/2025 là của văn bản gốc (Điều 65, trang 23) — đọc từ ẢNH, QA vision omp 08/10/2026. Tiêu đề lấy nguyên văn từ trang 1 của chính văn bản."
 status = "in-force"
-status_note = "đơn vị 19 (+P); PDF 39 trang (manifest hàng 41). Ngày ban hành trích từ trang 1; ngày hiệu lực không có ở trang 1 — ticket 17 điền sau (candidates.md ghi hiệu lực 31/12/2025)."
 source = "sources/71-2025-TT-BXD.signed.pdf"
 parser = "vbpl_pdf"
 index = true
-loaded = false
+loaded = true
 
 [[document]]
 doc_id = "160/2024/NĐ-CP"

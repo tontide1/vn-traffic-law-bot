@@ -87,6 +87,7 @@ _DOC_FIELDS = (
     "index",
     "loaded",
     "source",
+    "sources",
     "parser",
     "units",
     "part_of",
@@ -423,6 +424,14 @@ def _document_row(
         "source": (
             str(document.source.relative_to(_REPO_ROOT)) if document.source else None
         ),
+        # Văn bản nhiều part khai `sources`: giữ đủ danh sách tệp theo thứ tự
+        # part (rỗng khi một tệp); `source` giữ nguyên nghĩa cũ (một file duy
+        # nhất). Ticket 20 nạp PostgreSQL cần trường này (quyết định 1e).
+        "sources": (
+            [str(p.relative_to(_REPO_ROOT)) for p in document.sources]
+            if document.sources
+            else []
+        ),
         "parser": document.parser,
         "units": list(document.units),
         "part_of": part_of,
@@ -609,7 +618,10 @@ def _provision_relations(
     for doc_id, src_rows in rows_by_doc.items():
         if doc_id not in indexed:
             continue
-        amend_for_doc = [r for r in amend_rels if r.source_id.startswith(doc_id + ":")]
+        # So theo văn bản gốc (bỏ hậu tố part `#pN` của ID nguồn).
+        amend_for_doc = [
+            r for r in amend_rels if r.source_id.split(":")[0].split("#")[0] == doc_id
+        ]
         cross_rels.extend(
             extract_cross_references(
                 src_rows,
