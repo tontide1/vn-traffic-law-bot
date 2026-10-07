@@ -1,16 +1,16 @@
-# HANDOFF — 07/10/2026 (ticket P1 xong 8/8, nhưng P1 theo PLAN CHƯA xong)
+# HANDOFF — 08/10/2026 (P1: ticket 01–08, 09 phần HTML và 14 xong; 10 đang làm; còn việc chờ máy Arch)
 
 Tài liệu bàn giao phiên 07/10/2026 (máy Arch/Omarchy). Phiên sau đọc file này trước, rồi đọc ticket
 được giao; **xoá file này khi đã tiếp nhận xong**.
 
-> ⚠️ Đọc kỹ: 8 ticket P1 đã xong, nhưng mục **P1 Corpus** trong `PLAN.md` còn 3 việc **chưa có ticket**:
-> chunker thích ứng, trích tham chiếu chéo thành quan hệ, và ghi `documents/provisions/relations.jsonl`
-> rồi nạp PG + index Qdrant/BM25 (BM25 **tự viết** theo ADR-0014, không phải BM25X). P2 (09/10) chưa bắt đầu. Xem "Việc tiếp theo" mục 1.
+> ⚠️ Đọc kỹ: phần còn lại của **P1 Corpus** đã có spec (`.scratch/p1-corpus/spec.md`) và ticket 09–20
+> (BM25 **tự viết** theo ADR-0014, không phải BM25X). Tiến độ 08/10: **14 xong** (`62848c3`), **09 xong phần HTML** (`7f468a3`;
+> hồi quy PDF chưa chạy, xem mục "Việc chờ máy Arch"), **10 đang giao cho pi**. Đã push `origin` tới `ee4d970`. P2 chưa bắt đầu.
 
 ## Trạng thái repo
 
 - Nhánh `main`, đã push `origin` (`git@github.com:tontide1/vn-traffic-law-bot.git`, **private**).
-- `uv run --extra dev pytest`: **81 passed** · `uv run --extra dev ruff check .`: clean.
+- Bộ test nhẹ (`test_vbpl_html_parser`, `test_legal_address`, `test_bm25`, `test_tokenizer`, `test_smoke`, `test_vision_extract`): **178 passed** (08/10, Ubuntu) · `uv run --extra dev ruff check .`: clean. **Chưa chạy** `test_vbpl_pdf_parser` và `test_pdf_only_units` sau ticket 09 (cần Arch).
 - P0 xong 8/8. **8/8 ticket của P1 xong** (`.scratch/p1-corpus/issues/`), nhưng xem cảnh báo trên:
   P1 theo PLAN còn việc chưa có ticket.
 
@@ -30,6 +30,16 @@ Số Điều parse được sau phiên này: 49/VBHN-VPQH 86 (1..86), 47/2024/TT
 (1..70 + 52a), 58/VBHN-BXD p1 78, 74/2026/VBHN-TT-BXD 12. 24 file HTML vbpl parse **0 ID trùng**.
 Riêng 51/2024/TT-BGTVT p1: 2 Điều của Thông tư + 1733 node annex (QCVN 41:2024 cắt sang annex),
 p2–p4 toàn annex; **không còn đơn vị nào raise**.
+
+## Việc chờ máy Arch (chưa làm được ở phiên 08/10, chủ dự án chưa dùng được Arch)
+
+1. **Hồi quy PDF cho ticket 09** (2 ô chưa tick trong `.scratch/p1-corpus/issues/09-...md`). Sau khi `git pull origin main` (đã có `7f468a3`):
+   `uv sync --extra dev && uv run --extra dev pytest tests/test_vbpl_pdf_parser.py tests/test_pdf_only_units.py -q` (kỳ vọng xanh).
+   Nếu đỏ, nguyên nhân thường gặp theo pi: luật gom tiêu đề Chương/Mục chữ hoa (dòng chỉ gồm số/ký hiệu đã bị loại, nhưng đoạn viết hoa khác vẫn có thể bị gom) hoặc kỳ vọng `parent` mới của đoạn nối.
+   Chỉ khi xanh mới đóng ticket 09; đến lúc đó nhánh PDF coi như **chưa kiểm** sau thay đổi này.
+2. Ticket **13** (đối chiếu HTML↔PDF), **17** (đơn vị PDF + thống kê đủ 19 đơn vị, đóng băng tham số chunk) và **19** (nhúng Qdrant) cần Arch; ticket 18 chạy toàn corpus cũng cần Arch.
+   Ticket 17 đã gom cả ba việc nợ PDF từ review (nhật ký nhiễu `_is_noise`, audit tiêu đề PDF, cổng không mất chữ cho phần cắt trước seam).
+3. Trong lúc chưa có Arch: làm được 10, 11, 12, 14 (xong), 16, 15 (phần HTML) và code + test fixture của 18/20 trên Ubuntu. **Không** freeze tham số chunk (ADR-0016) và không đóng 09, 13, 17, 19 khi chưa chạy Arch.
 
 ## Việc đã chốt trong phiên (đừng làm lại)
 
@@ -66,7 +76,7 @@ p2–p4 toàn annex; **không còn đơn vị nào raise**.
    17 đơn vị PDF + thống kê 19 đơn vị (Arch, đóng băng tham số) → 18 index BM25 / 19 Qdrant (Arch) / 20 nạp PG;
    luồng B: 14 bộ phân tích địa chỉ (không blocker, chạy song song 09; cạnh đã nới 07/10) → 16 sửa đổi/bãi bỏ + trạng thái (sau 11) → 15 tham chiếu chéo;
    13 đối chiếu HTML↔PDF (Arch, sau 11). Luồng A giao pi (`wA:p2`), luồng B giao opencode (`wA:p3`); review chéo cho 09, 12, 17.
-   Chưa giao việc cho pi hay opencode.
+   Đã giao: pi ← ticket 09 (xong HTML) rồi 10 (đang làm); opencode ← ticket 14 (xong, đã cross-review 09). Ticket tiếp theo sẵn sàng sau 10: 11 (luồng A), 16 rồi 15 (luồng B, sau 11).
 2. ~~Chủ dự án chốt ADR-0015~~ — **đã `accepted` (07/10/2026)**: index `annex_extracted` vào BM25/Qdrant v1,
    chỉ node `auto_check: pass`, không trích dẫn như nguyên văn. Bắt buộc: việc xem ảnh và trích bảng do model
    Muse Spark 1.3 Contributor xhigh làm, agent **không** tự viết code Python/JS để trích (xem ADR-0015).
