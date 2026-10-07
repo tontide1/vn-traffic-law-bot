@@ -22,11 +22,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build, registry
 from traffic_law_chatbot.corpus.chunker import chunk_document
 from traffic_law_chatbot.retrieval import eval as E
+from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
 from traffic_law_chatbot.retrieval.chunk_index import ChunkIndex
 
 __all__ = ["bm25_rankings", "corpus_meta", "dense_rankings", "load_chunks"]
@@ -51,6 +53,37 @@ def load_chunks(rows: list[dict]) -> list[dict]:
     for doc_id, doc_rows in by_doc.items():
         chunks += chunk_document(doc_rows, labels.get(doc_id, doc_id))
     return chunks
+
+
+def s1_rankings(
+    questions: list[E.GoldQuestion], rows: list[dict]
+) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """S1: tra theo **địa chỉ pháp lý** trong câu hỏi → ID provision thật.
+
+    Trả `(rankings, resolutions)`; câu không có địa chỉ nhận danh sách rỗng.
+    """
+    index = AddressIndex.from_corpus(rows)
+    rankings: dict[str, list[str]] = {}
+    resolutions: dict[str, str] = {}
+    for question in questions:
+        result = index.lookup(question.question)
+        rankings[question.qid] = list(result.provision_ids)
+        resolutions[question.qid] = result.resolution
+    return rankings, resolutions
+
+
+def combine_s1_first(
+    s1: dict[str, list[str]], other: dict[str, list[str]], *, depth: int
+) -> dict[str, list[str]]:
+    """`s1-mode first`: ứng viên S1 trước, rồi phần còn lại của retriever nội dung."""
+    out: dict[str, list[str]] = {}
+    for qid in set(s1) | set(other):
+        merged: list[str] = []
+        for pid in list(s1.get(qid, ())) + list(other.get(qid, ())):
+            if pid not in merged:
+                merged.append(pid)
+        out[qid] = merged[:depth]
+    return out
 
 
 def indexed_provisions(rows: list[dict]) -> set[str]:
@@ -151,7 +184,15 @@ def _print_metrics(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gold", type=Path, required=True)
-    parser.add_argument("--variant", default="b0", help="b0,b1,b2 (mặc định b0)")
+    parser.add_argument(
+        "--variant", default="b0", help="b0,b1,b2,s1,b2s1 (mặc định b0)"
+    )
+    parser.add_argument(
+        "--s1-mode",
+        default="first",
+        choices=("first", "fuse"),
+        help="cách ghép S1 với retriever nội dung (mặc định first: S1 lên trước)",
+    )
     parser.add_argument("--k", default="5,10")
     parser.add_argument("--baseline", default="b0")
     parser.add_argument("--bootstrap", type=int, default=1000)
@@ -159,12 +200,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--collection", default="traffic_law_chunks")
     parser.add_argument("--url", default="http://127.0.0.1:6333")
     parser.add_argument("--limit", type=int, default=0, help="chỉ chạy N câu đầu")
+    parser.add_argument(
+        "--tier",
+        default="",
+        help="chỉ chạy câu có tầng chứa chuỗi này (ví dụ S1, L3, S3)",
+    )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
     args = parser.parse_args(argv)
 
     ks = [int(x) for x in args.k.split(",")]
     depth = max(ks)
     questions = E.load_gold(args.gold)
+    if args.tier:
+        questions = [q for q in questions if args.tier.lower() in q.tier.lower()]
     if args.limit:
         questions = questions[: args.limit]
     if not questions:
@@ -175,13 +223,20 @@ def main(argv: list[str] | None = None) -> int:
     golds = {q.qid: q.golds for q in questions}
     draft = "draft" in args.gold.name.lower()
 
-    print(f"gold: {args.gold.name} ({len(questions)} câu) | Bản corpus: {code or '?'}")
+    scope = f" | tầng chứa {args.tier!r}" if args.tier else ""
+    print(
+        f"gold: {args.gold.name} ({len(questions)} câu){scope} | "
+        f"Bản corpus: {code or '?'}"
+    )
     if draft:
         print(
             "!! gold NHÁP chưa duyệt — số dưới đây là SỐ THĂM DÒ TRÊN NHÁP, "
             "không phải số báo cáo"
         )
-    print(f"biến thể: {args.variant} | k={ks} | baseline={args.baseline}")
+    print(
+        f"biến thể: {args.variant} | k={ks} | baseline={args.baseline}"
+        f" | s1-mode={args.s1_mode}"
+    )
 
     rankings: dict[str, dict[str, list[str]]] = {}
     results: dict[str, dict] = {}
@@ -192,6 +247,33 @@ def main(argv: list[str] | None = None) -> int:
             rankings[name] = dense_rankings(
                 questions, depth=depth, collection=args.collection, url=args.url
             )
+        elif name in ("s1", "b2s1"):
+            rankings["s1"], resolutions = s1_rankings(questions, rows)
+            s1_stats = Counter(resolutions.values())
+            print(f"  S1 phân giải: {dict(s1_stats)}")
+            if name == "s1":
+                rankings[name] = rankings["s1"]
+            else:
+                if "b2" not in rankings:
+                    if "b0" not in rankings:
+                        rankings["b0"] = bm25_rankings(questions, rows, depth=depth)
+                    if "b1" not in rankings:
+                        rankings["b1"] = dense_rankings(
+                            questions,
+                            depth=depth,
+                            collection=args.collection,
+                            url=args.url,
+                        )
+                    rankings["b2"] = E.rrf_fuse(
+                        {"b0": rankings["b0"], "b1": rankings["b1"]}, top=depth
+                    )
+                rankings[name] = (
+                    combine_s1_first(rankings["s1"], rankings["b2"], depth=depth)
+                    if args.s1_mode == "first"
+                    else E.rrf_fuse(
+                        {"s1": rankings["s1"], "b2": rankings["b2"]}, top=depth
+                    )
+                )
         elif name == "b2":
             for need in ("b0", "b1"):
                 if need not in rankings:

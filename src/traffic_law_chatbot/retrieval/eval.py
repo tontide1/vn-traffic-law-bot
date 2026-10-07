@@ -193,17 +193,49 @@ def ndcg_at_k(
     parent_of: dict[str, str | None],
     k: int,
 ) -> float:
-    """nDCG@k với relevance nhị phân: 1 nếu chunk trúng bất kỳ gold nào."""
-    gains = [
-        1.0 if any(branch_hit(pid, gold, parent_of) for gold in golds) else 0.0
-        for pid in ranked[:k]
-    ]
+    """nDCG@k ở mức provision: gain của một mục = **số gold MỚI** mà nó trúng.
+
+    Đếm gold mới (không đếm lại gold đã trúng ở hạng trước) để nDCG ≤ 1: nhiều mục
+    cùng trúng *một* gold (Điều, Khoản, Điểm của cùng nhánh — ADR-0013) không được
+    cộng dồn thành điểm > 1. IDCG lấy `min(số gold, k)` mục hạng đầu đều trúng.
+    """
+    gains: list[float] = []
+    seen: set[str] = set()
+    for pid in ranked[:k]:
+        new_golds = {
+            gold
+            for gold in golds
+            if gold not in seen and branch_hit(pid, gold, parent_of)
+        }
+        seen |= new_golds
+        gains.append(float(len(new_golds)))
     dcg = sum(
         gain / math.log2(rank + 1) for rank, gain in enumerate(gains, start=1)
     )
-    ideal = min(len(golds), k)
-    idcg = sum(1.0 / math.log2(rank + 1) for rank in range(1, ideal + 1))
+    idcg = _ideal_dcg(golds, parent_of, k)
     return dcg / idcg if idcg else 0.0
+
+
+def _ideal_dcg(
+    golds: Sequence[str], parent_of: dict[str, str | None], k: int
+) -> float:
+    """DCG của bảng xếp hạng **tốt nhất có thể** với chính bộ gold này.
+
+    Gold sâu nhất đứng trước (một mục trúng được cả tổ tiên của nó), rồi tới gold
+    chưa được trúng — nhờ vậy hai gold cùng nhánh (Khoản + Điểm) vẫn cho nDCG ≤ 1.
+    """
+    ordered = sorted(golds, key=lambda g: -len(_ancestors(g, parent_of)))
+    seen: set[str] = set()
+    total = 0.0
+    for rank, gold in enumerate(ordered[:k], start=1):
+        new_golds = {
+            other
+            for other in golds
+            if other not in seen and branch_hit(gold, other, parent_of)
+        }
+        seen |= new_golds
+        total += len(new_golds) / math.log2(rank + 1)
+    return total
 
 
 def evaluate(

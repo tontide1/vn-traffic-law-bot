@@ -249,3 +249,14 @@ def test_cli_b0_tren_corpus_chot(tmp_path, capsys):
     written = json.loads(out.read_text(encoding="utf-8"))
     assert written["corpus"] == "2026-10-08@bfc575b04422"
     assert written["questions"] == 2
+
+def test_ndcg_khong_vuot_1_khi_nhieu_muc_cung_nhanh_gold():
+    """Hồi quy: nDCG phải ≤ 1 — nhiều mục cùng trúng *một* gold (Điểm, Khoản, Điều
+    của cùng nhánh — ADR-0013) không được cộng dồn thành điểm > 1."""
+    gold = "D:Điều1.Khoản1.Điểma"
+    ranked = ["D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1", "D:Điều1"]
+    assert ndcg_at_k(ranked, (gold,), PARENT, 10) == pytest.approx(1.0)
+    # Hai gold cùng nhánh (Khoản + Điểm): một mục trúng cả hai → nDCG vẫn ≤ 1.
+    same_branch = ("D:Điều1.Khoản1", "D:Điều1.Khoản1.Điểma")
+    assert ndcg_at_k(ranked, same_branch, PARENT, 10) == pytest.approx(1.0)
+    assert ndcg_at_k(["D:Điều9"], same_branch, PARENT, 10) == 0.0
