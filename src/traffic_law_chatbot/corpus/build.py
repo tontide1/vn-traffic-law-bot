@@ -168,11 +168,13 @@ def _annotate(
     rows: list[dict] = []
     chapter = chapter_title = section = section_title = None
     for order, node in enumerate(nodes):
+        # Địa chỉ sạch của Chương/Mục ("Chương III", "Mục 1") làm metadata, không
+        # dùng `text` vì dòng nguồn có thể dán liền tiêu đề (336/2025, 158/2024).
         if node["kind"] == "chapter":
-            chapter, chapter_title = node["text"], node.get("title")
+            chapter, chapter_title = node.get("address"), node.get("title")
             section = section_title = None
         elif node["kind"] == "section":
-            section, section_title = node["text"], node.get("title")
+            section, section_title = node.get("address"), node.get("title")
         rows.append(
             {
                 "id": node.get("id"),

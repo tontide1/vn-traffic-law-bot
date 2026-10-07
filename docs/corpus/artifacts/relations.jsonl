@@ -1,53 +1,53 @@
-{"kind": "consolidate", "source_doc": "49/VBHN-VPQH@2026-03-17", "target_doc": "35/2024/QH15", "note": "hợp nhất 35/2024/QH15 + 118/2025/QH15", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "49/VBHN-VPQH@2026-03-17", "target_doc": "118/2025/QH15", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "55/VBHN-VPQH@2026-03-23", "target_doc": "36/2024/QH15", "note": "hợp nhất 36/2024/QH15 + 118/2025/QH15", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "55/VBHN-VPQH@2026-03-23", "target_doc": "118/2025/QH15", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "58/VBHN-BXD@2026-07-02", "target_doc": "158/2024/NĐ-CP", "note": "hợp nhất 158/2024/NĐ-CP + 218/2026/NĐ-CP", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "58/VBHN-BXD@2026-07-02", "target_doc": "218/2026/NĐ-CP", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "65/2026/VBHN-BXD@2026-08-27", "target_doc": "165/2024/NĐ-CP", "note": "hợp nhất 165/2024 + 243/2025 + 241/2026", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "65/2026/VBHN-BXD@2026-08-27", "target_doc": "243/2025/NĐ-CP", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "65/2026/VBHN-BXD@2026-08-27", "target_doc": "241/2026/NĐ-CP", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "74/2026/VBHN-TT-BXD@2026-09-15", "target_doc": "38/2024/TT-BGTVT", "note": "hợp nhất 38/2024/TT-BGTVT + 09/2025/TT-BXD", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "74/2026/VBHN-TT-BXD@2026-09-15", "target_doc": "09/2025/TT-BXD", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "27/VBHN-BXD@2026-06-12", "target_doc": "14/2025/TT-BXD", "note": "hợp nhất 14/2025/TT-BXD + 17/2026/TT-BXD", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "27/VBHN-BXD@2026-06-12", "target_doc": "17/2026/TT-BXD", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "14/VBHN-BCA@2025-04-26", "target_doc": "65/2024/TT-BCA", "note": "hợp nhất 65/2024/TT-BCA + 13/2025/TT-BCA", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "14/VBHN-BCA@2025-04-26", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "18/VBHN-BCA@2025-04-26", "target_doc": "72/2024/TT-BCA", "note": "hợp nhất 72/2024/TT-BCA + 13/2025/TT-BCA", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "18/VBHN-BCA@2025-04-26", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "19/VBHN-BCA@2025-04-26", "target_doc": "73/2024/TT-BCA", "note": "hợp nhất 73/2024/TT-BCA + 13/2025/TT-BCA", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "19/VBHN-BCA@2025-04-26", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "41/VBHN-BCA@2025-09-11", "target_doc": "79/2024/TT-BCA", "note": "hợp nhất 79/2024 + 13/2025 + 51/2025", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "41/VBHN-BCA@2025-09-11", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "41/VBHN-BCA@2025-09-11", "target_doc": "51/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "29/VBHN-BXD@2026-06-12", "target_doc": "36/2024/TT-BGTVT", "note": "hợp nhất 36/2024/TT-BGTVT + 72/2025/TT-BXD + 24/2026/TT-BXD", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "29/VBHN-BXD@2026-06-12", "target_doc": "72/2025/TT-BXD", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "consolidate", "source_doc": "29/VBHN-BXD@2026-06-12", "target_doc": "24/2026/TT-BXD", "note": "", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "184/2025/NĐ-CP", "target_doc": "151/2024/NĐ-CP", "note": "Điều 27", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "236/2026/NĐ-CP", "target_doc": "151/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "238/2026/NĐ-CP", "target_doc": "168/2024/NĐ-CP", "note": "sửa đổi, bổ sung (hiệu lực 15/08/2026)", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "105/2026/TT-BCA", "target_doc": "65/2024/TT-BCA", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "65/2024/TT-BCA", "note": "Điều 6", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "72/2024/TT-BCA", "note": "Điều 10", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "73/2024/TT-BCA", "note": "Điều 11", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "Điều 12", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "51/2025/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "37/2026/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "Chương I (Điều 1, 2)", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "37/2026/TT-BCA", "target_doc": "82/2024/TT-BCA", "note": "Chương II; 82/2024 ngoài phạm vi index v1", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "62/2026/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "Điều 7", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "09/2025/TT-BXD", "target_doc": "38/2024/TT-BGTVT", "note": "một số điều", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "17/2026/TT-BXD", "target_doc": "14/2025/TT-BXD", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "72/2025/TT-BXD", "target_doc": "36/2024/TT-BGTVT", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "24/2026/TT-BXD", "target_doc": "36/2024/TT-BGTVT", "note": "Chương V (Điều 14, 15)", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "24/2026/TT-BXD", "target_doc": "72/2025/TT-BXD", "note": "Chương VII (Điều 17, 18)", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "24/2026/TT-BXD", "target_doc": "47/2024/TT-BGTVT", "note": "Chương III (Điều 8, 9)", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "218/2026/NĐ-CP", "target_doc": "158/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "243/2025/NĐ-CP", "target_doc": "165/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "241/2026/NĐ-CP", "target_doc": "165/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "71/2025/TT-BXD", "target_doc": "47/2024/TT-BGTVT", "note": "Chương VII", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "118/2025/QH15", "target_doc": "35/2024/QH15", "note": "một số điều", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "amend", "source_doc": "118/2025/QH15", "target_doc": "36/2024/QH15", "note": "một số điều", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "repeal", "source_doc": "94/2026/NĐ-CP", "target_doc": "160/2024/NĐ-CP", "note": "Điều 41 khoản 2: bãi bỏ 160/2024; 94/2026 là văn bản thay thế về đào tạo, sát hạch lái xe", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "repeal", "source_doc": "336/2025/NĐ-CP", "target_doc": "100/2019/NĐ-CP", "note": "Điều 25 bãi bỏ một số điều, khoản, điểm của 100/2019 (168 dùng Điều 52 để sửa 100/2019)", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "guide", "source_doc": "151/2024/NĐ-CP", "target_doc": "36/2024/QH15", "note": "quy định chi tiết một số điều và biện pháp thi hành Luật TTATGT đường bộ", "corpus": "2026-10-07@4788ac081b25"}
-{"kind": "guide", "source_doc": "165/2024/NĐ-CP", "target_doc": "35/2024/QH15", "note": "quy định chi tiết, hướng dẫn thi hành một số điều của Luật Đường bộ và Điều 77 Luật TTATGT đường bộ", "corpus": "2026-10-07@4788ac081b25"}
+{"kind": "consolidate", "source_doc": "49/VBHN-VPQH@2026-03-17", "target_doc": "35/2024/QH15", "note": "hợp nhất 35/2024/QH15 + 118/2025/QH15", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "49/VBHN-VPQH@2026-03-17", "target_doc": "118/2025/QH15", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "55/VBHN-VPQH@2026-03-23", "target_doc": "36/2024/QH15", "note": "hợp nhất 36/2024/QH15 + 118/2025/QH15", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "55/VBHN-VPQH@2026-03-23", "target_doc": "118/2025/QH15", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "58/VBHN-BXD@2026-07-02", "target_doc": "158/2024/NĐ-CP", "note": "hợp nhất 158/2024/NĐ-CP + 218/2026/NĐ-CP", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "58/VBHN-BXD@2026-07-02", "target_doc": "218/2026/NĐ-CP", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "65/2026/VBHN-BXD@2026-08-27", "target_doc": "165/2024/NĐ-CP", "note": "hợp nhất 165/2024 + 243/2025 + 241/2026", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "65/2026/VBHN-BXD@2026-08-27", "target_doc": "243/2025/NĐ-CP", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "65/2026/VBHN-BXD@2026-08-27", "target_doc": "241/2026/NĐ-CP", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "74/2026/VBHN-TT-BXD@2026-09-15", "target_doc": "38/2024/TT-BGTVT", "note": "hợp nhất 38/2024/TT-BGTVT + 09/2025/TT-BXD", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "74/2026/VBHN-TT-BXD@2026-09-15", "target_doc": "09/2025/TT-BXD", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "27/VBHN-BXD@2026-06-12", "target_doc": "14/2025/TT-BXD", "note": "hợp nhất 14/2025/TT-BXD + 17/2026/TT-BXD", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "27/VBHN-BXD@2026-06-12", "target_doc": "17/2026/TT-BXD", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "14/VBHN-BCA@2025-04-26", "target_doc": "65/2024/TT-BCA", "note": "hợp nhất 65/2024/TT-BCA + 13/2025/TT-BCA", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "14/VBHN-BCA@2025-04-26", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "18/VBHN-BCA@2025-04-26", "target_doc": "72/2024/TT-BCA", "note": "hợp nhất 72/2024/TT-BCA + 13/2025/TT-BCA", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "18/VBHN-BCA@2025-04-26", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "19/VBHN-BCA@2025-04-26", "target_doc": "73/2024/TT-BCA", "note": "hợp nhất 73/2024/TT-BCA + 13/2025/TT-BCA", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "19/VBHN-BCA@2025-04-26", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "41/VBHN-BCA@2025-09-11", "target_doc": "79/2024/TT-BCA", "note": "hợp nhất 79/2024 + 13/2025 + 51/2025", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "41/VBHN-BCA@2025-09-11", "target_doc": "13/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "41/VBHN-BCA@2025-09-11", "target_doc": "51/2025/TT-BCA", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "29/VBHN-BXD@2026-06-12", "target_doc": "36/2024/TT-BGTVT", "note": "hợp nhất 36/2024/TT-BGTVT + 72/2025/TT-BXD + 24/2026/TT-BXD", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "29/VBHN-BXD@2026-06-12", "target_doc": "72/2025/TT-BXD", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "consolidate", "source_doc": "29/VBHN-BXD@2026-06-12", "target_doc": "24/2026/TT-BXD", "note": "", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "184/2025/NĐ-CP", "target_doc": "151/2024/NĐ-CP", "note": "Điều 27", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "236/2026/NĐ-CP", "target_doc": "151/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "238/2026/NĐ-CP", "target_doc": "168/2024/NĐ-CP", "note": "sửa đổi, bổ sung (hiệu lực 15/08/2026)", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "105/2026/TT-BCA", "target_doc": "65/2024/TT-BCA", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "65/2024/TT-BCA", "note": "Điều 6", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "72/2024/TT-BCA", "note": "Điều 10", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "73/2024/TT-BCA", "note": "Điều 11", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "13/2025/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "Điều 12", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "51/2025/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "37/2026/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "Chương I (Điều 1, 2)", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "37/2026/TT-BCA", "target_doc": "82/2024/TT-BCA", "note": "Chương II; 82/2024 ngoài phạm vi index v1", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "62/2026/TT-BCA", "target_doc": "79/2024/TT-BCA", "note": "Điều 7", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "09/2025/TT-BXD", "target_doc": "38/2024/TT-BGTVT", "note": "một số điều", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "17/2026/TT-BXD", "target_doc": "14/2025/TT-BXD", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "72/2025/TT-BXD", "target_doc": "36/2024/TT-BGTVT", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "24/2026/TT-BXD", "target_doc": "36/2024/TT-BGTVT", "note": "Chương V (Điều 14, 15)", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "24/2026/TT-BXD", "target_doc": "72/2025/TT-BXD", "note": "Chương VII (Điều 17, 18)", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "24/2026/TT-BXD", "target_doc": "47/2024/TT-BGTVT", "note": "Chương III (Điều 8, 9)", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "218/2026/NĐ-CP", "target_doc": "158/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "243/2025/NĐ-CP", "target_doc": "165/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "241/2026/NĐ-CP", "target_doc": "165/2024/NĐ-CP", "note": "toàn văn bản", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "71/2025/TT-BXD", "target_doc": "47/2024/TT-BGTVT", "note": "Chương VII", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "118/2025/QH15", "target_doc": "35/2024/QH15", "note": "một số điều", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "amend", "source_doc": "118/2025/QH15", "target_doc": "36/2024/QH15", "note": "một số điều", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "repeal", "source_doc": "94/2026/NĐ-CP", "target_doc": "160/2024/NĐ-CP", "note": "Điều 41 khoản 2: bãi bỏ 160/2024; 94/2026 là văn bản thay thế về đào tạo, sát hạch lái xe", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "repeal", "source_doc": "336/2025/NĐ-CP", "target_doc": "100/2019/NĐ-CP", "note": "Điều 25 bãi bỏ một số điều, khoản, điểm của 100/2019 (168 dùng Điều 52 để sửa 100/2019)", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "guide", "source_doc": "151/2024/NĐ-CP", "target_doc": "36/2024/QH15", "note": "quy định chi tiết một số điều và biện pháp thi hành Luật TTATGT đường bộ", "corpus": "2026-10-07@4728a6148f77"}
+{"kind": "guide", "source_doc": "165/2024/NĐ-CP", "target_doc": "35/2024/QH15", "note": "quy định chi tiết, hướng dẫn thi hành một số điều của Luật Đường bộ và Điều 77 Luật TTATGT đường bộ", "corpus": "2026-10-07@4728a6148f77"}
