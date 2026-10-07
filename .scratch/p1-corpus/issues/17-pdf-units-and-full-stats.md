@@ -205,3 +205,17 @@ Engine riêng của omp (KHÔNG dùng công cụ của pi), 25 cặp hỏi như 
   bằng chứng (GPLX, CSGT); (b) 4 cụm 0-hit cần **bảng đồng nghĩa nhỏ có nguồn**, không tự đặt; (c) **KHÔNG** viết lại
   truy vấn thành câu luật dài (P09/P10/P12/P21: câu ngắn idf cao thắng câu dài); (d) mọi so sánh phải trên **bộ 19
   đơn vị** vì việc nạp PDF đã đổi thứ hạng — gold set P2 phải dựng trên Bản corpus này.
+
+### Mục (8) — kiểm footnote 1:1 trên 12 đơn vị PDF (omp, 08/10/2026; kiến trúc sư ghi lại)
+
+Lý do làm: parser PDF vừa đổi **thứ tự đọc** (`rows.sort(-y1, x0)`, `9bb78fd`), mà footnote từng lệch chủ im lặng
+khi block bị gộp (bài học MEMORY) — nên mốc gắn footnote phải được người khác kiểm lại.
+Kết quả: **dãy số liên tục 1..N ở 8/8 văn bản có footnote số**; `parent = null` đều giải thích được (khối lịch sử
+hợp nhất, tiêu đề Chương, vùng Phụ lục, văn xuôi trong mẫu); **10/10 mốc kiểm bằng ảnh đều gắn ĐÚNG** provision
+(vd `27-fn2` → `Điều5.Khoản1`, `29-fn2` → `Điều5.Khoản4.Điểma`, `65-fn2` → `Điều4`, `74-fn2` → `Điều10.Khoản3`).
+⇒ Bản sửa thứ tự đọc **không** làm lệch chủ footnote.
+
+**Hai node rác nhỏ (ghi backlog, không sửa trong bộ đóng băng):** `58/VBHN` có 1 node cuối là **ô bảng** Sổ TAD
+song ngữ (trang errata 27/28) và `62/2026/TT-BCA` có 1 node là **ô bảng mẫu** ("THU HỒI CON DẤU…") bị ghi thành
+`kind="footnote"`. Hệ quả: 1 node rác trong 195 footnote của 58; với 62 thì footnote duy nhất là rác (đừng dùng).
+Footnote là metadata (ADR-0016) nên **không ảnh hưởng chunk**; sửa sau đóng băng ở parser (đánh dấu đoạn errata/bảng là annex).

@@ -108,6 +108,15 @@ Chấm chéo độc lập (omp, mẫu 100 quan hệ phân tầng, `random.Random
 
 ## 8. Backlog nhỏ (không chặn P1)
 
+- **Môi trường cần sửa (ops):** container `vn-traffic-law-bot-postgres-1` đang chạy với mật khẩu KHÁC `.env`
+  (container tạo 06/10, PG chỉ nhận mật khẩu lúc khởi tạo data dir) ⇒ `tests/test_db_corpus.py` **skip** vì lỗi
+  xác thực chứ không phải thiếu service (test bắt mọi `Exception` là skip — nên phân biệt "từ chối kết nối" với
+  "sai mật khẩu", và nên `fail` ở ca sau). Muốn dùng container hiện có: `docker compose down -v && docker compose
+  up -d postgres` (mất dữ liệu PG — hiện chỉ có dữ liệu thử) hoặc sửa `.env` cho khớp. Ticket 20 đã được kiểm thật
+  bằng một PostgreSQL tạm riêng (6 test pg passed), nên việc này KHÔNG chặn.
+- Hai node rác `kind="footnote"` là ô bảng (58/VBHN — ô Sổ TAD ở trang errata 27/28; 62/2026 — ô bảng mẫu con dấu):
+  metadata, không ảnh hưởng chunk; sửa ở parser sau đóng băng.
+
 - Khối ký/Nơi nhận còn là `annex` ở 236/2026, 336/2025, 72/2024 (không index).
 - `105/2026`: preamble chẻ 12 dòng, thiếu dòng quốc hiệu.
 - Ticket 15: 2 tham chiếu bỏ sót đã phân loại (`105-Điều6.Khoản3.Điểma`, `73/2024 Điều 8` span "điểm a").
