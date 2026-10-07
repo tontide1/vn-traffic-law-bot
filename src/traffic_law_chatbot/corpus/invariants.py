@@ -19,6 +19,9 @@
 7. **ID**: `chunk_id` duy nhất; `provision_id` có trong `provisions.jsonl`.
 8. **Không bịa chữ**: mọi dòng header phải là nhãn văn bản hoặc text của một
    provision trong `provisions.jsonl` (thân đã bị cổng 1 khống chế).
+9. **Không lặp thân vào header**: đoạn thân ≥ 40 ký tự (đã bỏ số thứ tự đầu) không
+   được nằm nguyên văn trong header của chính chunk đó — Khoản lá có text ở thân thì
+   header chỉ còn nhãn + tiêu đề Điều + Lời dẫn các tổ tiên.
 """
 
 import re
@@ -38,6 +41,10 @@ FOOTER_LINES = frozenset(
     }
 )
 _NUMBER_RE = re.compile(r"\d[\d.,]*")
+# Số thứ tự đầu đoạn ("1. ", "a) ", "đ) ", "(b) ") — bỏ trước khi so lặp với header.
+_NUMBERING_RE = re.compile(r"^\s*(?:\d+[.)]|[a-zA-ZđĐ][.)]|\([a-zA-ZđĐ]\))\s*")
+# Ngưỡng độ dài phần thân đủ dài để phép so lặp có nghĩa (bất biến (g)).
+_DUPLICATE_MIN_CHARS = 40
 
 
 def _tree(rows: list[dict]) -> tuple[dict[str, dict], dict[str, list[dict]]]:
@@ -264,6 +271,11 @@ def violations(
         for line in chunk["header"].splitlines():
             if line not in line_pool:
                 problems.append(f"{chunk['chunk_id']}: header lạ {line[:40]!r}")
+        # (g) Không lặp nguyên văn giữa thân và header của chính chunk đó (Khoản lá
+        # từng lặp ở cả hai; ADR-0016: thân là payload, header là nhãn + Lời dẫn).
+        body_head = _NUMBERING_RE.sub("", chunk["body"]).strip()
+        if len(body_head) >= _DUPLICATE_MIN_CHARS and body_head in chunk["header"]:
+            problems.append(f"{chunk['chunk_id']}: thân lặp nguyên văn trong header")
         for ancestor in _chain(root, nodes):
             if ancestor["kind"] == "item":
                 continue

@@ -107,6 +107,17 @@ def corpus_16() -> dict:
     return built
 
 
+def test_invariant_g_catches_body_repeated_in_header(corpus):
+    """Bất biến (g) phải "cắn": chèn nguyên văn thân vào header của chính chunk đó
+    (lỗi Khoản lá lặp ở ticket 12 vòng 2) thì `violations` báo lỗi."""
+    broken = copy.deepcopy(corpus["chunks"])
+    target = next(c for c in broken if len(c["body"]) >= 40)
+    target["header"] = f"{target['header']}\n{target['body']}"
+    target["text"] = f"{target['header']}\n{target['body']}"
+    problems = violations(corpus["rows"], broken, label=corpus["label"])
+    assert any("thân lặp nguyên văn trong header" in p for p in problems), problems[:3]
+
+
 def test_every_index_document_passes_every_invariant(corpus_16):
     """Cổng nghiệm thu ticket 12: (a) không mất chữ/không lặp thân, (b) con số pháp
     lý có trong chunk liên quan, (c) không vượt trần, (d) không footer, (e) ID

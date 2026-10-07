@@ -250,25 +250,41 @@ def chunk_document(
         return "\n".join(subtree_parts(node))
 
     def header(node: dict, path: list[dict], *, is_tail: bool = False) -> str:
-        """Nhãn + tiêu đề Điều + Lời dẫn các cha (ADR-0016)."""
+        """Nhãn + tiêu đề Điều + Lời dẫn các cha (ADR-0016).
+
+        Header **không** chứa đoạn text nào mà thân đã mang: gốc là Khoản lá (không
+        có con cấu trúc) thì text của nó là payload ở thân, không lặp lại ở header;
+        gốc là Điều/Khoản có con thì text của nó là Lời dẫn ở header, thân chỉ có con.
+        """
         parts = []
         if cfg.include_doc_label:
             parts.append(label)
         if cfg.include_chapter_in_text:
             parts += [node["chapter_title"], node["section_title"]]
+        article = path[0]
         if cfg.include_article_title:
-            parts.append(path[0]["text"])
+            parts.append(article["text"])
         if cfg.carry_lead_in:
-            # Đoạn không đánh số của Điều trước con cấu trúc đầu (dòng đầu là tiêu đề
-            # đã thêm ở trên).
-            parts += lead_in(path[0], include_pre_item=True).splitlines()[1:]
+            # Lời dẫn của Điều = các đoạn không đánh số TRƯỚC con cấu trúc đầu tiên.
+            # Tiêu đề Điều đã thêm ở trên nên bỏ đúng phần tiêu đề, không cắt mù dòng
+            # đầu (tiêu đề Điều một dòng — có test trên toàn corpus).
+            article_lead = lead_in(article, include_pre_item=True)
+            if article_lead != article["text"]:
+                if not article_lead.startswith(article["text"]):
+                    raise ValueError(
+                        f"Lời dẫn của {article.get('id')} không mở đầu bằng "
+                        "tiêu đề Điều"
+                    )
+                rest = article_lead[len(article["text"]) :].strip("\n")
+                if rest:
+                    parts.append(rest)
             for ancestor in path[1:]:
                 if ancestor["kind"] == "item":
                     continue  # Điểm: text là phần thân, không vào header
-                own = ancestor is path[-1] and not is_tail
-                if own and not cfg.carry_lead_in:
-                    continue
-                text = lead_in(ancestor, include_pre_item=not own)
+                is_root = ancestor is path[-1] and not is_tail
+                if is_root and own_text_in_body(ancestor):
+                    continue  # gốc là lá: text đã ở thân, không lặp ở header
+                text = lead_in(ancestor, include_pre_item=not is_root)
                 if text:
                     parts.append(text)
         return "\n".join(p for p in parts if p)
@@ -445,10 +461,26 @@ def chunk_document(
     def split(node: dict, path: list[dict]) -> None:
         """Tách node: mỗi con cấu trúc thành chunk (đệ quy); đoạn kết → `#tail`."""
         group = kids(node)
-        last_structural = max(
-            (c["order"] for c in group if c["kind"] in ("clause", "item")),
-            default=None,
-        )
+        structural_orders = [
+            c["order"] for c in group if c["kind"] in ("clause", "item")
+        ]
+        last_structural = max(structural_orders, default=None)
+        first_structural = min(structural_orders, default=None)
+        # Đoạn không đánh số/bảng chỉ có hai chỗ hợp lệ: TRƯỚC con cấu trúc đầu (đi
+        # theo Lời dẫn của con, ticket 09) hoặc SAU con cuối (`#tail`). Nằm giữa các
+        # con là lỗi gắn `parent` của parser — raise để không mất chữ thầm lặng.
+        unplaceable = [
+            c
+            for c in group
+            if c["kind"] in ("content", "table")
+            and first_structural is not None
+            and first_structural < c["order"] < last_structural
+        ]
+        if unplaceable:
+            raise ValueError(
+                f"{node['id']}: đoạn không đánh số/bảng nằm giữa các con cấu trúc: "
+                f"{[c['text'][:40] for c in unplaceable]}"
+            )
         tail = [
             c
             for c in group
