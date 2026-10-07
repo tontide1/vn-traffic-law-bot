@@ -1,0 +1,2070 @@
+# Đối chiếu HTML vbpl ↔ PDF (ticket 13)
+
+Cổng provision: so từng provision theo ID với **từng part** PDF (ADR-0017 mục 3). Khi không part nào parse được, hạ cổng xuống tập số Điều + đa tập con số trên text thô.
+
+| Văn bản | Cổng | Part | Chỉ HTML (hợp) | Chỉ PDF (hợp) | Phân loại lại | Khác chữ | Khác số | Điều lệch | Số lệch H/P |
+|---|---|---|---|---|---|---|---|---|---|
+| 184/2025/NĐ-CP | hạ | 1 | — | — | — | — | — | 0 | 0/84 |
+| 236/2026/NĐ-CP | hạ | 1 | — | — | — | — | — | 0 | 0/0 |
+| 94/2026/NĐ-CP | hạ | 1 | — | — | — | — | — | 0 | 0/0 |
+| 168/2024/NĐ-CP | hạ | 1 | — | — | — | — | — | 45 | 8/11 |
+| 238/2026/NĐ-CP | hạ | 1 | — | — | — | — | — | 0 | 0/0 |
+| 336/2025/NĐ-CP | provision | 1 | 0 | 0 | 0 | 9 | 0 | 0 | 1/1 |
+| 12/2025/TT-BCA | provision | 2 | 0 | 15 | 0 | 5 | 0 | 0 | 0/174 |
+| 105/2026/TT-BCA | provision | 1 | 0 | 0 | 19 | 0 | 0 | 0 | 0/11 |
+| 65/2024/TT-BCA | provision | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0/11 |
+| 13/2025/TT-BCA | hạ | 2 | — | — | — | — | — | 16a | 0/59 |
+| 72/2024/TT-BCA | hạ | 1 | — | — | — | — | — | 0 | 0/39 |
+| 72/2025/TT-BXD | hạ | 1 | — | — | — | — | — | 0 | 0/16 |
+
+## 184/2025/NĐ-CP
+
+- HTML: `184-2025-ND-CP.vbpl.html`
+- PDF: `184-2025-ND-CP.congbao.pdf`
+- Node parse: HTML 612; PDF 184/2025/NĐ-CP 0
+- **Hạ cổng** (không part nào parse được): 184-2025-ND-CP.congbao.pdf: ID trùng: 184/2025/NĐ-CP:Điều20.Khoản2 (lần đầu ở text: '2. Sửa đổi, bổ sung Điều 5 như sau:'; lần sau: '2. Bộ Y tế') — văn bản cần errata hoặc xử lý ở P1
+- Part lỗi: `184/2025/NĐ-CP` — 184-2025-ND-CP.congbao.pdf: ID trùng: 184/2025/NĐ-CP:Điều20.Khoản2 (lần đầu ở text: '2. Sửa đổi, bổ sung Điều 5 như sau:'; lần sau: '2. Bộ Y tế') — văn bản cần errata hoặc xử lý ở P1
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 1301/1301, chỉ HTML 0, chỉ PDF 84
+- Con số chỉ PDF: 84
+  - ('0,6', 2)
+  - ('0,7', 5)
+  - ('01', 7)
+  - ('02', 18)
+  - ('03', 13)
+  - ('04', 1)
+  - ('05', 19)
+  - ('06', 3)
+  - ('07', 2)
+  - ('09', 3)
+  - ('1', 35)
+  - ('1,2', 2)
+  - ('1,8', 2)
+  - ('1.1', 1)
+  - ('1.100', 3)
+  - ('1.2', 1)
+  - ('1.200', 1)
+  - ('10', 6)
+  - ('100', 17)
+  - ('101', 1)
+  - ('105,9', 1)
+  - ('106,7', 1)
+  - ('11', 3)
+  - ('12', 2)
+  - ('12,6', 2)
+  - ('13', 3)
+  - ('130', 1)
+  - ('14', 10)
+  - ('15', 4)
+  - ('150', 1)
+  - ('16', 2)
+  - ('18', 2)
+  - ('184', 3)
+  - ('2', 49)
+  - ('2.1', 1)
+  - ('2.2', 1)
+  - ('20', 4)
+  - ('200', 4)
+  - ('2015', 82)
+  - ('2025', 6)
+  - ('22,5', 2)
+  - ('248', 11)
+  - ('248,249,250,251,252', 4)
+  - ('249', 30)
+  - ('249,250,252', 1)
+  - ('25', 1)
+  - ('250', 2)
+  - ('251', 24)
+  - ('252', 25)
+  - ('283', 1)
+  - ('29,9', 1)
+  - ('3', 43)
+  - ('3,6', 2)
+  - ('30', 4)
+  - ('38', 2)
+  - ('4', 44)
+  - ('4,5', 3)
+  - ('40', 8)
+  - ('400', 7)
+  - ('45', 4)
+  - ('49', 1)
+  - ('5', 28)
+  - ('5.1', 1)
+  - ('5.2', 1)
+  - ('5.3', 1)
+  - ('50', 3)
+  - ('500', 5)
+  - ('6', 12)
+  - ('60', 2)
+  - ('600', 2)
+  - ('7', 10)
+  - ('7,5', 2)
+  - ('70', 3)
+  - ('75', 1)
+  - ('750', 1)
+  - ('8', 6)
+  - ('80', 3)
+  - ('83', 2)
+  - ('9', 7)
+  - ('90', 2)
+  - ('900', 11)
+  - ('91,6', 1)
+  - ('91,7', 1)
+  - ('95', 6)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `0,6`
+    - tr.57 luật Hình sự năm 2015 là 0,6% (900 gam so với 150 kilôgam).
+    - tr.57 7,5% + 0,6% + 12,6% = 29,9% (thuộc trường hợp dưới 100%). Như vậy, tổng khối
+  - `0,7`
+    - tr.53 Ví dụ: Một người chiếm đoạt 03 kilôgam quả thuốc phiện khô và 0,7 kilôgam
+    - tr.53 thiểu quy định tại điểm đ khoản 1 Điều 252 của Bộ luật Hình sự năm 2015, 0,7
+    - tr.53 quả thuốc phiện khô và 0,7 kilôgam quả thuốc phiện tươi như sau:
+  - `01`
+    - tr.1 Hà Nội, ngày 01 tháng 7 năm 2025
+    - tr.2 tháng 01 năm 2003 của Chính phủ về hợp tác quốc tế trong lĩnh vực phòng,
+    - tr.3 ngày 25 tháng 01 năm 2006 của Chính phủ quy định về khôi phục danh dự,
+  - `02`
+    - tr.1 Quy định phân định thẩm quyền khi tổ chức chính quyền địa phương 02 cấp
+    - tr.1 Căn cứ Luật Tổ chức Chính phủ ngày 18 tháng 02 năm 2025;
+    - tr.1 Căn cứ Nghị quyết số 190/2025/QH15 ngày 19 tháng 02 năm 2025 của
+  - `03`
+    - tr.14 điều trị tại cơ sở khám bệnh, chữa bệnh liên tục từ 03 tháng trở lên hoặc không liên
+    - tr.25 a) Công dân trực tiếp hoặc gửi đơn đề nghị theo mẫu M03b ban hành kèm theo
+    - tr.25 3. Thay thế mẫu M03a “Đơn đề nghị xác nhận, cung cấp thông tin” ban hành
+  - `04`
+    - tr.25 4. Ban hành kèm theo Nghị định này mẫu M04 “Đơn đề nghị xác nhận, cung
+    - tr.29 diện theo pháp luật của cơ sở cung cấp dịch vụ theo Mẫu số 04 Phụ lục II Nghị
+    - tr.30 theo Mẫu số 04 Phụ lục II kèm theo các văn bằng, chứng chỉ hoặc địa điểm trụ sở
+  - `05`
+    - tr.2 Điều 3. Sửa đổi, bổ sung một số điều của Nghị định số 05/2003/NĐ-CP ngày 21
+    - tr.16 1. Trong thời hạn 05 ngày kể từ ngày Quyết định về đặc xá được niêm yết, phổ
+    - tr.25 b) Trong thời hạn 05 ngày làm việc kể từ ngày nhận được đơn đề nghị, cơ
+  - `06`
+    - tr.10 06 tháng 11 năm 2017 của Chính phủ quy định xây dựng, quản lý, sử dụng cơ
+    - tr.13 ngày 06 tháng 6 năm 2019 của Chính phủ quy định chi tiết và biện pháp thi
+    - tr.15 ốm đau thường xuyên chỉ có giá trị trong thời gian 06 tháng, tính đến ngày Hội
+  - `07`
+    - tr.40 ngày 07 tháng 11 năm 2022 của Chính phủ về quản lý, đảm bảo an ninh, trật
+    - tr.54 đối với quả thuốc phiện tươi được quy định tại điểm k khoản 2 Điều 252 là 07%
+    - tr.54 Điều 252 của Bộ luật Hình sự năm 2015 là: 06% + 07% = 13% (thuộc trường hợp
+  - `09`
+    - tr.28 sở lập biên bản theo Mẫu số 09 Phụ lục II và xem xét, quyết định đình chỉ hoạt động
+    - tr.28 đặt trụ sở lập biên bản theo Mẫu số 09 Phụ lục II và xem xét, quyết định thu hồi giấy
+    - tr.41 Điều 23. Sửa đổi, bổ sung một số điều của Nghị định số 09/2023/NĐ-CP
+  - `1`
+    - tr.1 Điều 1. Phạm vi điều chỉnh
+    - tr.1 1. Phân định thẩm quyền tại Luật Phòng, chống ma túy
+    - tr.2 khoản 1 Điều 192 Luật Thi hành án hình sự chuyển cho Giám đốc Công an cấp tỉnh.
+  - `1,2`
+    - tr.57 là 1,2% (900 gam so với 75 kilôgam).
+    - tr.57 quy định tại khoản 4 Điều 249 của Bộ luật Hình sự năm 2015 là: 8% + 1,2% +
+  - `1,8`
+    - tr.56 luật Hình sự năm 2015 là 1,8% (900 gam so với 50 kilôgam).
+    - tr.56 Điều 249 của Bộ luật Hình sự năm 2015 là: 40% + 3,6% + 22,5% + 1,8% + 38%
+  - `1.1`
+    - tr.65 1.1. Cha, mẹ (kể cả cha mẹ nuôi, người nuôi dưỡng hợp pháp):
+  - `1.100`
+    - tr.61 Ví dụ: Một người mua bán trái phép 4,5 kilôgam nhựa thuốc phiện và 1.100
+    - tr.61 điểm a khoản 3, còn 1.100 kilôgam quả thuốc phiện khô thuộc trường hợp quy
+    - tr.61 luật Hình sự năm 2015 là 91,6% (1.100 kilôgam so với 1.200 kilôgam).
+  - `1.2`
+    - tr.65 1.2. Anh, chị, em ruột:
+  - `1.200`
+    - tr.61 luật Hình sự năm 2015 là 91,6% (1.100 kilôgam so với 1.200 kilôgam).
+  - `10`
+    - tr.3 3. Sửa đổi, bổ sung khoản 1, khoản 5 Điều 10 như sau:
+    - tr.4 b) Bãi bỏ khoản 3 Điều 10.
+    - tr.4 ngày 13 tháng 10 năm 2015 của Chính phủ về an ninh hàng không
+  - `100`
+    - tr.11 100/2015/QH13 ngày 27 tháng 11 năm 2015 đã được sửa đổi, bổ sung một số điều
+    - tr.12 dưới 100%, thì tổng khối lượng hoặc thể tích của các chất ma túy thuộc trường
+    - tr.12 từ 100% trở lên, thì tổng khối lượng hoặc thể tích của các chất ma túy thuộc
+  - `101`
+    - tr.60 túy là: 18% + 83% = 101% (thuộc trường hợp trên 100%).
+  - `105,9`
+    - tr.56 = 105,9% (thuộc trường hợp từ 100% trở lên). Như vậy, phải tiếp tục tính tổng tỷ
+  - `106,7`
+    - tr.61 túy là: 15% + 91,7% = 106,7% (thuộc trường hợp trên 100%).
+  - `11`
+    - tr.2 2. Sửa đổi, bổ sung tên Điều 11 như sau: “Điều 11. Bộ Công thương có
+    - tr.2 2. Sửa đổi, bổ sung tên Điều 11 như sau: “Điều 11. Bộ Công thương có
+    - tr.6 11. Sửa đổi, bổ sung khoản 1 Điều 28 như sau:
+  - `12`
+    - tr.4 Nội vụ” tại khoản 4 Điều 12, khoản 2 Điều 14, điểm d khoản 2 Điều 15, Điều 19;
+    - tr.4 khoản 2 Điều 12, điểm c khoản 2 Điều 15;
+    - tr.6 12. Sửa đổi, bổ sung khoản 3 và khoản 6 Điều 30 như sau:
+  - `12,6`
+    - tr.57 Điều 249 của Bộ luật Hình sự năm 2015 là 12,6% (95 mililít so với 750 mililít).
+    - tr.57 7,5% + 0,6% + 12,6% = 29,9% (thuộc trường hợp dưới 100%). Như vậy, tổng khối
+  - `13`
+    - tr.2 3. Sửa đổi, bổ sung Điều 13 như sau:
+    - tr.2 “Điều 13. Bộ Nông nghiệp và Môi trường có trách nhiệm phối hợp với Bộ Dân
+    - tr.4 ngày 13 tháng 10 năm 2015 của Chính phủ về an ninh hàng không
+  - `130`
+    - tr.53 chất ma túy là: 60% + 70% = 130% (thuộc trường hợp từ 100% trở lên). Vì tổng tỷ
+  - `14`
+    - tr.4 Nội vụ” tại khoản 4 Điều 12, khoản 2 Điều 14, điểm d khoản 2 Điều 15, Điều 19;
+    - tr.4 Nội vụ” tại khoản 1 Điều 14, điểm d khoản 2 Điều 15;
+    - tr.7 14. Sửa đổi, bổ sung Điều 37 như sau:
+  - `15`
+    - tr.1 Căn cứ Nghị quyết số 190/2025/QH15 ngày 19 tháng 02 năm 2025 của
+    - tr.3 a) Bãi bỏ cụm từ “Tổng cục Hải quan và” tại Điều 15;
+    - tr.4 Nội vụ” tại khoản 4 Điều 12, khoản 2 Điều 14, điểm d khoản 2 Điều 15, Điều 19;
+  - `150`
+    - tr.57 luật Hình sự năm 2015 là 0,6% (900 gam so với 150 kilôgam).
+  - `16`
+    - tr.1 Căn cứ Luật Tổ chức chính quyền địa phương ngày 16 tháng 6 năm 2025;
+    - tr.3 Điều 4. Sửa đổi, bổ sung một số điều của Nghị định số 16/2006/NÐ-CP
+    - tr.5 5. Sửa đổi, bổ sung khoản 3 Điều 16 như sau:
+  - `18`
+    - tr.1 Căn cứ Luật Tổ chức Chính phủ ngày 18 tháng 02 năm 2025;
+    - tr.3 b) Bãi bỏ cụm từ “Bộ Kế hoạch và Đầu tư” tại Điều 18;
+    - tr.5 6. Sửa đổi, bổ sung khoản 4 Điều 18 như sau:
+  - `184`
+    - tr.1 Số: 184/2025/NĐ-CP
+    - tr.52 (Kèm theo Nghị định số 184/2025/NĐ-CP
+    - tr.63 (Kèm theo Nghị định số 184/2025/NĐ-CP
+  - `2`
+    - tr.1 Điều 2. Phân định thẩm quyền tại Luật Phòng, chống ma túy và Luật Thi
+    - tr.2 2. Thẩm quyền của Chủ tịch Ủy ban nhân dân cấp xã quy định tại điểm b
+    - tr.2 2. Sửa đổi, bổ sung tên Điều 11 như sau: “Điều 11. Bộ Công thương có
+  - `2.1`
+    - tr.66 2.1 Vợ (chồng):
+  - `2.2`
+    - tr.66 2.2 Con (kể cả con nuôi)
+  - `20`
+    - tr.5 7. Sửa đổi, bổ sung khoản 5 Điều 20 như sau:
+    - tr.9 Điều 6. Sửa đổi, bổ sung một số điều của Nghị định số 105/2015/NĐ-CP ngày 20
+    - tr.11 theo Luật số 12/2017/QH14 ngày 20 tháng 6 năm 2017 và Luật số 86/2025/QH15
+  - `200`
+    - tr.56 luật Hình sự năm 2015 là 22,5% (45 kilôgam so với 200 kilôgam).
+    - tr.58 Ví dụ: Một người mua bán trái phép 02 gam Heroine và 200 gam nhựa thuốc
+    - tr.58 phép chất ma túy), thì 02 gam Heroine và 200 gam nhựa thuốc phiện đều thuộc
+  - `2015`
+    - tr.4 Điều 5. Sửa đổi, bổ sung một số điều của Nghị định số 92/2015/NĐ-CP
+    - tr.4 ngày 13 tháng 10 năm 2015 của Chính phủ về an ninh hàng không
+    - tr.9 Điều 6. Sửa đổi, bổ sung một số điều của Nghị định số 105/2015/NĐ-CP ngày 20
+  - `2025`
+    - tr.1 Số: 184/2025/NĐ-CP
+    - tr.1 Hà Nội, ngày 01 tháng 7 năm 2025
+    - tr.1 Căn cứ Luật Tổ chức Chính phủ ngày 18 tháng 02 năm 2025;
+  - `22,5`
+    - tr.56 luật Hình sự năm 2015 là 22,5% (45 kilôgam so với 200 kilôgam).
+    - tr.56 Điều 249 của Bộ luật Hình sự năm 2015 là: 40% + 3,6% + 22,5% + 1,8% + 38%
+  - `248`
+    - tr.11 tại điểm k khoản 2, điểm e khoản 3, điểm đ khoản 4, điểm đ khoản 5 Điều 248; điểm i
+    - tr.11 khoản 2, 3, 4, 5 Điều 248; hoặc trong cùng một điểm của khoản 1, 2, 3, 4 Điều 249;
+    - tr.12 trường hợp quy định tại khoản 4 của một trong các Điều 248 hoặc Điều 251 thì
+  - `248,249,250,251,252`
+    - tr.11 một trong các Điều 248, 249, 250, 251, 252 của Bộ luật Hình sự năm 2015
+    - tr.52 CÁC ĐIỀU 248, 249, 250, 251, 252 CỦA BỘ LUẬT HÌNH SỰ NĂM 2015
+    - tr.53 CỦA MỘT TRONG CÁC ĐIỀU 248, 249, 250, 251, 252 CỦA BỘ LUẬT
+  - `249`
+    - tr.11 khoản 1, điểm n khoản 2, điểm h khoản 3, điểm h khoản 4 Điều 249; điểm i khoản 1,
+    - tr.11 khoản 2, 3, 4, 5 Điều 248; hoặc trong cùng một điểm của khoản 1, 2, 3, 4 Điều 249;
+    - tr.12 trường hợp quy định tại h khoản 4 Điều 249 hoặc thuộc trường hợp quy định tại
+  - `249,250,252`
+    - tr.11 trường hợp quy định tại khoản 4 của một trong các Điều 249, 250, 252 của Bộ luật
+  - `25`
+    - tr.3 ngày 25 tháng 01 năm 2006 của Chính phủ quy định về khôi phục danh dự,
+    - tr.6 10. Sửa đổi, bổ sung khoản 2, khoản 3, khoản 4 Điều 25 như sau:
+    - tr.11 ngày 25 tháng 6 năm 2025 (sau đây gọi tắt là Bộ luật Hình sự năm 2015).”.
+  - `250`
+    - tr.11 điểm o khoản 2, điểm h khoản 3, điểm h khoản 4 Điều 250; điểm p khoản 2, điểm h
+    - tr.11 hoặc trong cùng một điểm của khoản 1, 2, 3, 4 Điều 250; hoặc trong cùng một
+    - tr.12 điểm h khoản 4 Điều 250 hoặc thuộc trường hợp quy định tại điểm h khoản 4
+  - `251`
+    - tr.11 khoản 3, điểm h khoản 4, điểm h khoản 5 Điều 251 và điểm i khoản 1, điểm n
+    - tr.11 điểm của khoản 2, 3, 4, 5 Điều 251; hoặc trong cùng một điểm của khoản 1, 2, 3, 4
+    - tr.12 trường hợp quy định tại khoản 4 của một trong các Điều 248 hoặc Điều 251 thì
+  - `252`
+    - tr.11 khoản 2, điểm h khoản 3, điểm h khoản 4 Điều 252 của Bộ luật Hình sự số
+    - tr.11 Điều 252 của Bộ luật Hình sự năm 2015, thì cộng khối lượng hoặc thể tích của
+    - tr.12 Điều 252 của Bộ luật Hình sự năm 2015.
+  - `283`
+    - tr.56 chất ma túy là: 80% + 9% + 90% + 9% + 95% = 283% (thuộc trường hợp từ 100%
+  - `29,9`
+    - tr.57 7,5% + 0,6% + 12,6% = 29,9% (thuộc trường hợp dưới 100%). Như vậy, tổng khối
+  - `3`
+    - tr.2 Điều 3. Sửa đổi, bổ sung một số điều của Nghị định số 05/2003/NĐ-CP ngày 21
+    - tr.2 3. Sửa đổi, bổ sung Điều 13 như sau:
+    - tr.3 3. Sửa đổi, bổ sung khoản 1, khoản 5 Điều 10 như sau:
+  - `3,6`
+    - tr.56 năm 2015 là 3,6% (900 gam so với 25 kilôgam).
+    - tr.56 Điều 249 của Bộ luật Hình sự năm 2015 là: 40% + 3,6% + 22,5% + 1,8% + 38%
+  - `30`
+    - tr.2 khoản 6 Điều 30 Luật Phòng, chống ma túy chuyển cho Chủ tịch Ủy ban nhân dân
+    - tr.2 điểm b, c và đ khoản 6, khoản 8 Điều 30 Luật Phòng, chống ma túy chuyển cho
+    - tr.6 12. Sửa đổi, bổ sung khoản 3 và khoản 6 Điều 30 như sau:
+  - `38`
+    - tr.8 15. Sửa đổi, bổ sung khoản 1 và khoản 4 Điều 38 như sau:
+    - tr.38 38/2024/NĐ-CP ngày 05 tháng 4 năm 2024)
+    - tr.56 Điều 249 của Bộ luật Hình sự năm 2015 là 38% (95 mililít so với 250 mililít).
+  - `4`
+    - tr.2 4. Sửa đổi, bổ sung khoản 2 Điều 19 như sau:
+    - tr.3 Điều 4. Sửa đổi, bổ sung một số điều của Nghị định số 16/2006/NÐ-CP
+    - tr.4 4. Thay thế một số cụm từ như sau:
+  - `4,5`
+    - tr.61 Ví dụ: Một người mua bán trái phép 4,5 kilôgam nhựa thuốc phiện và 1.100
+    - tr.61 phép chất ma túy), thì 4,5 kilôgam nhựa thuốc phiện thuộc trường hợp quy định tại
+    - tr.61 sự năm 2015 là 15% (4,5 kilôgam so với 30 kilôgam).
+  - `40`
+    - tr.8 16. Sửa đổi, bổ sung Điều 40 như sau:
+    - tr.9 “Điều 40. Bộ Nội vụ
+    - tr.18 dân theo quy định tại khoản 2 Điều 40 Luật Nghĩa vụ quân sự năm 2015 (được sửa
+  - `400`
+    - tr.54 Ví dụ: Một người tàng trữ trái phép 400 gam cao côca, 900 gam lá cây côca, 45
+    - tr.55 80% (400 gam so với 500 gam).
+    - tr.56 là 40% (400 gam so với 01 kilôgam).
+  - `45`
+    - tr.54 Ví dụ: Một người tàng trữ trái phép 400 gam cao côca, 900 gam lá cây côca, 45
+    - tr.55 luật Hình sự năm 2015 là 90% (45 kilôgam so với 50 kilôgam).
+    - tr.56 luật Hình sự năm 2015 là 22,5% (45 kilôgam so với 200 kilôgam).
+  - `49`
+    - tr.13 Điều 9. Sửa đổi, bổ sung một số điều của Nghị định số 49/2019/NĐ-CP
+    - tr.20 Điều 14. Sửa đổi, bổ sung một số điều của Nghị định số 49/2020/NĐ-CP
+    - tr.52 là: 03 gam + 03 gam + 03 gam + 20 gam + 20 gam = 49 gam.
+  - `5`
+    - tr.2 1. Bổ sung khoản 6, khoản 7 vào sau khoản 5 Điều 8 như sau:
+    - tr.3 5. Bãi bỏ một số quy định như sau:
+    - tr.3 3. Sửa đổi, bổ sung khoản 1, khoản 5 Điều 10 như sau:
+  - `5.1`
+    - tr.67 5.1. Cha, mẹ, anh, chị, em ruột của vợ (chồng)
+  - `5.2`
+    - tr.67 5.2. Ông, bà nội
+  - `5.3`
+    - tr.68 5.3. Ông, bà ngoại
+  - `50`
+    - tr.54 kilôgam so với 50 kilôgam).
+    - tr.55 luật Hình sự năm 2015 là 90% (45 kilôgam so với 50 kilôgam).
+    - tr.56 luật Hình sự năm 2015 là 1,8% (900 gam so với 50 kilôgam).
+  - `500`
+    - tr.55 80% (400 gam so với 500 gam).
+    - tr.58 sự năm 2015 là 40% (200 gam so với 500 gam).
+    - tr.60 Ví dụ: Một người chiếm đoạt 900 gam nhựa thuốc phiện và 500 kilôgam quả
+  - `6`
+    - tr.1 Căn cứ Luật Tổ chức chính quyền địa phương ngày 16 tháng 6 năm 2025;
+    - tr.1 Căn cứ Luật sửa đổi, bổ sung một số điều của Bộ luật Hình sự ngày 26 tháng 6
+    - tr.2 khoản 6 Điều 30 Luật Phòng, chống ma túy chuyển cho Chủ tịch Ủy ban nhân dân
+  - `60`
+    - tr.37 khoản 2 Điều 55, các khoản 1, 2 và 3 Điều 56, khoản 1 Điều 60, khoản 1 Điều 85;
+    - tr.53 đối với quả thuốc phiện khô quy định tại điểm đ khoản 1 Điều 252 là 60% (03
+    - tr.53 chất ma túy là: 60% + 70% = 130% (thuộc trường hợp từ 100% trở lên). Vì tổng tỷ
+  - `600`
+    - tr.57 luật Hình sự năm 2015 là 7,5% (45 kilôgam so với 600 kilôgam).
+    - tr.60 luật Hình sự năm 2015 là 83% (500 kilôgam so với 600 kilôgam).
+  - `7`
+    - tr.1 Hà Nội, ngày 01 tháng 7 năm 2025
+    - tr.2 1. Bổ sung khoản 6, khoản 7 vào sau khoản 5 Điều 8 như sau:
+    - tr.2 7. Hướng dẫn, chỉ đạo các địa phương, các cơ sở cai nghiện ma túy trong các
+  - `7,5`
+    - tr.57 luật Hình sự năm 2015 là 7,5% (45 kilôgam so với 600 kilôgam).
+    - tr.57 7,5% + 0,6% + 12,6% = 29,9% (thuộc trường hợp dưới 100%). Như vậy, tổng khối
+  - `70`
+    - tr.14 người dưới 18 tuổi đang chấp hành án phạt tù; người từ đủ 70 tuổi trở lên; phụ nữ
+    - tr.17 Điều 11. Sửa đổi, bổ sung một số điều của Nghị định số 70/2019/NĐ-CP
+    - tr.19 tham gia Công an nhân dân kèm theo Nghị định số 70/2019/NĐ-CP.
+  - `75`
+    - tr.57 là 1,2% (900 gam so với 75 kilôgam).
+  - `750`
+    - tr.57 Điều 249 của Bộ luật Hình sự năm 2015 là 12,6% (95 mililít so với 750 mililít).
+  - `8`
+    - tr.2 điểm b, c và đ khoản 6, khoản 8 Điều 30 Luật Phòng, chống ma túy chuyển cho
+    - tr.2 1. Bổ sung khoản 6, khoản 7 vào sau khoản 5 Điều 8 như sau:
+    - tr.5 8. Sửa đổi, bổ sung khoản 2 Điều 21 như sau:
+  - `80`
+    - tr.35 26. Sửa đổi, bổ sung khoản 3 Điều 80 như sau:
+    - tr.55 80% (400 gam so với 500 gam).
+    - tr.56 chất ma túy là: 80% + 9% + 90% + 9% + 95% = 283% (thuộc trường hợp từ 100%
+  - `83`
+    - tr.37 c) Bãi bỏ Điều 43 và Điều 83.
+    - tr.60 luật Hình sự năm 2015 là 83% (500 kilôgam so với 600 kilôgam).
+    - tr.60 túy là: 18% + 83% = 101% (thuộc trường hợp trên 100%).
+  - `9`
+    - tr.3 c) Bãi bỏ Điều 9.
+    - tr.3 2. Sửa đổi, bổ sung khoản 2 Điều 9 như sau:
+    - tr.4 a) Bãi bỏ cụm từ “ủy ban nhân dân cấp huyện hoặc” tại điểm c khoản 4 Điều 9,
+  - `90`
+    - tr.55 luật Hình sự năm 2015 là 90% (45 kilôgam so với 50 kilôgam).
+    - tr.56 chất ma túy là: 80% + 9% + 90% + 9% + 95% = 283% (thuộc trường hợp từ 100%
+  - `900`
+    - tr.54 Ví dụ: Một người tàng trữ trái phép 400 gam cao côca, 900 gam lá cây côca, 45
+    - tr.54 kilôgam quả thuốc phiện khô, 900 gam quả thuốc phiện tươi, 95 mililít chất ma túy
+    - tr.55 là 9% (900 gam so với 10 kilôgam).
+  - `91,6`
+    - tr.61 luật Hình sự năm 2015 là 91,6% (1.100 kilôgam so với 1.200 kilôgam).
+  - `91,7`
+    - tr.61 túy là: 15% + 91,7% = 106,7% (thuộc trường hợp trên 100%).
+  - `95`
+    - tr.54 kilôgam quả thuốc phiện khô, 900 gam quả thuốc phiện tươi, 95 mililít chất ma túy
+    - tr.55 Điều 249 của Bộ luật Hình sự năm 2015 là 95% (95 mililít so với 100 mililít).
+    - tr.55 Điều 249 của Bộ luật Hình sự năm 2015 là 95% (95 mililít so với 100 mililít).
+
+
+## 236/2026/NĐ-CP
+
+- HTML: `236-2026-ND-CP.vbpl.html`
+- PDF: `236-2026-ND-CP.vanban.pdf`
+- Node parse: HTML 397; PDF 236/2026/NĐ-CP 0
+- **Hạ cổng** (không part nào parse được): 236-2026-ND-CP.vanban.pdf: PDF không có lớp text nào (bản scan?): cần OCR/vision hoặc errata trang
+- Part lỗi: `236/2026/NĐ-CP` — 236-2026-ND-CP.vanban.pdf: PDF không có lớp text nào (bản scan?): cần OCR/vision hoặc errata trang
+- **Không đối chiếu được ở mức chữ**: PDF không có lớp text (scan) — cần OCR/vision ở ticket riêng.
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 0/0, chỉ HTML 0, chỉ PDF 0
+- Trang lớp text hỏng: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]
+
+## 94/2026/NĐ-CP
+
+- HTML: `94-2026-ND-CP.vbpl.html`
+- PDF: `94-2026-ND-CP.vanban.pdf`
+- Node parse: HTML 376; PDF 94/2026/NĐ-CP 0
+- **Hạ cổng** (không part nào parse được): 94-2026-ND-CP.vanban.pdf: PDF không có lớp text nào (bản scan?): cần OCR/vision hoặc errata trang
+- Part lỗi: `94/2026/NĐ-CP` — 94-2026-ND-CP.vanban.pdf: PDF không có lớp text nào (bản scan?): cần OCR/vision hoặc errata trang
+- **Không đối chiếu được ở mức chữ**: PDF không có lớp text (scan) — cần OCR/vision ở ticket riêng.
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 0/0, chỉ HTML 0, chỉ PDF 0
+- Trang lớp text hỏng: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79]
+
+## 168/2024/NĐ-CP
+
+- HTML: `168-2024-ND-CP.vbpl.html`
+- PDF: `168-2024-ND-CP.bocongan.pdf`
+- Node parse: HTML 1340; PDF 168/2024/NĐ-CP 0
+- **Hạ cổng** (không part nào parse được): 168-2024-ND-CP.bocongan.pdf: Điểm sai thứ tự: a) sau điểm đ) — văn bản cần errata hoặc xử lý ở P1
+- Part lỗi: `168/2024/NĐ-CP` — 168-2024-ND-CP.bocongan.pdf: Điểm sai thứ tự: a) sau điểm đ) — văn bản cần errata hoặc xử lý ở P1
+- Cổng hạ: Điều chỉ HTML ['45'], chỉ PDF []; con số chung 2454/2462, chỉ HTML 8, chỉ PDF 11
+- Con số chỉ HTML mà PDF viết tách ký tự (lỗi lớp OCR): {'01': '0 1', '27': '2 7', '30': '3 0', '31': '3 1', '32': '3 2', '33': '3 3', '45': '4 5'}
+- Con số chỉ HTML: 8
+  - ('01', 1)
+  - ('10', 1)
+  - ('27', 1)
+  - ('30', 1)
+  - ('31', 1)
+  - ('32', 1)
+  - ('33', 1)
+  - ('45', 1)
+
+- Con số chỉ PDF: 11
+  - ('0', 4)
+  - ('1', 18)
+  - ('12', 1)
+  - ('168', 1)
+  - ('2', 2)
+  - ('2024', 2)
+  - ('26', 1)
+  - ('3', 5)
+  - ('4', 2)
+  - ('5', 1)
+  - ('7', 2)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `01`
+    - 1. Thời hiệu xử phạt vi phạm hành chính về trật tự, an toàn giao thông trong lĩnh vực giao thông đường bộ là 01 năm.
+    - a) Điều khiển xe có giấy chứng nhận hoặc tem kiểm định an toàn kỹ thuật và bảo vệ môi trường nhưng đã hết hiệu lực (hạn sử dụng) d
+    - b) Điều khiển xe không có giấy chứng nhận hoặc tem kiểm định an toàn kỹ thuật và bảo vệ môi trường (đối với loại xe có quy định ph
+  - `10`
+    - a) Không chấp hành hiệu lệnh, chỉ dẫn của biển báo hiệu, vạch kẻ đường, trừ các hành vi vi phạm quy định tại điểm a, điểm c, điểm 
+    - a) Điều khiển xe chạy quá tốc độ quy định từ 05 km/h đến dưới 10 km/h;
+    - m) Chở trẻ em dưới 10 tuổi và chiều cao dưới 1,35 mét trên xe ô tô ngồi cùng hàng ghế với người lái xe (trừ loại xe ô tô chỉ có mộ
+  - `27`
+    - Căn cứ Luật Trật tự, an toàn giao thông đường bộ ngày 27 tháng 6 năm 2024;
+    - Điều 27. Xử phạt, trừ điểm giấy phép lái xe của người điều khiển xe ô tô kinh doanh vận tải chở trẻ em mầm non, học sinh, xe ô tô 
+    - a) Điều 6, Điều 7, Điều 8, Điều 9, Điều 10, Điều 11, Điều 12, Điều 13, Điều 14, Điều 15, Điều 16, Điều 17, Điều 18, Điều 19, Điều 
+  - `30`
+    - a) Điều khiển xe (kể cả rơ moóc và sơ mi rơ moóc) chở hàng vượt trọng tải (khối lượng hàng chuyên chở) cho phép tham gia giao thôn
+    - a) Điều khiển xe (kể cả rơ moóc và sơ mi rơ moóc) chở hàng vượt trọng tải (khối lượng hàng chuyên chở) cho phép tham gia giao thôn
+    - d) Điều khiển xe kéo theo rơ moóc, sơ mi rơ moóc mà khối lượng toàn bộ (bao gồm khối lượng bản thân rơ moóc, sơ mi rơ moóc và khối
+  - `31`
+    - Điều 31. Xử phạt hành vi sản xuất, lắp ráp trái phép phương tiện giao thông cơ giới đường bộ; sản xuất, mua, bán biển số xe trái p
+    - a) Điều 6, Điều 7, Điều 8, Điều 9, Điều 10, Điều 11, Điều 12, Điều 13, Điều 14, Điều 15, Điều 16, Điều 17, Điều 18, Điều 19, Điều 
+    - n) Điều 31; Điều 33; Điều 35; Điều 36.
+  - `32`
+    - Điều 32. Xử phạt, trừ điểm giấy phép lái xe đối với chủ phương tiện vi phạm quy định liên quan đến giao thông đường bộ
+    - a) Điều 6, Điều 7, Điều 8, Điều 9, Điều 10, Điều 11, Điều 12, Điều 13, Điều 14, Điều 15, Điều 16, Điều 17, Điều 18, Điều 19, Điều 
+    - a) Khoản 1; điểm a, điểm b, điểm c, điểm d, điểm e khoản 2; khoản 3; khoản 4; khoản 5; điểm a khoản 6; điểm a, điểm d, điểm g, điể
+  - `33`
+    - Điều 33. Xử phạt hành khách đi xe vi phạm quy định về trật tự, an toàn giao thông
+    - a) Điều 6, Điều 7, Điều 8, Điều 9, Điều 10, Điều 11, Điều 12, Điều 13, Điều 14, Điều 15, Điều 16, Điều 17, Điều 18, Điều 19, Điều 
+    - n) Điều 31; Điều 33; Điều 35; Điều 36.
+  - `45`
+    - Điều 45. Nguyên tắc xác định thẩm quyền xử phạt vi phạm hành chính và áp dụng biện pháp khắc phục hậu quả
+  - `0`
+    - tr.33 Điêu 13. Xử phạt, trừ điêm giây phép lải xe cua ngươi điêu khiên xe 0 to
+    - tr.40 và bảo vệ môi trường nhưng đã hết hiệu lực (hạn sử dụng) dưới 0 1 tháng (kể cả
+    - tr.58 xe 0 tô;
+  - `1`
+    - tr.1 Điều 1. Phạm vỉ điều chỉnh
+    - tr.1 1. Nghị định này quy định về:
+    - tr.2 1. Cá nhân, tổ chức Việt Nam; cá nhân, tổ chức nước ngoài có hành vi vi
+  - `12`
+    - tr.1 Hà Nội, ngày 26 thảng 12 năm 2024
+    - tr.15 12. Phạt tiền từ 40.000.000 đồng đến 50.000.000 đồng đối với người điều
+    - tr.15 điều khiên xe thực hiện hành vi vi phạm quy định tại khoản 12 Điều này mà
+  - `168`
+    - tr.1 Sô: 168/2024/NĐ-CP
+  - `2`
+    - tr.1 2. Các hành vi vi phạm hành chính trong lĩnh vực quản lý nhà nước khác liên
+    - tr.2 Điều 2. Đối tượng áp dụng
+    - tr.2 2. Tổ chức quy định tại khoản 1 Điều này bao gồm:
+  - `2024`
+    - tr.1 Sô: 168/2024/NĐ-CP
+    - tr.1 Hà Nội, ngày 26 thảng 12 năm 2024
+    - tr.1 Căn cứ Luật Trật tự, an toàn giao thúng đường bộ ngày 27 thảng 6 năm 2024;
+  - `26`
+    - tr.1 Hà Nội, ngày 26 thảng 12 năm 2024
+    - tr.33 định tại điem h khoản 3 Điều 20, điểm đ khoản 4 Điều 26 của Nghị địnn này;
+    - tr.56 Điều 26. Xử phạt các hành vi vi phạm quy định về trật tự, an toàn giao
+  - `3`
+    - tr.2 3. Hộ kinh doanh, hộ gia đình thực hiện hành vi vi phạm hành chính quy
+    - tr.2 Điều 3. Hình thức xử phạt vi phạm hành chính, biện pháp khắc phục
+    - tr.3 3. Các biện pháp khắc phục hậu quả vi phạm hành chính về trật tự. an toàn
+  - `4`
+    - tr.2 4. Người có thẩm quyền lập biên bản vi phạm hành chính, thẩm quyền xử
+    - tr.4 4.
+    - tr.5 Điều 4. Thòi hiệu xử phạt vỉ phạm hành chính; hành vi vi phạm hành
+  - `5`
+    - tr.2 5. Người có thẩm quyền trừ điểm, phục hồi điểm giấy phép lái xe.
+    - tr.6 Điều 5. Tước quyền sử dụng giấy phép, chúng chỉ hành nghề có thòi hạn
+    - tr.7 5. Trường họp cá nhân, tố chức vi phạm hành chính bị áp dụng hình thức xử
+  - `7`
+    - tr.7 7. Truông hợp giấy phép, chứng chỉ hành nghề được cấp dưới dạng điện tử
+    - tr.8 điếm k khoản 5; điếm a khoản 6; khoản 7; điếm b, điếm d khoản 9; điếm a khoản
+    - tr.8 phép đỗ xe, trừ hành vi vi phạm quy định tại điểm c khoản 7 Điều này;
+
+
+## 238/2026/NĐ-CP
+
+- HTML: `238-2026-ND-CP.vbpl.html`
+- PDF: `238-2026-ND-CP.signed.pdf`
+- Node parse: HTML 208; PDF 238/2026/NĐ-CP 0
+- **Hạ cổng** (không part nào parse được): 238-2026-ND-CP.signed.pdf: PDF không có lớp text nào (bản scan?): cần OCR/vision hoặc errata trang
+- Part lỗi: `238/2026/NĐ-CP` — 238-2026-ND-CP.signed.pdf: PDF không có lớp text nào (bản scan?): cần OCR/vision hoặc errata trang
+- **Không đối chiếu được ở mức chữ**: PDF không có lớp text (scan) — cần OCR/vision ở ticket riêng.
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 0/0, chỉ HTML 0, chỉ PDF 0
+- Trang lớp text hỏng: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+
+## 336/2025/NĐ-CP
+
+- HTML: `336-2025-ND-CP.vbpl.html`
+- PDF: `336-2025-ND-CP.congbao.pdf`
+- Node parse: HTML 467; PDF 336/2025/NĐ-CP 477
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 708/709, chỉ HTML 1, chỉ PDF 1
+- Con số chỉ HTML: 1
+  - ('202', 1)
+
+- Con số chỉ PDF: 1
+  - ('2024', 1)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `202`
+    - Căn cứ Luật Xử lý vi phạm hành chính số 15/2012/QH13 được sửa đổi, bổ sung bởi Luật số 54/2014/QH13, Luật số 18/2017/QH14, Luật số
+  - `2024`
+    - tr.1 Luật số 09/2022/QH15, Luật số 11/2022/QH15, Luật số 56/2024/QH15, Luật số
+    - tr.1 Căn cứ Luật Đường bộ số 35/2024/QH15;
+    - tr.31 năm 2021 của Chính phủ, Nghị định số 168/2024/NĐ-CP ngày 26 tháng 12
+
+- Part thân (khớp nhiều ID nhất): `336/2025/NĐ-CP`
+  - `336/2025/NĐ-CP`: chỉ HTML 0, chỉ PDF 0, phân loại lại 0, khác chữ 9, khác số 0
+- Provision khác chữ (part thân): 9
+  - ('336/2025/NĐ-CP:Điều10.Khoản5.Điểmh', 'h) Không xây dựng quy trình thực hiện giao dịch thu tiền sử dụng đường bộ theo hình thức điện tử không dùng;', 'h) Không xây dựng quy trình thực hiện giao dịch thu tiền sử dụng đường bộ theo hình thức điện tử không dừng;')
+  - ('336/2025/NĐ-CP:Điều12.Khoản2.Điểmd', 'd) Tiếp nhận, vận chuyển hàng hóa ký gửi không đúng quy định;', 'd) Tiếp nhận, vận chuyển hàng hoá ký gửi không đúng quy định;')
+  - ('336/2025/NĐ-CP:Điều12.Khoản6.Điểmc', 'c) Thành lập, tổ chức điểm giao dịch đón, trả khách, bốc dỡ hàng hóa trái phép;', 'c) Thành lập, tổ chức điểm giao dịch đón, trả khách, bốc dỡ hàng hoá trái phép;')
+  - ('336/2025/NĐ-CP:Điều14.Khoản2.Điểmd', 'd) Sử dụng xe vận tải nội bộ để kinh doanh vận tải hành khách, hàng hóa;', 'd) Sử dụng xe vận tải nội bộ để kinh doanh vận tải hành khách, hàng hoá;')
+  - ('336/2025/NĐ-CP:Điều14.Khoản2.Điểmđ', 'đ) Sử dụng xe vận tải nội bộ để vận chuyển người, hàng hóa không đúng đối tượng theo quy định;', 'đ) Sử dụng xe vận tải nội bộ để vận chuyển người, hàng hoá không đúng đối tượng theo quy định;')
+  - ('336/2025/NĐ-CP:Điều22.Khoản4.Điểmh', 'h) Thực hiện hành vi vi phạm quy định tại điểm g khoản 5 Điều 8 phải hoàn trả kết cấu hạ tầng đường bộ bị ảnh hưởng theo quy định;', 'h) Thực hiện hành vi vi phạm quy định tại điểm g khoản 5 Điều 8 phải hoàn hoàn trả kết cấu hạ tầng đường bộ bị ảnh hưởng theo quy định;')
+  - ('336/2025/NĐ-CP:Điều23.Khoản2', '2. Trong thời gian bị tước quyền sử dụng giấy phép trong hoạt động đường bộ, nếu cá nhân, tổ chức vẫn tiến hành các hoạt động ghi trong giấy phép thì bị xử phạt như hành vi không có giấy phép.', '2. Trong thời gian bị tước quyền sử dụng giấy phép trong hoạt động đường bộ, nếu cá nhân, tổ chức vẫn tiến hành các hoạt động ghi trong giấy phép trong thì bị xử phạt như hành vi không có giấy phép.')
+  - ('336/2025/NĐ-CP:Điều25.Khoản5', '5. Bãi bỏ điểm a, b, c, d, đ, i khoản 2; điểm b, c khoản 3; điểm b, c, d, đ, h, i, k, l, m, n, o, p, r, t khoản 4; điểm a, b, c, d, h, i, k, l, n, q khoản 6; điểm a, b, c, d, e, g, k khoản 7; điểm c, d khoản 8; điểm a, b khoản 10; điểm a, b, d, đ, e, g, h, k và điểm l khoản 11 Điều 28.', '5. Bãi bỏ điểm a, b, c, d, đ, i khoản 2; điểm b, c khoản 3; điểm b, c, d, đ, h, i, k, l, m, n, o, p, r, t khoản 4; điểm a, b, c, d, h, i, k, l, n, q khoản 6; điểm a, b, c, d, e, g, k khoản 7; điểm c, d khoản 8; điểm a, b khoản 10; điểm a, b, đ đ, e, g, h, k và điểm l khoản 11 Điều 28.')
+  - ('336/2025/NĐ-CP:Điều9.Khoản5.Điểmb', 'b) Phá dỡ trái phép, làm hư hỏng công trình phụ trợ gắn liền với đường bộ, cấu kiện, phụ kiện của công trình đường bộ, trừ hành vi vi phạm tại khoản 4; điểm а, điểm c và điểm d khoản này;', 'b) Phá dỡ trái phép, làm hư hỏng công trình phụ trợ gắn liền với đường bộ, cấu kiện, phụ kiện của công trình đường bộ, trừ hành vi vi phạm tại khoản 4; điểm a, điểm c và điểm d khoản này;')
+
+
+## 12/2025/TT-BCA
+
+- HTML: `12-2025-TT-BCA.vbpl.html`
+- PDF: `12-2025-TT-BCA.congbao-p1.pdf`, `12-2025-TT-BCA.congbao-p2.pdf`
+- Node parse: HTML 464; PDF 12/2025/TT-BCA#p1 1911, 12/2025/TT-BCA#p2 1091
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 445/445, chỉ HTML 0, chỉ PDF 174
+- Con số chỉ PDF: 174
+  - ('0', 9)
+  - ('0,76', 1)
+  - ('01', 108)
+  - ('02', 110)
+  - ('03', 40)
+  - ('04', 22)
+  - ('05', 106)
+  - ('06', 5)
+  - ('1', 295)
+  - ('1.1', 9)
+  - ('1.1.1', 1)
+  - ('1.1.2', 1)
+  - ('1.1.3', 1)
+  - ('1.1.4', 1)
+  - ('1.1.5', 1)
+  - ('1.1.6', 1)
+  - ('1.2', 9)
+  - ('1.2.1', 1)
+  - ('1.2.2', 1)
+  - ('1.2.3', 1)
+  - ('1.2.4', 1)
+  - ('1.3', 8)
+  - ('1.4', 7)
+  - ('1.4.1', 1)
+  - ('1.4.2', 1)
+  - ('1.4.3', 1)
+  - ('1.4.4', 1)
+  - ('1.5', 7)
+  - ('1.6', 1)
+  - ('10', 51)
+  - ('100', 12)
+  - ('11', 17)
+  - ('12', 30)
+  - ('125', 1)
+  - ('13', 9)
+  - ('14', 11)
+  - ('15', 22)
+  - ('16', 7)
+  - ('17', 5)
+  - ('175', 3)
+  - ('18', 6)
+  - ('19', 8)
+  - ('2', 231)
+  - ('2.1', 23)
+  - ('2.1.1', 3)
+  - ('2.1.1.1', 1)
+  - ('2.1.1.2', 1)
+  - ('2.1.1.3', 1)
+  - ('2.1.1.4', 1)
+  - ('2.1.2', 3)
+  - ('2.1.3', 3)
+  - ('2.1.4', 2)
+  - ('2.1.5', 1)
+  - ('2.1.6', 1)
+  - ('2.2', 19)
+  - ('2.2.1', 11)
+  - ('2.2.2', 10)
+  - ('2.2.3', 7)
+  - ('2.2.3.1', 4)
+  - ('2.2.3.1.1', 4)
+  - ('2.2.3.1.10', 2)
+  - ('2.2.3.1.11', 2)
+  - ('2.2.3.1.12', 2)
+  - ('2.2.3.1.13', 2)
+  - ('2.2.3.1.2', 4)
+  - ('2.2.3.1.3', 4)
+  - ('2.2.3.1.4', 4)
+  - ('2.2.3.1.5', 3)
+  - ('2.2.3.1.6', 2)
+  - ('2.2.3.1.7', 2)
+  - ('2.2.3.1.8', 2)
+  - ('2.2.3.1.9', 2)
+  - ('2.2.3.2', 4)
+  - ('2.2.3.2.1', 4)
+  - ('2.2.3.2.2', 4)
+  - ('2.2.3.2.3', 4)
+  - ('2.2.3.2.4', 1)
+  - ('2.2.4', 2)
+  - ('2.2.5', 2)
+  - ('2.3', 10)
+  - ('2.3.1', 2)
+  - ('2.3.1.1', 2)
+  - ('2.3.1.2', 2)
+  - ('2.3.1.3', 2)
+  - ('2.3.1.4', 2)
+  - ('2.3.1.5', 2)
+  - ('2.3.2', 2)
+  - ('2.3.2.1', 2)
+  - ('2.3.2.2', 2)
+  - ('2.3.2.3', 2)
+  - ('2.3.2.4', 2)
+  - ('2.4', 3)
+  - ('20', 42)
+  - ('2025', 41)
+  - ('21', 7)
+  - ('22', 6)
+  - ('23', 8)
+  - ('24', 23)
+  - ('25', 19)
+  - ('26', 6)
+  - ('27', 4)
+  - ('28', 22)
+  - ('29', 3)
+  - ('3', 149)
+  - ('3.1', 13)
+  - ('3.1.1', 1)
+  - ('3.1.2', 1)
+  - ('3.2', 13)
+  - ('3.3', 6)
+  - ('3.4', 6)
+  - ('3.5', 1)
+  - ('30', 10)
+  - ('31', 3)
+  - ('32', 4)
+  - ('33', 3)
+  - ('34', 3)
+  - ('35', 8)
+  - ('36', 4)
+  - ('37', 3)
+  - ('38', 3)
+  - ('39', 3)
+  - ('4', 109)
+  - ('4.1', 1)
+  - ('4.1.1.5', 1)
+  - ('4.1.3', 1)
+  - ('4.1.4', 1)
+  - ('40', 5)
+  - ('4000', 31)
+  - ('41', 6)
+  - ('42', 3)
+  - ('43', 3)
+  - ('44', 5)
+  - ('45', 9)
+  - ('471', 1)
+  - ('472', 1)
+  - ('473', 1)
+  - ('474', 1)
+  - ('5', 92)
+  - ('5.1', 2)
+  - ('5.1.1', 3)
+  - ('5.1.1.1', 1)
+  - ('5.1.1.10', 1)
+  - ('5.1.1.11', 1)
+  - ('5.1.1.12', 1)
+  - ('5.1.1.13', 1)
+  - ('5.1.1.2', 1)
+  - ('5.1.1.3', 1)
+  - ('5.1.1.4', 1)
+  - ('5.1.1.6', 1)
+  - ('5.1.1.7', 1)
+  - ('5.1.1.8', 1)
+  - ('5.1.1.9', 1)
+  - ('5.1.2', 1)
+  - ('5.1.3', 1)
+  - ('5.1.4', 1)
+  - ('5.1.4.1', 1)
+  - ('5.1.4.2', 1)
+  - ('5.1.5', 1)
+  - ('5.1.5.1', 1)
+  - ('5.1.5.2', 1)
+  - ('5.2', 1)
+  - ('5.2.1', 1)
+  - ('5.2.2', 1)
+  - ('5.2.3', 1)
+  - ('5.2.4', 1)
+  - ('50', 3)
+  - ('500', 13)
+  - ('53,98', 1)
+  - ('6', 48)
+  - ('7', 55)
+  - ('8', 41)
+  - ('80', 9)
+  - ('85,6', 1)
+  - ('9', 35)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `0`
+    - tr.54 là 5 điểm và số điểm tối thiểu là 0 điểm.
+    - tr.3 là 5 điểm và số điểm tối thiểu là 0 điểm.
+    - tr.16 là 5 điểm và số điểm tối thiểu là 0 điểm.
+  - `0,76`
+    - tr.50 thước 85,6 x 53,98 x 0,76 mm (theo Tiêu chuẩn ICAO loại ID-1);
+  - `01`
+    - tr.8 kiểm tra hồ sơ theo quy định tại mẫu số 01 Phụ lục VIII ban hành kèm theo Thông
+    - tr.11 trong hình thì được bảo lưu kết quả nội dung sát hạch đã đạt trong thời gian 01 năm
+    - tr.11 bảo lưu kết quả nội dung sát hạch đạt trong thời gian 01 năm kể từ ngày đạt kết
+  - `02`
+    - tr.1 Hà Nội, ngày 28 tháng 02 năm 2025
+    - tr.1 Căn cứ Nghị quyết số 190/2025/QH15 ngày 19 tháng 02 năm 2025 của Quốc hội
+    - tr.1 Căn cứ Nghị định số 02/2025/NĐ-CP ngày 18 tháng 02 năm 2025 của Chính phủ
+  - `03`
+    - tr.6 b) Có giấy phép lái xe tương ứng với hạng xe sát hạch từ 03 năm trở lên, còn
+    - tr.6 đạt yêu cầu và cấp thẻ sát hạch viên. Thẻ sát hạch viên có thời hạn tối đa 03 năm
+    - tr.10 trong công tác sát hạch, cấp giấy phép lái xe tối thiểu 03 năm;
+  - `04`
+    - tr.3 Người dự sát hạch phải điều khiển xe mô tô qua 04 bài sát hạch: đi theo hình số 8,
+    - tr.9 quyết định tổ chức kỳ sát hạch lái xe theo quy định tại mẫu số 04 Phụ lục VIII kèm
+    - tr.39 là điểm liệt; mỗi câu có từ 02 đến 04 ý trả lời, thí sinh đọc đề bài và lựa chọn ra
+  - `05`
+    - tr.3 qua hình có 05 cọc chuẩn và vòng trở lại;
+    - tr.4 tiến qua hình có 05 cọc chuẩn và vòng trở lại; ghép xe dọc vào nơi đỗ.
+    - tr.7 tra từ 05 điểm trở lên là đạt yêu cầu; điểm kiểm tra trắc nghiệm trên máy tính theo
+  - `06`
+    - tr.9 số 06 Phụ lục VIII, danh sách thí sinh có giấy phép lái xe quá thời hạn sử dụng dự
+    - tr.37 quá 06 tháng
+    - tr.38 Mẫu số 06 Danh sách thí sinh dự sát hạch để cấp giấy phép lái xe
+  - `1`
+    - tr.1 Điều 1. Phạm vi điều chỉnh
+    - tr.1 1. Thông tư này quy định về sát hạch, cấp, đổi, cấp lại, thu hồi, sử dụng giấy
+    - tr.2 1. Số phôi giấy phép lái xe là mã số do nhà sản xuất phôi ghi ở mặt sau của
+  - `1.1`
+    - tr.38 1.1. Tiếp nhận danh sách, hồ sơ thí sinh dự sát hạch; tiếp nhận, kiểm tra và
+    - tr.39 1.1. Tiếp nhận danh sách, hồ sơ thí sinh dự sát hạch, bộ đề sát hạch, đáp án sát hạch.
+    - tr.55 1.1. Tiếp nhận danh sách, hồ sơ thí sinh dự sát hạch, phần mềm điều hành và
+  - `1.1.1`
+    - tr.27 1.1.1. Tổ chức họp hội đồng để công bố quyết định tổ chức kỳ sát hạch, thành
+  - `1.1.2`
+    - tr.27 1.1.2. Tổ chức khai mạc kỳ sát hạch để công bố quyết định tổ chức kỳ sát hạch,
+  - `1.1.3`
+    - tr.27 1.1.3. Chỉ đạo sát hạch viên:
+  - `1.1.4`
+    - tr.27 1.1.4. Đôn đốc, kiểm tra các thành viên hội đồng thực hiện nhiệm vụ giao.
+  - `1.1.5`
+    - tr.27 1.1.5. Xử lý trường hợp chấm điểm không chính xác do lỗi của thiết bị chấm
+  - `1.1.6`
+    - tr.27 1.1.6. Tổ chức họp hội đồng sát hạch để nghe sát hạch viên báo cáo kết quả sát
+  - `1.2`
+    - tr.38 1.2. Gọi thí sinh theo danh sách; yêu cầu thí sinh ký và ghi rõ họ tên vào phần
+    - tr.39 1.2. Gọi thí sinh theo danh sách; yêu cầu thí sinh ký và ghi rõ họ tên vào phần
+    - tr.55 1.2. Kiểm tra nhận dạng, đối chiếu căn cước công dân hoặc căn cước hoặc hộ
+  - `1.2.1`
+    - tr.27 1.2.1. Tạm dừng sát hạch để báo cáo Giám đốc Công an tỉnh xem xét, quyết
+  - `1.2.2`
+    - tr.28 1.2.2. Tạm đình chỉ nhiệm vụ của sát hạch viên khi vi phạm quy chế, lập biên
+  - `1.2.3`
+    - tr.28 1.2.3. Phó chủ tịch
+  - `1.2.4`
+    - tr.28 1.2.4. Thực hiện nhệm vụ khi được chủ tịch phân công; chịu trách nhiệm tổ
+  - `1.3`
+    - tr.38 1.3. Kiểm tra, đối chiếu tên, ảnh của thí sinh trên màn hình máy tính với số báo
+    - tr.40 1.3. Bố trí chỗ ngồi, phát đề sát hạch cho thí sinh (mỗi lượt sát hạch bố trí 20 thí sinh),
+    - tr.56 1.3. Điều hành thiết bị chấm điểm tự động, gọi thí sinh, sắp xếp xe sát hạch
+  - `1.4`
+    - tr.38 1.4. Yêu cầu thí sinh thực hiện nghiêm túc nội quy, quy chế sát hạch. Giám sát
+    - tr.40 1.4. Phát lệnh sát hạch, công bố thời gian bắt đầu, kết thúc sát hạch lý thuyết.
+    - tr.56 1.4. Theo dõi quá trình sát hạch, không để thí sinh mang điện thoại di động,
+  - `1.4.1`
+    - tr.56 1.4.1. Thí sinh cố tình sử dụng điện thoại và thiết bị viễn thông khi thực hiện
+  - `1.4.2`
+    - tr.56 1.4.2. Lỗi kỹ thuật của thiết bị chấm điểm tự động (nếu có);
+  - `1.4.3`
+    - tr.56 1.4.3. Phát hiện người thực hiện phần thi sát hạch không phù hợp với thông tin
+  - `1.4.4`
+    - tr.56 1.4.4. Đình chỉ sát hạch của thí sinh khi: lái xe lên vỉa hè, gây tai nạn trong quá
+  - `1.5`
+    - tr.38 1.5. Theo dõi, kiểm tra hoạt động của hệ thống máy tính; trường hợp hư
+    - tr.40 1.5. Yêu cầu thí sinh thực hiện nghiêm túc nội quy, quy chế sát hạch. Giám sát
+    - tr.56 1.5. Theo dõi tình trạng kỹ thuật của xe sát hạch để kịp thời phát hiện các
+  - `1.6`
+    - tr.40 1.6. Thu bài sát hạch lý thuyết của thí sinh khi hết giờ làm bài và sử dụng đáp
+  - `10`
+    - tr.7 tập huấn bao gồm: điểm bài thu hoạch được chấm theo thang điểm 10, điểm kiểm
+    - tr.9 Điều 10. Trình tự tổ chức sát hạch
+    - tr.42 2.2.4. Hoàn thành các bài sát hạch trong thời gian 10 phút;
+  - `100`
+    - tr.43 - Thang điểm: 100 điểm;
+    - tr.49 1. Thang điểm: 100 điểm.
+    - tr.67 100
+  - `11`
+    - tr.9 Điều 11. Giám sát kỳ sát hạch
+    - tr.44 11
+    - tr.50 11
+  - `12`
+    - tr.1 Số: 12/2025/TT-BCA
+    - tr.10 Điều 12. Công nhận kết quả sát hạch
+    - tr.25 quốc tế là VN và 12 chữ số sau là số giấy phép lái xe quốc gia.
+  - `125`
+    - tr.52 A.02: Chỉ được điều khiển xe mô tô hai bánh có dung tích xi-lanh từ 125 cm3
+  - `13`
+    - tr.3 khoản 2 Điều 13 Thông tư này.
+    - tr.11 Điều 13. Sát hạch lái xe đối với người khuyết tật
+    - tr.44 Câu hỏi 13 14 15 16 17 18 19 20 21 22 23 24 25
+  - `14`
+    - tr.12 Điều 14. Sát hạch để cấp giấy phép lái xe mô tô hạng A1 đối với người dân
+    - tr.44 Câu hỏi 13 14 15 16 17 18 19 20 21 22 23 24 25
+    - tr.50 Câu hỏi 13 14 15 16 17 18 19 20 21 22 23 24 25
+  - `15`
+    - tr.1 Căn cứ Nghị quyết số 190/2025/QH15 ngày 19 tháng 02 năm 2025 của Quốc hội
+    - tr.8 Điều 15 và Điều 16 Thông tư này; duyệt hồ sơ thí sinh dự sát hạch, lập biên bản
+    - tr.12 Điều 15. Người dự sát hạch lái xe
+  - `16`
+    - tr.8 Điều 15 và Điều 16 Thông tư này; duyệt hồ sơ thí sinh dự sát hạch, lập biên bản
+    - tr.13 Điều 16. Hồ sơ dự sát hạch lái xe
+    - tr.16 Hồ sơ đề nghị sát hạch thực hiện theo quy định tại khoản 3 Điều 16 Thông tư này;
+  - `17`
+    - tr.14 Điều 17. Lưu trữ hồ sơ kết quả sát hạch
+    - tr.35 xe, lưu trữ hồ sơ kết quả sát hạch theo quy định tại khoản 3 Điều 17 Thông tư này;
+    - tr.44 Câu hỏi 13 14 15 16 17 18 19 20 21 22 23 24 25
+  - `175`
+    - tr.52 điều khiển xe mô tô hai bánh có dung tích xi-lanh đến dưới 175 cm3 hoặc có công
+    - tr.52 đến dưới 175 cm3 hoặc có công suất động cơ điện đến dưới 14 kW”;
+    - tr.52 175 cm3 hoặc có công suất động cơ điện đến dưới 14 kW;
+  - `18`
+    - tr.1 Căn cứ Nghị định số 02/2025/NĐ-CP ngày 18 tháng 02 năm 2025 của Chính phủ
+    - tr.14 Điều 18. Mẫu giấy phép lái xe, sử dụng, quản lý giấy phép lái xe
+    - tr.44 Câu hỏi 13 14 15 16 17 18 19 20 21 22 23 24 25
+  - `19`
+    - tr.1 Căn cứ Nghị quyết số 190/2025/QH15 ngày 19 tháng 02 năm 2025 của Quốc hội
+    - tr.15 Điều 19. Cấp giấy phép lái xe
+    - tr.39 2.2.1. Thời gian làm bài: 19 phút.
+  - `2`
+    - tr.1 2. Thông tư này không điều chỉnh đối với việc sát hạch, cấp, đổi, cấp lại,
+    - tr.1 Điều 2. Đối tượng áp dụng
+    - tr.2 2. Giấy phép lái xe điện tử là giấy phép lái xe thể hiện dưới dạng thông điệp dữ
+  - `2.1`
+    - tr.39 2.1. Tiếp nhận máy tính: số báo danh dự sát hạch;
+    - tr.40 2.1. Nhận đề sát hạch: ghi số đề sát hạch và số báo danh vào bài sát hạch lý thuyết.
+    - tr.42 2.1. Trình tự và các bước thực hiện:
+  - `2.1.1`
+    - tr.42 2.1.1 Bài sát hạch số 1: đi qua hình số 8.
+    - tr.48 2.1.1. Thí sinh dừng xe trước vạch xuất phát, chờ hiệu lệnh của sát hạch viên;
+    - tr.28 2.1.1. Bảo đảm thiết bị chấm điểm lý thuyết, thực hành hoạt động chính xác,
+  - `2.1.1.1`
+    - tr.42 2.1.1.1. Thí sinh dừng xe trước vạch xuất phát, chờ hiệu lệnh của sát hạch viên.
+  - `2.1.1.2`
+    - tr.42 2.1.1.2. Khi có hiệu lệnh xuất phát, điều khiển xe tiến đến cửa vào hình số 8, rẽ
+  - `2.1.1.3`
+    - tr.42 2.1.1.3. Tiếp tục điều khiển xe tiến qua nửa hình số 3 đến cửa ra hình số 8.
+  - `2.1.1.4`
+    - tr.42 2.1.1.4. Tiếp tục điều khiển xe đến bài sát hạch số 2.
+  - `2.1.2`
+    - tr.42 2.1.2. Bài sát hạch số 2: đi qua vạch đường thẳng
+    - tr.48 2.1.2. Khi có hiệu lệnh xuất phát, điều khiển xe tiến qua hình chữ chi cho đến
+    - tr.28 2.1.2. Bố trí tủ đựng đồ cá nhân cho học viên khi tham gia sát hạch lý thuyết và
+  - `2.1.3`
+    - tr.42 2.1.3. Bài sát hạch số 3: đi qua đường có vạch cản
+    - tr.48 2.1.3. Lùi xe theo hướng ngược lại cho đến khi bánh xe trước của xe qua vạch
+    - tr.28 2.1.3. Bố trí nhân viên bảo vệ, nhân viên kỹ thuật máy tính tại phòng sát hạch
+  - `2.1.4`
+    - tr.42 2.1.4. Bài sát hạch số 4: đi qua đường gồ ghề
+    - tr.28 2.1.4. Giúp Chủ tịch hội đồng xử lý các khiếu nại của thí sinh liên quan đến
+  - `2.1.5`
+    - tr.28 2.1.5. Phối hợp với Giám đốc cơ sở đào tạo giải quyết tai nạn xảy ra khi sát
+  - `2.1.6`
+    - tr.28 2.1.6. Thực hiện công việc khác khi Chủ tịch hội đồng giao.
+  - `2.2`
+    - tr.39 2.2. Thực hiện nội dung sát hạch
+    - tr.40 2.2. Thực hiện nội dung sát hạch
+    - tr.42 2.2. Yêu cầu đạt được của thí sinh
+  - `2.2.1`
+    - tr.39 2.2.1. Thời gian làm bài: 19 phút.
+    - tr.39 điểm 2.2.1 khoản này, tất cả các câu trả lời của thí sinh (kể cả các câu hỏi chưa trả
+    - tr.42 2.2.1. Đi đúng trình tự bài sát hạch;
+  - `2.2.2`
+    - tr.39 2.2.2. Đề thi được thiết kế dưới dạng 25 câu hỏi trắc nghiệm, trong đó: có 24
+    - tr.42 2.2.2. Bánh xe không được đè lên vạch giới hạn hình sát hạch;
+    - tr.48 2.2.2. Bánh xe không được đè lên vạch giới hạn hình sát hạch;
+  - `2.2.3`
+    - tr.39 2.2.3. Khi hoàn thành bài sát hạch hoặc hết thời gian làm bài theo quy định tại
+    - tr.42 2.2.3. Bánh xe không được đè lên vạch cản;
+    - tr.48 2.2.3. Xe không được chết máy trong quá trình sát hạch;
+  - `2.2.3.1`
+    - tr.5 2.2.3.1. Các lỗi bị trừ điểm:
+    - tr.7 2.2.3.1. Các lỗi bị trừ điểm:
+    - tr.18 2.2.3.1. Các lỗi bị trừ điểm:
+  - `2.2.3.1.1`
+    - tr.6 2.2.3.1.1. Chạm 01 cọc chuẩn nhưng không đổ, mỗi lần bị trừ 15 điểm;
+    - tr.7 2.2.3.1.1. Không thắt dây an toàn (đối với loại xe có trang bị dây an toàn) bị trừ
+    - tr.18 2.2.3.1.1. Chạm 01 cọc chuẩn nhưng không đổ, mỗi lần bị trừ 10 điểm;
+  - `2.2.3.1.10`
+    - tr.8 2.2.3.1.10. Không vào đúng số khi tăng hoặc giảm số, bị trừ 02 điểm;
+    - tr.21 2.2.3.1.10. Không vào đúng số khi tăng hoặc giảm số, bị trừ 02 điểm;
+  - `2.2.3.1.11`
+    - tr.8 2.2.3.1.11. Không bật đèn xi nhan phải trước khi dừng xe, bị trừ 02 điểm;
+    - tr.21 2.2.3.1.11. Không bật đèn xi nhan phải trước khi dừng xe, bị trừ 02 điểm;
+  - `2.2.3.1.12`
+    - tr.8 2.2.3.1.12. Không giảm hết số trước khi dừng xe, bị trừ 02 điểm;
+    - tr.21 2.2.3.1.12. Không giảm hết số trước khi dừng xe, bị trừ 02 điểm;
+  - `2.2.3.1.13`
+    - tr.8 2.2.3.1.13. Không kéo phanh tay khi dừng xe, bị trừ 02 điểm.
+    - tr.21 2.2.3.1.13. Không kéo phanh tay khi dừng xe, bị trừ 02 điểm.
+  - `2.2.3.1.2`
+    - tr.6 2.2.3.1.2. Chạm làm đổ 01 cọc chuẩn, mỗi lần bị trừ 25 điểm;
+    - tr.8 2.2.3.1.2. Không bật đèn xi nhan trái trước khi khởi hành, bị trừ 02 điểm;
+    - tr.18 2.2.3.1.2. Chạm làm đổ 01 cọc chuẩn, mỗi lần bị trừ 15 điểm;
+  - `2.2.3.1.3`
+    - tr.6 2.2.3.1.3. Thời gian thực hiện bài sát hạch quá 05 phút, cứ quá 01 phút bị trừ
+    - tr.8 2.2.3.1.3. Không tắt đèn xi nhan trái khi xe đã hòa nhập vào làn đường, bị trừ
+    - tr.18 2.2.3.1.3. Đỗ xe không đúng vị trí quy định, bị trừ 05 điểm;
+  - `2.2.3.1.4`
+    - tr.6 2.2.3.1.4. Xe bị chết máy, mỗi lần bị trừ 05 điểm.
+    - tr.8 2.2.3.1.4. Khởi hành xe bị rung giật mạnh, bị trừ 02 điểm;
+    - tr.18 2.2.3.1.4. Thời gian thực hiện 01 bài sát hạch quá 05 phút, cứ quá 01 phút bị
+  - `2.2.3.1.5`
+    - tr.8 2.2.3.1.5. Xe bị chết máy, mỗi lần bị trừ 02 điểm;
+    - tr.18 2.2.3.1.5. Xe bị chết máy, mỗi lần bị trừ 05 điểm.
+    - tr.21 2.2.3.1.5. Xe bị chết máy, mỗi lần bị trừ 02 điểm;
+  - `2.2.3.1.6`
+    - tr.8 2.2.3.1.6. Không nhả hết phanh tay khi khởi hành, bị trừ 02 điểm;
+    - tr.21 2.2.3.1.6. Không nhả hết phanh tay khi khởi hành, bị trừ 02 điểm;
+  - `2.2.3.1.7`
+    - tr.8 2.2.3.1.7. Trong khoảng 15m không tăng từ số 1 lên số 3, bị trừ 02 điểm;
+    - tr.21 2.2.3.1.7. Trong khoảng 15m không tăng từ số 1 lên số 3, bị trừ 02 điểm;
+  - `2.2.3.1.8`
+    - tr.8 2.2.3.1.8. Sử dụng tay số không phù hợp với tình trạng mặt đường, bị trừ 02 điểm;
+    - tr.21 2.2.3.1.8. Sử dụng tay số không phù hợp với tình trạng mặt đường, bị trừ 02 điểm;
+  - `2.2.3.1.9`
+    - tr.8 2.2.3.1.9. Vi phạm quy tắc giao thông đường bộ, mỗi lần bị trừ 05 điểm;
+    - tr.21 2.2.3.1.9. Vi phạm quy tắc giao thông đường bộ, mỗi lần bị trừ 05 điểm;
+  - `2.2.3.2`
+    - tr.6 2.2.3.2. Các lỗi bị đình chỉ sát hạch:
+    - tr.8 2.2.3.2. Các lỗi bị đình chỉ sát hạch:
+    - tr.19 2.2.3.2. Các lỗi bị đình chỉ sát hạch:
+  - `2.2.3.2.1`
+    - tr.6 2.2.3.2.1. Đi không đúng trình tự bài sát hạch, bị đình chỉ sát hạch;
+    - tr.8 2.2.3.2.1. Không thực hiện theo hiệu lệnh của sát hạch viên;
+    - tr.19 2.2.3.2.1. Đi không đúng trình tự bài sát hạch;
+  - `2.2.3.2.2`
+    - tr.6 2.2.3.2.2. Xử lý tình huống không hợp lý gây tai nạn, bị đình chỉ sát hạch;
+    - tr.8 2.2.3.2.2. Xử lý tình huống không hợp lý gây tai nạn;
+    - tr.19 2.2.3.2.2. Chưa ghép được xe vào nơi đỗ (Khi kết thúc bài sát hạch, còn một
+  - `2.2.3.2.3`
+    - tr.6 2.2.3.2.3. Không hoàn thành bài sát hạch bị đình chỉ sát hạch;
+    - tr.8 2.2.3.2.3. Khi tăng hoặc giảm số, xe bị choạng lái quá làn đường quy định.
+    - tr.19 2.2.3.2.3. Không hoàn thành bài sát hạch;
+  - `2.2.3.2.4`
+    - tr.19 2.2.3.2.4. Xử lý tình huống không hợp lý gây tai nạn.
+  - `2.2.4`
+    - tr.42 2.2.4. Hoàn thành các bài sát hạch trong thời gian 10 phút;
+    - tr.48 2.2.4. Hoàn thành bài sát hạch trong thời gian 10 phút;
+  - `2.2.5`
+    - tr.42 2.2.5. Xe không được chết máy trong quá trình thực hiện sát hạch.
+    - tr.48 2.2.5. Tốc độ xe chạy không quá 20 km/h.
+  - `2.3`
+    - tr.42 2.3. Các lỗi bị trừ điểm hoặc bị đình chỉ sát hạch
+    - tr.45 Ghi chú: Nội dung chi tiết lỗi và điểm trừ theo quy định tại điểm 2.3 mục II Phần B
+    - tr.47 2.3. Khi hoàn thành bài sát hạch hoặc hết thời gian làm bài theo quy định tại
+  - `2.3.1`
+    - tr.42 2.3.1. Các lỗi bị trừ điểm:
+    - tr.48 2.3.1. Các lỗi bị trừ điểm:
+  - `2.3.1.1`
+    - tr.42 2.3.1.1. Bánh xe đè vào vạch giới hạn hình sát hạch, mỗi lần bị trừ 05 điểm;
+    - tr.48 2.3.1.1. Bánh xe đè vào vạch giới hạn hình sát hạch, mỗi lần bị trừ 10 điểm;
+  - `2.3.1.2`
+    - tr.42 2.3.1.2. Bánh xe đè vào vạch cản của hình sát hạch, mỗi lần bị trừ 05 điểm;
+    - tr.48 2.3.1.2. Điều khiển xe bị rung giật mạnh, mỗi lần bị trừ 05 điểm;
+  - `2.3.1.3`
+    - tr.42 2.3.1.3. Chạm chân xuống đất trong quá trình sát hạch, mỗi lần bị trừ 05 điểm;
+    - tr.48 2.3.1.3. Xe bị chết máy, mỗi lần bị trừ 05 điểm ;
+  - `2.3.1.4`
+    - tr.43 2.3.1.4. Xe bị chết máy, mỗi lần bị trừ 05 điểm;
+    - tr.48 2.3.1.4. Thời gian thực hiện bài sát hạch quá 10 phút, cứ quá 01 phút bị trừ 05 điểm.
+  - `2.3.1.5`
+    - tr.43 2.3.1.5. Thời gian thực hiện các bài sát hạch quá 10 phút, cứ quá 01 phút bị trừ
+    - tr.48 2.3.1.5. Xe bị chết máy, mỗi lần bị trừ 10 điểm;
+  - `2.3.2`
+    - tr.43 2.3.2. Các lỗi bị đình chỉ sát hạch:
+    - tr.48 2.3.2. Các lỗi bị đình chỉ sát hạch :
+  - `2.3.2.1`
+    - tr.43 2.3.2.1. Đi không đúng trình tự bài sát hạch;
+    - tr.48 2.3.2.1. Đi không đúng trình tự bài sát hạch;
+  - `2.3.2.2`
+    - tr.43 2.3.2.2. Hai bánh xe của xe sát hạch ra ngoài hình sát hạch;
+    - tr.48 2.3.2.2. Bánh xe đi ra ngoài vạch giới hạn hình sát hạch;
+  - `2.3.2.3`
+    - tr.43 2.3.2.3. Xe sát hạch bị đổ trong quá trình sát hạch;
+    - tr.49 2.3.2.3. Xử lý tình huống không hợp lý gây tai nạn;
+  - `2.3.2.4`
+    - tr.43 2.3.2.4. Không hoàn thành bài sát hạch.
+    - tr.49 2.3.2.4. Không hoàn thành bài sát hạch;
+  - `2.4`
+    - tr.55 2.4. Các tình huống mô phỏng được chạy liên tiếp tự động, thí sinh không
+    - tr.4 2.4. Các tình huống mô phỏng được chạy liên tiếp tự động, thí sinh không
+    - tr.16 2.4. Các tình huống mô phỏng được chạy liên tiếp tự động, thí sinh không
+  - `20`
+    - tr.16 Điều 20. Cấp lại giấy phép lái xe
+    - tr.34 sau trước ngày 20 của tháng trước trên Trang thông tin điện tử, Cổng dịch vụ công
+    - tr.37 .................., ngày..... tháng..... năm 20.....
+  - `2025`
+    - tr.1 Số: 12/2025/TT-BCA
+    - tr.1 Hà Nội, ngày 28 tháng 02 năm 2025
+    - tr.1 Căn cứ Nghị quyết số 190/2025/QH15 ngày 19 tháng 02 năm 2025 của Quốc hội
+  - `21`
+    - tr.15 quy định tại Điều 21, 22, 23 của Thông tư này.
+    - tr.16 các khoản 2, 3, 4 Điều 21 Thông tư này.
+    - tr.17 Điều 21. Đổi giấy phép lái xe
+  - `22`
+    - tr.15 quy định tại Điều 21, 22, 23 của Thông tư này.
+    - tr.19 Điều 22. Đổi giấy phép lái xe quân sự do Bộ Quốc phòng cấp
+    - tr.44 Câu hỏi 13 14 15 16 17 18 19 20 21 22 23 24 25
+  - `23`
+    - tr.15 quy định tại Điều 21, 22, 23 của Thông tư này.
+    - tr.20 Điều 23. Đổi giấy phép lái xe trong Công an nhân dân
+    - tr.39 3.2. Điểm đạt yêu cầu đối với hạng A: Từ 23/25 điểm trở lên;
+  - `24`
+    - tr.22 Điều 24. Đổi giấy phép lái xe của nước ngoài
+    - tr.39 2.2.2. Đề thi được thiết kế dưới dạng 25 câu hỏi trắc nghiệm, trong đó: có 24
+    - tr.40 b) Đề thi được thiết kế gồm 25 câu hỏi trắc nghiệm, trong đó: có 24 câu hỏi
+  - `25`
+    - tr.24 Điều 25. Thu hồi giấy phép lái xe
+    - tr.39 2.2.2. Đề thi được thiết kế dưới dạng 25 câu hỏi trắc nghiệm, trong đó: có 24
+    - tr.39 3.1. Điểm đạt yêu cầu đối với hạng A1: Từ 21/25 điểm trở lên;
+  - `26`
+    - tr.25 Điều 26. Mẫu giấy phép lái xe quốc tế
+    - tr.53 26
+    - tr.74 26
+  - `27`
+    - tr.1 Căn cứ Luật Trật tự, an toàn giao thông đường bộ ngày 27 tháng 6 năm 2024;
+    - tr.25 Điều 27. Hạng xe điều khiển của giấy phép lái xe quốc tế
+    - tr.53 27
+  - `28`
+    - tr.1 Hà Nội, ngày 28 tháng 02 năm 2025
+    - tr.25 Điều 28. Cấp giấy phép lái xe quốc tế
+    - tr.29 khoản 2 Điều 28 Thông tư này; thu hồi giấy phép lái xe;
+  - `29`
+    - tr.27 Điều 29. Sử dụng IDP
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `3`
+    - tr.1 Điều 3. Giải thích từ ngữ
+    - tr.2 3. Hồ sơ điện tử cấp, đổi, cấp lại giấy phép lái xe là tập hợp các tài liệu điện tử
+    - tr.4 3. Sát hạch thực hành lái xe trên đường
+  - `3.1`
+    - tr.39 3.1. Điểm đạt yêu cầu đối với hạng A1: Từ 21/25 điểm trở lên;
+    - tr.40 3.1. Điểm đạt yêu cầu đối với hạng A1: từ 21/25 điểm trở lên.
+    - tr.41 3.1. Đình chỉ sát hạch khi vi phạm một trong các lỗi sau: Khi hai bánh xe của
+  - `3.1.1`
+    - tr.28 3.1.1. Phối hợp với sát hạch viên lập biên bản thí sinh vi phạm quy chế và
+  - `3.1.2`
+    - tr.28 3.1.2. Giúp Chủ tịch hội đồng lập biên bản phân công nhiệm vụ cho các thành
+  - `3.2`
+    - tr.39 3.2. Điểm đạt yêu cầu đối với hạng A: Từ 23/25 điểm trở lên;
+    - tr.41 3.2. Điểm đạt yêu cầu đối với hạng A: từ 23/25 điểm trở lên.
+    - tr.41 3.2. Trừ 05 điểm: mỗi lần chạm chân xuống đất trong quá trình sát hạch.
+  - `3.3`
+    - tr.39 3.3. Thí sinh ký xác nhận vào biên bản sát hạch lý thuyết được in ra và phần
+    - tr.41 3.3. Thí sinh ký xác nhận vào biên bản sát hạch lý thuyết được in ra và phần
+    - tr.47 3.3. Sát hạch viên ký xác nhận vào biên bản sát hạch lý thuyết được in ra và
+  - `3.4`
+    - tr.39 3.4. Sát hạch viên ký xác nhận vào biên bản sát hạch lý thuyết được in ra và
+    - tr.41 3.4. Sát hạch viên ký xác nhận vào biên bản sát hạch lý thuyết được in ra và
+    - tr.72 3.4. Sát hạch viên ký xác nhận vào bài thi sát hạch thực hành lái xe trên đường
+  - `3.5`
+    - tr.6 3.5. Sát hạch viên và thí sinh ký xác nhận vào biên bản sát hạch thực hành lái
+  - `30`
+    - tr.12 giấy; thời gian thi là 30 phút. 02 sát hạch viên thực hiện nhiệm vụ, sát hạch lần lượt
+    - tr.27 Điều 30. Yêu cầu đối với hệ thống thông tin về sát hạch, cấp giấy phép
+    - tr.53 30
+  - `31`
+    - tr.30 Điều 31. Nguyên tắc và hình thức khai thác dữ liệu trên hệ thống thông tin
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `32`
+    - tr.30 Điều 32. Thời gian lưu trữ dữ liệu trên hệ thống thông tin
+    - tr.53 32
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `33`
+    - tr.31 Điều 33. Quy trình khai thác hệ thống thông tin về cấp giấy phép lái xe
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `34`
+    - tr.31 Điều 34. Quy trình khai thác hệ thống thông tin đối với cấp, quản lý giấy
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `35`
+    - tr.30 b) Cơ quan quản lý hệ thống thông tin giấy phép lái xe quy định tại Điều 35,
+    - tr.32 Điều 35. Trách nhiệm Cục Cảnh sát giao thông
+    - tr.53 35
+  - `36`
+    - tr.30 Điều 36 của Thông tư này và Công an cấp xã có trách nhiệm bảo vệ thông tin, dữ
+    - tr.33 Điều 36. Trách nhiệm Phòng Cảnh sát giao thông
+    - tr.53 36
+  - `37`
+    - tr.35 Điều 37. Trách nhiệm Trung tâm sát hạch lái xe
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `38`
+    - tr.36 Điều 38. Hiệu lực thi hành và quy định chuyển tiếp
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `39`
+    - tr.36 Điều 39. Trách nhiệm thi hành
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `4`
+    - tr.2 Điều 4. Hình thức, nội dung và quy trình sát hạch lái xe
+    - tr.4 4. Sát hạch lái xe ô tô bằng phần mềm mô phỏng các tình huống giao thông đối
+    - tr.5 4. Nhiệm vụ, quyền hạn của Hội đồng sát hạch
+  - `4.1`
+    - tr.29 4.1. Nhiệm vụ
+  - `4.1.1.5`
+    - tr.29 4.1.1.5. Phòng chờ sát hạch lái xe trong hình và trên đường có ít nhất 02 màn
+  - `4.1.3`
+    - tr.29 4.1.3. Kiểm tra các bài sát hạch, biên bản sát hạch, biên bản tổng hợp kết quả
+  - `4.1.4`
+    - tr.29 4.1.4. Gửi các tài liệu của kỳ sát hạch để lưu trữ theo quy định.
+  - `40`
+    - tr.53 40
+    - tr.53 40
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `4000`
+    - tr.57 không quá 4000 vòng/phút; tốc độ xe chạy (trừ bài thay đổi số trên đường bằng)
+    - tr.58 cơ không quá 4000
+    - tr.58 10. Để tốc độ động cơ quá 4000
+  - `41`
+    - tr.53 41
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.2 41
+  - `42`
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.23 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `43`
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.23 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `44`
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+    - tr.2 2.2. Đề thi được thiết kế gồm 45 câu hỏi trắc nghiệm, trong đó: có 44 câu hỏi
+    - tr.10 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `45`
+    - tr.53 45
+    - tr.53 45
+    - tr.74 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45
+  - `471`
+    - tr.1 (Tiếp theo Công báo số 471 + 472)
+  - `472`
+    - tr.1 (Tiếp theo Công báo số 471 + 472)
+  - `473`
+    - tr.77 (Xem tiếp Công báo số 473 + 474)
+  - `474`
+    - tr.77 (Xem tiếp Công báo số 473 + 474)
+  - `5`
+    - tr.2 5. Giấy phép lái xe quốc tế là giấy phép lái xe có tên tiếng Anh là International
+    - tr.3 khoản 2 Điều 5 Thông tư này.
+    - tr.3 chấm điểm tự động, trừ trường hợp quy định tại khoản 2 Điều 5 Thông tư này.
+  - `5.1`
+    - tr.27 tiểu mục 5.1 mục 5 phần I Phụ lục này, nếu đủ thì báo cáo Chủ tịch tổ chức sát hạch;
+    - tr.31 kiện cần thiết quy định tại điểm 5.1.1 tiểu mục 5.1 mục 5 phần I của Phụ lục này.
+  - `5.1.1`
+    - tr.27 a) Kiểm tra các điều kiện cần thiết trước khi sát hạch quy định tại điểm 5.1.1
+    - tr.29 5.1.1. Kiểm tra các điều kiện cần thiết trước khi sát hạch gồm:
+    - tr.31 kiện cần thiết quy định tại điểm 5.1.1 tiểu mục 5.1 mục 5 phần I của Phụ lục này.
+  - `5.1.1.1`
+    - tr.29 5.1.1.1. Hệ thống camera giám sát lắp đặt tại phòng sát hạch lý thuyết, sát hạch
+  - `5.1.1.10`
+    - tr.30 5.1.1.10. Xe sát hạch phải đảm bảo các điều kiện an toàn.
+  - `5.1.1.11`
+    - tr.30 5.1.1.11. Xe sát hạch trong hình có đủ các giấy chứng nhận tham gia bảo hiểm
+  - `5.1.1.12`
+    - tr.30 5.1.1.12. Xe sát hạch trên đường có đủ giấy chứng nhận đăng ký, giấy chứng
+  - `5.1.1.13`
+    - tr.30 5.1.1.13. Phương án đảm bảo an toàn trong quá trình sát hạch.
+  - `5.1.1.2`
+    - tr.29 5.1.1.2. Phòng sát hạch lý thuyết, sát hạch trên phần mềm mô phỏng các tình
+  - `5.1.1.3`
+    - tr.29 5.1.1.3. Phòng chờ sát hạch lý thuyết, sát hạch trên phần mềm mô phỏng các
+  - `5.1.1.4`
+    - tr.29 5.1.1.4. Phòng hội đồng sát hạch có ít nhất 01 màn hình, hoạt động tốt, ổn định
+  - `5.1.1.6`
+    - tr.29 5.1.1.6. Hệ thống loa trên xe sát hạch và loa phóng thanh của trung tâm sát
+  - `5.1.1.7`
+    - tr.29 5.1.1.7. Xe sát hạch, sân sát hạch không có các dấu vết để chỉ dẫn thí sinh
+  - `5.1.1.8`
+    - tr.29 5.1.1.8. Thiết bị chấm điểm tự động trong sân sát hạch phải hoạt động ổn định,
+  - `5.1.1.9`
+    - tr.29 5.1.1.9. Thiết bị chấm điểm tự động trên xe sát hạch trên đường phải hoạt động
+  - `5.1.2`
+    - tr.30 5.1.2. Sát hạch lý thuyết: sát hạch trắc nghiệm trên máy vi tính
+  - `5.1.3`
+    - tr.30 5.1.3. Sát hạch trên phần mềm mô phỏng các tình huống giao thông
+  - `5.1.4`
+    - tr.30 5.1.4. Sát hạch lái xe trong hình
+  - `5.1.4.1`
+    - tr.30 5.1.4.1. Sát hạch bằng thiết bị chấm điểm tự động trên xe sát hạch (không bố
+  - `5.1.4.2`
+    - tr.30 5.1.4.2. Sát hạch bằng phương pháp chấm điểm trực tiếp để cấp giấy phép lái
+  - `5.1.5`
+    - tr.30 5.1.5. Sát hạch lái xe trên đường hạng B, BE, C1, C1E, C, CE, D1, D1E, D2,
+  - `5.1.5.1`
+    - tr.30 5.1.5.1. Sát hạch bằng thiết bị chấm điểm tự động
+  - `5.1.5.2`
+    - tr.30 5.1.5.2. Sát hạch bằng phương pháp chấm điểm trực tiếp
+  - `5.2`
+    - tr.31 5.2. Quyền hạn
+  - `5.2.1`
+    - tr.31 5.2.1. Từ chối sát hạch nếu thấy trung tâm sát hạch không bảo đảm các điều
+  - `5.2.2`
+    - tr.31 5.2.2. Yêu cầu thí sinh xuất trình một trong các giấy tờ: căn cước công dân,
+  - `5.2.3`
+    - tr.31 5.2.3. Lập biên bản những trường hợp thí sinh vi phạm nội quy, quy chế.
+  - `5.2.4`
+    - tr.31 5.2.4. Đình chỉ sát hạch và báo cáo Chủ tịch hội đồng các trường hợp thí sinh
+  - `50`
+    - tr.30 xe tại Phòng Cảnh sát giao thông tối thiểu là 50 năm.
+    - tr.55 50
+    - tr.4 50
+  - `500`
+    - tr.59 quá 500mm;
+    - tr.59 quá 500mm;
+    - tr.59 quá 500mm;
+  - `53,98`
+    - tr.50 thước 85,6 x 53,98 x 0,76 mm (theo Tiêu chuẩn ICAO loại ID-1);
+  - `6`
+    - tr.1 Căn cứ Luật Trật tự, an toàn giao thông đường bộ ngày 27 tháng 6 năm 2024;
+    - tr.2 6. Giấy phép lái xe quốc gia là giấy phép lái xe do cơ quan có thẩm quyền của
+    - tr.5 Điều 6. Hội đồng sát hạch
+  - `7`
+    - tr.2 7. Hồ sơ điện tử giấy phép lái xe quốc tế là tập hợp các tài liệu điện tử liên
+    - tr.6 Điều 7. Tiêu chuẩn sát hạch viên, thư ký Hội đồng sát hạch
+    - tr.6 nhân dân, khổ 2 x 3 cm) đủ tiêu chuẩn theo quy định tại điểm a, b khoản 1 Điều 7
+  - `8`
+    - tr.2 8. Hệ thống thông tin về sát hạch, cấp giấy phép lái xe là tập hợp phần cứng,
+    - tr.3 Người dự sát hạch phải điều khiển xe mô tô qua 04 bài sát hạch: đi theo hình số 8,
+    - tr.6 Điều 8. Tập huấn, kiểm tra và cấp, đổi, cấp lại, thu hồi thẻ sát hạch viên thuộc
+  - `80`
+    - tr.43 - Điểm đạt: từ 80 điểm trở lên.
+    - tr.49 2. Điểm đạt: từ 80 điểm trở lên.
+    - tr.66 4. Điểm sát hạch dưới 80 điểm,
+  - `85,6`
+    - tr.50 thước 85,6 x 53,98 x 0,76 mm (theo Tiêu chuẩn ICAO loại ID-1);
+  - `9`
+    - tr.8 9. Thẻ sát hạch viên bị thu hồi khi cấp sai đối tượng, không đúng thẩm quyền.
+    - tr.8 Điều 9. Chuẩn bị kỳ sát hạch
+    - tr.11 tiếp nhận hồ sơ theo quy định tại điểm b khoản 1 Điều 9 Thông tư này.
+
+- Part thân (khớp nhiều ID nhất): `12/2025/TT-BCA#p1`
+  - `12/2025/TT-BCA#p1`: chỉ HTML 0, chỉ PDF 0, phân loại lại 0, khác chữ 5, khác số 0
+  - `12/2025/TT-BCA#p2`: chỉ HTML 395, chỉ PDF 15, phân loại lại 0, khác chữ 13, khác số 7
+- Provision chỉ PDF (kèm part): 15
+  - ('12/2025/TT-BCA:Điều2.Khoản1', '1. Đồng chí:........................ Chức vụ........................., Chủ tịch Hội đồng', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều2.Khoản2', '2. Đồng chí:........................ Chức vụ........................., Phó Chủ tịch Hội đồng', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều2.Khoản3', '3. Ông (bà) hoặc Đồng chí:.................... Chức vụ.................., Ủy viên Hội đồng', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều2.Khoản4', '4. Đồng chí.......................... Chức vụ........................, thư ký.', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều2.Khoản5', '5. Các sát hạch viên: - Đồng chí:...................... sát hạch viên; - Đồng chí:..................... sát hạch viên; Trách nhiệm của từng thành viên do Chủ tịch hội đồng phân công.', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản2.Điểme', 'e) Mặt trước của giấy phép lái xe được hiển thị những thông tin sau: Số giấy phép lái xe, Họ tên của người lái xe, Ngày sinh, Quốc tịch, ngày cấp, ngày hết hạn, Cơ quan cấp, Nơi cư trú, Hạng.', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản2.Điểmg', 'g) Mặt sau của giấy phép lái xe được hiển thị những thông tin sau: Các loại xe cơ giới được điều khiển (ghi bằng tiếng việt và tiếng anh), ngày trúng tuyển, có mã hai chiều (QR) để đọc, giải mã nhanh thông tin trên Giấy phép lái xe và liên kết với hệ thống thông tin giấy phép lái xe tại Cục Cảnh sát giao thông.', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểma', 'a) Đối với giấy phép lái xe hạng B chuyển số tự động (bao gồm cả xe ô tô điện) ghi là: "Cấp cho người chỉ được điều khiển xe ô tô chuyển số tự động (bao gồm cả xe ô tô điện)";', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểmb', 'b) Đối với giấy phép lái xe hạng A1 cấp cho người khuyết tật điều khiển xe mô tô ba bánh dùng cho người khuyết tật, ghi là: "Cấp cho người khuyết tật chỉ được điều khiển xe mô tô ba bánh dùng cho người khuyết tật";', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểmc', 'c) Đối với giấy phép lái xe hạng B hộp chuyển số tự động (bao gồm cả xe ô tô điện) cấp cho người khuyết tật tay trái, ghi là: "Cấp cho người khuyết tật tay trái chỉ được điều khiển xe ô tô chuyển số tự động (bao gồm cả xe ô tô điện) có cơ cấu điều khiển đèn pha, đèn xi nhan phù hợp với người khuyết tật tay trái";', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểmd', 'd) Đối với giấy phép lái xe hạng B số tự động cấp cho người khuyết tật tay phải, ghi là: "Cấp cho người khuyết tật tay phải chỉ được điều khiển xe ô tô số tự động có cơ cấu điều khiển đèn pha, đèn xi nhan phù hợp với người khuyết tật tay phải";', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểme', 'e) Đối với giấy phép lái xe hạng B số tự động cấp cho người khuyết tật nói chung (trừ khuyết tật tay trái, tay phải, chân phải), ghi là: "Cấp cho người khuyết tật nói chung chỉ được điều khiển xe ô tô số tự động";', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểmg', 'g) Đối với giấy phép lái xe hạng A1 cấp trước ngày thông tư này có hiệu lực được đổi, cấp lại sang giấy phép lái xe hạng A với điều kiện hạn chế là chỉ được điều khiển xe mô tô hai bánh có dung tích xi-lanh đến dưới 175 cm3 hoặc có công suất động cơ điện đến dưới 14 kW, ghi là: "Cấp cho người chỉ được điều khiển xe mô tô hai bánh có dung tích xi-lanh đến dưới 175 cm3 hoặc có công suất động cơ điện đến dưới 14 kW";', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểmh', 'h) Đối với giấy phép lái xe hạng B1 số tự động cấp trước ngày thông tư này có hiệu lực được đổi, cấp lại sang giấy phép lái xe hạng B, ghi là: "Cấp cho người chỉ được điều khiển xe ô tô chuyển số tự động (bao gồm cả xe ô tô điện)".', '12/2025/TT-BCA#p2')
+  - ('12/2025/TT-BCA:Điều4.Khoản4.Điểmđ', 'đ) Đối với giấy phép lái xe hạng B số tự động cấp cho người khuyết tật chân phải, ghi là: "Cấp cho người khuyết tật tay trái chỉ được điều khiển xe ô tô số tự động có cơ cấu điều khiển ga động cơ, phanh chân phù hợp với người khuyết tật chân phải";', '12/2025/TT-BCA#p2')
+
+- Provision khác chữ (part thân): 5
+  - ('12/2025/TT-BCA:Điều16.Khoản2.Điểmc', 'c) Giấy khám sức khoẻ của người lái xe do cơ sở khám bệnh, chữa bệnh đủ tiêu chuẩn theo quy định của pháp luật về khám bệnh, chữa bệnh cấp còn hiệu lực;', 'c) Giấy khám sức khỏe của người lái xe do cơ sở khám bệnh, chữa bệnh đủ tiêu chuẩn theo quy định của pháp luật về khám bệnh, chữa bệnh cấp còn hiệu lực;')
+  - ('12/2025/TT-BCA:Điều16.Khoản3.Điểmd', 'd) Giấy khám sức khoẻ của người lái xe do cơ sở khám bệnh, chữa bệnh đủ tiêu chuẩn theo quy định của pháp luật về khám bệnh, chữa bệnh cấp còn hiệu lực;', 'd) Giấy khám sức khỏe của người lái xe do cơ sở khám bệnh, chữa bệnh đủ tiêu chuẩn theo quy định của pháp luật về khám bệnh, chữa bệnh cấp còn hiệu lực;')
+  - ('12/2025/TT-BCA:Điều18.Khoản5', '5. Khi đổi, cấp giấy phép lái xe nâng hạng, Phòng Cảnh sát giao thông thu lại giấy phép lái xe cũ và tiêu huỷ theo quy định của pháp luật về lưu trữ.', '5. Khi đổi, cấp giấy phép lái xe nâng hạng, Phòng Cảnh sát giao thông thu lại giấy phép lái xe cũ và tiêu hủy theo quy định của pháp luật về lưu trữ.')
+  - ('12/2025/TT-BCA:Điều30.Khoản2.Điểma', 'a) Quản lý tối thiểu các thông tin: Kết quả duyệt danh sách thí sinh đủ điều kiện tham dự kỳ sát hạch; kỳ sát hạch; thí sinh tham dự kỳ sát hạch; dữ liệu giám sát sát hạch; kết quả kỳ sát hạch; số giấy phép lái xe; xác nhận hoàn thành khóa đào tạo; họ, tên; số định danh cá nhân; ngày, tháng, năm sinh; quốc tịch; nơi cư trú; cơ sở đào tạo lái xe; hạng xe đào tạo; khoá đào tạo; ngày đạt kết quả sát hạch; cơ quan sát hạch; địa điểm tổ chức sát hạch (trung tâm sát hạch lái xe hoặc sân tập lái dùng để sát hạch); ngày cấp, đổi, cấp lại giấy phép lái xe; cơ quan cấp, đổi, cấp lại giấy phép lái xe; hạng giấy phép lái xe; ngày hết hạn; số phôi giấy phép lái xe;', 'a) Quản lý tối thiểu các thông tin: Kết quả duyệt danh sách thí sinh đủ điều kiện tham dự kỳ sát hạch; kỳ sát hạch; thí sinh tham dự kỳ sát hạch; dữ liệu giám sát sát hạch; kết quả kỳ sát hạch; số giấy phép lái xe; xác nhận hoàn thành khóa đào tạo; họ, tên; số định danh cá nhân; ngày, tháng, năm sinh; quốc tịch; nơi cư trú; cơ sở đào tạo lái xe; hạng xe đào tạo; khóa đào tạo; ngày đạt kết quả sát hạch; cơ quan sát hạch; địa điểm tổ chức sát hạch (trung tâm sát hạch lái xe hoặc sân tập lái dùng để sát hạch); ngày cấp, đổi, cấp lại giấy phép lái xe; cơ quan cấp, đổi, cấp lại giấy phép lái xe; hạng giấy phép lái xe; ngày hết hạn; số phôi giấy phép lái xe;')
+  - ('12/2025/TT-BCA:Điều30.Khoản3.Điểma', 'a) Quản lý tối thiểu các thông tin: số giấy phép lái xe; xác nhận hoàn thành khóa đào tạo; họ, tên; số định danh cá nhân; ngày, tháng, năm sinh; quốc tịch; nơi cư trú; cơ sở đào tạo lái xe; hạng xe đào tạo; khoá đào tạo; ngày đạt kết quả sát hạch; cơ quan sát hạch; địa điểm tổ chức sát hạch (trung tâm sát hạch lái xe hoặc sân tập lái dùng để sát hạch); ngày cấp, đổi, cấp lại giấy phép lái xe; cơ quan cấp, đổi, cấp lại giấy phép lái xe; hạng giấy phép lái xe; ngày hết hạn; số phôi giấy phép lái xe;', 'a) Quản lý tối thiểu các thông tin: số giấy phép lái xe; xác nhận hoàn thành khóa đào tạo; họ, tên; số định danh cá nhân; ngày, tháng, năm sinh; quốc tịch; nơi cư trú; cơ sở đào tạo lái xe; hạng xe đào tạo; khóa đào tạo; ngày đạt kết quả sát hạch; cơ quan sát hạch; địa điểm tổ chức sát hạch (trung tâm sát hạch lái xe hoặc sân tập lái dùng để sát hạch); ngày cấp, đổi, cấp lại giấy phép lái xe; cơ quan cấp, đổi, cấp lại giấy phép lái xe; hạng giấy phép lái xe; ngày hết hạn; số phôi giấy phép lái xe;')
+
+
+## 105/2026/TT-BCA
+
+- HTML: `105-2026-TT-BCA.vbpl.html`
+- PDF: `105-2026-TT-BCA.congbao.pdf`
+- Node parse: HTML 63; PDF 105/2026/TT-BCA 76
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 153/153, chỉ HTML 0, chỉ PDF 11
+- Con số chỉ PDF: 11
+  - ('01', 1)
+  - ('02', 1)
+  - ('06', 1)
+  - ('1', 3)
+  - ('105', 1)
+  - ('2', 4)
+  - ('2026', 2)
+  - ('26', 1)
+  - ('3', 3)
+  - ('4', 3)
+  - ('6', 1)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `01`
+    - tr.1 Công an được sửa đổi, bổ sung bởi Nghị định số 11/2025/NĐ-CP ngày 01 tháng
+    - tr.2 đường bộ theo Mẫu số 01 Phụ lục kèm theo Thông tư này;
+    - tr.3 Công an cấp xã chậm nhất sau 01 ngày làm việc, kể từ ngày tiếp nhận hồ
+  - `02`
+    - tr.1 Căn cứ Nghị định số 02/2025/NĐ-CP ngày 18 tháng 02 năm 2025 của
+    - tr.1 Căn cứ Nghị định số 02/2025/NĐ-CP ngày 18 tháng 02 năm 2025 của
+    - tr.3 02 ngày làm việc sau khi nhận đủ hồ sơ hợp lệ, cơ quan có thẩm quyền kiểm tra
+  - `06`
+    - tr.7 06 tháng)
+  - `1`
+    - tr.1 Điều 1. Sửa đổi, bổ sung Điều 6
+    - tr.1 1. Nội dung kiểm tra bao gồm các câu hỏi liên quan đến kiến thức pháp
+    - tr.2 1. Hồ sơ đăng ký kiểm tra:
+  - `105`
+    - tr.1 Số: 105/2026/TT-BCA
+    - tr.7 (Kèm theo Thông tư số 105/2026/TT-BCA
+  - `2`
+    - tr.1 2. Phương pháp kiểm tra: người dự kiểm tra thực hiện bài kiểm tra trắc
+    - tr.1 sửa đổi, bổ sung tại Điều 2 Thông tư này.
+    - tr.2 Điều 2. Sửa đổi, bổ sung Điều 7
+  - `2026`
+    - tr.1 Số: 105/2026/TT-BCA
+    - tr.1 Hà Nội, ngày 26 tháng 6 năm 2026
+    - tr.5 1. Thông tư này có hiệu lực thi hành từ ngày 01 tháng 7 năm 2026, trừ
+  - `26`
+    - tr.1 Hà Nội, ngày 26 tháng 6 năm 2026
+    - tr.7 ngày 26 tháng 6 năm 2026 của Bộ trưởng Bộ Công an)
+  - `3`
+    - tr.1 3. Thời gian, đề kiểm tra và kết quả kiểm tra kiến thức pháp luật đạt yêu cầu:
+    - tr.3 3. Người đăng ký kiểm tra có thể nộp hồ sơ đăng ký kiểm tra cho Công
+    - tr.4 Điều 3. Sửa đổi, bổ sung khoản 4 Điều 8
+  - `4`
+    - tr.2 4. Người dự kiểm tra có kết quả kiểm tra đạt yêu cầu được phục hồi điểm
+    - tr.3 4. Thông báo thời gian, địa điểm tổ chức kiểm tra: trước ngày kiểm tra ít nhất
+    - tr.4 Điều 3. Sửa đổi, bổ sung khoản 4 Điều 8
+  - `6`
+    - tr.1 Hà Nội, ngày 26 tháng 6 năm 2026
+    - tr.1 Điều 1. Sửa đổi, bổ sung Điều 6
+    - tr.1 “Điều 6. Nội dung, phương pháp, thời gian, đề kiểm tra, kết quả kiểm
+
+- Part thân (khớp nhiều ID nhất): `105/2026/TT-BCA`
+  - `105/2026/TT-BCA`: chỉ HTML 0, chỉ PDF 0, phân loại lại 19, khác chữ 0, khác số 0
+- Phân loại lại (chữ có ở nguồn kia): 19
+  - ('105/2026/TT-BCA:Điều1.Khoản1', 'html:content')
+  - ('105/2026/TT-BCA:Điều1.Khoản2', 'html:content')
+  - ('105/2026/TT-BCA:Điều1.Khoản3', 'html:content')
+  - ('105/2026/TT-BCA:Điều1.Khoản3.Điểma', 'html:content')
+  - ('105/2026/TT-BCA:Điều1.Khoản3.Điểmb', 'html:content')
+  - ('105/2026/TT-BCA:Điều1.Khoản4', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản1', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản1.Điểma', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản1.Điểmb', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản2', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản2.Điểma', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản2.Điểmb', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản3', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản4', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản5', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản6', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản7', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản8', 'html:content')
+  - ('105/2026/TT-BCA:Điều2.Khoản9', 'html:content')
+
+
+## 65/2024/TT-BCA
+
+- HTML: `65-2024-TT-BCA.vbpl.html`
+- PDF: `65-2024-TT-BCA.congbao.pdf`
+- Node parse: HTML 97; PDF 65/2024/TT-BCA 165
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 141/141, chỉ HTML 0, chỉ PDF 11
+- Con số chỉ PDF: 11
+  - ('01', 1)
+  - ('02', 1)
+  - ('06', 1)
+  - ('1', 4)
+  - ('11', 2)
+  - ('12', 2)
+  - ('2', 5)
+  - ('2024', 4)
+  - ('3', 3)
+  - ('4', 3)
+  - ('65', 2)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `01`
+    - tr.1 Căn cứ Nghị định số 01/2018/NĐ-CP ngày 06 tháng 8 năm 2018 của Chính
+    - tr.3 tính 01 điểm, trong đó có 01 câu hỏi được tính là điểm liệt. Kết quả từ 21/25 điểm
+    - tr.3 tính 01 điểm, trong đó có 01 câu hỏi được tính là điểm liệt. Kết quả từ 21/25 điểm
+  - `02`
+    - tr.5 02 nội dung là kiểm tra lý thuyết kiến thức pháp luật và kiểm tra kiến thức pháp
+    - tr.6 a) Trước ngày kiểm tra ít nhất 02 ngày làm việc sau khi nhận đủ hồ sơ hợp lệ,
+    - tr.6 7. Kết thúc thời gian kiểm tra, người dự kiểm tra ký biên bản theo mẫu số 02
+  - `06`
+    - tr.1 Căn cứ Nghị định số 01/2018/NĐ-CP ngày 06 tháng 8 năm 2018 của Chính
+    - tr.8 a) Định kỳ 06 tháng, 01 năm hoặc đột xuất báo cáo về Bộ Công an (qua Cục
+    - tr.9 không quá 06 tháng)
+  - `1`
+    - tr.1 Điều 1. Phạm vi điều chỉnh
+    - tr.1 1. Sĩ quan, hạ sĩ quan Công an nhân dân (sau đây gọi chung là cán bộ) thực
+    - tr.2 1. Cục Cảnh sát giao thông.
+  - `11`
+    - tr.1 Hà Nội, ngày 12 tháng 11 năm 2024
+    - tr.8 Điều 11. Trách nhiệm thi hành
+    - tr.9 (Kèm theo Thông tư số 65/2024/TT-BCA ngày 12 tháng 11 năm 2024
+  - `12`
+    - tr.1 Hà Nội, ngày 12 tháng 11 năm 2024
+    - tr.9 (Kèm theo Thông tư số 65/2024/TT-BCA ngày 12 tháng 11 năm 2024
+  - `2`
+    - tr.1 Điều 2. Đối tượng áp dụng
+    - tr.1 2. Công an các đơn vị, địa phương.
+    - tr.2 2. Phòng Cảnh sát giao thông Công an tỉnh, thành phố trực thuộc Trung ương.
+  - `2024`
+    - tr.1 Số: 65/2024/TT-BCA
+    - tr.1 Hà Nội, ngày 12 tháng 11 năm 2024
+    - tr.1 Căn cứ Luật Trật tự, an toàn giao thông đường bộ ngày 27 tháng 6 năm 2024;
+  - `3`
+    - tr.1 3. Người có giấy phép lái xe bị trừ hết điểm.
+    - tr.2 Điều 3. Người được tham gia kiểm tra kiến thức pháp luật về trật tự, an
+    - tr.3 3. Thời gian, kết cấu bài kiểm tra và kết quả kiểm tra lý thuyết kiến thức pháp
+  - `4`
+    - tr.1 4. Cơ quan, tổ chức, cá nhân có liên quan đến kiểm tra kiến thức pháp luật về
+    - tr.2 Điều 4. Cơ quan có thẩm quyền kiểm tra kiến thức pháp luật về trật tự,
+    - tr.4 4. Thời gian, kết cấu bài kiểm tra và kết quả kiểm tra kiến thức pháp luật theo
+  - `65`
+    - tr.1 Số: 65/2024/TT-BCA
+    - tr.9 (Kèm theo Thông tư số 65/2024/TT-BCA ngày 12 tháng 11 năm 2024
+
+- Part thân (khớp nhiều ID nhất): `65/2024/TT-BCA`
+  - `65/2024/TT-BCA`: chỉ HTML 0, chỉ PDF 0, phân loại lại 0, khác chữ 4, khác số 0
+- Provision khác chữ (part thân): 4
+  - ('65/2024/TT-BCA:Điều11.Khoản2', '2. Giám đốc Công an tỉnh, thành phố trực thuộc trung ương có trách nhiệm:', '2. Giám đốc Công an tỉnh, thành phố trực thuộc Trung ương có trách nhiệm:')
+  - ('65/2024/TT-BCA:Điều11.Khoản3', '3. Thủ trưởng các đơn vị thuộc cơ quan Bộ, Giám đốc Công an tỉnh, thành phố trực thuộc trung ương và các tổ chức, cá nhân có liên quan chịu trách nhiệm thi hành Thông tư này.', '3. Thủ trưởng các đơn vị thuộc cơ quan Bộ, Giám đốc Công an tỉnh, thành phố trực thuộc Trung ương và các tổ chức, cá nhân có liên quan chịu trách nhiệm thi hành Thông tư này.')
+  - ('65/2024/TT-BCA:Điều4.Khoản2', '2. Phòng Cảnh sát giao thông Công an tỉnh, thành phố trực thuộc trung ương.', '2. Phòng Cảnh sát giao thông Công an tỉnh, thành phố trực thuộc Trung ương.')
+  - ('65/2024/TT-BCA:Điều7.Khoản1.Điểmb', 'b) Giấy khám sức khoẻ của người lái xe do cơ sở y tế có thẩm quyền cấp còn giá trị sử dụng.', 'b) Giấy khám sức khỏe của người lái xe do cơ sở y tế có thẩm quyền cấp còn giá trị sử dụng.')
+
+
+## 13/2025/TT-BCA
+
+- HTML: `13-2025-TT-BCA.vbpl.html`
+- PDF: `13-2025-TT-BCA.congbao-p1.pdf`, `13-2025-TT-BCA.congbao-p2.pdf`
+- Node parse: HTML 232; PDF 13/2025/TT-BCA#p1 0, 13/2025/TT-BCA#p2 0
+- **Hạ cổng** (không part nào parse được): 13-2025-TT-BCA.congbao-p1.pdf: ID trùng: 13/2025/TT-BCA#p1:Điều1.Khoản1 (lần đầu ở text: '1. Sửa đổi, bổ sung Điều 4 như sau: “Điều 4. Biểu mẫu sử dụn'; lần sau: '1. Biểu mẫu sử dụng trong công tác điều tra, giải quyết tai ') — văn bản cần errata hoặc xử lý ở P1; 13-2025-TT-BCA.congbao-p2.pdf: ID trùng: 13/2025/TT-BCA#p2:Điều1 (lần đầu ở text: 'Điều 1. Thu hồi chứng nhận đăng ký xe, biển số xe...........'; lần sau: 'Điều 1. Đóng số máy, số khung xe có đặc điểm sau: Loại xe...') — văn bản cần errata hoặc xử lý ở P1
+- Part lỗi: `13/2025/TT-BCA#p1` — 13-2025-TT-BCA.congbao-p1.pdf: ID trùng: 13/2025/TT-BCA#p1:Điều1.Khoản1 (lần đầu ở text: '1. Sửa đổi, bổ sung Điều 4 như sau: “Điều 4. Biểu mẫu sử dụn'; lần sau: '1. Biểu mẫu sử dụng trong công tác điều tra, giải quyết tai ') — văn bản cần errata hoặc xử lý ở P1
+- Part lỗi: `13/2025/TT-BCA#p2` — 13-2025-TT-BCA.congbao-p2.pdf: ID trùng: 13/2025/TT-BCA#p2:Điều1 (lần đầu ở text: 'Điều 1. Thu hồi chứng nhận đăng ký xe, biển số xe...........'; lần sau: 'Điều 1. Đóng số máy, số khung xe có đặc điểm sau: Loại xe...') — văn bản cần errata hoặc xử lý ở P1
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF ['16a']; con số chung 847/847, chỉ HTML 0, chỉ PDF 59
+- Con số chỉ PDF: 59
+  - ('0', 20)
+  - ('0,76', 1)
+  - ('01', 13)
+  - ('02', 46)
+  - ('03', 5)
+  - ('04', 2)
+  - ('05', 4)
+  - ('06', 3)
+  - ('07', 3)
+  - ('08', 5)
+  - ('09', 3)
+  - ('1', 124)
+  - ('10', 4)
+  - ('11', 5)
+  - ('12', 5)
+  - ('13', 40)
+  - ('14', 2)
+  - ('15', 8)
+  - ('16', 4)
+  - ('17', 2)
+  - ('2', 135)
+  - ('2015', 1)
+  - ('2017', 2)
+  - ('2021', 1)
+  - ('2024', 5)
+  - ('2025', 87)
+  - ('217', 1)
+  - ('22', 1)
+  - ('28', 38)
+  - ('29', 1)
+  - ('3', 117)
+  - ('3,100', 2)
+  - ('31', 1)
+  - ('36', 4)
+  - ('4', 83)
+  - ('4,300', 1)
+  - ('40', 1)
+  - ('41', 3)
+  - ('475', 1)
+  - ('476', 1)
+  - ('477', 1)
+  - ('478', 1)
+  - ('5', 81)
+  - ('52', 1)
+  - ('53,98', 1)
+  - ('53.98', 5)
+  - ('6', 45)
+  - ('61', 1)
+  - ('66', 1)
+  - ('69', 2)
+  - ('69,215,216', 1)
+  - ('7', 41)
+  - ('72', 1)
+  - ('73', 4)
+  - ('79', 11)
+  - ('8', 25)
+  - ('85,6', 3)
+  - ('85.6', 15)
+  - ('9', 17)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `0`
+    - tr.30 0
+    - tr.31 0
+    - tr.79 0
+  - `0,76`
+    - tr.81 - Kích thước: 85,6mm x 53,98mm x 0,76mm (theo tiêu chuẩn ICAO loại ID-1);
+  - `01`
+    - tr.2 a) Sổ theo dõi vụ tai nạn giao thông đường sắt (Mẫu số 01/TNĐS);
+    - tr.7 định chuyên môn thì có thể được kéo dài nhưng không quá 01 tháng kể từ ngày
+    - tr.7 01/2017/TTLT-BCA-BQP-BTC-BNN&PTNT-VKSNDTC ngày 29 tháng 12 năm
+  - `02`
+    - tr.1 Hà Nội, ngày 28 tháng 02 năm 2025
+    - tr.1 Căn cứ Nghị định số 02/2025/NĐ-CP ngày 18 tháng 2 năm 2025 của Chính
+    - tr.2 b) Biên bản vụ việc (Mẫu số 02/TNĐS);
+  - `03`
+    - tr.2 hầm, ghi liên quan đến vụ tai nạn giao thông đường sắt (Mẫu số 03/TNĐS);
+    - tr.3 thương sọ não; có từ 03 người trở lên bị thương gãy tay, chân trở lên hoặc có căn
+    - tr.12 “4. Trường hợp vụ tai nạn giao thông có tình tiết phức tạp làm từ 03 người chết
+  - `04`
+    - tr.2 d) Đề nghị trưng cầu giám định, yêu cầu định giá tài sản (Mẫu số 04/TNĐS);
+    - tr.5 theo Mẫu số 04/TNĐS ban hành kèm theo Thông tư này. Trong thời hạn 24 giờ kể
+    - tr.13 minh, giải quyết vụ tai nạn giao thông theo Mẫu số 04/TNĐT ban hành kèm theo
+  - `05`
+    - tr.2 thông đường sắt (Mẫu số 05/TNĐS);
+    - tr.18 7. Thay thế các mẫu số 01, 02 và 05 ban hành kèm theo Thông tư số 36/2023/
+    - tr.18 TT-BCA bằng các mẫu số 01/36, 02/36 và 05/36 ban hành kèm theo Thông tư này.
+  - `06`
+    - tr.2 (Mẫu số 06/TNĐS);
+    - tr.28 12. Thay thế các mẫu số ĐKX01, ĐKX02, ĐKX03, ĐKX05, ĐKX06, ĐKX07,
+    - tr.28 bằng các mẫu số ĐKX01/79, ĐKX02/79, ĐKX03/79, ĐKX05/79, ĐKX06/79,
+  - `07`
+    - tr.2 07/TNĐS);
+    - tr.7 trong thời hạn không quá 07 ngày làm việc; trường hợp vụ tai nạn giao thông
+    - tr.28 12. Thay thế các mẫu số ĐKX01, ĐKX02, ĐKX03, ĐKX05, ĐKX06, ĐKX07,
+  - `08`
+    - tr.2 h) Sơ đồ hiện trường vụ tai nạn giao thông đường sắt (Mẫu số 08/TNĐS);
+    - tr.15 động điều tra được ban hành kèm theo Thông tư số 119/2021/TT-BCA ngày 08
+    - tr.28 ĐKX08, ĐKX09 và ĐKX10 ban hành kèm theo Thông tư số 79/2024/TT-BCA
+  - `09`
+    - tr.2 (Mẫu số 09/TNĐS);
+    - tr.28 ĐKX08, ĐKX09 và ĐKX10 ban hành kèm theo Thông tư số 79/2024/TT-BCA
+    - tr.28 ĐKX07/79, ĐKX08/79, ĐKX09/79 và ĐKX10/79 ban hành kèm theo Thông tư này.
+  - `1`
+    - tr.1 Điều 1. Sửa đổi, bổ sung một số điều của Thông tư số 34/2018/TT-BCA
+    - tr.1 1. Sửa đổi, bổ sung Điều 4 như sau:
+    - tr.1 1. Biểu mẫu sử dụng trong công tác điều tra, giải quyết tai nạn giao thông
+  - `10`
+    - tr.1 ngày 15 tháng 10 năm 2018 của Bộ trưởng Bộ Công an quy định trình tự điều
+    - tr.2 đường sắt (Mẫu số 10/TNĐS);
+    - tr.6 điều 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này, xác định:
+  - `11`
+    - tr.1 quy hoạch ngày 20 tháng 11 năm 2018;
+    - tr.2 l) Báo cáo đề xuất, giải quyết vụ tai nạn giao thông đường sắt (Mẫu số 11/TNĐS);
+    - tr.5 7. Sửa đổi, bổ sung khoản 11 Điều 15 như sau:
+  - `12`
+    - tr.2 m) Biên bản ghi nhận dấu vết trên thân thể người bị nạn (Mẫu số 12/TNĐS);
+    - tr.6 điều 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này, xác định:
+    - tr.7 01/2017/TTLT-BCA-BQP-BTC-BNN&PTNT-VKSNDTC ngày 29 tháng 12 năm
+  - `13`
+    - tr.1 Số: 13/2025/TT-BCA
+    - tr.2 n) Sơ đồ vị trí, dấu vết thương tích trên thân thể người bị nạn (Mẫu số 13/TNĐS);
+    - tr.6 điều 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này, xác định:
+  - `14`
+    - tr.2 đường sắt (Mẫu số 14/TNĐS);
+    - tr.6 điều 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này, xác định:
+    - tr.6 14/TNĐS ban hành kèm theo Thông tư này. Việc giải quyết vụ tai nạn giao thông
+  - `15`
+    - tr.1 Căn cứ Luật Giao thông đường thủy nội địa ngày 15 tháng 6 năm 2004; Luật
+    - tr.1 ngày 15 tháng 10 năm 2018 của Bộ trưởng Bộ Công an quy định trình tự điều
+    - tr.2 p) Biên bản giải quyết vụ tai nạn giao thông đường sắt (Mẫu số 15/TNĐS);
+  - `16`
+    - tr.1 Căn cứ Luật Đường sắt ngày 16 tháng 6 năm 2017;
+    - tr.2 q) Kế hoạch dựng lại hiện trường vụ tai nạn giao thông đường sắt (Mẫu số 16/TNĐS);
+    - tr.6 đường sắt được thực hiện theo Điều 16 Thông tư này.
+  - `17`
+    - tr.1 sửa đổi, bổ sung một số điều của Luật Giao thông đường thủy nội địa ngày 17
+    - tr.2 r) Biên bản ghi lời khai (Mẫu số 17/TNĐS).”.
+    - tr.6 tai nạn giao thông đường sắt theo Điều 17 Thông tư này;
+  - `2`
+    - tr.1 Căn cứ Nghị định số 02/2025/NĐ-CP ngày 18 tháng 2 năm 2025 của Chính
+    - tr.1 tờ, sổ sách về điều tra hình sự và biểu mẫu quy định tại khoản 2 Điều này.
+    - tr.2 2. Ban hành kèm theo Thông tư này các biểu mẫu sau đây:
+  - `2015`
+    - tr.4 năm 2015 (sửa đổi, bổ sung năm 2017) thì cán bộ Phòng Cảnh sát giao thông báo
+    - tr.4 Điều 38 Luật Tổ chức cơ quan điều tra hình sự năm 2015 (sửa đổi, bổ sung
+    - tr.4 năm 2021) và Điều 40 Bộ luật Tố tụng hình sự năm 2015 (sửa đổi, bổ sung
+  - `2017`
+    - tr.1 Căn cứ Luật Đường sắt ngày 16 tháng 6 năm 2017;
+    - tr.4 năm 2015 (sửa đổi, bổ sung năm 2017) thì cán bộ Phòng Cảnh sát giao thông báo
+    - tr.7 01/2017/TTLT-BCA-BQP-BTC-BNN&PTNT-VKSNDTC ngày 29 tháng 12 năm
+  - `2021`
+    - tr.4 năm 2021) và Điều 40 Bộ luật Tố tụng hình sự năm 2015 (sửa đổi, bổ sung
+    - tr.4 năm 2021);
+    - tr.5 hoặc Điều 215 Bộ luật Tố tụng hình sự năm 2015 (sửa đổi, bổ sung năm 2021) thì
+  - `2024`
+    - tr.1 Căn cứ Luật Trật tự, an toàn giao thông đường bộ ngày 27 tháng 6 năm 2024;
+    - tr.3 Trật tự, an toàn giao thông đường bộ năm 2024.”.
+    - tr.10 BCA-VKSNDTC ngày 31 tháng 01 năm 2024 về phối hợp thực hiện thủ tục trưng
+  - `2025`
+    - tr.1 Số: 13/2025/TT-BCA
+    - tr.1 Hà Nội, ngày 28 tháng 02 năm 2025
+    - tr.1 Căn cứ Nghị định số 02/2025/NĐ-CP ngày 18 tháng 2 năm 2025 của Chính
+  - `217`
+    - tr.38 - Căn cứ các điều 36, 40, 69, 215, 216 và 217 Bộ luật Tố tụng hình sự;
+  - `22`
+    - tr.17 21. Bãi bỏ điểm a khoản 1 Điều 5, khoản 3 Điều 6, điểm c khoản 1 Điều 22.
+    - tr.55 ..............................................22
+  - `28`
+    - tr.1 Hà Nội, ngày 28 tháng 02 năm 2025
+    - tr.7 Điều 12 Thông tư số 28/2020/TT-BCA ngày 26 tháng 3 năm 2020 của Bộ trưởng
+    - tr.10 28/2020/TT-BCA ngày 26 tháng 3 năm 2020 của Bộ trưởng Bộ Công an quy định
+  - `29`
+    - tr.7 01/2017/TTLT-BCA-BQP-BTC-BNN&PTNT-VKSNDTC ngày 29 tháng 12 năm
+    - tr.7 TTLT-BCA-BQP-BTC-BNN&PTNT-VKSNDTC ngày 29 tháng 11 năm 2021) và
+    - tr.10 01/2017/TTLT-BCA-BQP-BTC-BNN&PTNT-VKSNDTC ngày 29 tháng 12 năm
+  - `3`
+    - tr.2 2. Sửa đổi, bổ sung khoản 1, khoản 2, khoản 3 Điều 6 như sau:
+    - tr.3 quyền. Trường hợp vụ tai nạn giao thông đường sắt thuộc khoản 3 Điều này thì
+    - tr.3 3. Trường hợp vụ tại nạn giao thông đường sắt có một trong các dấu hiệu về
+  - `3,100`
+    - tr.79 * In trên khổ A3, 100 trang (không kể bìa), bìa màu xanh ngọc.
+    - tr.89 * In trên khổ A3, 100 trang (không kể bìa), bìa màu xanh ngọc.
+  - `31`
+    - tr.7 đổi, bổ sung theo quy định tại Thông tư số 129/2021/TT-BCA ngày 31 tháng 12
+    - tr.10 BCA-VKSNDTC ngày 31 tháng 01 năm 2024 về phối hợp thực hiện thủ tục trưng
+    - tr.10 tại Thông tư số 129/2021/TT-BCA ngày 31 tháng 12 năm 2021).
+  - `36`
+    - tr.17 Điều 3. Sửa đổi, bổ sung một số điều của Thông tư số 36/2023/TT-BCA
+    - tr.17 “c) Gửi thông báo (theo Mẫu số 02/36) yêu cầu chủ phương tiện, tổ chức, cá
+    - tr.18 7. Thay thế các mẫu số 01, 02 và 05 ban hành kèm theo Thông tư số 36/2023/
+  - `4`
+    - tr.1 1. Sửa đổi, bổ sung Điều 4 như sau:
+    - tr.1 “Điều 4. Biểu mẫu sử dụng trong công tác giải quyết tai nạn giao thông
+    - tr.3 4. Sửa đổi, bổ sung khoản 8 Điều 7 như sau:
+  - `4,300`
+    - tr.84 * In trên khổ A4, 300 trang (không kể bìa), bìa màu xanh ngọc.
+  - `40`
+    - tr.4 năm 2021) và Điều 40 Bộ luật Tố tụng hình sự năm 2015 (sửa đổi, bổ sung
+    - tr.10 chức cơ quan điều tra hình sự năm 2015 (sửa đổi, bổ sung năm 2021), Điều 40 Bộ
+    - tr.38 - Căn cứ các điều 36, 40, 69, 215, 216 và 217 Bộ luật Tố tụng hình sự;
+  - `41`
+    - tr.33 NỘI DUNG VỤ VIỆC41
+    - tr.52 2. Hiện trường trước khi tiến hành khám nghiệm41
+    - tr.67 trong vụ tai nạn giao thông đường sắt41
+  - `475`
+    - tr.1 (Tiếp theo Công báo số 475 + 476)
+  - `476`
+    - tr.1 (Tiếp theo Công báo số 475 + 476)
+  - `477`
+    - tr.94 (Xem tiếp Công báo số 477 + 478)
+  - `478`
+    - tr.94 (Xem tiếp Công báo số 477 + 478)
+  - `5`
+    - tr.3 “8. Trách nhiệm thực hiện nhiệm vụ quy định tại các khoản 1, 2, 3, 4, 5 và 6
+    - tr.4 5. Bổ sung khoản 9 vào sau khoản 8 Điều 7 như sau:
+    - tr.6 điều 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này, xác định:
+  - `52`
+    - tr.52 1. Biện pháp tiến hành52
+  - `53,98`
+    - tr.81 - Kích thước: 85,6mm x 53,98mm x 0,76mm (theo tiêu chuẩn ICAO loại ID-1);
+  - `53.98`
+    - tr.91 Chứng nhận đăng ký xe mô tô, xe gắn máy in trên phôi chất liệu giấy bảo an tổng hợp, có mã QR: kích thước 85.6 x 53.98 mm
+    - tr.92 Chứng nhận đăng ký xe ô tô in trên phôi chất liệu giấy bảo an tổng hợp, có mã vạch QR: Kích thước 85.6 x 53.98 mm được in
+    - tr.93 thước 85.6 x 53.98 mm được in trên nền mầu vàng, hoa văn hình Công an hiệu.
+  - `6`
+    - tr.1 Căn cứ Luật Giao thông đường thủy nội địa ngày 15 tháng 6 năm 2004; Luật
+    - tr.1 tháng 6 năm 2014; Luật sửa đổi, bổ sung một số điều của 37 Luật có liên quan đến
+    - tr.1 Căn cứ Luật Đường sắt ngày 16 tháng 6 năm 2017;
+  - `61`
+    - tr.3 cứ xác định tổn hại cho sức khỏe với tỷ lệ tổn thương cơ thể từ 61% trở lên hoặc
+    - tr.13 tổn hại cho sức khỏe với tỷ lệ tổn thương cơ thể từ 61% trở lên hoặc có căn cứ xác
+    - tr.53 3. Kết quả khám nghiệm61
+  - `66`
+    - tr.12 quy định tại Thông tư số 66/2022/TT-BCA ngày 30 tháng 12 năm 2022 của Bộ
+    - tr.20 Điều 7. Sửa đổi, bổ sung một số điều của Thông tư số 66/2024/TT-BCA
+    - tr.21 7. Thay thế Mẫu số 16 ban hành kèm theo Thông tư số 66/2024/TT-BCA bằng
+  - `69`
+    - tr.21 Điều 9. Sửa đổi, bổ sung một số điều của Thông tư số 69/2024/TT-BCA
+    - tr.21 69/2024/TT-BCA bằng Mẫu số 03A/69 và Mẫu số 03B/69 ban hành kèm theo
+    - tr.21 69/2024/TT-BCA bằng Mẫu số 03A/69 và Mẫu số 03B/69 ban hành kèm theo
+  - `69,215,216`
+    - tr.38 - Căn cứ các điều 36, 40, 69, 215, 216 và 217 Bộ luật Tố tụng hình sự;
+  - `7`
+    - tr.3 3. Sửa đổi, bổ sung khoản 6 Điều 7 như sau:
+    - tr.3 4. Sửa đổi, bổ sung khoản 8 Điều 7 như sau:
+    - tr.4 5. Bổ sung khoản 9 vào sau khoản 8 Điều 7 như sau:
+  - `72`
+    - tr.22 Điều 10. Sửa đổi, bổ sung một số điều của Thông tư số 72/2024/TT-BCA
+    - tr.53 1. Đánh giá những dấu vết được thu thập tại hiện trường72
+  - `73`
+    - tr.23 Điều 11. Sửa đổi, bổ sung một số điều của Thông tư số 73/2024/TT-BCA
+    - tr.23 03/73 ban hành kèm theo Thông tư này để giải quyết, xử lý vụ việc vi phạm (khi
+    - tr.23 cư trú, đóng trụ sở theo Mẫu số 03/73 ban hành kèm theo Thông tư này để giải
+  - `79`
+    - tr.26 Điều 12. Sửa đổi, bổ sung một số điều của Thông tư số 79/2024/TT-BCA
+    - tr.28 ĐKX08, ĐKX09 và ĐKX10 ban hành kèm theo Thông tư số 79/2024/TT-BCA
+    - tr.28 bằng các mẫu số ĐKX01/79, ĐKX02/79, ĐKX03/79, ĐKX05/79, ĐKX06/79,
+  - `8`
+    - tr.3 4. Sửa đổi, bổ sung khoản 8 Điều 7 như sau:
+    - tr.3 “8. Trách nhiệm thực hiện nhiệm vụ quy định tại các khoản 1, 2, 3, 4, 5 và 6
+    - tr.4 5. Bổ sung khoản 9 vào sau khoản 8 Điều 7 như sau:
+  - `85,6`
+    - tr.81 85,6 mm
+    - tr.81 85,6 mm
+    - tr.81 - Kích thước: 85,6mm x 53,98mm x 0,76mm (theo tiêu chuẩn ICAO loại ID-1);
+  - `85.6`
+    - tr.91 85.6 mm
+    - tr.91 85.6 mm
+    - tr.91 Chứng nhận đăng ký xe mô tô, xe gắn máy in trên phôi chất liệu giấy bảo an tổng hợp, có mã QR: kích thước 85.6 x 53.98 mm
+  - `9`
+    - tr.4 5. Bổ sung khoản 9 vào sau khoản 8 Điều 7 như sau:
+    - tr.4 “9. Trong quá trình điều tra, xác minh, giải quyết vụ tai nạn giao thông đường
+    - tr.6 điều 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này, xác định:
+
+
+## 72/2024/TT-BCA
+
+- HTML: `72-2024-TT-BCA.vbpl.html`
+- PDF: `72-2024-TT-BCA.congbao.pdf`
+- Node parse: HTML 298; PDF 72/2024/TT-BCA 0
+- **Hạ cổng** (không part nào parse được): 72-2024-TT-BCA.congbao.pdf: ID trùng: 72/2024/TT-BCA:Điều29.Khoản1 (lần đầu ở text: '1. Cục trưởng Cục Cảnh sát giao thông có trách nhiệm theo dõ'; lần sau: '1. Ông/bà:........................................ Cấp bậc..') — văn bản cần errata hoặc xử lý ở P1
+- Part lỗi: `72/2024/TT-BCA` — 72-2024-TT-BCA.congbao.pdf: ID trùng: 72/2024/TT-BCA:Điều29.Khoản1 (lần đầu ở text: '1. Cục trưởng Cục Cảnh sát giao thông có trách nhiệm theo dõ'; lần sau: '1. Ông/bà:........................................ Cấp bậc..') — văn bản cần errata hoặc xử lý ở P1
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 465/465, chỉ HTML 0, chỉ PDF 39
+- Con số chỉ PDF: 39
+  - ('01', 7)
+  - ('02', 3)
+  - ('03', 1)
+  - ('04', 1)
+  - ('05', 1)
+  - ('06', 2)
+  - ('07', 2)
+  - ('08', 9)
+  - ('09', 1)
+  - ('1', 61)
+  - ('10', 1)
+  - ('11', 26)
+  - ('12', 6)
+  - ('13', 26)
+  - ('14', 2)
+  - ('15', 3)
+  - ('16', 1)
+  - ('17', 2)
+  - ('2', 54)
+  - ('2015', 1)
+  - ('2017', 2)
+  - ('2021', 1)
+  - ('2024', 56)
+  - ('217', 1)
+  - ('29', 1)
+  - ('3', 42)
+  - ('31', 1)
+  - ('36', 1)
+  - ('4', 25)
+  - ('40', 1)
+  - ('41', 3)
+  - ('5', 16)
+  - ('52', 1)
+  - ('6', 11)
+  - ('61', 1)
+  - ('69,215,216', 1)
+  - ('7', 3)
+  - ('72', 27)
+  - ('73', 1)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `01`
+    - tr.1 Căn cứ Nghị định số 01/2018/NĐ-CP ngày 06 tháng 8 năm 2018 của Chính
+    - tr.2 thông đường bộ phải có ít nhất 01 cán bộ thụ lý chính. Cán bộ thụ lý chính chịu
+    - tr.5 tai nạn giao thông đường bộ theo Mẫu số 01/TNĐB ban hành kèm theo Thông tư
+  - `02`
+    - tr.8 bản vụ việc theo Mẫu số 02/TNĐB ban hành kèm theo Thông tư này.
+    - tr.9 phải lập Biên bản theo Mẫu biên bản số 02 ban hành kèm theo Nghị định số
+    - tr.10 mét đến 02 mét phía trước cán bộ điều tiết giao thông để cảnh báo người điều
+  - `03`
+    - tr.7 từ 03 người trở lên; gây ùn tắc giao thông kéo dài liên tuyến, liên địa bàn, liên
+    - tr.12 số 03/TNĐB ban hành kèm theo Thông tư này. Trường hợp các thành viên có ý
+    - tr.13 thương sọ não; có từ 03 người trở lên bị thương gãy tay, chân trở lên hoặc có căn
+  - `04`
+    - tr.14 tra, xác minh, giải quyết vụ tai nạn giao thông đường bộ theo Mẫu số 04/TNĐB
+    - tr.30 thông đường bộ (Mẫu số 04/TNĐB);
+    - tr.47 Mẫu số 04/TNĐB
+  - `05`
+    - tr.14 tai nạn giao thông đường bộ theo Mẫu số 05/TNĐB ban hành kèm theo Thông tư
+    - tr.30 (Mẫu số 05/TNĐB);
+    - tr.49 Mẫu số 05/TNĐB
+  - `06`
+    - tr.1 Căn cứ Nghị định số 01/2018/NĐ-CP ngày 06 tháng 8 năm 2018 của Chính
+    - tr.2 b) Có thời gian công tác trong lực lượng Cảnh sát giao thông từ 06 tháng trở lên;
+    - tr.16 trường vụ tai nạn giao thông đường bộ theo Mẫu số 06/TNĐB ban hành kèm theo
+  - `07`
+    - tr.16 số 07/TNĐB ban hành kèm theo Thông tư này; sơ đồ hiện trường phải đồng nhất
+    - tr.25 trong thời hạn không quá 07 ngày làm việc; trường hợp vụ tai nạn giao thông
+    - tr.27 c) Trong thời gian 07 ngày làm việc cán bộ được phân công giải quyết báo cáo
+  - `08`
+    - tr.18 08/TNĐB ban hành kèm theo Thông tư này và đề xuất các biện pháp điều tra, xác
+    - tr.30 ban hành kèm theo Thông tư số 119/2021/TT-BCA ngày 08 tháng 12 năm 2021
+    - tr.30 (Mẫu số 08/TNĐB);
+  - `09`
+    - tr.18 vụ tai nạn giao thông đường bộ theo Mẫu số 09/TNĐB ban hành kèm theo Thông
+    - tr.30 đường bộ (Mẫu số 09/TNĐB);
+    - tr.63 Mẫu số 09/TNĐB
+  - `1`
+    - tr.1 Điều 1. Phạm vi điều chỉnh
+    - tr.1 1. Thông tư này quy định việc tổ chức tiếp nhận, xử lý tin báo và giải quyết
+    - tr.2 1. Công an các đơn vị, địa phương và cán bộ, chiến sĩ Công an nhân dân.
+  - `10`
+    - tr.6 10. Tất cả các vụ tai nạn giao thông đường bộ phải được thông báo cho Công
+    - tr.14 được thực hiện theo các điều 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này.
+    - tr.19 Điều 10. Tạm giữ, xử lý phương tiện, đồ vật, tài liệu, giấy phép, chứng chỉ
+  - `11`
+    - tr.1 Hà Nội, ngày 13 tháng 11 năm 2024
+    - tr.1 Căn cứ Bộ luật Tố tụng hình sự ngày 27 tháng 11 năm 2015; Luật sửa đổi, bổ
+    - tr.1 sung một số điều của Bộ luật Tố tụng hình sự ngày 12 tháng 11 năm 2021;
+  - `12`
+    - tr.1 sung một số điều của Bộ luật Tố tụng hình sự ngày 12 tháng 11 năm 2021;
+    - tr.8 Thông tư số 66/2022/TT-BCA ngày 30 tháng 12 năm 2022 của Bộ trưởng Bộ
+    - tr.9 118/2021/NĐ-CP ngày 23 tháng 12 năm 2021 của Chính phủ quy định chi tiết một
+  - `13`
+    - tr.1 Hà Nội, ngày 13 tháng 11 năm 2024
+    - tr.1 bổ sung một số điều của Luật Xử lý vi phạm hành chính ngày 13 tháng 11 năm 2020;
+    - tr.14 được thực hiện theo các điều 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này.
+  - `14`
+    - tr.9 nhân dân theo quy định tại Điều 14 Thông tư số 62/2020/TT-BCA ngày 19 tháng 6
+    - tr.14 được thực hiện theo các điều 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này.
+    - tr.22 Điều 14. Giám định chuyên môn, định giá thiệt hại tài sản
+  - `15`
+    - tr.14 được thực hiện theo các điều 8, 9, 10, 11, 12, 13, 14 và 15 Thông tư này.
+    - tr.23 tiến hành trưng cầu giám định, yêu cầu định giá tài sản theo Mẫu số 15/TNĐB ban
+    - tr.23 Điều 15. Dựng lại hiện trường vụ tai nạn giao thông đường bộ
+  - `16`
+    - tr.23 hiện trường phải có Kế hoạch dựng lại hiện trường theo Mẫu số 16/TNĐB ban
+    - tr.24 Điều 16. Xem xét kết quả điều tra, xác minh vụ tai nạn giao thông đường bộ
+    - tr.30 16/TNĐB);
+  - `17`
+    - tr.20 1. Việc ghi lời khai phải được lập Biên bản ghi lời khai theo Mẫu số 17/TNĐB
+    - tr.25 Điều 17. Thời hạn điều tra, xác minh, giải quyết vụ tai nạn giao thông
+    - tr.30 r) Biên bản ghi lời khai theo (Mẫu số 17/TNĐB).
+  - `2`
+    - tr.2 2. Đối với vụ tai nạn giao thông đường bộ có dấu hiệu tội phạm, việc điều tra,
+    - tr.2 Điều 2. Đối tượng áp dụng
+    - tr.2 2. Cơ quan, tổ chức, cá nhân có liên quan đến hoạt động điều tra, xác minh,
+  - `2015`
+    - tr.1 Căn cứ Bộ luật Tố tụng hình sự ngày 27 tháng 11 năm 2015; Luật sửa đổi, bổ
+    - tr.1 Căn cứ Bộ luật hình sự ngày 27 tháng 11 năm 2015; Luật sửa đổi, bổ sung một
+    - tr.1 Căn cứ Luật Tổ chức cơ quan điều tra hình sự ngày 26 tháng 11 năm 2015;
+  - `2017`
+    - tr.1 số điều của Bộ luật hình sự ngày 20 tháng 6 năm 2017;
+    - tr.13 262, 263, 264 và 281 Bộ luật hình sự năm 2015 (sửa đổi, bổ sung năm 2017) thì
+    - tr.25 và Điều 9, Điều 11 Thông tư liên tịch số 01/2017/TTLT-BCA-BQP-BTC-
+  - `2021`
+    - tr.1 sung một số điều của Bộ luật Tố tụng hình sự ngày 12 tháng 11 năm 2021;
+    - tr.9 118/2021/NĐ-CP ngày 23 tháng 12 năm 2021 của Chính phủ quy định chi tiết một
+    - tr.9 118/2021/NĐ-CP ngày 23 tháng 12 năm 2021 của Chính phủ quy định chi tiết một
+  - `2024`
+    - tr.1 Số: 72/2024/TT-BCA
+    - tr.1 Hà Nội, ngày 13 tháng 11 năm 2024
+    - tr.1 Căn cứ Luật Trật tự an toàn giao thông đường bộ ngày 27 tháng 6 năm 2024;
+  - `217`
+    - tr.77 - Căn cứ các điều 36, 40, 69, 215, 216 và 217 Bộ luật Tố tụng hình sự;
+  - `29`
+    - tr.25 BNN&PTNT-VKSNDTC ngày 29 tháng 12 năm 2017 của Bộ Công an, Bộ Quốc
+    - tr.31 BTC-BNN&PTNT-VKSNDTC ngày 29 tháng 12 năm 2017 của Bộ Công an, Bộ
+    - tr.36 Điều 29. Trách nhiệm thi hành
+  - `3`
+    - tr.2 Điều 3. Tiêu chuẩn của cán bộ Cảnh sát giao thông làm nhiệm vụ điều tra,
+    - tr.3 3. Các cơ quan, đơn vị khác trong Công an nhân dân nhận được tin báo về vụ
+    - tr.7 3. Lãnh đạo trực chỉ huy thuộc Công an cấp huyện nhận được tin báo về tai
+  - `31`
+    - tr.31 BCA-VKSNDTC ngày 31 tháng 01 năm 2024 về phối hợp thực hiện thủ tục trưng
+    - tr.77 31/01/2024 của liên ngành Bộ Công an, Viện Kiểm sát nhân dân tối cao quy định việc phối
+  - `36`
+    - tr.77 - Căn cứ các điều 36, 40, 69, 215, 216 và 217 Bộ luật Tố tụng hình sự;
+  - `4`
+    - tr.3 Điều 4. Tổ chức tiếp nhận tin báo về tai nạn giao thông đường bộ
+    - tr.4 4. Tiếp nhận tin báo về tai nạn giao thông đường bộ tại trụ sở đơn vị
+    - tr.4 tại khoản 4 Điều này, cán bộ trực ban phải báo cáo ngay lãnh đạo, chỉ huy đơn vị
+  - `40`
+    - tr.13 tra hình sự năm 2015 và Điều 40 Bộ luật tố tụng hình sự năm 2015 (sửa đổi bổ
+    - tr.31 chức Cơ quan điều tra hình sự năm 2015, Điều 40 Bộ luật Tố tụng hình sự năm 2015
+    - tr.77 - Căn cứ các điều 36, 40, 69, 215, 216 và 217 Bộ luật Tố tụng hình sự;
+  - `41`
+    - tr.42 NỘI DUNG VỤ VIỆC41
+    - tr.60 2. Hiện trường trước khi tiến hành khám nghiệm41
+    - tr.72 vụ tai nạn giao thông đường bộ41
+  - `5`
+    - tr.4 5. Sau khi tiếp nhận tin báo về vụ tai nạn giao thông đường bộ theo quy định
+    - tr.5 có thẩm quyền tổ chức xác minh và xử lý tin báo theo quy định tại Điều 5 Thông
+    - tr.6 Điều 5. Xử lý tin báo về tai nạn giao thông đường bộ
+  - `52`
+    - tr.60 1. Biện pháp tiến hành52
+  - `6`
+    - tr.1 số điều của Bộ luật hình sự ngày 20 tháng 6 năm 2017;
+    - tr.1 Căn cứ Luật Trật tự an toàn giao thông đường bộ ngày 27 tháng 6 năm 2024;
+    - tr.1 sung một số điều của Luật Công an nhân dân ngày 22 tháng 6 năm 2023;
+  - `61`
+    - tr.13 cứ xác định tổn hại cho sức khỏe với tỷ lệ tổn thương cơ thể từ 61% trở lên hoặc
+    - tr.61 3. Kết quả khám nghiệm61
+  - `69,215,216`
+    - tr.77 - Căn cứ các điều 36, 40, 69, 215, 216 và 217 Bộ luật Tố tụng hình sự;
+  - `7`
+    - tr.5 7. Tiếp nhận tin báo về tai nạn giao thông đường bộ thông qua phần mềm ứng
+    - tr.5 khoản 4, 6, 7 và 8 Điều này, cán bộ tiếp nhận tin báo phải ghi vào Sổ theo dõi vụ
+    - tr.8 7. Trường hợp vụ tai nạn giao thông đường bộ có người điều khiển phương
+  - `72`
+    - tr.1 Số: 72/2024/TT-BCA
+    - tr.38 Ban hành theo Thông tư số 72/2024/TT-BCA
+    - tr.41 Ban hành theo Thông tư số 72/2024/TT-BCA
+  - `73`
+    - tr.66 Ban hành theo Thông tư số 73/2024/TT-BCA
+
+
+## 72/2025/TT-BXD
+
+- HTML: `72-2025-TT-BXD.vbpl.html`
+- PDF: `72-2025-TT-BXD.signed.pdf`
+- Node parse: HTML 685; PDF 72/2025/TT-BXD 0
+- **Hạ cổng** (không part nào parse được): 72-2025-TT-BXD.signed.pdf: ID trùng: 72/2025/TT-BXD:Điều25.Khoản1 (lần đầu ở text: '1. Đối với các trường hợp cơ quan, tổ chức, cá nhân đã nộp h'; lần sau: '1. Đơn vị khai thác bến xe khách: (2):......................') — văn bản cần errata hoặc xử lý ở P1
+- Part lỗi: `72/2025/TT-BXD` — 72-2025-TT-BXD.signed.pdf: ID trùng: 72/2025/TT-BXD:Điều25.Khoản1 (lần đầu ở text: '1. Đối với các trường hợp cơ quan, tổ chức, cá nhân đã nộp h'; lần sau: '1. Đơn vị khai thác bến xe khách: (2):......................') — văn bản cần errata hoặc xử lý ở P1
+- Cổng hạ: Điều chỉ HTML [], chỉ PDF []; con số chung 2050/2050, chỉ HTML 0, chỉ PDF 16
+- Con số chỉ PDF: 16
+  - ('1', 1)
+  - ('10', 1)
+  - ('11', 1)
+  - ('12', 1)
+  - ('13', 1)
+  - ('14', 1)
+  - ('15', 1)
+  - ('16', 2)
+  - ('2', 1)
+  - ('3', 1)
+  - ('4', 1)
+  - ('5', 1)
+  - ('6', 1)
+  - ('7', 1)
+  - ('8', 1)
+  - ('9', 1)
+
+- Ngữ cảnh con số lệch (tối đa 3 lần xuất hiện đầu mỗi số):
+  - `1`
+    - tr.2 Điều 1. Sửa đổi, bổ sung một số điểm, khoản của Điều 38
+    - tr.2 1. Sửa đổi điểm d khoản 2 Điều 38 như sau:
+    - tr.4 1. Thay thế cụm từ “Bộ Giao thông vận tải” tại khoản 2 Điều 10, điểm d khoản
+  - `10`
+    - tr.4 1. Thay thế cụm từ “Bộ Giao thông vận tải” tại khoản 2 Điều 10, điểm d khoản
+    - tr.4 4, điểm a khoản 5 Điều 7; khoản 1, 2, 3, 4 Điều 10; khoản 2 Điều 11; khoản 3, khoản
+    - tr.6 ngày 06 tháng 7 năm 2021 của Chính phủ, quy định tại Điều 10 và Điều 13 Thông
+  - `11`
+    - tr.1 tháng 11 năm 2024 của Bộ trưởng Bộ Giao thông vận tải quy định về tổ chức,
+    - tr.1 15 tháng 11 năm 2024 của Bộ trưởng Bộ Giao thông vận tải quy định về công
+    - tr.1 Thông tư số 41/2024/TT-BGTVT ngày 15 tháng 11 năm 2024 của Bộ trưởng
+  - `12`
+    - tr.1 Hà Nội, ngày 31 tháng 12 năm 2025
+    - tr.2 Căn cứ Nghị định số 165/2024/NĐ-CP ngày 26 tháng 12 năm 2024 của Chính
+    - tr.4 4, khoản 5 Điều 12; điểm b khoản 3 Điều 17; điểm a, điểm b khoản 4 Điều 18; khoản
+  - `13`
+    - tr.1 Căn cứ Luật Xây dựng số 50/2014/QH13;
+    - tr.1 Căn cứ Luật Phòng, chống thiên tai số 33/2013/QH13;
+    - tr.6 ngày 06 tháng 7 năm 2021 của Chính phủ, quy định tại Điều 10 và Điều 13 Thông
+  - `14`
+    - tr.1 62/2020/QH14;
+    - tr.1 thiên tai số 60/2020/QH14;
+    - tr.6 phục hậu quả thiên tai để bảo đảm giao thông theo quy định các Điều 14, Điều 15
+  - `15`
+    - tr.1 Sửa đổi, bổ sung một số Điều của Thông tư số 36/2024/TT-BGTVT ngày 15
+    - tr.1 15 tháng 11 năm 2024 của Bộ trưởng Bộ Giao thông vận tải quy định về công
+    - tr.1 Thông tư số 41/2024/TT-BGTVT ngày 15 tháng 11 năm 2024 của Bộ trưởng
+  - `16`
+    - tr.6 và Điều 16 Thông tư này và quy định khác của pháp luật phòng, chống thiên tai,
+    - tr.8 Điều 7. Sửa đổi, bổ sung một số điểm, khoản của Điều 16
+    - tr.10 e) Bãi bỏ điểm c khoản 3 Điều 16.
+  - `2`
+    - tr.2 1. Sửa đổi điểm d khoản 2 Điều 38 như sau:
+    - tr.2 2. Sửa đổi, bổ sung khoản 3 Điều 38 như sau:
+    - tr.3 Điều 2. Thay thế, bãi bỏ một số cụm từ, phụ lục ban hành kèm theo Thông
+  - `3`
+    - tr.2 2. Sửa đổi, bổ sung khoản 3 Điều 38 như sau:
+    - tr.2 “3. Quy trình xử lý hồ sơ đề nghị công bố:
+    - tr.3 3. Sửa đổi điểm c khoản 5 Điều 38 như sau:
+  - `4`
+    - tr.2 Căn cứ Nghị định số 44/2024/NĐ-CP ngày 24 tháng 4 năm 2024 của Chính
+    - tr.3 4. Sửa đổi, bổ sung khoản 6 Điều 38 như sau:
+    - tr.4 3. Thay thế cụm từ “Sở Giao thông vận tải” tại điểm a khoản 4 Điều 5; điểm
+  - `5`
+    - tr.3 3. Sửa đổi điểm c khoản 5 Điều 38 như sau:
+    - tr.4 3. Thay thế cụm từ “Sở Giao thông vận tải” tại điểm a khoản 4 Điều 5; điểm
+    - tr.4 4, điểm a khoản 5 Điều 7; khoản 1, 2, 3, 4 Điều 10; khoản 2 Điều 11; khoản 3, khoản
+  - `6`
+    - tr.1 cấu hạ tầng đường bộ, Thông tư số 22/2014/TT-BGTVT ngày 06 tháng 6 năm
+    - tr.2 đường bộ; Thông tư số 22/2014/TT-BGTVT ngày 06 tháng 6 năm 2014 của Bộ
+    - tr.3 4. Sửa đổi, bổ sung khoản 6 Điều 38 như sau:
+  - `7`
+    - tr.1 Căn cứ Nghị định số 66/2021/NĐ-CP ngày 06 tháng 7 năm 2021 của Chính
+    - tr.4 4, điểm a khoản 5 Điều 7; khoản 1, 2, 3, 4 Điều 10; khoản 2 Điều 11; khoản 3, khoản
+    - tr.4 khoản 6 Điều 38, điểm b khoản 7 Điều 38; điểm c khoản 1 Điều 39, khoản 2 Điều
+  - `8`
+    - tr.9 Điều 8. Sửa đổi, bổ sung một số điểm, khoản của Điều 17
+    - tr.42 ………….. ( 8)
+    - tr.43 (8) Cơ quan, tổ chức, cá nhân (6) ký đơn, ghi rõ họ tên và đóng dấu nếu có.
+  - `9`
+    - tr.4 Điều 3. Sửa đổi, bổ sung một số khoản của Điều 9
+    - tr.10 Điều 9. Thay thế, bãi bỏ một số quy định, phụ lục ban hành kèm theo
+    - tr.10 1. Thay thế các cụm từ “Bộ Giao thông vận tải” tại khoản 4 Điều 9, điểm a
+
+
