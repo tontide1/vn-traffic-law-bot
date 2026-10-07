@@ -30,3 +30,44 @@ Ghép địa chỉ đích từ **hai nơi**: tiêu đề Điều của văn bả
 - [ ] `uv run --extra dev pytest` các test mới xanh, `ruff check` sạch; chạy nhẹ trên Ubuntu
 
 ## Comments
+
+### Phần trích xuất (08/10/2026, opencode) — đã xong, chờ review để commit
+
+Module mới `src/traffic_law_chatbot/corpus/amendments.py` (thuần, tất định):
+`extract_amendment_relations` (provision văn bản sửa đổi → quan hệ mức provision:
+`sua_doi/bo_sung/thay_the/bai_bo`, nguồn, `target_id`/`null`, văn bản đích, đoạn
+gốc + offset, `detail`, `resolution`, `origin`) và `infer_provision_status`
+(→ `con_hieu_luc/bi_bai_bo/bi_sua_doi` + `via`). Test mới
+`tests/test_amendments.py` (17 test chuỗi thật). Không sửa registry/build/
+chunker/parser. Động từ quét toàn bộ 5 văn bản trước khi chốt luật:
+Sửa đổi (kể cả "Sửa đổi bổ sung" không phẩy), Bổ sung (kể cả thiếu "vào":
+"…'sau khoản 5…"), Thay thế, Bãi bỏ/Bỏ (riêng "Bỏ/Bãi bỏ cụm từ" → thay_thế vì
+provision còn tồn tại), Ban hành…thay thế (đích annex), "số:" lỗi gõ (184 Điều5,
+fix cả ticket-14 `_EXPLICIT_RE` + test). Danh sách mẫu chỉ thị đầy đủ ở REPORT.
+
+Bằng chứng (`uv run --extra dev pytest tests/test_amendments.py
+tests/test_legal_address.py tests/test_smoke.py tests/test_bm25.py
+tests/test_tokenizer.py` → 51 passed; `ruff check` 4 file của ticket sạch):
+trích được **457 quan hệ** (238: 96 (35/21/36/4); 184: 288 (186/35/63/4); 236: 54 (32/7/6/9); 105: 5; 37: 14) — 238→168: **0 null**;
+184→151: 18 hợp lệ (toàn Điều27) + 270 null ngoài corpus (24 NĐ khác);
+236→151: 54 (47 hợp lệ, 7 null: 2 nhắm 184/2025, 5 phụ lục);
+105→65: 5 (4 hợp lệ, 1 phụ lục); 37→79: 14 (9 hợp lệ, **5 null đích không tồn
+tại trong 79** — xem câu hỏi 1). Trạng thái suy ra: 168: 71 bi_sua_doi + 4
+bi_bai_bo (Điều32.Khoản17.Điểm d/đ/e/g); 151: từ 236 là 33+7, từ 184-Điều27 là
+16+2, hợp nhất 44+9;
+65: 4 bi_sua_doi; 79: 9 bi_sua_doi. Chấm mẫu 100 (phân tầng kind, seed 20261008,
+lấy hết 105+37): **100/100 ĐÚNG** → `.scratch/p1-corpus/grading-16-amendment-sample.md`
+(pi chấm chéo). 2 ca sai lúc chấm đã sửa code ("số:" rơi nhầm 151; neo Bổ sung
+lấy nhầm text trích). Kẽ hở ticket 09: kiểm 5 văn bản, mọi content dưới
+item-":" đều là quote tiếp nối — không có ca thật.
+
+Câu hỏi cần chủ dự án quyết:
+1. 37/2026 nêu 4 đích không tồn tại trong 79 gốc **lẫn** VBHN-41 (khoản 28 Điều 4;
+khoản 7 + khoản 3/6 Điều 36; khoản 5 Điều 10; 79-Điều4 có 6 khoản, Điều10 có 4,
+Điều36 có Khoản1–2 ở cả hai bản) — giữ null hay đích là văn bản khác (vd điều
+khoản do 62/2026/TT-BCA chèn thêm)?
+2. "Bổ sung khoản/điểm mới" hiện không đổi trạng thái neo (neo giữ con_hieu_luc)
+— giữ nguyên?
+3. Chờ ticket 11: sinh relations.jsonl + trạng thái vào provisions.jsonl (tích hợp).
+
+- **Review của kiến trúc sư (08/10/2026) cho vòng 1 phần trích xuất:** test xanh, ruff sạch; độ phủ chỉ thị tốt (mọi chỉ thị có động từ và mọi Điều sửa đổi của cả 5 văn bản đều ra ≥1 quan hệ; không `target_id` ngoài tập đích); 34/36 "thay thế cụm từ" của 238 có cụm cũ nằm trong đích; regex `số:` của ticket 14 an toàn (so trước/sau trên 7.410 node của 24 văn bản: chỉ 1 node đổi, đổi đúng). **Hai lỗi ở `infer_provision_status`, giao opencode sửa ở vòng 2:** (1) trạng thái không lan xuống provision con của đích bị thay thế/bãi bỏ toàn văn (đo: 168 có 88 con còn `con_hieu_luc`, gồm 12 mức phạt của Điều20.Khoản5; 151 có 43 con, gồm con của Điều 18 đã bị bãi bỏ), (2) "Bổ sung cụm từ" bị coi là bổ sung provision mới nên đích vẫn `con_hieu_luc` dù text đã đổi (9 provision của 168, 2 của 151). Trả lời 3 câu hỏi của opencode: bổ sung provision mới giữ neo `con_hieu_luc` (duyệt, vẫn phát quan hệ `bo_sung`); "Bãi bỏ/Bỏ cụm từ" → `thay_the` (duyệt); 4 đích của 37/2026 giữ null cho tới khi đọc 62/2026 PDF trên Arch (HANDOFF). **Chấm mẫu 100/100 do chính opencode chấm nên chưa phải kiểm độc lập**; omp (Muse Spark, QA) chấm chéo riêng (`/tmp/omp/ticket16-crossgrade.md`).
