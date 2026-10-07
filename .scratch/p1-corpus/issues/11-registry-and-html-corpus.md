@@ -18,6 +18,7 @@ Artifact commit: `documents.jsonl`, `provisions.jsonl`, `relations.jsonl` (chỉ
 
 **Status:** ready-for-agent
 
+- [ ] Trường `status` của registry (ticket 10 chép nguyên chữ của vbpl cho 168, gồm "336/2025/NĐ-CP bãi bỏ một phần") đổi thành giá trị máy đọc được + ghi chú riêng; `candidates.md` dòng 36 nói 336 không sửa nội dung 168 (Điều 25 chỉ bãi bỏ một phần NĐ 100/2019), nên không để câu vbpl làm dữ liệu
 - [ ] Registry khai báo đủ 16 văn bản HTML (và các văn bản chỉ lưu liên quan); test đối chiếu registry với dấu ✅ trong `candidates.md` và với danh sách file nguồn: lệch thì test đỏ
 - [ ] Bộ lọc theo Điều hoạt động: 184/2025 chỉ còn các Điều nêu "151/2024"; 24/2026 chỉ còn Chương III; 13/2025 chỉ còn các Điều nhắm vào văn bản trong corpus; số Điều giữ lại được ghi vào manifest để rà soát
 - [ ] Unit 13/16/17 dựng đúng từ văn bản gốc cộng 13/2025; `documents.jsonl` ghi rõ không có VBHN-BCA

@@ -24,6 +24,8 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Tiêu đề Chương/Mục có thể dán liền vào dòng Chương (158, 336) và có thể xuống nhiều dòng (NĐ 168 Chương III = 2 dòng): gom theo run dòng chữ hoa, dừng ở dòng chữ thường hoặc dòng mở đầu provision khác. Tiêu đề rất dài ở văn bản sửa đổi nhiều văn bản (24/2026/TT-BXD: tới 482 ký tự), nên chỉ để làm metadata (ADR-0016).
 - Mọi thay đổi gộp block ở parser phá tương ứng 1:1 giữa blocks và node mà parser dùng để gắn footnote; phải truyền bản đồ block → node (`owners`), nếu không footnote lệch chủ im lặng.
 - Đừng chốt luật nhận dạng bằng mẫu hẹp: "điều" viết thường xuất hiện 13 lần trong 25 file HTML và cả 13 đều là tham chiếu thật ("các điều 8, 9, 10 … Thông tư này", "tại điều này"); luật "chỉ khớp Điều hoa" mất đúng các tham chiếu đó. Quét toàn corpus trước khi đổi luật.
+- Bất biến chunk phải so theo **định danh provision**, không so chuỗi text: NĐ 168 có những Điểm khác Điều nhưng text giống hệt (`Điều6.Khoản3.Điểmb` và `Điều8.Khoản3.Điểmb`), so chuỗi báo lỗi giả (70 ca). Tiêu đề Điều 7 NĐ 168 có lỗi in "giấy phép lái của" ở cả HTML lẫn PDF chính thống: chunk giữ nguyên văn, không sửa.
+- BM25 trên chunk không tra được theo địa chỉ pháp lý: "Điều 6 Nghị định 168/2024/NĐ-CP" trả chunk có tham chiếu "Điều 6" trong thân (token `điều_6` có ở thân nhiều chunk, số hiệu có ở mọi chunk nên idf gần 0). Tra theo cấu trúc là việc của S1 (ADR-0004), đừng kỳ vọng BM25 làm.
 
 ## Conventions
 

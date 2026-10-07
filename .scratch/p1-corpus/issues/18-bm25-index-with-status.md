@@ -14,7 +14,7 @@ Cân nhắc tải: kiểm thời gian dựng và dung lượng trên toàn corpu
 
 - [ ] Dựng index từ chunk của đủ 19 đơn vị; số tài liệu trong index bằng số chunk của các đơn vị `index=true` trừ chunk thuộc provision bị bãi bỏ
 - [ ] Provision bị bãi bỏ **không** xuất hiện trong kết quả (test trên một cặp thật, ví dụ một điểm của 168 bị 238/2026 bãi bỏ); provision bị sửa đổi vẫn tìm thấy và kèm liên kết tới provision mới
-- [ ] Test xếp hạng trên fixture nhỏ theo tiền lệ `test_bm25`; truy vấn bằng số hiệu và địa chỉ pháp lý ("Điều 6 Nghị định 168/2024/NĐ-CP") ưu tiên đúng chunk
+- [ ] Test xếp hạng trên fixture nhỏ theo tiền lệ `test_bm25`; truy vấn bằng số hiệu văn bản (ví dụ "168/2024/NĐ-CP") ưu tiên chunk của văn bản đó trong corpus nhiều văn bản. **Tra theo địa chỉ pháp lý không phải việc của BM25** (S1, ADR-0004): ở ticket 10 đã đo "Điều 6 Nghị định 168/2024/NĐ-CP" trả các chunk chỉ *tham chiếu* Điều 6 trong thân chứ không phải Điều 6; ghi lại thực đo, không đặt làm tiêu chí
 - [ ] Truy vấn thử trên toàn corpus: ít nhất 10 câu hỏi do agent chọn (đa dạng văn bản, kể cả Luật VBHN và Thông tư PDF) trả về chunk đúng trong top 5, đối chiếu nguồn và ghi vào `## Comments`
 - [ ] Thời gian dựng index và dung lượng trên toàn corpus ghi vào `## Comments`; chạy đủ trên máy Arch vì cần chunk của 19 đơn vị
 - [ ] Hai lần dựng cho cùng thứ hạng với cùng truy vấn (tất định); `ruff check` sạch

@@ -102,6 +102,6 @@ p2–p4 toàn annex; **không còn đơn vị nào raise**.
 
 ## Môi trường cần cho máy khác
 
-`uv`, `ruff`, `pytest`; `poppler-utils` (`pdftoppm`, `pdftotext`) cho ticket 07/08; `opencode` CLI (v2.0.24)
+`uv`, `ruff`, `pytest`; mạng ở lần chạy đầu để tải tokenizer của model nhúng (17 MB, cache ở `~/.cache/traffic-law-chatbot/`, kiểm SHA256; các test chunk dùng nó); `poppler-utils` (`pdftoppm`, `pdftotext`) cho ticket 07/08; `opencode` CLI (v2.0.24)
 cho phần vision; `libreoffice --headless` cho DOC → HTML; Herdr chỉ cần khi muốn điều phối nhiều agent
 (pane của phiên này chỉ tồn tại trên máy Arch đã chạy phiên).
