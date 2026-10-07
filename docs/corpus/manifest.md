@@ -250,3 +250,58 @@ nên đây là lỗi chuyển đổi chứ không phải lỗi bản gốc. Cơ 
 hồi quy `test_41_dieu31_missing_space_errata_restores_khoan1` so trực tiếp với 79/2024.
 Tập ID đổi đúng ở một văn bản: 400 → 401 (thêm `Điều31.Khoản1` và 5 Điểm a–đ chuyển
 từ `Điều31.Điểm*` sang `Điều31.Khoản1.Điểm*`), 24 văn bản còn lại không đổi.
+
+Lưu ý 15. **Đối chiếu hai nguồn 12 văn bản có cả HTML vbpl lẫn PDF** (cổng ADR-0017
+mục 3, ticket 13, chạy trên máy Arch 08/10/2026). Công cụ:
+`uv run python scripts/crosscheck_html_pdf.py` (`--full`, `--json-out`), logic ở
+`src/traffic_law_chatbot/corpus/crosscheck.py`; báo cáo đầy đủ ở
+`.scratch/p1-corpus/reports/pi-ticket13-crosscheck-report.md`. Nguồn lấy từ registry
++ quét `sources/`, **không hardcode**; PDF trùng nội dung (Công báo = ký số) chỉ giữ
+một; so HTML với **từng part** vì part sau thường là Phụ lục/biểu mẫu.
+
+| Văn bản | Cổng | Kết quả (part thân) | Ghi chú |
+|---|---|---|---|
+| 336/2025/NĐ-CP | provision | 0/0 ID lệch, 9 khác chữ, 0 khác số | 1 lỗi vbpl + 3 lỗi lớp PDF (dưới) |
+| 12/2025/TT-BCA | provision | p1: 0/0 ID lệch, 5 khác chữ, 0 khác số | p2 là Phụ lục VIII biểu mẫu (15 ID chỉ PDF) |
+| 105/2026/TT-BCA | provision | 19 ID "phân loại lại" (vùng trích `prov-content`) | 0 khác chữ, 0 khác số |
+| 65/2024/TT-BCA | provision | 4 khác chữ (chính tả/viết hoa), 0 khác số | — |
+| 184/2025/NĐ-CP | hạ (parser PDF) | 0/0 ID lệch, 0 con số HTML thiếu | parser raise `Điều20.Khoản2` (vùng trích) |
+| 13/2025/TT-BCA | hạ (parser PDF) | 0 con số HTML thiếu | p1 raise `Điều1.Khoản1`, p2 là biểu mẫu |
+| 72/2024/TT-BCA | hạ (parser PDF) | 0/0 con số HTML thiếu | raise `Điều29.Khoản1` (biểu mẫu Mẫu số 02/TNĐB) |
+| 72/2025/TT-BXD | hạ (parser PDF) | 0 con số HTML thiếu | raise `Điều25.Khoản1` (biểu mẫu) — +P, không thuộc danh sách 11 |
+| 168/2024/NĐ-CP | hạ (parser PDF) | 8 con số HTML "thiếu"; 7 chứng minh là OCR tách ký tự | raise "Điểm sai thứ tự" (dòng "3." đứng riêng) |
+| 236/2026/NĐ-CP, 238/2026, 94/2026 | hạ (không có lớp text) | không đối chiếu được ở mức chữ | PDF scan 100% (chỉ có khối chữ ký), cần OCR |
+
+**Không con số pháp lý nào của nguồn HTML bị thiếu ở PDF** trong 9 văn bản parse được,
+trừ 8 con số của NĐ 168 đã giải thích hết: 7 con số nằm trong các dòng bị lớp OCR tách
+rời từng ký tự ("đ iề u 3 0", "0 1", "4 5" — công cụ ghi lại ở trường `spaced_digits`),
+1 con số ("10.") bị OCR đọc thành "iọ.". Con số **chỉ có ở PDF** của mọi văn bản đều
+nằm ở phần PDF không có trong HTML: trang bìa/số hiệu, dòng ký, hoặc Phụ lục/biểu mẫu
+của Công báo (Mẫu số 01…/TNĐB, mẫu ĐKXxx, Phụ lục VIII của 12/2025, phụ lục của 65/2024,
+184/2025, 105/2026, 336/2025) — xem cột "Chỉ PDF (hợp)" trong báo cáo đầy đủ.
+
+**Errata nguồn vbpl phát hiện được — CHỜ CHỦ DỰ ÁN CHỐT, chưa áp vào `_ERRATA`**
+(ADR-0017: chỉ sửa chữ qua errata đã đối chiếu nguồn chính thống):
+- `336-2025-ND-CP.vbpl.html` viết "Luật số **56/202/QH15**"; Công báo cùng văn bản
+  (tr.1) viết "56/2024/QH15" → thiếu chữ số "4" ở **số hiệu văn bản được dẫn chiếu**.
+- Cùng file, `Điều10.Khoản5.Điểmh` viết "hình thức điện tử không **dùng**"; Công báo
+  tr.14 viết "điện tử **không dừng**" (ETC).
+- Cùng file, `Điều9.Khoản5.Điểmb` viết "điểm **а**" bằng ký tự Kirin `U+0430`
+  (Công báo tr.12 dùng "a" Latin). Đây là ký tự Kirin **duy nhất** trong toàn bộ 25
+  file HTML nguồn (quét `[\u0400-\u04FF\u0370-\u03FF]`); nếu giữ nguyên thì token
+  "а" không khớp "a" khi truy vấn.
+
+**Lỗi lớp text PDF Công báo (không sửa, chỉ ghi — corpus index bản HTML):** cùng
+336/2025, Công báo in "hoàn hoàn trả" (tr.28, HTML đúng "hoàn trả"), "giấy phép
+trong thì" (tr.30, HTML đúng), "điểm a, b, đ đ, e" (tr.32, HTML đúng).
+
+**`_PAGE_ERRATA` thêm hai trang trắng cuối part** (ticket 13, cùng quy ước lưu ý 10 —
+trang trắng đã ghi nhận thì parse được trọn part):
+`13/2025/TT-BCA#p1` tr.95 và `12/2025/TT-BCA#p1` tr.78 (mỗi part 95/78 trang, trang
+cuối 0 dòng text). Nhờ đó part p1 của 12/2025 parse ra 39 Điều liên tục và đối chiếu
+provision với HTML khớp 0/0 ID.
+
+**PDF scan không có lớp text** raise thông báo rõ thay vì `IndexError`
+(`94/2026/NĐ-CP`, `236/2026/NĐ-CP`, `238/2026/NĐ-CP`: cả file chỉ có khối "Người ký/
+Cơ quan/Thời gian ký" 150 ký tự, thân là ảnh). Muốn đối chiếu ba văn bản này phải làm
+OCR/vision ở ticket riêng.

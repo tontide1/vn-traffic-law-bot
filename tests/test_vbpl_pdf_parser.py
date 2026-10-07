@@ -14,6 +14,13 @@ PDF_55 = (
     / "sources"
     / "55-VBHN-VPQH.pdf"
 )
+PDF_12_P1 = (
+    Path(__file__).resolve().parent.parent
+    / "docs"
+    / "corpus"
+    / "sources"
+    / "12-2025-TT-BCA.congbao-p1.pdf"
+)
 DOC = "55/VBHN-VPQH@2026-03-23"
 
 
@@ -79,4 +86,19 @@ def test_garbled_last_page_replaced_by_page_errata():
 def test_garbled_page_without_errata_raises(monkeypatch):
     monkeypatch.setitem(vbpl_pdf_parser._PAGE_ERRATA, DOC, {})
     with pytest.raises(ValueError, match=r"\[74\]"):
+        parse_vbhn_pdf(PDF_55, DOC)
+
+
+def test_blank_last_page_errata_recorded_for_12_2025():
+    """Trang 78 part p1 của 12/2025/TT-BCA trắng (ticket 13) — ghi `[]` như các
+    part Công báo khác, nên parse được trọn 39 Điều thay vì raise."""
+    nodes = parse_vbhn_pdf(PDF_12_P1, "12/2025/TT-BCA#p1", expected_pages=78)
+    articles = [p["address"] for p in nodes if p["kind"] == "article"]
+    assert articles == [f"Điều {number}" for number in range(1, 40)]
+
+
+def test_pdf_without_text_layer_raises_clear_error(monkeypatch):
+    """PDF scan không có lớp text (94/236/238-2026): phải báo rõ, không IndexError."""
+    monkeypatch.setattr(vbpl_pdf_parser, "_pages", lambda path: [(800.0, [])])
+    with pytest.raises(ValueError, match="không có lớp text"):
         parse_vbhn_pdf(PDF_55, DOC)

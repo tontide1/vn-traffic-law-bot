@@ -133,6 +133,14 @@ _PAGE_ERRATA: dict[str, dict[int, list[str]]] = {
     "51/2024/TT-BGTVT#p4": {
         95: [],
     },
+    # Trang trắng cuối part (0 dòng text) của hai văn bản HTML cũng có PDF Công báo
+    # đối chiếu (ticket 13): 13/2025/TT-BCA p1 95 trang, 12/2025/TT-BCA p1 78 trang.
+    "13/2025/TT-BCA#p1": {
+        95: [],
+    },
+    "12/2025/TT-BCA#p1": {
+        78: [],
+    },
     # 65-VBHN p109 (kẹp giữa 2 mẫu biểu Phụ lục): chỉ có số trang.
     "65/2026/VBHN-BXD@2026-08-27": {
         109: [],
@@ -245,6 +253,10 @@ def parse_vbhn_pdf(
             f"Mất trang? PDF có {len(pages)} trang, kỳ vọng {expected_pages}"
         )
     rows_all = [r for _, rows in pages for r in rows]
+    if not rows_all:
+        raise ValueError(
+            "PDF không có lớp text nào (bản scan?): cần OCR/vision hoặc errata trang"
+        )
     body_size = Counter(r[3] for r in rows_all).most_common(1)[0][0]
     margin = Counter(round(r[0]) for r in rows_all if r[3] == body_size)
     margin = margin.most_common(1)[0][0]
