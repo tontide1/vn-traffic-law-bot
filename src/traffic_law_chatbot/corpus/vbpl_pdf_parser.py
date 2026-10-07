@@ -173,7 +173,13 @@ def _read_line(line: LTTextLine) -> tuple[float, str] | None:
 
 
 def _pages(path: str | Path) -> list[tuple[float, list[tuple]]]:
-    """Mỗi trang: (chiều cao, [(x0, y0, y1, size, text), …])."""
+    """Mỗi trang: (chiều cao, [(x0, y0, y1, size, text), …]).
+
+    Dòng được sắp theo **thứ tự đọc** (trên→dưới, trái→phải), không theo thứ tự
+    container của pdfminer: hai thứ tự này khác nhau trên 577/1504 trang của 17
+    part (trang Công báo) và lệch thứ tự làm tiêu đề Chương/Mục đứng *trước*
+    dòng "Chương …"/"Mục …" nên bị gộp vào đoạn trước rồi mất (ticket 17).
+    """
     pages = []
     for layout in extract_pages(path):
         rows = []
@@ -186,6 +192,7 @@ def _pages(path: str | Path) -> list[tuple[float, list[tuple]]]:
                 read = _read_line(line)
                 if read and read[1]:
                     rows.append((line.x0, line.y0, line.y1, *read))
+        rows.sort(key=lambda row: (-row[2], row[0]))
         pages.append((layout.height, rows))
     return pages
 

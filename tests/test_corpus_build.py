@@ -27,6 +27,9 @@ CODE = "2026-10-07@deadbeefcafe"
 
 DOCUMENTS = registry.load_documents()
 LOADED = tuple(d for d in DOCUMENTS if d.loaded)
+# Cổng block-accounting của ticket 09 đọc file HTML; nhánh PDF có cổng riêng
+# (`seam_gate.pdf_page_violations`, ticket 17).
+HTML_LOADED = tuple(d for d in LOADED if d.parser == "vbpl_html")
 DOCS_BY_ID = {d.doc_id: d for d in DOCUMENTS}
 # Số Điều giữ lại sau bộ lọc theo Điều (đo trên nguồn thật, ticket 11).
 FILTERED_ARTICLES = {
@@ -131,17 +134,20 @@ def test_nd168_registry_document_is_the_one_used():
 
 
 def test_corpus_covers_every_loaded_document(corpus):
-    """Mọi văn bản đã nạp đều có provision; 16 văn bản index=true và 9 văn bản chỉ
-    lưu đều có mặt trong artifact."""
+    """Mọi văn bản đã nạp đều có provision; 28 văn bản index=true (16 HTML + 12 PDF,
+    ticket 17) và 9 văn bản chỉ lưu đều có mặt trong artifact."""
     rows = corpus["provisions"]
     counts = Counter(row["doc_id"] for row in rows)
     assert set(counts) == {d.doc_id for d in LOADED}
-    assert len(counts) == 25
-    assert sum(1 for d in LOADED if d.index) == 16
-    assert len(rows) == 8632
-    assert sum(1 for row in rows if row["index"]) == 5013
+    assert len(counts) == 37
+    assert sum(1 for d in LOADED if d.index) == 28
+    assert len(rows) == 30058
+    assert sum(1 for row in rows if row["index"]) == 26439
     assert len(corpus["documents"]) == 50
-    assert len(corpus["relations"]) == 53
+    # 53 quan hệ cấp văn bản + 724 sửa đổi/bổ sung/thay thế/bãi bỏ mức
+    # provision (ticket 16) + 2628 tham chiếu chéo (ticket 15).
+    assert len(corpus["relations"]) == 4739
+    assert sum(1 for row in corpus["relations"] if row["level"] == "document") == 53
 
 
 def test_provision_ids_are_unique_across_the_corpus(corpus):
@@ -186,9 +192,9 @@ def test_article_filter_keeps_only_the_articles_for_the_corpus(corpus):
     for document in rows:
         if not document["loaded"] or document["filter"]:
             continue
-        assert document["articles_kept"] == document["articles_total"], (
-            document["doc_id"]
-        )
+        assert document["articles_kept"] == document["articles_total"], document[
+            "doc_id"
+        ]
         assert document["nodes_kept"] == document["nodes_total"]
 
 
@@ -203,9 +209,7 @@ def test_filter_scope_is_the_documents_own_units():
     assert "73/2024/TT-BCA" in scope
     assert "79/2024/TT-BCA" not in scope
     assert DOCS_BY_ID["79/2024/TT-BCA"].index is False
-    assert "79/2024/TT-BCA" in build.article_scope_numbers(
-        DOCS_BY_ID["37/2026/TT-BCA"]
-    )
+    assert "79/2024/TT-BCA" in build.article_scope_numbers(DOCS_BY_ID["37/2026/TT-BCA"])
     assert "Điều 12" not in FILTERED_ARTICLES["13/2025/TT-BCA"]
 
 
@@ -236,9 +240,7 @@ def test_filtered_nodes_are_logged_one_to_one(corpus):
         )
         for node in dropped:
             texts = [entry["text"] for entry in log if entry["doc_id"] == doc_id]
-            titles = [
-                entry["title"] for entry in log if entry["doc_id"] == doc_id
-            ]
+            titles = [entry["title"] for entry in log if entry["doc_id"] == doc_id]
             assert node["text"] in texts
             if node.get("title"):
                 assert node["title"] in titles
@@ -258,7 +260,7 @@ def test_no_source_block_lost_across_every_document(corpus):
         if entry.get("title"):
             # tiêu đề Chương/Mục là một block nguồn riêng (ticket 09)
             logged[entry["doc_id"]].append(entry["title"])
-    for document in LOADED:
+    for document in HTML_LOADED:
         name = document.source.name
         parser_log: list[dict] = []
         owners: list[dict | None] = []
@@ -304,14 +306,12 @@ def test_documents_artifact_has_required_fields_and_vbhn_notes(corpus):
     # (160/2024, 100/2019, 35/2024/QH15, …) thì không.
     assert all(d["units"] for d in loaded)
     assert all(d["issued"] and d["effective"] and d["title"] for d in loaded)
-    assert all(d["source"] and d["parser"] == "vbpl_html" for d in loaded)
+    assert all(d["source"] and d["parser"] in ("vbpl_html", "vbpl_pdf") for d in loaded)
     unloaded = [d for d in corpus["documents"] if not d["loaded"]]
     assert unloaded
     # Hàng chưa nạp: nhóm PDF khai `source` (chờ parse trên Arch, ticket 17), nhóm
     # không có file nguồn thì để trống.
-    assert all(
-        d["source"] is None or d["source"].endswith(".pdf") for d in unloaded
-    )
+    assert all(d["source"] is None or d["source"].endswith(".pdf") for d in unloaded)
     vbhn_bca = next(
         d for d in corpus["documents"] if d["doc_id"] == "14/VBHN-BCA@2025-04-26"
     )
@@ -334,16 +334,107 @@ def test_documents_artifact_has_required_fields_and_vbhn_notes(corpus):
     assert vbhn41["label"].startswith("Thông tư 79/2024/TT-BCA (VBHN 41/VBHN-BCA")
 
 
-def test_relations_artifact_is_document_level_only(corpus):
-    """Quan hệ cấp văn bản lấy từ registry, có mã Bản corpus, không sinh từ text."""
+def test_relations_artifact_document_level_matches_registry(corpus):
+    """Quan hệ cấp văn bản lấy từ registry, có mã Bản corpus, không sinh từ text;
+    quan hệ mức provision (ticket 15/16) nằm cạnh với `level` phân biệt."""
     registry_pairs = [(r.kind, r.source, r.target) for r in registry.load_relations()]
+    doc_rows = [row for row in corpus["relations"] if row["level"] == "document"]
     artifact_pairs = [
-        (row["kind"], row["source_doc"], row["target_doc"])
-        for row in corpus["relations"]
+        (row["kind"], row["source_doc"], row["target_doc"]) for row in doc_rows
     ]
     assert artifact_pairs == registry_pairs
     assert all(row["corpus"] == CODE for row in corpus["relations"])
-    assert all(row["kind"] in registry.RELATION_KINDS for row in corpus["relations"])
+    assert all(row["kind"] in registry.RELATION_KINDS for row in doc_rows)
+    prov_rows = [row for row in corpus["relations"] if row["level"] == "provision"]
+    assert prov_rows
+    assert {row["kind"] for row in prov_rows} <= {
+        "sua_doi",
+        "bo_sung",
+        "thay_the",
+        "bai_bo",
+        "tham_chieu",
+    }
+    assert all(row["source_id"] for row in prov_rows)
+
+
+def test_provision_relation_ids_exist_in_provisions(corpus):
+    """Mọi `source_id` và mọi `target_id` khác null của quan hệ mức provision
+    phải có trong `provisions.jsonl` (để join không lọt)."""
+    ids = {row["id"] for row in corpus["provisions"] if row["id"]}
+    for row in corpus["relations"]:
+        if row["level"] != "provision":
+            continue
+        assert row["source_id"] in ids, row["source_id"]
+        assert row["target_id"] is None or row["target_id"] in ids, row["target_id"]
+
+
+def test_status_via_only_lists_existing_provisions(corpus):
+    """`status_via` chỉ chứa ID provision tồn tại trong artifact."""
+    ids = {row["id"] for row in corpus["provisions"] if row["id"]}
+    for row in corpus["provisions"]:
+        assert row["status"] in ("con_hieu_luc", "bi_bai_bo", "bi_sua_doi")
+        assert all(via in ids for via in row["status_via"]), row["id"]
+        assert (
+            row["status_inherited_from"] is None or row["status_inherited_from"] in ids
+        ), row["id"]
+
+
+def test_37_amendments_point_into_indexed_vbhn(corpus):
+    """37/2026 sửa 79/2024 nhưng text được index là VBHN-41: quan hệ trỏ vào ID
+    của VBHN-41 (ánh xạ từ registry, không cứng số hiệu) và trạng thái áp lên
+    provision của VBHN."""
+    prov_rows = [row for row in corpus["relations"] if row["level"] == "provision"]
+    by_source = {row["source_id"]: row for row in prov_rows}
+    assert (
+        by_source["37/2026/TT-BCA:Điều1"]["target_id"]
+        == "41/VBHN-BCA@2025-09-11:Điều3.Khoản6"
+    )
+    assert (
+        by_source["37/2026/TT-BCA:Điều2"]["target_id"]
+        == "41/VBHN-BCA@2025-09-11:Điều16.Khoản2.Điểmc"
+    )
+    rows = {
+        row["id"]: row
+        for row in corpus["provisions"]
+        if row["doc_id"] == "41/VBHN-BCA@2025-09-11" and row["id"]
+    }
+    assert rows["41/VBHN-BCA@2025-09-11:Điều3.Khoản6"]["status"] == "bi_sua_doi"
+
+
+def test_151_leadin_scope_points_at_the_law(corpus):
+    """151 Điều 1 liệt kê các Điều/Khoản của Luật 36/2024 (lời dẫn nêu văn bản
+    khác): 7 quan hệ trỏ `target_doc` số hiệu gốc, `target_id` null vì VBHN-55
+    là PDF chưa parse."""
+    got = [
+        row
+        for row in corpus["relations"]
+        if (row.get("source_id") or "").startswith("151/2024/NĐ-CP:Điều1.")
+    ]
+    assert len(got) == 7
+    assert {row["target_doc"] for row in got} == {"36/2024/QH15"}
+    assert all(row["target_id"] is None for row in got)
+
+
+def test_artifact_null_id_rows_extract_without_crash():
+    """Hàng artifact có khóa `"id": null` (content/table/annex/chapter, khác
+    parser là thiếu khóa) không làm `extract_cross_references` sập."""
+    from traffic_law_chatbot.corpus.cross_references import (
+        extract_cross_references,
+    )
+
+    document = DOCS_BY_ID["168/2024/NĐ-CP"]
+    rows = build.build_rows(document, built_at=BUILT_AT, commit=COMMIT)
+    nulls = [row for row in rows if row["id"] is None]
+    assert nulls
+    assert {row["kind"] for row in nulls} >= {"content", "chapter"}
+    assert all("id" in row for row in nulls)  # khóa tồn tại, giá trị null
+    ids = {row["id"] for row in rows if row["id"]}
+    out = extract_cross_references(
+        rows,
+        doc_id=document.doc_id,
+        target_index={document.doc_id: ids},
+    )
+    assert out
 
 
 def test_two_corpus_builds_are_byte_identical(tmp_path: Path):
@@ -364,7 +455,7 @@ def test_two_corpus_builds_are_byte_identical(tmp_path: Path):
         assert first[name].read_bytes() == second[name].read_bytes(), name
     markdown_a = sorted((tmp_path / "a-local").glob("*.md"))
     markdown_b = sorted((tmp_path / "b-local").glob("*.md"))
-    assert len(markdown_a) == len(markdown_b) == 25
+    assert len(markdown_a) == len(markdown_b) == 37
     for a, b in zip(markdown_a, markdown_b, strict=True):
         assert a.name == b.name
         assert a.read_bytes() == b.read_bytes()
@@ -393,10 +484,55 @@ def test_markdown_views_written_for_every_loaded_document(corpus):
     """Bản markdown xem sinh được cho mọi văn bản đã nạp (không commit)."""
     local = corpus["root"] / "local"
     files = sorted(path.name for path in local.glob("*.md"))
-    assert len(files) == 25
+    assert len(files) == 37
     assert "168-2024-NĐ-CP.md" in files
     assert "41-VBHN-BCA@2025-09-11.md" in files
     for path in local.glob("*.md"):
         text = path.read_text(encoding="utf-8")
         assert text.startswith("# ")
         assert CODE in text
+
+
+def test_no_truncated_target_doc_in_relations(corpus):
+    """Số hiệu gãy ở gạch nối ("TT- BGTVT", 72/2025) phải khớp trọn: không quan
+    hệ nào mang `target_doc` cụt kết thúc bằng "-" (trước sửa: 81)."""
+    bad = [
+        row
+        for row in corpus["relations"]
+        if (row.get("target_doc") or "").endswith("-")
+    ]
+    assert bad == []
+
+
+def test_index_false_loaded_targets_keep_valid_target_id(corpus):
+    """Quyết định 5 (lượt 1b): đích là văn bản `index=false` nhưng đã nạp giữ
+    `target_id` kiểm chứng được (72/2025 → 36/2024/TT-BGTVT: 4 sua_doi + 58
+    thay_the, trong đó 60 valid, 2 null là đích phụ lục có note); bước nạp
+    index (ticket 18/19) tự bỏ qua ID không có trong chunk index."""
+    got = [
+        row
+        for row in corpus["relations"]
+        if row.get("target_doc") == "36/2024/TT-BGTVT"
+        and row["level"] == "provision"
+        and row["kind"] != "tham_chieu"
+    ]
+    assert len(got) == 62
+    assert sum(1 for row in got if row["target_id"] is not None) == 60
+    assert all(row["detail"] == "phu_luc" for row in got if row["target_id"] is None)
+    sua = [row for row in got if row["kind"] == "sua_doi"]
+    assert len(sua) == 4
+    assert all(row["target_id"] is not None for row in sua)
+
+
+def test_build_document_keeps_default_status_but_corpus_computes_it(corpus, tmp_path):
+    """Hợp đồng quyết định 3 (lượt 1b): dựng lẻ một văn bản giữ trạng thái mặc
+    định (không thấy quan hệ ngoài văn bản); dựng cả corpus thì cùng văn bản
+    đó có trạng thái thật. Đường dựng chuẩn là `build_corpus`."""
+    files = build.build_document(
+        build.nd168_document(), out_dir=tmp_path, built_at=BUILT_AT, commit=COMMIT
+    )
+    single = build.read_jsonl(files["provisions"])
+    assert single
+    assert all(row["status"] == "con_hieu_luc" for row in single)
+    corp = [row for row in corpus["provisions"] if row["doc_id"] == "168/2024/NĐ-CP"]
+    assert any(row["status"] != "con_hieu_luc" for row in corp)

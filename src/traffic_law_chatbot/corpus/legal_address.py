@@ -98,7 +98,11 @@ class AtomicTarget:
 
 
 _DOC_TYPE = r"(nghị định|thông tư|quyết định|luật|bộ luật|pháp lệnh)"
-_DOCNUM = r"\d+\s*/\s*(?:\d{4}\s*/\s*)?[A-ZĐ][\w\-/]*"
+# Số hiệu gãy ở gạch nối ("TT- BGTVT", 72/2025): gạch nối chỉ nhận khi theo
+# sau là chữ hoa, nên "TT-BGTVT" và "TT- BGTVT" đều khớp trọn còn "TT- như đã
+# nêu" dừng ở "TT" mà không nuốt từ tiếp theo. `(?-i:…)` giữ nhóm chữ hoa nhạy
+# hoa-thường vì mẫu này còn nhúng vào pattern IGNORECASE (`_EXPLICIT_RE`).
+_DOCNUM = r"\d+\s*/\s*(?:\d{4}\s*/\s*)?[A-ZĐ][\w/]*(?:-\s*(?-i:[A-ZĐ])[\w/]*)*"
 
 # "Điều"/"khoản"/"điểm" đều không phân biệt hoa thường: quét corpus cho thấy
 # "điều" viết thường luôn là tham chiếu thật (vd "các điều 8, 9… Thông tư này").
@@ -366,9 +370,7 @@ def _parse_sentence(
     def governing_dieu(pos: int) -> _Head | None:
         par = enclosing_paren(pos)
         if par is not None:
-            inner = next(
-                (d for d in dieu_heads if pos < d.start < par[1]), None
-            )
+            inner = next((d for d in dieu_heads if pos < d.start < par[1]), None)
             if inner is not None:
                 return inner
             return next((d for d in reversed(dieu_heads) if d.end <= par[0]), None)
@@ -399,9 +401,7 @@ def _parse_sentence(
         if kind == "điểm":
             k = next((x for x in khoan_heads if x.start > r_end), None)
             if k is None:
-                k = next(
-                    (x for x in reversed(khoan_heads) if x.end <= r_start), None
-                )
+                k = next((x for x in reversed(khoan_heads) if x.end <= r_start), None)
             d = None
             if k is not None:
                 d = clause_article.get(id(k))
@@ -435,9 +435,7 @@ def _parse_sentence(
         (= văn bản hiện tại) lan tự do như mặc định."""
         if anchor.kind == "nay":
             return False
-        own = next(
-            (d for d in reversed(dieu_heads) if d.end <= anchor.start), None
-        )
+        own = next((d for d in reversed(dieu_heads) if d.end <= anchor.start), None)
         if own is None or own.value.lower() == "này":
             return False
         return any(

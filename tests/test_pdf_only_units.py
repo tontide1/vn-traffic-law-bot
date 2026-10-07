@@ -100,6 +100,32 @@ def test_47_without_errata_raises_95(monkeypatch):
         parse_vbhn_pdf(SRC / "47-2024-TT-BGTVT.congbao.pdf", DOC47)
 
 
+def test_reading_order_not_pdfminer_container_order():
+    """pdfminer trả text container không theo thứ tự đọc.
+
+    Dòng tiêu đề Chương/Mục nằm dưới dòng "Chương …"/"Mục …" trên trang nhưng
+    container của nó đứng **trước** trong luồng nội dung (47/2024 trang 24:
+    "Chương IV" y1=617 sau hai dòng tiêu đề y1=593/575) ⇒ đọc theo luồng thì
+    tiêu đề bị gộp vào đoạn trước và mất. Cùng lỗi gốc làm xáo chữ đoạn hai cột
+    của 36/2024 (Điều 10 Khoản 2 Điểm b).
+    """
+    provs47 = _parse("47-2024-TT-BGTVT.congbao.pdf", DOC47)
+    by_kind = {(p["kind"], p.get("address")): p for p in provs47}
+    assert by_kind[("chapter", "Chương IV")]["title"] == (
+        "TRÌNH TỰ, THỦ TỤC KIỂM ĐỊNH KHÍ THẢI XE MÔ TÔ, XE GẮN MÁY"
+    )
+    assert by_kind[("section", "Mục 1")]["title"] == (
+        "TRÌNH TỰ, THỦ TỤC MIỄN KIỂM ĐỊNH LẦN ĐẦU"
+    )
+    provs36 = _parse("36-2024-TT-BYT.vanban.pdf", DOC36)
+    by_id = {p["id"]: p for p in provs36 if "id" in p}
+    assert by_id[f"{DOC36}:Điều10.Khoản2.Điểmb"]["text"] == (
+        "b) Tổng hợp số liệu khám sức khỏe với người hành nghề lái xe ô tô thuộc "
+        "thẩm quyền quản lý và gửi về Bộ Y tế (Cục Quản lý Khám, chữa bệnh) theo "
+        "định kỳ hằng năm."
+    )
+
+
 def test_36_articles_1_to_10():
     provs = _parse("36-2024-TT-BYT.vanban.pdf", DOC36)
     assert _articles(provs) == list(range(1, 11))

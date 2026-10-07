@@ -83,9 +83,7 @@ _BAN_HANH_ANNEX_RE = re.compile(
     r"^ban hành\b.*\b(phụ lục|biểu mẫu|mẫu số|mẫu|kèm theo)\b",
     re.IGNORECASE | re.DOTALL,
 )
-_NUMBERING_RE = re.compile(
-    r"^(Điều\s+\d+[a-z]?\.\s*|\d+[a-z]?\.\s*|[a-zđ]\)\s*)"
-)
+_NUMBERING_RE = re.compile(r"^(Điều\s+\d+[a-z]?\.\s*|\d+[a-z]?\.\s*|[a-zđ]\)\s*)")
 
 
 @dataclass(frozen=True)
@@ -147,6 +145,15 @@ def extract_cross_references(
     cho `target_id` hợp lệ). `index_map`: số hiệu gốc → ID đang index.
     `amend_relations`: quan hệ ticket 16 (`source_id`/`target_id`/`target_doc`)
     để phân giải nội dung trích dẫn theo provision bị sửa.
+
+    Tập giá trị thật (đo trên bộ dựng 25 HTML 2026-10-07: 2628 quan hệ):
+    `context` (span nằm ở đâu; ghi vào `origin` ở `relations.jsonl`):
+    - `binh_thuong` (2347): provision thường của văn bản.
+    - `noi_dung_sua_doi` (281): nội dung trích dẫn của văn bản sửa đổi
+      (phân giải theo văn bản bị sửa, không theo văn bản hiện tại).
+    `detail` luôn null (tham chiếu không phân mức độ tác động).
+    `resolution` (ticket 14): `cung_van_ban` (1687), `tuong_doi` (790),
+    `ten_thuong_goi` (79), `tuong_minh` (41), `khong_phan_giai` (31).
     """
     index_map = dict(index_map or {})
     known = set(known_docs or ()) | {doc_id} | set(target_index)
@@ -168,18 +175,24 @@ def extract_cross_references(
             continue
         out.extend(
             _extract_node(
-                node, doc_id, article_title, chapter_title, target_index,
-                index_map, amend_relations or [], known, by_id,
-                lead_docs, lead_ambiguous,
+                node,
+                doc_id,
+                article_title,
+                chapter_title,
+                target_index,
+                index_map,
+                amend_relations or [],
+                known,
+                by_id,
+                lead_docs,
+                lead_ambiguous,
             )
         )
     out.sort(key=lambda r: (r.source_id, r.start, r.end))
     return out
 
 
-def _is_amendment_context(
-    node: dict, article_title: str | None, by_id: dict
-) -> bool:
+def _is_amendment_context(node: dict, article_title: str | None, by_id: dict) -> bool:
     """Node nội dung có nằm trong vùng sửa đổi (tiêu đề Điều hoặc provision
     cha mang động từ chỉ thị) — tham chiếu trong đó phân giải theo văn bản bị
     sửa, không theo văn bản hiện tại."""
@@ -198,9 +211,7 @@ def _is_amendment_context(
     return False
 
 
-def _amended_position(
-    node: dict, by_id: dict, amend_relations: list
-) -> tuple | None:
+def _amended_position(node: dict, by_id: dict, amend_relations: list) -> tuple | None:
     """(doc, article, clause) bị sửa cho node nội dung trích dẫn: quan hệ
     ticket 16 của chỉ thị chứa nó gần nhất (None khi không có)."""
     seen: set[str] = set()
@@ -241,8 +252,15 @@ def _extract_node(
 ) -> list[CrossReference]:
     if node["kind"] == "content":
         return _extract_quoted(
-            node, doc_id, article_title, chapter_title, target_index, index_map,
-            amend_relations, known, by_id,
+            node,
+            doc_id,
+            article_title,
+            chapter_title,
+            target_index,
+            index_map,
+            amend_relations,
+            known,
+            by_id,
         )
     position = CurrentPosition.from_provision_id(node["id"])
     parsed = parse_legal_references(node["text"], position, known)
@@ -250,14 +268,25 @@ def _extract_node(
     lead_doc = None
     ambiguous = bool(parent and parent in lead_ambiguous)
     if (
-        not ambiguous and parent in lead_docs
+        not ambiguous
+        and parent in lead_docs
         and _ADDR_HEAD_RE.match(_strip_numbering(node["text"]))
     ):
         lead_doc = lead_docs[parent]
     return [
-        _remap_target(target, node, node["text"], doc_id, lead_doc, ambiguous,
-                      article_title, chapter_title, target_index, index_map,
-                      "binh_thuong")
+        _remap_target(
+            target,
+            node,
+            node["text"],
+            doc_id,
+            lead_doc,
+            ambiguous,
+            article_title,
+            chapter_title,
+            target_index,
+            index_map,
+            "binh_thuong",
+        )
         for target in parsed
     ]
 
@@ -298,14 +327,30 @@ def _extract_quoted(
         context = "binh_thuong"
     parsed = parse_legal_references(node["text"], position, known | {position.doc_id})
     return [
-        _remap_target(target, node, node["text"], scope_doc, None, False,
-                      article_title, chapter_title, target_index, index_map,
-                      context, parent_id=parent)
+        _remap_target(
+            target,
+            node,
+            node["text"],
+            scope_doc,
+            None,
+            False,
+            article_title,
+            chapter_title,
+            target_index,
+            index_map,
+            context,
+            parent_id=parent,
+        )
         for target in parsed
     ]
 
 
-_DOCNUM_SCAN = re.compile(r"\d+\s*/\s*(?:\d{4}\s*/\s*)?[A-ZĐ][\w\-/]*")
+# Số hiệu gãy ở gạch nối ("TT- BGTVT", 72/2025): gạch nối chỉ nhận khi theo
+# sau là chữ hoa, nên "TT-BGTVT" và "TT- BGTVT" đều khớp trọn còn "TT- như đã
+# nêu" dừng ở "TT" mà không nuốt từ tiếp theo.
+_DOCNUM_SCAN = re.compile(
+    r"\d+\s*/\s*(?:\d{4}\s*/\s*)?[A-ZĐ][\w/]*(?:-\s*[A-ZĐ][\w/]*)*"
+)
 
 
 def _normalize_docnum(raw: str) -> str:
@@ -353,10 +398,16 @@ def _remap_target(
     if target.resolution in ("tuong_doi",):
         if lead_ambiguous:
             return CrossReference(
-                kind="tham_chieu", source_id=source_id, span=target.span,
-                start=target.start, end=target.end, target_id=None,
-                target_doc=default_doc, resolution=target.resolution,
-                context=context, note="lời dẫn nêu nhiều văn bản",
+                kind="tham_chieu",
+                source_id=source_id,
+                span=target.span,
+                start=target.start,
+                end=target.end,
+                target_id=None,
+                target_doc=default_doc,
+                resolution=target.resolution,
+                context=context,
+                note="lời dẫn nêu nhiều văn bản",
             )
         doc = (
             lead_doc
@@ -383,7 +434,14 @@ def _remap_target(
         note = f"đích ngoài corpus ({doc})"
     display = doc
     return CrossReference(
-        kind="tham_chieu", source_id=source_id, span=target.span,
-        start=target.start, end=target.end, target_id=tid, target_doc=display,
-        resolution=target.resolution, context=context, note=note,
+        kind="tham_chieu",
+        source_id=source_id,
+        span=target.span,
+        start=target.start,
+        end=target.end,
+        target_id=tid,
+        target_doc=display,
+        resolution=target.resolution,
+        context=context,
+        note=note,
     )

@@ -115,6 +115,34 @@ def test_explicit_doc_number_gives_tuong_minh_null_when_out_of_corpus():
     assert by_span["Điều 4"].target_doc == "189/2025/NĐ-CP"
 
 
+def test_broken_hyphen_docnum_still_resolves_full():
+    # 72/2025/TT-BXD Điều2.Khoản5 thật: "… của Thông tư số 36/2024/TT- BGTVT
+    # ngày 15…" (nguồn gõ đứt ở gạch nối): số hiệu phải khớp trọn, không cụt.
+    text = (
+        "5. Bãi bỏ cụm từ “thanh tra” tại khoản 6 Điều 44 của Thông tư số "
+        "36/2024/TT- BGTVT ngày 15 tháng 11 năm 2024 của Bộ trưởng Bộ Giao "
+        "thông vận tải."
+    )
+    position, known = cur("72/2025/TT-BXD", "2", "5")
+    out = parse_legal_references(text, position, known)
+    got = [t for t in out if t.resolution == "tuong_minh"]
+    assert got
+    assert all(t.target_doc == "36/2024/TT-BGTVT" for t in got)
+
+
+def test_broken_hyphen_does_not_swallow_next_word():
+    # Ca âm: "TT-" đứt mà sau là chữ thường thì regex dừng ở "TT", không được
+    # nuốt từ tiếp theo (giới hạn đã biết: vẫn cụt ở "TT", chỉ yêu cầu không
+    # bịa thêm chữ ngoài số hiệu).
+    text = "khoản 1 Điều 5 của Thông tư số 41/2024/TT- như đã nêu"
+    position, known = cur("72/2025/TT-BXD", "3", None)
+    out = parse_legal_references(text, position, known)
+    got = [t for t in out if t.resolution == "tuong_minh"]
+    assert got
+    assert all("như" not in t.target_doc for t in got)
+    assert all(t.target_doc == "41/2024/TT" for t in got)
+
+
 def test_common_name_resolves_to_original_number():
     # 168 Điều20.Khoản6.Điểmd thật: "khoản 1 Điều 64 của Luật Trật tự, an toàn
     # giao thông đường bộ" → số hiệu gốc 36/2024/QH15 (bảng chỉ ánh xạ tên →
@@ -443,9 +471,7 @@ def test_full_run_invariants_on_three_docs():
     known = set(docs)
     total = nulls = 0
     seen_res = set()
-    id_re = re.compile(
-        r"^[^:]+:Điều\d+[a-z]?(?:\.Khoản\d+[a-z]?)?(?:\.Điểm.+)?$"
-    )
+    id_re = re.compile(r"^[^:]+:Điều\d+[a-z]?(?:\.Khoản\d+[a-z]?)?(?:\.Điểm.+)?$")
     for doc, name in docs.items():
         provs = parse_vbpl_html((SOURCES / name).read_text(encoding="utf-8"))
         assert any("id" in p for p in provs)
@@ -480,7 +506,4 @@ def test_find_doc_mentions_without_address_heads():
     assert find_doc_mentions(
         "SỬA ĐỔI MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 82/2024/TT-BCA NGÀY 15/03/2025"
     ) == [("82/2024/TT-BCA", "explicit")]
-    assert (
-        find_doc_mentions("Trong Thông tư này, các từ ngữ được hiểu như sau:")
-        == []
-    )
+    assert find_doc_mentions("Trong Thông tư này, các từ ngữ được hiểu như sau:") == []

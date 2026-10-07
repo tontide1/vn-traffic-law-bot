@@ -89,10 +89,15 @@ def test_index_map_keeps_same_doc_targets():
         if p.get("id") == f"{ND168}:Điều6.Khoản16.Điểmb"
     ]
     plain = extract_cross_references(
-        nodes, doc_id=ND168, target_index=index_of(ND168),
+        nodes,
+        doc_id=ND168,
+        target_index=index_of(ND168),
     )
     mapped = extract_cross_references(
-        nodes, doc_id=ND168, target_index=index_of(ND168), index_map=index_map,
+        nodes,
+        doc_id=ND168,
+        target_index=index_of(ND168),
+        index_map=index_map,
     )
     assert [(r.target_id) for r in mapped] == [(r.target_id) for r in plain]
     assert all(r.target_id is not None for r in mapped)
@@ -136,7 +141,9 @@ def test_amendment_directives_are_skipped():
         if p.get("id") == f"{ND151}:Điều38.Khoản2.Điểmb"
     )
     rels38 = extract_cross_references(
-        [node38b], doc_id=ND151, target_index=index_of(ND151),
+        [node38b],
+        doc_id=ND151,
+        target_index=index_of(ND151),
     )
     assert rels38 and all(r.target_id is None for r in rels38)
     assert {r.target_doc for r in rels38} == {"10/2020/NĐ-CP"}
@@ -174,9 +181,9 @@ def test_chapter_title_scopes_quotes_without_amend_relations():
     # nên đích null. (Tầng Chương của bài học ticket 16 vòng 3.)
     rels = _extract238_no16()
     got = [
-        r for r in rels
-        if r.context == "noi_dung_sua_doi"
-        and r.source_id.endswith("Điều7.Khoản4")
+        r
+        for r in rels
+        if r.context == "noi_dung_sua_doi" and r.source_id.endswith("Điều7.Khoản4")
     ]
     assert got
     assert {r.target_doc for r in got} == {ND168}
@@ -304,3 +311,20 @@ def test_basic_same_doc_reference():
     )
     for r in got:
         assert node["text"][r.start : r.end] == r.span
+
+
+def test_broken_hyphen_chapter_title_resolves_full_doc():
+    # 72/2025 Chương III: "…THÔNG TƯ SỐ 41/2024/TT- BGTVT…" (nguồn gõ đứt ở
+    # gạch nối): tham chiếu tương đối trong Điều10 phải trỏ vào số hiệu đủ
+    # (không kèm amend_relations để đi đúng đường tiêu đề Chương).
+    provs = list(provisions("72/2025/TT-BXD", "72-2025-TT-BXD.vbpl.html"))
+    own = {p.get("id") for p in provs if p.get("id")}
+    rels = extract_cross_references(
+        provs, doc_id="72/2025/TT-BXD", target_index={"72/2025/TT-BXD": own}
+    )
+    got = [r for r in rels if r.source_id == "72/2025/TT-BXD:Điều10.Khoản1"]
+    scoped = [r for r in got if r.span != "Điều 77"]  # "Điều 77" là tham chiếu
+    # Luật thật (đích khác, đúng); còn lại theo tiêu đề Chương III.
+    assert scoped
+    assert all(r.target_doc == "41/2024/TT-BGTVT" for r in scoped)
+    assert all(not (r.target_doc or "").endswith("-") for r in got)
