@@ -94,6 +94,9 @@ p2–p4 toàn annex; **không còn đơn vị nào raise**.
 - **Vision không đủ để tự tin**: bảng có nhiều nhóm cột mà prompt không nói "trích đủ tất cả nhóm cột"
   thì model chỉ trả nhóm đầu, `auto_check` vẫn `pass` (kiểm tự động chỉ so sự có mặt của số, không biết
   số thuộc cột nào). Đã bắt được ca này ở 27/VBHN-BXD Điều 7 và trích lại; lần sau phải đếm cột đối chiếu ảnh.
+  Ca thứ hai (07/10, audit mắt của omp): 74/2026/VBHN-TT-BXD Điều 6 từng **thiếu cả Bảng 1** (60/50) vì
+  prompt ghi "MỘT bảng" cho trang có hai bảng; đã trích lại. `auto_check` không bắt được vì số trùng Bảng 2.
+  Còn việc nhỏ: kiểm xác định "mọi nhãn `Bảng N` ở text layer phải có trong bản trích" (ticket 08, Comments).
 - **`reference/` (91MB, 397 file, đang tracked)** chứa chuỗi giống Gemini API key của tác giả gốc
   (`reference/Agentic-RAG-Traffic-Law/research/claw.ipynb`). Repo GitHub hiện **private**; trước khi public
   phải purge `reference/` khỏi lịch sử git (PLAN, mục rủi ro).

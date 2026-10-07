@@ -27,6 +27,8 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Bất biến chunk phải so theo **định danh provision**, không so chuỗi text: NĐ 168 có những Điểm khác Điều nhưng text giống hệt (`Điều6.Khoản3.Điểmb` và `Điều8.Khoản3.Điểmb`), so chuỗi báo lỗi giả (70 ca). Tiêu đề Điều 7 NĐ 168 có lỗi in "giấy phép lái của" ở cả HTML lẫn PDF chính thống: chunk giữ nguyên văn, không sửa.
 - BM25 trên chunk không tra được theo địa chỉ pháp lý: "Điều 6 Nghị định 168/2024/NĐ-CP" trả chunk có tham chiếu "Điều 6" trong thân (token `điều_6` có ở thân nhiều chunk, số hiệu có ở mọi chunk nên idf gần 0). Tra theo cấu trúc là việc của S1 (ADR-0004), đừng kỳ vọng BM25 làm.
 
+- Bản trích bảng bằng model vision có thể **thiếu cả một bảng** mà `auto_check` vẫn `pass` (74/2026/VBHN-TT-BXD Điều 6 mất Bảng 1 vì số 60/50 trùng Bảng 2; "20/20 số khớp" chỉ chứng minh không bịa, không chứng minh đủ). Prompt "MỘT bảng" cho trang có nhiều bảng là nguyên nhân. Khi nhận bản trích: đếm số bảng/nhóm cột trên ảnh và nhãn `Bảng N` ở text layer, rồi mới coi là đủ.
+
 ## Conventions
 
 - Chạy Python qua `uv run`. Các job GPU nặng (fine-tune, full ablation) chạy trên Kaggle.
