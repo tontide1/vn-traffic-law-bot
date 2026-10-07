@@ -16,7 +16,7 @@ Ghép địa chỉ đích từ **hai nơi**: tiêu đề Điều của văn bả
 
 **Đọc trước:** `.scratch/p1-corpus/spec.md`, ADR-0002 (kể cả addendum 05/10/2026), ADR-0012, ADR-0004, ticket 14, `docs/corpus/candidates.md`.
 
-**Blocked by:** 11, 14.
+**Blocked by:** 14 (phần trích xuất chỉ thị, bắt đầu được ngay). 11 chỉ chặn **phần tích hợp** vào bộ dựng corpus (sinh `relations.jsonl`, trạng thái vào `provisions.jsonl`); nới cạnh 08/10/2026 với sự đồng ý của chủ dự án. Phần trích xuất là hàm thuần trên provision do parser sinh, ở module mới, **không sửa `registry.py` / `build.py`** cho tới khi 11 xong (ticket 11 đang sửa hai file đó).
 
 **Status:** ready-for-agent
 
