@@ -18,7 +18,7 @@ Chunker độc lập với `relations.jsonl`: trạng thái bãi bỏ và phạm
 **Status:** ready-for-agent
 
 - [ ] Bộ bất biến chạy trên **mọi** văn bản HTML trong phạm vi và xanh: (a) không mất chữ, không lặp phần thân; (b) mọi con số pháp lý của provision có trong ít nhất một chunk của provision đó; (c) không chunk nào vượt `max_len` (1024); (d) không chunk chứa chuỗi footer vbpl; (e) ID chunk duy nhất; (f) `provision_id` của mọi chunk có trong `provisions.jsonl`
-- [ ] Lá sửa đổi quá cỡ được tách theo khoản trích dẫn rồi theo câu, `provision~n`, và bất biến (a) vẫn đúng; kiểm trên ít nhất 184/2025 Điều 20 Khoản 27 và 105/2026/TT-BCA Điều 2
+- [ ] Lá sửa đổi quá cỡ được tách theo khoản trích dẫn rồi theo câu, `provision~n`, và bất biến (a) vẫn đúng; kiểm trên ít nhất một lá quá cỡ có thật trong các văn bản `index=true` (sau bộ lọc ticket 11, 184/2025 chỉ còn Điều 27 và 72/2025 là `index=false`, nên ví dụ cũ "184/2025 Điều 20 Khoản 27" không còn trong corpus: chọn ca khác bằng cách đo lại) và 105/2026/TT-BCA Điều 2
 - [ ] Chunk `Khoản#tail` chỉ sinh khi Khoản bị tách; đoạn kết của Khoản mang Lời dẫn của Khoản (kiểm trên 94/2026 Điều 19 Khoản 1 và các ca đã đo)
 - [ ] `annex_extracted` có `auto_check: pass` thành chunk riêng gắn provision cha với nhãn rõ; node `needs-review` không index; chunk provision vẫn giữ bảng text layer nguyên văn
 - [ ] Test snapshot trên file thật cho: Điều 6 Khoản 1 và Khoản 16 NĐ 168, một chỉ thị sửa đổi của 238/2026, một Khoản bị tách thành chunk Điểm (kiểm Lời dẫn được mang đủ), một chunk `#tail`
