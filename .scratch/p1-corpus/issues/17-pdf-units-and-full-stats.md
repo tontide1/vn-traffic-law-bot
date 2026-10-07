@@ -46,3 +46,31 @@ chép tay từ `candidates.md`:
 - cờ `index` đã chốt sẵn cho cả 25 hàng (12 `true`: 49/55/58/65-2026/74/27/29-VBHN,
   51/2024/TT-BGTVT, 36/2024/TT-BYT, 62/2026/TT-BCA, 47/2024/TT-BGTVT, 71/2025/TT-BXD;
   13 `false`, trong đó 14/18/19-VBHN-BCA vì đơn vị 13/16/17 dựng từ văn bản thành phần).
+
+### Danh sách việc CODE làm được trên Ubuntu (agent đề xuất 07/10/2026, chưa làm — chờ chủ dự án duyệt)
+
+Phần dưới đây **không chạy được** trên Ubuntu (cần PDF nặng), nhưng code/test thì viết và
+kiểm được bằng fixture nhỏ hoặc bằng trang mẫu đã đo; chủ dự án duyệt rồi giao thì agent
+làm trước, phần chạy đủ 19 đơn vị vẫn để máy Arch.
+
+1. **Registry 12 văn bản PDF** (`docs/corpus/units.toml`): điền `source`/`parser = "vbpl_pdf"`/
+   `issued`/`effective` cho 12 hàng `loaded = false` (49/55-VBHN-VPQH, 58/65/2026/74/2026/27/29-VBHN-BXD,
+   47/2024/TT-BGTVT, 36/2024/TT-BYT, 51/2024/TT-BGTVT, 62/2026/TT-BCA, 71/2025/TT-BXD),
+   giữ nguyên `doc_id` (hậu tố `#pN` cho part Công báo); test đối chiếu lại với
+   `manifest.md` lưu ý 1/10 và với 65 file trong `sources/`.
+2. **Điền ngày ban hành/hiệu lực cho 25 hàng `loaded = false`** bằng `corpus/document_meta.py`
+   trích từ chính văn bản (không chép tay `candidates.md`), theo đúng mục "Nhận từ ticket
+   11 (vòng 2)" ở trên; test mở rộng `tests/test_registry.py` cho nhóm PDF.
+3. **Nhật ký nhiễu riêng của PDF** (`vbpl_pdf_parser._is_noise`: header CÔNG BÁO, khối
+   người ký, số trang) theo ADR-0017 (khớp nguyên văn, có nhật ký) + test bằng 2–3 trang
+   mẫu đã cắt ra fixture (không cần chạy cả file).
+4. **Audit tiêu đề Chương/Mục nhánh PDF**: mở rộng luật ticket 09 cho PDF, test bằng
+   fixture trang có tiêu đề thật + dòng chỉ gồm số/ký hiệu (đã có ca trong `tests/test_pdf_only_units.py`).
+5. **Cổng "không mất chữ" cho phần cắt trước seam**: hôm nay `_cut_signature` (HTML) và
+   `_is_noise` (PDF) cắt trước `classify_text_blocks` nên cổng của ticket 09 không thấy;
+   viết cổng đối chiếu "trang đọc được = trang parse + trang trong errata/nhật ký" cho
+   nhánh PDF bằng code (không cần máy mạnh).
+6. **Mở rộng `tests/test_chunk_invariants.py` cho đơn vị PDF**: cùng bộ bất biến (a)–(f)
+   chạy trên `chunk_document` của 12 văn bản PDF, ghim số chunk sau khi đo trên Arch.
+7. **Bộ lọc theo Điều cho văn bản PDF sửa nhiều văn bản** (nếu cần): 24/2026 đã xong; các
+   văn bản PDF khác chưa thấy ca cần lọc.
