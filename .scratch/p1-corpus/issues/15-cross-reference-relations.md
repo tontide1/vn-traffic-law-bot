@@ -38,3 +38,13 @@ miss, chấm mẫu) và bảng chấm `.scratch/p1-corpus/grading-15-crossref-sa
 (100/100, omp chấm chéo sau). Tích hợp `relations.jsonl` + chiều ngược chờ báo.
 
 - **Review của kiến trúc sư (08/10/2026) cho phần TRÍCH XUẤT của opencode (chưa commit, chưa đóng ticket):** dựng lại độc lập trên dòng `provisions.jsonl`: 2.628 quan hệ, 2.356 hợp lệ (báo cáo ghi 2.929 vì trích trên văn bản parse đầy đủ, chưa qua bộ lọc ticket 11); 0 `target_id` ngoài tập ID, 0 lệch tiền tố; mẫu chấm tay 37 quan hệ phân tầng gần như đều đúng. **Lỗi thật:** văn bản đích NGẦM ở lời dẫn của Điều: 151 Điều 1 ("Nghị định này quy định chi tiết … Luật Trật tự, an toàn giao thông đường bộ bao gồm:") có 7 Khoản "Điều N về …" là Điều của Luật, bị gán vào chính 151 (2 `target_id` hợp lệ sai: Điều1.Khoản1 → 151:Điều6, Điều1.Khoản4 → 151:Điều35.Khoản5; 5 null note sai). Không phải lỗi nguồn như opencode ghi. **Lưu ý tích hợp:** dòng artifact có `"id": null` làm `extract_cross_references` sập; phải trích trên provision đã giữ sau bộ lọc. Mẫu chấm 100/100 do chính opencode chấm: cần chấm chéo độc lập (omp, ép tầng yếu và kiểm cả văn bản đích). Chốt: 105-Điều6.Khoản3.Điểma ("Điểm a khoản 1 Điều 6" trần) ghi nhận bỏ sót, không làm luật phạm vi tổ tiên mới.
+
+### Chấm chéo độc lập mẫu 100 quan hệ (08/10/2026)
+
+Trong mẫu chấm chéo của omp (xem Comments ticket 16), tầng `tham_chieu`: **15/15 ĐÚNG**; thêm nhóm
+"đích ngoài corpus" 8/8 và "đích null có note" 8/8 đúng. Nhóm đích là văn bản `index=false` nhưng phân giải
+sang VBHN được kiểm riêng: `72/2025` sửa `36/2024/TT-BGTVT` → đích là provision của `29/VBHN-BXD@2026-06-12`;
+tham chiếu Luật `36/2024/QH15` → đích là provision của `55/VBHN-VPQH` — **đúng thiết kế VBHN thay mặt văn bản gốc** (ADR-0002).
+
+Ghi nhận độ phủ: 2.628 quan hệ ở phiên 07/10 → **3.835 `tham_chieu`** sau khi nạp nhóm PDF (văn bản đích nhiều
+hơn: 12 đơn vị PDF + 218). Số `target_id` hợp lệ 2.354 → **3.517** (sau khi sửa lỗi phân giải ID mang tiền tố part `#pN`).

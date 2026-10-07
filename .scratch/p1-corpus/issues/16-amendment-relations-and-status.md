@@ -77,3 +77,26 @@ khoản do 62/2026/TT-BCA chèn thêm)?
 - **Chấm chéo độc lập của omp (QA, Muse Spark), mẫu 62 quan hệ, seed 20261007** (`/tmp/omp/ticket16-crossgrade.md`, không commit): 55 đúng, 6 sai, 1 mơ hồ. Phát hiện thật, tôi đã kiểm lại: `_extract_bosung_new` chỉ lấy neo đầu tiên nên "Bổ sung cụm từ … tại A; B; C" mất B, C: sót khoảng 9 đích (238 Điều19.Khoản2/3/4/6/8, 236 Điều16.Khoản1); các đích bị sót đều tồn tại và chứa cụm neo. Xác nhận bằng ví dụ pháp lý hai lỗi trạng thái (151 Điều 18 bị bãi bỏ nhưng Khoản1–8 còn hiệu lực). **Điểm mù của omp:** chấm 37/2026 đúng vì kiểm địa chỉ theo văn bản đích do phép trích gán sẵn; không kiểm văn bản đích theo tiêu đề Chương (xem mục "Sửa lại câu hỏi 1"). Bài học: phép chấm phải kiểm cả văn bản đích lẫn địa chỉ.
 
 - **Review vòng 2 và 3 (08/10/2026), phần TRÍCH XUẤT đạt, commit riêng; ticket vẫn mở cho phần tích hợp:** tôi tự chạy lại: 466 quan hệ (457 + 9 đa neo), 79 đúng 2 `bi_sua_doi`, 168 còn hiệu lực/sửa đổi/bãi bỏ = 1117/175/4 (88 provision kế thừa, 0 kế thừa sai tiền tố), 238 Điều19 Khoản2/3/4/6/8 ra 4/3/2/2/2 quan hệ, 236 Điều16.Khoản1 ra Điều1.Khoản4 + Điều27; test xanh và ruff sạch (cả trên HEAD sạch chỉ thêm hai file này). **omp chấm lại độc lập, kiểm cả văn bản đích:** 66/66 đúng (37/2026 14/14 theo tiêu đề Chương; "bổ sung cụm từ" 22/22 không sót neo; văn bản đích theo Điều đúng cho 184, 236, 238, 105; 10 provision kế thừa của 168 đúng không lan quá; mẫu ngẫu nhiên 20/20). Báo cáo omp: `/tmp/omp/ticket16-regrade.md` (không commit). Ba bài học đã vào MEMORY (đích theo Chương; trạng thái lan xuống con; tự chấm không độc lập). **Còn lại của ticket:** (1) tích hợp vào bộ dựng: `relations.jsonl` mức provision + trạng thái vào `provisions.jsonl`, **đích phải là văn bản được index** (37/2026 sửa 79/2024 nhưng text index là 41/VBHN-BCA@2025-09-11: VBHN có 401 ID, 350 trùng text với 79 gốc), nhận tập ID theo từng văn bản đích (13/2025 sửa 65, 72, 73), chỉ trích trên provision đã giữ sau bộ lọc, bất biến `source_id`/`target_id` có trong `provisions.jsonl`; (2) note của quan hệ tới văn bản ngoài cặp ghi "đích ngoài corpus (<số hiệu>)", không khẳng định neo không tồn tại; (3) bảng chấm 100 của opencode (`grading-16-amendment-sample.md`, chưa commit) phải dựng lại trên bộ 466 sau tích hợp; hai agent chấm chéo đã cho kết quả riêng.
+
+### Chấm chéo độc lập mẫu 100 quan hệ — omp, 08/10/2026 (kiến trúc sư đã kiểm lại từng ca then chốt)
+
+Nguồn chấm: artifact dựng trên cây sạch (`2026-10-08@5cbf2a0`, 4.947 quan hệ). Mẫu phân tầng
+`random.Random(20261008)`: 15 ca mỗi loại `sua_doi/bo_sung/thay_the/bai_bo/tham_chieu` + 8 `ngoài corpus`
++ 8 `đích null có note` + 9 `đích nằm ở văn bản nhiều part (#pN)`. Kết quả: **99/99 ca phán được = ĐÚNG,
+0 ca SAI**, 1 ca không đủ thông tin ([54], xem dưới). Kiến trúc sư tự kiểm lại [2154] (đích `58/…#p1:Điều39.Khoản4.Điểmb`
+khớp câu chỉ thị), [2487]/[2462] (khối trích thay thế gán đúng cho 168) và [2346] (neo `bo_sung`) — khớp.
+
+**Chốt ngữ nghĩa cần ghi vào tài liệu:** với `bo_sung`, `target_id` là **ĐIỂM NEO** (chỗ chèn), không phải
+địa chỉ mới; địa chỉ mới nằm ở `detail` (vd `moi_vao_sau:Điều 25a`). Người đọc `relations.jsonl` cần biết
+điều này trước khi dùng để mở rộng truy vấn (S2).
+
+**Hai hạn chế đã ghi nhận, KHÔNG sửa trong bộ đóng băng (cố ý giữ nguyên số để không phá bản chấm chéo):**
+1. `[54]`: `09/2025/TT-BXD:Điều1.Khoản2` ("Thay thế cụm từ … tại khoản 1 Mục I") → `target_doc = 19/2005/TT-BXD`
+   (ngoài corpus), `target_id = null`, `resolution = khong_phan_giai`, nhưng **`note` rỗng** — thiếu câu
+   "đích ngoài corpus (19/2005/TT-BXD)". Nguyên nhân: note chỉ được ghi khi `target.article is not None`.
+2. Tham chiếu **tương đối** nằm trong khối văn bản trích thay thế bị gán cho chính văn bản sửa đổi khi văn bản
+   bị sửa **ngoài corpus**: `65/2026/VBHN-BXD` Điều 67 Khoản 1 (khối trích của Điều 13 NĐ 56/2019) sinh 4 quan hệ
+   `tuong_doi` gán cho `65/2026`, trong đó 1 ca thành `65/2026:Điều1.Khoản2` (SAI, đáng lẽ "đích ngoài corpus").
+   Đối chứng đúng: `238/2026 Điều12.Khoản1` → khối trích thuộc 168 (trong corpus) được gán đúng cho 168 ⇒ luật
+   đúng phải là "khối trích thuộc **văn bản bị sửa**", và văn bản bị sửa ở đây ngoài corpus.
+   → ghi vào `HANDOFF.md` để xử lý sau đóng băng.
