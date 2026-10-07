@@ -26,7 +26,17 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-__all__ = ["PROMPT", "MODEL", "VARIANT", "check_numbers", "build_artifact", "extract"]
+__all__ = [
+    "PROMPT",
+    "MODEL",
+    "VARIANT",
+    "build_artifact",
+    "check_numbers",
+    "check_table_labels",
+    "extract",
+    "extracted_table_labels",
+    "source_table_labels",
+]
 
 MODEL = "opencode-go/muse-spark-1.3-contributor"
 VARIANT = "xhigh"
@@ -71,6 +81,59 @@ def check_numbers(extracted: str, source_text: str) -> list[str]:
     return missing
 
 
+_LABEL_RE = re.compile(r"B[ảa]ng\s*(\d+[a-zA-Z]?)", re.IGNORECASE)
+
+
+def source_table_labels(source_text: str) -> list[str]:
+    """Nhãn "Bảng N" có trong text layer nguồn (theo thứ tự, đã bỏ trùng)."""
+    labels: list[str] = []
+    for match in _LABEL_RE.finditer(source_text):
+        label = match.group(1)
+        if label not in labels:
+            labels.append(label)
+    return labels
+
+
+def extracted_table_labels(body: str) -> list[str]:
+    """Nhãn "Bảng N" của **phần thân** bản trích: dòng nhãn đứng ngay trước mỗi bảng.
+
+    Bẫy đã gặp ở ticket 08: bản trích thiếu hẳn một bảng vẫn có "Bảng 1" trong
+    tiêu đề (`title:` ở front-matter và dòng `## …`), nên phép kiểm chỉ đếm nhãn ở
+    phần thân, ngay trước dòng bắt đầu bảng Markdown (`| … |`), bỏ qua dòng tiêu
+    đề `#` và dòng trống.
+    """
+    labels: list[str] = []
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            continue
+        previous = index - 1
+        if previous >= 0 and lines[previous].lstrip().startswith("|"):
+            continue  # đang trong bảng, không phải dòng đầu bảng
+        while previous >= 0 and not lines[previous].strip():
+            previous -= 1
+        if previous < 0:
+            continue
+        candidate = lines[previous].strip()
+        if candidate.startswith("#"):
+            continue  # dòng tiêu đề, không phải nhãn bảng
+        for match in _LABEL_RE.finditer(candidate):
+            if match.group(1) not in labels:
+                labels.append(match.group(1))
+    return labels
+
+
+def check_table_labels(extracted_body: str, source_text: str) -> list[str]:
+    """Nhãn "Bảng N" có ở nguồn nhưng **không** có trong phần thân bản trích.
+
+    Ca thật (ticket 08): `74-VBHN-TT-BXD.congbao.dieu6-p4-5.md` thiếu hẳn Bảng 1 mà
+    `auto_check` vẫn `pass` vì 60/50 cũng có ở Bảng 2 — `check_numbers` chỉ chứng
+    minh không bịa số, không chứng minh đủ bảng.
+    """
+    present = set(extracted_table_labels(extracted_body))
+    return [label for label in source_table_labels(source_text) if label not in present]
+
+
 def _pages_text(pdf: Path, first: int, last: int) -> str:
     out = subprocess.run(
         ["pdftotext", "-f", str(first), "-l", str(last), "-layout", str(pdf), "-"],
@@ -110,13 +173,15 @@ def build_artifact(
     body: str,
     missing: list[str],
     when: dt.date,
+    missing_labels: list[str] | None = None,
     raw_path: Path | None = None,
     extra_prompt: str | None = None,
 ) -> str:
     """Ghép artifact markdown: metadata + prompt + bản trích + kết quả kiểm."""
     first, last = pages
     page_span = f"{first}" if first == last else f"{first}-{last}"
-    status = "pass" if not missing else "needs-review"
+    missing_labels = missing_labels or []
+    status = "pass" if not missing and not missing_labels else "needs-review"
     lines = [
         "---",
         "kind: annex_extracted",
@@ -141,6 +206,8 @@ def build_artifact(
         "",
         f"- Nguồn: `pdftotext -f {first} -l {last} -layout {source}`",
         f"- Số trong bản trích không thấy ở nguồn: {missing or 'không có'}",
+        "- Nhãn Bảng có ở nguồn nhưng thiếu trong phần thân bản trích: "
+        f"{missing_labels or 'không có'}",
     ]
     if raw_path is not None:
         lines.append(f"- Output thô của model: `{raw_path.as_posix()}`")
@@ -191,7 +258,9 @@ def extract(
             [*cmd, full_prompt], capture_output=True, text=True, timeout=900
         )
         body = _CLI_NOISE_RE.sub("", _ANSI_RE.sub("", proc.stdout)).strip()
-    missing = check_numbers(body, _pages_text(pdf, first, last))
+    source_text = _pages_text(pdf, first, last)
+    missing = check_numbers(body, source_text)
+    missing_labels = check_table_labels(body, source_text)
     text = build_artifact(
         doc_id=doc_id,
         title=title,
@@ -200,6 +269,7 @@ def extract(
         body=body,
         missing=missing,
         when=when,
+        missing_labels=missing_labels,
         extra_prompt=extra_prompt,
     )
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -222,7 +292,9 @@ def assemble(
     raw_text = raw.read_text(encoding="utf-8")
     body = _CLI_NOISE_RE.sub("", _ANSI_RE.sub("", raw_text)).strip()
     first, last = pages
-    missing = check_numbers(body, _pages_text(pdf, first, last))
+    source_text = _pages_text(pdf, first, last)
+    missing = check_numbers(body, source_text)
+    missing_labels = check_table_labels(body, source_text)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         build_artifact(
@@ -233,6 +305,7 @@ def assemble(
             body=body,
             missing=missing,
             when=when,
+            missing_labels=missing_labels,
             raw_path=raw,
             extra_prompt=extra_prompt,
         ),
