@@ -115,20 +115,33 @@ def extract_amendment_relations(
     target_doc: str,
     target_ids: set[str] | frozenset,
     known_docs: set[str] | frozenset | None = None,
+    targets_by_doc: dict[str, set[str] | frozenset] | None = None,
+    index_map: dict[str, str] | None = None,
 ) -> list[AmendmentRelation]:
-    """Trích quan hệ từ provision của văn bản sửa đổi (xem docstring mô-đun)."""
+    """Trích quan hệ từ provision của văn bản sửa đổi (xem docstring mô-đun).
+
+    Một văn bản sửa đổi có nhiều đích (13/2025 sửa 65, 72, 73): truyền thêm
+    `targets_by_doc` (số hiệu → tập ID); thiếu thì dùng `target_doc` duy nhất.
+    `index_map` (số hiệu gốc → văn bản đang index, vd 79/2024 → VBHN-41) để
+    đích trỏ vào text được index; ngoài map thì giữ nguyên số hiệu.
+    """
     known = set(known_docs or ()) | {amending_doc, target_doc}
-    targets = set(target_ids)
+    id_sets: dict[str, set[str]] = {target_doc: set(target_ids)}
+    for doc, ids in (targets_by_doc or {}).items():
+        id_sets.setdefault(doc, set(ids))
+    index_map = dict(index_map or {})
     out: list[AmendmentRelation] = []
     chapter_title: str | None = None
     for node in provisions:
         if node["kind"] == "chapter":
             chapter_title = node.get("title") or node["text"]
-        if node["kind"] == "article" and "id" in node:
+        # Hàng artifact có khóa "id" với giá trị null (khác parser thiếu khóa):
+        # chuẩn hoá ở đây để không sập ở dưới.
+        if node["kind"] == "article" and node.get("id"):
             out.extend(
                 _extract_article(
                     provisions, node, chapter_title, amending_doc, target_doc,
-                    targets, known,
+                    id_sets, known,
                 )
             )
     out.sort(key=lambda r: (r.source_id, KIND_ORDER.get(r.kind, 9), r.start))
@@ -191,7 +204,7 @@ def _extract_article(
     chapter_title: str | None,
     amending_doc: str,
     target_doc: str,
-    targets: set[str],
+    id_sets: dict[str, set[str]],
     known: set[str],
 ) -> list[AmendmentRelation]:
     title = article["text"]
@@ -206,7 +219,7 @@ def _extract_article(
             out.extend(
                 _extract_directive(
                     node, title, chapter_title, scope, amending_doc, target_doc,
-                    targets, known,
+                    id_sets, known,
                 )
             )
         return out
@@ -215,7 +228,7 @@ def _extract_article(
     # Điều chỉ-thị-tiêu-đề (105/37/236-Điều1…): quan hệ từ tiêu đề (+ nội dung).
     return _extract_title_only(
         provisions, article, title, title_kind, contents, chapter_title,
-        amending_doc, target_doc, targets, known,
+        amending_doc, target_doc, id_sets, known,
     )
 
 
@@ -283,22 +296,22 @@ def _remap(
     parsed: list,
     amended_doc: str,
     amending_doc: str,
-    targets: set[str],
-    indexed_doc: str,
+    id_sets: dict[str, set[str]],
 ) -> list[tuple]:
     """Đổi đích 'văn bản hiện tại' (văn bản sửa đổi) sang văn bản bị sửa;
-    chỉ giữ target_id khi văn bản đích có tập kiểm chứng và ID thuộc tập đó."""
+    chỉ giữ target_id khi ID thuộc tập kiểm chứng của ĐÚNG văn bản đích."""
     remapped = []
     for target in parsed:
         doc = amended_doc if target.target_doc == amending_doc else target.target_doc
         tid = None
-        if doc == indexed_doc and target.article is not None:
+        ids = id_sets.get(doc)
+        if ids is not None and target.article is not None:
             candidate = f"{doc}:Điều{target.article}"
             if target.clause is not None:
                 candidate += f".Khoản{target.clause}"
             if target.item is not None:
                 candidate += f".Điểm{target.item}"
-            tid = candidate if candidate in targets else None
+            tid = candidate if candidate in ids else None
         remapped.append((target, doc, tid))
     return remapped
 
@@ -337,7 +350,7 @@ def _extract_directive(
     scope: CurrentPosition,
     amending_doc: str,
     target_doc: str,
-    targets: set[str],
+    id_sets: dict[str, set[str]],
     known: set[str],
 ) -> list[AmendmentRelation]:
     text = node["text"]
@@ -349,7 +362,7 @@ def _extract_directive(
     if _BOSUNG_NEW_RE.match(stripped) and kind == "bo_sung":
         return _extract_bosung_new(
             node, stripped, current, title, chapter_title,
-            amending_doc, target_doc, targets, known,
+            amending_doc, target_doc, id_sets, known,
         )
     body = text
     parsed = _drop_quoted(_parse_addresses(body, current, known), text)
@@ -371,10 +384,10 @@ def _extract_directive(
     return [
         _relation_from_target(
             node["id"], kind, target, doc, tid, text, "chi_thi", amending_doc,
-            target_doc,
+            id_sets,
         )
         for target, doc, tid in _remap(
-            parsed, amended, amending_doc, targets, target_doc
+            parsed, amended, amending_doc, id_sets
         )
     ]
 
@@ -429,7 +442,7 @@ def _extract_bosung_new(
     chapter_title: str | None,
     amending_doc: str,
     target_doc: str,
-    targets: set[str],
+    id_sets: dict[str, set[str]],
     known: set[str],
 ) -> list[AmendmentRelation]:
     """'Bổ sung X vào sau/trước Y': mỗi neo một quan hệ tới provision đang tồn
@@ -473,14 +486,14 @@ def _extract_bosung_new(
                     resolution="khong_phan_giai", origin="chi_thi",
                     note=(
                         "không tách được provision neo"
-                        if amended == target_doc
+                        if amended in id_sets
                         else f"đích ngoài corpus ({amended})"
                     ),
                 )
             )
             continue
         for target, doc, tid in _remap(
-            chosen, amended, amending_doc, targets, target_doc
+            chosen, amended, amending_doc, id_sets
         ):
             start = node["text"].find(target.span, at)
             if start < 0:  # phòng thủ: đoạn neo không tìm lại được nguyên văn
@@ -493,7 +506,7 @@ def _extract_bosung_new(
                 # tập ID; văn bản khác (vd 82/2024) thì ngoài corpus, không đoán.
                 note = (
                     f"provision neo không có trong {doc}"
-                    if doc == target_doc
+                    if doc in id_sets
                     else f"đích ngoài corpus ({doc})"
                 )
             out.append(
@@ -516,7 +529,7 @@ def _extract_title_only(
     chapter_title: str | None,
     amending_doc: str,
     target_doc: str,
-    targets: set[str],
+    id_sets: dict[str, set[str]],
     known: set[str],
 ) -> list[AmendmentRelation]:
     """Điều chỉ-thị-tiêu-đề: địa chỉ từ tiêu đề (+ nội dung mang động từ)."""
@@ -529,7 +542,7 @@ def _extract_title_only(
     if bosung and title_kind == "bo_sung":
         return _extract_bosung_new(
             article, stripped, current, title, chapter_title,
-            amending_doc, target_doc, targets, known,
+            amending_doc, target_doc, id_sets, known,
         )
     body_texts = [
         c["text"] for c in contents if _verb_kind(c["text"]) is not None
@@ -545,7 +558,7 @@ def _extract_title_only(
     for body in body_texts:
         parsed = _drop_quoted(_parse_addresses(body, current, known), body)
         for target, doc, tid in _remap(
-            parsed, amended, amending_doc, targets, target_doc
+            parsed, amended, amending_doc, id_sets
         ):
             if target.article is not None and (
                 target.clause is not None or target.item is not None
@@ -554,7 +567,7 @@ def _extract_title_only(
             body_targets.append((target, doc, tid, body))
     out: list[AmendmentRelation] = []
     for target, doc, tid in _remap(
-        title_parsed, amended, amending_doc, targets, target_doc
+        title_parsed, amended, amending_doc, id_sets
     ):
         if (
             target.clause is None and target.item is None
@@ -564,14 +577,14 @@ def _extract_title_only(
         out.append(
             _relation_from_target(
                 article["id"], title_kind, target, doc, tid, title,
-                "tieu_de", amending_doc, target_doc,
+                "tieu_de", amending_doc, id_sets,
             )
         )
     for target, doc, tid, body in body_targets:
         out.append(
             _relation_from_target(
                 article["id"], title_kind, target, doc, tid, body,
-                "noi_dung", amending_doc, target_doc,
+                "noi_dung", amending_doc, id_sets,
             )
         )
     return out
@@ -586,12 +599,12 @@ def _relation_from_target(
     text: str,
     origin: str,
     amending_doc: str,
-    validated_doc: str,
+    id_sets: dict[str, set[str]],
 ) -> AmendmentRelation:
     detail = _detail(text, kind)
     note = ""
     if tid is None and target.article is not None:
-        if doc != validated_doc:
+        if doc not in id_sets:
             note = f"đích ngoài corpus ({doc})"
         else:
             note = (

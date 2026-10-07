@@ -556,6 +556,33 @@ def test_out_of_pair_doc_note_is_out_of_corpus():
     assert got[0].note == "đích ngoài corpus (82/2024/TT-BCA)"
 
 
+def test_targets_by_doc_validates_per_doc():
+    # Một văn bản sửa đổi nhiều đích (13/2025 sửa 65, 72, 73): tập ID theo từng
+    # văn bản đích; target_id chỉ đặt khi thuộc tập của ĐÚNG văn bản đích.
+    provs13 = list(provisions("13/2025/TT-BCA", "13-2025-TT-BCA.vbpl.html"))
+    ids65 = target_ids("65/2024/TT-BCA", "65-2024-TT-BCA.vbpl.html")
+    ids72 = target_ids("72/2024/TT-BCA", "72-2024-TT-BCA.vbpl.html")
+    ids73 = target_ids("73/2024/TT-BCA", "73-2024-TT-BCA.vbpl.html")
+    rels = extract_amendment_relations(
+        provs13,
+        amending_doc="13/2025/TT-BCA",
+        target_doc="65/2024/TT-BCA",
+        target_ids=ids65,
+        targets_by_doc={
+            "65/2024/TT-BCA": ids65,
+            "72/2024/TT-BCA": ids72,
+            "73/2024/TT-BCA": ids73,
+        },
+    )
+    assert rels
+    for r in rels:
+        if r.target_id is not None:
+            assert r.target_id in (
+                ids65 | ids72 | ids73
+            ), (r.source_id, r.target_id)
+            assert r.target_id.startswith(r.target_doc + ":")
+
+
 def test_bai_bo_list_gives_atomic_targets():
     # 238 Điều19.Khoản17 "Bãi bỏ điểm d, điểm đ, điểm e, điểm g khoản 17 Điều 32"
     # → 4 quan hệ bai_bo, đích 168 (đối chiếu NĐ 238 + NĐ 168).
@@ -566,3 +593,4 @@ def test_bai_bo_list_gives_atomic_targets():
     assert got == {
         ("bai_bo", f"{ND168}:Điều32.Khoản17.Điểm{x}") for x in ("d", "đ", "e", "g")
     }
+

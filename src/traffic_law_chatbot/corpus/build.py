@@ -58,6 +58,9 @@ _FIELDS = (
     "section_title",
     "annex_note",
     "index",
+    "status",
+    "status_via",
+    "status_inherited_from",
     "corpus",
 )
 _DOC_FIELDS = (
@@ -86,7 +89,22 @@ _DOC_FIELDS = (
     "nodes_kept",
     "corpus",
 )
-_REL_FIELDS = ("kind", "source_doc", "target_doc", "note", "corpus")
+_REL_FIELDS = (
+    "level",
+    "kind",
+    "source_doc",
+    "target_doc",
+    "source_id",
+    "target_id",
+    "span",
+    "start",
+    "end",
+    "resolution",
+    "detail",
+    "origin",
+    "note",
+    "corpus",
+)
 # Nhật ký làm sạch (ADR-0017) giữ trường của parser, thêm `address` cho dòng bị
 # bộ lọc theo Điều bỏ, và mã Bản corpus.
 _LOG_FIELDS = (
