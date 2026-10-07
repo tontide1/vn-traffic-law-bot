@@ -12,7 +12,43 @@ from traffic_law_chatbot.corpus.vision_extract import (
     check_table_labels,
     extracted_table_labels,
     norm_number,
+    source_table_labels,
 )
+
+
+# Chuỗi THẬT của 27/VBHN-BXD tr.8–12 (Bộ Xây dựng viết "Bảng số N"; "c)6 …" có
+# số footnote xen giữa mục và nhãn). Trước sửa: `source_table_labels` trả [] nên
+# cổng `check_table_labels` mù, và bản trích mất cả 4 nhãn vẫn `auto_check: pass`.
+SOURCE_TEXT_27_DIEU7 = (
+    "a) Bảng số 1: SỐ TT\n"
+    "b) Bảng số 2: SỐ TT\n"
+    "c)6 Bảng số 3: SỐ TT\n"
+    "d) Bảng số 4: SỐ TT\n"
+)
+
+
+def test_source_table_labels_nhan_cach_viet_bang_so():
+    assert source_table_labels(SOURCE_TEXT_27_DIEU7) == ["1", "2", "3", "4"]
+    assert source_table_labels("Bảng 1\nBảng 2") == ["1", "2"]
+    assert source_table_labels("   Bảng số 10:") == ["10"]
+
+
+def test_source_table_labels_khong_bat_dan_chieu_trong_van_xuoi():
+    """Nhãn phải ở đầu dòng hoặc ngay sau mục a)/b)… — không bắt câu dẫn chiếu."""
+    assert source_table_labels("quy định tại Bảng số 1 của Thông tư này") == []
+    assert source_table_labels("Kèm theo Bảng 2 và Bảng 3 nêu trên") == []
+    assert source_table_labels("theo điểm a) Bảng số 1 quy định") == ["1"]
+
+
+def test_check_table_labels_bat_ban_trich_thieu_bang_so_3():
+    """Cổng phải cắn khi thân bản trích thiếu một nhãn "Bảng số N" của nguồn."""
+    body = "Bảng số 1: SỐ TT\n| a | b |\n\nBảng số 2: SỐ TT\n| c | d |\n"
+    assert check_table_labels(body, SOURCE_TEXT_27_DIEU7) == ["3", "4"]
+    full = (
+        "Bảng số 1: SỐ TT\n| a | b |\n\nBảng số 2: SỐ TT\n| c | d |\n\n"
+        "c)6 Bảng số 3: SỐ TT\n| e | f |\n\nd) Bảng số 4: SỐ TT\n| g | h |\n"
+    )
+    assert check_table_labels(full, SOURCE_TEXT_27_DIEU7) == []
 
 
 def test_norm_number_gop_phan_cach_nghin_va_dau_thap_phan():
