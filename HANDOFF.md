@@ -42,6 +42,16 @@ p2–p4 toàn annex; **không còn đơn vị nào raise**.
 2b. ~~Ticket 16, 4 đích của 37/2026 không có trong 79~~ — **đã giải thích, không cần Arch**: 37/2026 có 3 Chương sửa 3 Thông tư khác nhau (Chương I → 79/2024, Chương II → 82/2024/TT-BCA, Chương III → 02/2018/TT-BCA); opencode gán nhầm mọi chỉ thị cho 79. Sửa ở ticket 16 vòng 3 (đích lấy từ tiêu đề Chương).
 3. Trong lúc chưa có Arch: làm được 10, 11, 12, 14 (xong), 16, 15 (phần HTML) và code + test fixture của 18/20 trên Ubuntu. **Không** freeze tham số chunk (ADR-0016) và không đóng 09, 13, 17, 19 khi chưa chạy Arch.
 
+## Việc nhỏ đã phát hiện, chưa giao (08/10/2026)
+
+1. **`address`/`chapter` của Chương/Mục dán liền tiêu đề** (omp soát, tôi đã đo): 336/2025 có 3 Chương + 2 Mục (`Chương INHỮNG QUY ĐỊNH CHUNG`,
+   `Chương IIITHẨM QUYỀN…`, `Chương IVĐIỀU KHOẢN…`, `Mục 1\xa0VI PHẠM…`) và **210 provision mang `chapter` bẩn**; 158/2024 (`index=false`) 17 hàng và 996
+   provision. `title` đã tách đúng, chỉ `address`/`chapter` còn dính. Cách làm: nhận số La Mã theo **dãy liên tục** (số kế tiếp = trước + 1; "ICÁC" có thể là
+   I + CÁC hoặc IC, nên không tham lam), chuẩn hoá NBSP, lỗi to thì `raise`; `text` giữ nguyên nguồn (cổng không mất chữ). Giao pi sau ticket 11 vòng 2.
+2. Kiểm xác định "mọi nhãn `Bảng N` ở text layer phải có trong bản trích" cho `vision_extract.py` (ticket 08, Comments).
+3. Khối ký/Nơi nhận còn là `annex` ở 236/2026, 336/2025, 72/2024 (không index, nhẹ): gộp vào ticket 17.
+4. 105/2026: preamble chẻ 12 dòng, thiếu dòng quốc hiệu (nhẹ, không ảnh hưởng index).
+
 ## Việc đã chốt trong phiên (đừng làm lại)
 
 1. Bỏ `51-2024-TT-BGTVT.congbao-p5.pdf` (chỉ là hình biển báo) — đã `git rm`.
