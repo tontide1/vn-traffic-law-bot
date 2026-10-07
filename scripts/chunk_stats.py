@@ -29,7 +29,6 @@ __all__ = ["collect_chunks", "report"]
 # Trạng thái per văn bản — in ra cả khi chưa đo được để thấy độ phủ 19 đơn vị.
 MEASURED = "measured"
 SKIPPED_UNLOADED = "skipped (loaded=false)"
-SKIPPED_PARSER = "skipped (parser not wired)"
 SKIPPED_MISSING = "skipped (không có trong artifact)"
 EMPTY = "no chunk"
 

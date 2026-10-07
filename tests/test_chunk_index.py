@@ -194,9 +194,9 @@ def corpus() -> dict:
 def test_index_size_equals_chunks_of_indexed_documents(corpus):
     """Chưa có trạng thái nào: mọi provision còn hiệu lực ⇒ index đủ số chunk."""
     index = ChunkIndex.build(corpus["chunks"], rows=corpus["rows"])
-    assert len(index.chunks) == len(corpus["chunks"]) == 1512
+    assert len(index.chunks) == len(corpus["chunks"]) == 3199
     assert index.stats["dropped_repealed"] == 0
-    assert index.stats["live"] == 1512
+    assert index.stats["live"] == 3199
     assert all(chunk["status"] == STATUS_LIVE for chunk in index.chunks)
 
 
@@ -212,7 +212,7 @@ def test_real_repealed_provision_disappears_from_index(corpus):
     ids = {chunk["chunk_id"] for chunk in index.chunks}
     assert target not in ids
     assert not any(chunk.startswith(f"{target}.") for chunk in ids)
-    assert len(index.chunks) < 1512
+    assert len(index.chunks) < 3199
     hits = index.search("Không chấp hành hiệu lệnh của đèn tín hiệu giao thông", k=5)
     assert all(chunk["chunk_id"] != target for chunk, _ in hits)
 

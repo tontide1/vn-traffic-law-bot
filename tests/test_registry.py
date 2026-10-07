@@ -30,6 +30,10 @@ EXPLICIT_IDS = {"41-VBHN-BCA.bocongan.html": "41/VBHN-BCA@2025-09-11"}
 
 DOCUMENTS = reg.load_documents()
 LOADED = tuple(d for d in DOCUMENTS if d.loaded)
+# Nhóm HTML và nhóm PDF có hai đường trích metadata khác nhau (parser HTML vs
+# `pdftotext` trang đầu), nên các test "đối chiếu chính văn bản" tách theo parser.
+HTML_LOADED = tuple(d for d in LOADED if d.parser == "vbpl_html")
+PDF_LOADED = tuple(d for d in LOADED if d.parser == "vbpl_pdf")
 UNITS = reg.load_registry()
 RELATIONS = reg.load_relations()
 
@@ -53,11 +57,11 @@ def _candidates_rows(number: str) -> list[str]:
 def test_registry_declares_every_html_source_once():
     """25 file HTML trong `docs/corpus/sources/` được khai đúng một lần, và mọi
     nguồn khai báo đều có thật (checklist: registry khớp danh sách file nguồn)."""
-    declared = [d.source.name for d in LOADED]
+    declared = [d.source.name for d in HTML_LOADED]
     on_disk = sorted(p.name for p in reg.sources_dir().glob("*.html"))
     assert sorted(declared) == on_disk
     assert len(declared) == len(set(declared)) == 25
-    for document in LOADED:
+    for document in HTML_LOADED:
         assert document.source.exists(), document.source
         assert document.source.parent == reg.sources_dir()
 
@@ -102,14 +106,14 @@ def test_loaded_documents_appear_in_candidates():
         assert document.number in CANDIDATE_TEXT, document.number
 
 
-@pytest.mark.parametrize("document", LOADED, ids=lambda d: d.doc_id)
+@pytest.mark.parametrize("document", HTML_LOADED, ids=lambda d: d.doc_id)
 def test_issued_date_matches_the_document_itself(document: reg.Document):
     """Ngày ban hành phải bằng dòng "Hà Nội, ngày …" của chính văn bản (25/25)."""
     html = document.source.read_text(encoding="utf-8")
     assert issued_date(html) == document.issued
 
 
-@pytest.mark.parametrize("document", LOADED, ids=lambda d: d.doc_id)
+@pytest.mark.parametrize("document", HTML_LOADED, ids=lambda d: d.doc_id)
 def test_effective_date_derives_from_the_document_itself(document: reg.Document):
     """Ngày hiệu lực suy từ câu "… có hiệu lực … ngày …" của Điều hiệu lực: văn bản
     thường là ngày sớm nhất không sớm hơn ngày ban hành; VBHN (không phải văn bản
@@ -121,7 +125,7 @@ def test_effective_date_derives_from_the_document_itself(document: reg.Document)
     assert expected == document.effective
 
 
-@pytest.mark.parametrize("document", LOADED, ids=lambda d: d.doc_id)
+@pytest.mark.parametrize("document", HTML_LOADED, ids=lambda d: d.doc_id)
 def test_title_matches_the_document_itself(document: reg.Document):
     """Tiêu đề chép từ nguồn, không bịa: phải là chuỗi con của chữ văn bản.
 
@@ -282,20 +286,32 @@ PDF_DOC_IDS = (
     "47/2024/TT-BGTVT",
     "71/2025/TT-BXD",
 )
-# Ngày KHÔNG trích được từ trang 1 (lý do ghi kèm trong `status_note`): trang ký/ảnh
-# trang ký, bìa Công báo, hoặc Điều hiệu lực nằm ở trang sau. Ticket 17 điền sau khi
-# parse đủ trên máy Arch.
-PDF_DATE_EXCEPTIONS = {
-    "49/VBHN-VPQH@2026-03-17": "issued",
-    "55/VBHN-VPQH@2026-03-23": "issued",
-    "58/VBHN-BXD@2026-07-02": "issued+effective",
-    "27/VBHN-BXD@2026-06-12": "issued+effective",
-    "29/VBHN-BXD@2026-06-12": "issued+effective",
-    "36/2024/TT-BYT": "issued+effective",
-    "62/2026/TT-BCA": "effective",
-    "47/2024/TT-BGTVT": "effective",
-    "71/2025/TT-BXD": "effective",
-    "218/2026/NĐ-CP": "effective",
+# Ngày KHÔNG trích được từ lớp text trang 1 mà phải đọc từ ẢNH (QA vision omp
+# 08/10/2026): trang ký/ảnh trang ký, bìa Công báo, hoặc Điều hiệu lực nằm ở trang
+# sau. Giá trị dưới đây là số đã QA; `status_note` phải ghi rõ nguồn ảnh.
+PDF_DATES_FROM_IMAGE = {
+    "49/VBHN-VPQH@2026-03-17": {"issued": date(2026, 3, 17)},
+    "55/VBHN-VPQH@2026-03-23": {"issued": date(2026, 3, 23)},
+    "58/VBHN-BXD@2026-07-02": {
+        "issued": date(2026, 7, 2),
+        "effective": date(2025, 1, 1),
+    },
+    "27/VBHN-BXD@2026-06-12": {
+        "issued": date(2026, 6, 12),
+        "effective": date(2025, 9, 1),
+    },
+    "29/VBHN-BXD@2026-06-12": {
+        "issued": date(2026, 6, 12),
+        "effective": date(2025, 1, 1),
+    },
+    "36/2024/TT-BYT": {
+        "issued": date(2024, 11, 16),
+        "effective": date(2025, 1, 1),
+    },
+    "62/2026/TT-BCA": {"effective": date(2026, 5, 18)},
+    "47/2024/TT-BGTVT": {"effective": date(2025, 1, 1)},
+    "71/2025/TT-BXD": {"effective": date(2025, 12, 31)},
+    "218/2026/NĐ-CP": {"effective": date(2026, 8, 10)},
 }
 
 
@@ -314,19 +330,42 @@ def _pdf_page_one(document: reg.Document) -> str:
     ).stdout
 
 
-def test_pdf_documents_declare_sources_and_stay_unloaded():
-    """13 văn bản PDF khai `source`/`sources` + `parser = "vbpl_pdf"` nhưng vẫn
-    `loaded = false`: chỉ parse được trên máy Arch (ticket 17), cờ này khai tường
-    minh nên `documents.jsonl` không gọi parse nhầm."""
+def test_pdf_documents_are_loaded_with_source_and_parser():
+    """12 văn bản PDF (ticket 17) đã `loaded = true`, có file nguồn và parser
+    `vbpl_pdf`; `218/2026` giữ `loaded = false` vì `index = false`."""
     by_id = {document.doc_id: document for document in DOCUMENTS}
+    assert {d.doc_id for d in PDF_LOADED} == set(PDF_DOC_IDS) | {
+        "218/2026/NĐ-CP"
+    }
     for doc_id in PDF_DOC_IDS:
         document = by_id[doc_id]
         assert document.parser == "vbpl_pdf", doc_id
-        assert document.loaded is False, doc_id
+        assert document.loaded is True, doc_id
         files = list(document.sources) or [document.source]
         assert files and all(path is not None and path.exists() for path in files)
         assert all(path.parent == reg.sources_dir() for path in files)
-        assert "ticket 17" in document.status_note, doc_id
+        assert document.issued and document.effective and document.title, doc_id
+    not_loaded = by_id["218/2026/NĐ-CP"]
+    assert not_loaded.parser == "vbpl_pdf"
+    # 218 nạp để quan hệ sửa đổi lan trạng thái sang 58/VBHN nhưng `index = false`
+    # nên không sinh chunk.
+    assert not_loaded.loaded is True and not_loaded.index is False
+    assert not_loaded.effective == date(2026, 8, 10)
+    assert "lan trạng thái" in not_loaded.status_note
+
+
+@pytest.mark.parametrize("document", PDF_LOADED, ids=lambda d: d.doc_id)
+def test_pdf_title_is_verbatim_in_the_document(document: reg.Document):
+    """Tiêu đề nhóm PDF chép nguyên văn từ trang 1 của chính văn bản.
+
+    Không dùng `title_of_document` cho nhánh PDF: bìa VBHN gộp khối lịch sử hợp
+    nhất vào cùng đoạn nên hàm đó trả về cả câu "… được sửa đổi, bổ sung bởi:".
+    Cổng ở đây là chuỗi con nguyên văn trên `pdftotext` trang 1 — nguồn độc lập
+    với parser.
+    """
+    text = re.sub(r"\s+", " ", _pdf_page_one(document))
+    assert document.title, document.doc_id
+    assert document.title in text, document.doc_id
 
 
 def test_pdf_sources_are_named_in_manifest():
@@ -345,23 +384,22 @@ def test_pdf_sources_are_named_in_manifest():
 @pytest.mark.parametrize("doc_id", PDF_DOC_IDS + ("218/2026/NĐ-CP",))
 def test_pdf_dates_come_from_the_document_page_one(doc_id: str):
     """Ngày ban hành/hiệu lực ghi trong registry phải trích lại được từ **trang đầu**
-    của chính văn bản (`document_meta`), hoặc nằm trong danh sách ngoại lệ có lý do."""
+    của chính văn bản (`document_meta`), hoặc là giá trị đã QA bằng ẢNH (ghi rõ
+    trong `status_note`) khi trang 1 không mang ngày."""
     document = next(d for d in DOCUMENTS if d.doc_id == doc_id)
     text = _pdf_page_one(document)
     issued = issued_date_in_text(text)
     effective = effective_date_in_text(
         text, issued, consolidated=document.type == "vbhn"
     )
-    if doc_id in PDF_DATE_EXCEPTIONS:
-        exception = PDF_DATE_EXCEPTIONS[doc_id]
-        if "issued" in exception:
-            assert document.issued is None, doc_id
-        if "effective" in exception:
-            assert document.effective is None, doc_id
-        assert "ticket 17" in document.status_note, doc_id
-        return
-    assert document.issued == issued, (doc_id, document.issued, issued)
-    assert document.effective == effective, (doc_id, document.effective, effective)
+    from_image = PDF_DATES_FROM_IMAGE.get(doc_id, {})
+    for field, expected_text in (("issued", issued), ("effective", effective)):
+        value = getattr(document, field)
+        if field in from_image:
+            assert value == from_image[field], (doc_id, field, value)
+            assert "ẢNH" in document.status_note, doc_id
+            continue
+        assert value == expected_text, (doc_id, field, value, expected_text)
 
 
 def test_pdf_dates_do_not_contradict_candidates_md():
