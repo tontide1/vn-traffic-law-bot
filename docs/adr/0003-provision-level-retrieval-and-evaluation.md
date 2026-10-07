@@ -11,3 +11,4 @@ Chunk được sinh từ provision theo cách thích ứng: Điều quá dài th
 
 - Bước gộp điểm theo văn bản của champion bị bỏ. BM25, dense, RRF và reranker được giữ lại, nhưng số ứng viên và các hằng số phải tune lại trên dev set.
 - Số liệu của champion (R@5 0,9513) không phải baseline của dự án này.
+- Cách tách và nội dung mang theo của chunk được tinh chỉnh ở ADR-0016 (mang lời dẫn của provision cha, header không có Chương/Mục, trần 512 token).

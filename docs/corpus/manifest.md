@@ -104,6 +104,15 @@ trang chi tiết vbpl.vn; `congbao` = PDF Công báo; `signed`/`vanban` = PDF k�
       `QCVN 41:2024/…` (parser PDF đã tách riêng làm mốc ổn định) trở đi → `kind="annex"`.
       Test `test_51p1_qcvn_dup_blocked_pending_hook` ghi nhận blocker này.
 
+12. **Bảng biểu trích bằng model vision (ticket 08, 07/10/2026)** — nguồn: `docs/corpus/extracted/`
+    (6 bảng của `74/2026/VBHN-TT-BXD`, `27/VBHN-BXD`, `58/VBHN-BXD`). Model
+    `opencode-go/muse-spark-1.3-contributor#xhigh`, ảnh `pdftoppm -r 150`, quy ước **một unit = mọi
+    trang bảng vắt qua**, kiểm tự động `check_numbers` (mọi số trong bản trích phải có trong text layer
+    của chính các trang nguồn; không khớp → `needs-review`). Prompt nguyên văn + cách chạy lại:
+    `docs/corpus/extracted/README.md` và `src/traffic_law_chatbot/corpus/vision_extract.py`.
+    Đây là `kind="annex_extracted"`, **không phải** provision gốc; việc index chờ
+    `docs/adr/0015-index-annex-extracted.md`.
+
 ## Chuyển đổi DOC → HTML (đơn vị 15, ticket 04)
 
 `41-VBHN-BCA.bocongan.doc` là Word 97 OLE (149 revision, fast save) — không tự giải mã

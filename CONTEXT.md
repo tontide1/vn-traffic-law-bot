@@ -36,6 +36,10 @@ _Avoid_: chunk, đoạn, mục (khi ý là Điều/Khoản/Điểm)
 Đường dẫn duy nhất tới một provision, ví dụ "Điểm a Khoản 4 Điều 7 Nghị định 168/2024/NĐ-CP".
 _Avoid_: vị trí, location
 
+**Lời dẫn**:
+Phần text của một provision đứng trước các provision con của nó, thường mang con số pháp lý và điều kiện chung cho mọi con; ví dụ "Phạt tiền từ 400.000 đồng đến 600.000 đồng đối với người điều khiển xe thực hiện một trong các hành vi vi phạm sau đây:" ở Khoản 1 Điều 6 NĐ 168, đứng trước các Điểm mô tả hành vi.
+_Avoid_: tiêu đề (khi ý là text của Khoản), phần mở đầu
+
 **Trạng thái hiệu lực**:
 Tình trạng áp dụng của một văn bản hoặc một provision tại một thời điểm: còn hiệu lực, hết hiệu lực một phần, hết hiệu lực; riêng provision còn có thêm trạng thái bị bãi bỏ hoặc bị sửa đổi.
 _Avoid_: status (trong văn nói), active
@@ -65,7 +69,7 @@ _Avoid_: snapshot, version dữ liệu
 ### Truy hồi và trả lời
 
 **Chunk**:
-Đơn vị được index để truy hồi, sinh từ đúng một provision kèm tiêu đề các provision cha.
+Đơn vị được index để truy hồi, sinh từ đúng một provision (cùng toàn bộ provision con của nó nếu vừa trần kích thước), kèm tiêu đề và lời dẫn của các provision cha. Phần thân của các chunk trong một văn bản (không kể tiêu đề và lời dẫn của provision cha lặp lại ở đầu chunk) không chồng lấn và không bỏ sót chữ nào của provision.
 _Avoid_: dùng "chunk" để chỉ provision
 
 **Bằng chứng**:

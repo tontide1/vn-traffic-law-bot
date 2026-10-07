@@ -62,13 +62,6 @@ _NUM_FRAG_RE = re.compile(
     r"(?:\s+(?:\d+[a-z]?\.|[a-záàảãạăằẳẵặâầẩẫậéèẻẽẹêềểễệíìỉĩịóòỏõọôồổỗộơờởỡợúùủũụưừửữựýỳỷỹỵđ]\)))*\s*$",
     re.I,
 )
-
-# Latch tạm cho vùng Phụ lục OCR hỏng (36-BYT p6 "PlltJ LUC I"): ticket 05 chỉ
-# nhận tiêu đề "PHỤ LỤC ..." đúng chính tả; từ dòng này trở đi, dòng đánh số
-# "1."/"a)" không tách đoạn mới (không sinh khoản/điểm trùng ID), gộp vào đoạn
-# đang mở. Bỏ latch khi 05 phủ đủ (header Phụ lục OCR hỏng → kind="annex").
-_ANNEX_LATCH_RE = re.compile(r"^P\w+\s+LUC\s+[IVXLC]+\s*$")
-
 # Trang có lớp text hỏng, thay bằng các đoạn chép từ ảnh trang của chính PDF.
 # 55-VBHN trang 74 (ảnh scan, OCR không dấu): khoản 4–7 Điều 89; khoản 4–6 đã
 # đối chiếu khớp toàn văn Luật 36/2024 (06/10/2026). Khối chữ ký không chép.
@@ -207,13 +200,17 @@ def _is_noise(page_no: int, height: float, y0: float, y1: float, text: str) -> b
 
 
 def parse_vbhn_pdf(
-    path: str | Path, doc_id: str, expected_pages: int | None = None
+    path: str | Path,
+    doc_id: str,
+    expected_pages: int | None = None,
+    log: list[dict] | None = None,
 ) -> list[dict]:
     """Parser PDF: trả về danh sách provision (schema xem `provision_parser`)
     cộng các node kind="footnote".
 
     doc_id bắt buộc (PDF VBHN để trống ô số hiệu — manifest lưu ý 1).
     expected_pages: kiểm không mất trang (55-VBHN có lỗi flate stream).
+    log: nhật ký làm sạch, xem `classify_text_blocks` (ADR-0017).
     """
     pages = _pages(path)
     if expected_pages is not None and len(pages) != expected_pages:
@@ -225,7 +222,6 @@ def parse_vbhn_pdf(
     margin = Counter(round(r[0]) for r in rows_all if r[3] == body_size)
     margin = margin.most_common(1)[0][0]
     page_errata = _PAGE_ERRATA.get(doc_id, {})
-    in_annex = False  # latch Phụ lục OCR hỏng, xem _ANNEX_LATCH_RE
 
     paragraphs: list[list] = []  # [text, markers]
     footnotes: list[list] = []  # [số, text]
@@ -281,16 +277,7 @@ def parse_vbhn_pdf(
                     footnotes.append([None, _plain(raw)])
                 continue
             text, markers = take_markers(raw)
-            plain = _plain(raw)
-            if not in_annex and _ANNEX_LATCH_RE.match(plain):
-                in_annex = True
             head = _is_head(text)
-            if in_annex and not (
-                _HEAD_CHAPTER_RE.match(text)
-                or _HEAD_SECTION_RE.match(text)
-                or _HEAD_ARTICLE_RE.match(text)
-            ):
-                head = False  # dòng đánh số trong Phụ lục: gộp, không sinh ID
             if not paragraphs or (
                 not _NUM_FRAG_RE.match(text) and (x0 - margin > _INDENT or head)
             ):
@@ -304,8 +291,16 @@ def parse_vbhn_pdf(
             "cần errata trang trong _PAGE_ERRATA"
         )
 
-    provisions = classify_text_blocks([("text", p[0]) for p in paragraphs], doc_id)
-    owner = {m: node for p, node in zip(paragraphs, provisions) for m in p[1]}
+    owners: list[dict | None] = []
+    provisions = classify_text_blocks(
+        [("text", p[0]) for p in paragraphs], doc_id, log, owners
+    )
+    owner = {
+        m: node
+        for p, node in zip(paragraphs, owners)
+        for m in p[1]
+        if node is not None
+    }
     for num, text in footnotes:
         node = owner.get(num)
         provisions.append(

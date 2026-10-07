@@ -104,8 +104,130 @@ _ERRATA_SUBSTR: dict[str, dict[str, str]] = {
 # hai trở đi thêm hậu tố "#n"; văn bản khác vẫn raise khi ID trùng.
 _DUP_NUMBERING: frozenset[str] = frozenset({"09/2025/TT-BXD"})
 
+# Danh sách nhiễu cho phép (ADR-0017): footer của portal vbpl.vn bị nhúng vào
+# cuối trang nên dính vào provision cuối của 12 file HTML. Chỉ bỏ khi các dòng
+# này khớp NGUYÊN VĂN, đúng thứ tự và đứng ở cuối văn bản; mọi lần bỏ ghi vào
+# nhật ký làm sạch. KHÔNG dùng regex quét text phẳng (đã khớp nhầm điều khoản
+# thật, xem `_apply_errata`/ADR-0017).
+_NOISE_LINES: tuple[str, ...] = (
+    "CƠ SỞ DỮ LIỆU QUỐC GIA VỀ PHÁP LUẬT",
+    "Đơn vị chủ quản:",
+    "Bộ Tư pháp",
+)
+_END_OF_DOC = "end_of_document"
+_ACTION_DROP = "drop"
+_ACTION_ANNEX = "annex"
 
-def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list[dict]:
+# Khối chữ ký cuối văn bản: bảng ở block cuối cùng có một trong các dòng "(Đã ký)"
+# (36/2024/TT-BGTVT, 72/2024/TT-BCA) hay "(đã ký)" (336/2025/NĐ-CP) là khối chữ ký,
+# không phải quy định → node annex như bảng "Nơi nhận" (ticket 05). Khớp nguyên văn
+# một mẫu trong danh sách cho phép, chỉ ở block cuối, không quét text phẳng.
+_SIGNATURE_LINES: tuple[str, ...] = ("(Đã ký)", "(đã ký)")
+
+
+def _signature_line(text: str) -> str | None:
+    """Mẫu chữ ký khớp nguyên văn trong text của bảng (None nếu không mẫu nào)."""
+    return next((line for line in _SIGNATURE_LINES if line in text), None)
+
+
+def _apply_errata(text: str, doc_id: str) -> str:
+    """Sửa các lỗi đã đối chiếu nguồn chính thống (`_ERRATA` sửa đầu đoạn,
+    `_ERRATA_SUBSTR` sửa giữa đoạn). Đây là đường duy nhất được sửa chữ pháp lý."""
+    for old, new in _ERRATA.get(doc_id, {}).items():
+        if text.startswith(old):
+            text = new + text[len(old) :]
+            break
+    for old, new in _ERRATA_SUBSTR.get(doc_id, {}).items():
+        text = text.replace(old, new)
+    return text
+
+
+def _trailing_noise(blocks: list[tuple[str, str]], texts: list[str]) -> int:
+    """Số block nhiễu ở cuối văn bản (0 nếu không khớp trọn chuỗi cho phép).
+
+    Chỉ nhận khi chuỗi cuối văn bản khớp `_NOISE_LINES` theo đúng thứ tự, để
+    một dòng chữ pháp lý tình cờ trùng một mẫu (vd "Bộ Tư pháp" trong danh sách
+    "Nơi nhận") không bị bỏ."""
+    found = 0
+    for pattern in reversed(_NOISE_LINES):
+        i = len(blocks) - 1 - found
+        if i < 0 or blocks[i][0] != "text" or texts[i] != pattern:
+            return 0
+        found += 1
+    return found
+
+
+# Một dòng mở đầu provision khác thì dứt vùng tiêu đề Chương/Mục.
+_STRUCT_RES = (_CHAPTER_RE, _SECTION_RE, _ARTICLE_RE, _CLAUSE_RE, _ITEM_RE)
+
+
+def _inside_item_run(
+    i: int,
+    blocks: list[tuple[str, str]],
+    texts: list[str],
+    quoted: list[bool],
+) -> bool:
+    """Đoạn không đánh số ở block `i` có nằm giữa các Điểm của cùng Khoản không.
+
+    Nhìn trước tới provision cấu trúc kế tiếp, bỏ qua bảng và các đoạn không
+    đánh số (một Điểm có thể bị nhiều đoạn không đánh số cắt thành nhóm): gặp
+    Điểm trước khi gặp Khoản/Điều/Chương/Mục thì đoạn thuộc Điểm đứng trước."""
+    for j in range(i + 1, len(blocks)):
+        kind, text = blocks[j]
+        if kind != "text" or quoted[j]:
+            # Bảng và đoạn không đánh số (kể cả đoạn trích văn bản bị sửa đổi):
+            # xem tiếp, một Điểm có thể bị nhiều đoạn cắt thành nhóm.
+            continue
+        if _ITEM_RE.match(text):
+            return True
+        if _is_annex(text) or any(regex.match(text) for regex in _STRUCT_RES):
+            return False
+    return False
+
+
+def _title_of_chapter(
+    head: re.Match,
+    i: int,
+    blocks: list[tuple[str, str]],
+    texts: list[str],
+    quoted: list[bool],
+    consumed: dict[int, int],
+) -> str:
+    """Tiêu đề của node Chương/Mục ở block `i`.
+
+    Tiêu đề hoặc dán liền vào dòng Chương/Mục ("Chương INHỮNG QUY ĐỊNH CHUNG",
+    158/336) hoặc là các dòng ngay sau đó. Chỉ gom dòng tiêu đề (có chữ cái viết
+    hoa, không mở đầu provision khác) và dừng ở dòng có chữ thường hay dòng chỉ
+    gồm số/ký hiệu (`"123".isupper()` là False) — dòng "Căn cứ …" của preamble
+    thật không bị nuốt. Các block đã gom được ghi vào `consumed` (block → block
+    của node Chương/Mục) để không sinh node `preamble`."""
+    parts = []
+    glued = texts[i][head.end() :].strip()
+    if glued:
+        parts.append(glued)
+    j = i + 1
+    while j < len(blocks):
+        line = texts[j]
+        if (
+            blocks[j][0] != "text"
+            or quoted[j]
+            or _is_annex(line)
+            or any(regex.match(line) for regex in _STRUCT_RES)
+            or not line.isupper()
+        ):
+            break
+        parts.append(line)
+        consumed[j] = i
+        j += 1
+    return " ".join(parts)
+
+
+def classify_text_blocks(
+    blocks: Iterable[tuple[str, str]],
+    doc_id: str,
+    log: list[dict] | None = None,
+    owners: list[dict | None] | None = None,
+) -> list[dict]:
     """Nhận danh sách khối text theo thứ tự tài liệu, trả về danh sách provision.
 
     blocks: cặp (kind, text) — kind là "text", "table" hoặc "content" (đoạn
@@ -114,6 +236,17 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
     footnote). node kind="annex" (từ tiêu đề Phụ lục trở đi) cũng giữ đúng một
     node mỗi block.
 
+    log: nhật ký làm sạch (ADR-0017) — nếu truyền vào, mỗi dòng nhiễu bị bỏ
+    được ghi thêm một mục {"doc_id", "pattern", "text", "block_index",
+    "position", "action"} (`action` = "drop" khi bị bỏ, "annex" khi chuyển
+    thành node `annex` như bảng chữ ký cuối văn bản) để cổng "danh sách cho
+    phép" đối chiếu được.
+
+    owners: nếu truyền vào, được ghi lại để `owners[i]` là node chứa đoạn của
+    block i (None với block nhiễu bị bỏ ở cuối văn bản). Dùng để gắn footnote
+    theo số chỉ nằm trong thân, vì tiêu đề Chương/Mục gộp block nên blocks và
+    node không còn tương ứng 1:1.
+
     Schema (mỗi phần tử):
       id      — "số hiệu:ĐiềuN.Khoảnn.Điểmx"
                 (ADR-0012); chỉ article/clause/item mới có id
@@ -121,9 +254,13 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
                 | table | content | preamble | annex
       address — địa chỉ pháp lý của node ("Điều 5", "Khoản 2", "Điểm đ");
                 chapter/section không ID
-      parent  — id của node cha (article/clause; content thuộc khoản đang mở);
-                None nếu chapter/section/preamble
+      parent  — id của provision sâu nhất chứa node (ADR-0017): với
+                article/clause/item là provision cha; với content/table là
+                Điểm, Khoản hay Điều đang mở sâu nhất; None nếu
+                chapter/section/preamble
       text    — nguyên văn đoạn text (bảng giữ nguyên dạng text)
+      title   — riêng chapter/section: tiêu đề Chương/Mục; **không có key** nếu
+                văn bản không có dòng tiêu đề
     """
     out: list[dict] = []
     seen: dict[str, str] = {}
@@ -151,20 +288,25 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
         seen[pid] = text
         return pid
 
-    errata = _ERRATA.get(doc_id, {})
-    errata_substr = _ERRATA_SUBSTR.get(doc_id, {})
-
-    def _apply_errata(text: str) -> str:
-        for old, new in errata.items():
-            if text.startswith(old):
-                text = new + text[len(old) :]
-                break
-        for old, new in errata_substr.items():
-            text = text.replace(old, new)
-        return text
-
     blocks = list(blocks)
-    texts = [_apply_errata(text) for _, text in blocks]
+    n_blocks = len(blocks)
+    texts = [_apply_errata(text, doc_id) for _, text in blocks]
+    noise = _trailing_noise(blocks, texts)
+    if noise:
+        for i in range(len(blocks) - noise, len(blocks)):
+            if log is not None:
+                log.append(
+                    {
+                        "doc_id": doc_id,
+                        "pattern": texts[i],
+                        "text": blocks[i][1],
+                        "block_index": i,
+                        "position": _END_OF_DOC,
+                        "action": _ACTION_DROP,
+                    }
+                )
+        blocks = blocks[: len(blocks) - noise]
+        texts = texts[: len(texts) - noise]
     # Nội dung văn bản bị sửa đổi (ticket 05): chỉ thị sửa đổi kết thúc bằng
     # "… như sau:" mở vùng trích dẫn, kéo dài tới chỉ thị sửa đổi kế tiếp hoặc
     # tiêu đề Điều/Chương/Mục kế tiếp. Đoạn trong vùng không sinh provision.
@@ -191,34 +333,84 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             open_quote = True
 
     annex = False
+    consumed: dict[int, int] = {}
+    cur_item: dict | None = None  # Điểm cuối của Khoản đang mở
+    item_open = False  # Điểm cuối kết thúc bằng ":" → nhận đoạn nối phía sau
+
+    def _paragraph_owner(i: int) -> dict | None:
+        """Provision sâu nhất chứa đoạn không đánh số ở block `i` (ADR-0017).
+
+        Giữa các Điểm thì thuộc Điểm đứng trước; sau Điểm cuối thì thuộc Điểm
+        nếu đoạn trước (Điểm đó) kết thúc bằng ":", còn lại là đoạn kết của
+        Khoản (hoặc Điều khi chưa có Khoản).
+        """
+        if cur_item is not None and (
+            item_open or _inside_item_run(i, blocks, texts, quoted)
+        ):
+            return cur_item
+        return cur_clause or cur_article
+
     for i, (kind, _raw_text) in enumerate(blocks):
+        if i in consumed:
+            # Block là dòng tiêu đề Chương/Mục đã gắn vào node Chương/Mục.
+            continue
         text = texts[i]
-        if annex or _is_annex(text) or (kind == "table" and "Nơi nhận" in text):
+        # Bảng chữ ký ở block cuối văn bản (sau provision cuối) không phải quy
+        # định: cùng nhánh annex với bảng "Nơi nhận", chữ vẫn nguyên trong node.
+        signature_line = (
+            _signature_line(text)
+            if not annex and kind == "table" and i == len(blocks) - 1
+            else None
+        )
+        signature_block = signature_line is not None
+        if (
+            annex
+            or _is_annex(text)
+            or signature_block
+            or (kind == "table" and "Nơi nhận" in text)
+        ):
             # Phụ lục / mẫu biểu / bảng chữ ký–nơi nhận: node riêng, không sinh
             # provision và không dính vào Điều cuối.
+            if signature_block and log is not None:
+                log.append(
+                    {
+                        "doc_id": doc_id,
+                        "pattern": signature_line,
+                        "text": text,
+                        "block_index": i,
+                        "position": _END_OF_DOC,
+                        "action": _ACTION_ANNEX,
+                    }
+                )
             annex = True
             cur_article = None
             cur_clause = None
+            cur_item = None
+            item_open = False
             out.append(
                 {"kind": "annex", "address": None, "parent": None, "text": text}
             )
             continue
         if kind == "table":
-            # Bảng giữ nguyên dạng text, gắn vào Điều hiện tại (nếu có)
+            # Bảng giữ nguyên dạng text, thuộc provision sâu nhất đang mở
+            # (ADR-0017): Điểm › Khoản › Điều.
+            owner = cur_item or cur_clause or cur_article
             out.append(
                 {
                     "kind": "table",
-                    "address": cur_article["address"] if cur_article else None,
-                    "parent": cur_article["id"] if cur_article else None,
+                    "address": owner["address"] if owner else None,
+                    "parent": owner["id"] if owner else None,
                     "text": text,
                 }
             )
             continue
 
+        # Đoạn không đánh số (kể cả đoạn trích nội dung văn bản bị sửa đổi)
+        # thuộc provision sâu nhất đang chứa nó.
         if quoted[i]:
             # Nội dung văn bản bị sửa đổi (trích dẫn trong chỉ thị sửa đổi): gắn
             # vào provision đang mở, không sinh ID.
-            owner = cur_clause or cur_article
+            owner = _paragraph_owner(i)
             out.append(
                 {
                     "kind": "content",
@@ -229,19 +421,22 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             )
             continue
 
-        if _CHAPTER_RE.match(text):
+        head = _CHAPTER_RE.match(text) or _SECTION_RE.match(text)
+        if head:
             cur_article = None
             cur_clause = None
-            out.append(
-                {"kind": "chapter", "address": text, "parent": None, "text": text}
-            )
-            continue
-        if _SECTION_RE.match(text):
-            cur_article = None
-            cur_clause = None
-            out.append(
-                {"kind": "section", "address": text, "parent": None, "text": text}
-            )
+            cur_item = None
+            item_open = False
+            node = {
+                "kind": "chapter" if _CHAPTER_RE.match(text) else "section",
+                "address": text,
+                "parent": None,
+                "text": text,
+            }
+            title = _title_of_chapter(head, i, blocks, texts, quoted, consumed)
+            if title:
+                node["title"] = title
+            out.append(node)
             continue
         if _ARTICLE_RE.match(text):
             address = re.sub(r"\s+", " ", _ARTICLE_HEAD_RE.match(text).group(1))
@@ -255,6 +450,8 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             }
             cur_clause = None
             last_letter = -1
+            cur_item = None
+            item_open = False
             out.append(cur_article)
             continue
         clause_match = _CLAUSE_RE.match(text)
@@ -270,6 +467,8 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
                 "text": text,
             }
             last_letter = -1
+            cur_item = None
+            item_open = False
             out.append(cur_clause)
             continue
         item_match = _ITEM_RE.match(text)
@@ -286,19 +485,20 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             address = f"Điểm {letter}"
             parent = cur_clause if cur_clause is not None else cur_article
             pid = _check_dup(f"{parent['id']}.{address.replace(' ', '')}", text)
-            out.append(
-                {
-                    "id": pid,
-                    "kind": "item",
-                    "address": address,
-                    "parent": parent["id"],
-                    "text": text,
-                }
-            )
+            cur_item = {
+                "id": pid,
+                "kind": "item",
+                "address": address,
+                "parent": parent["id"],
+                "text": text,
+            }
+            item_open = text.rstrip().endswith(":")
+            out.append(cur_item)
             continue
-        # Đoạn không đánh số: thuộc khoản đang mở (đoạn tiếp của khoản, câu kết sau
-        # các điểm); chưa có khoản thì là lead-in của Điều; ngoài Điều là preamble.
-        owner = cur_clause or cur_article
+        # Đoạn không đánh số không nằm trong nhóm Điểm: thuộc Khoản đang mở
+        # (đoạn tiếp của khoản, câu kết sau các điểm); chưa có khoản thì là
+        # lead-in của Điều; ngoài Điều là preamble.
+        owner = _paragraph_owner(i)
         if owner is not None:
             out.append(
                 {
@@ -310,4 +510,17 @@ def classify_text_blocks(blocks: Iterable[tuple[str, str]], doc_id: str) -> list
             )
             continue
         out.append({"kind": "preamble", "address": None, "parent": None, "text": text})
+
+    if owners is not None:
+        # Mỗi block (trừ block tiêu đề đã gộp và block nhiễu ở cuối) sinh đúng
+        # một node theo thứ tự, nên ánh xạ được dựng bằng cách duyệt song song.
+        owners.clear()
+        owners.extend([None] * n_blocks)
+        nodes = iter(out)
+        for i in range(len(blocks)):
+            if i not in consumed:
+                owners[i] = next(nodes)
+        assert next(nodes, None) is None
+        for i, head in consumed.items():
+            owners[i] = owners[head]
     return out

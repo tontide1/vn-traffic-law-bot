@@ -25,8 +25,8 @@ Metric: Recall@5/10, MRR, nDCG@10 theo gold provision; citation P/R; độ đún
 
 | Giai đoạn | Thời gian | Nội dung | Cổng qua | Trạng thái |
 |---|---|---|---|---|
-| **P0 Khởi tạo + spike** | 05–07/10 | Khung repo (uv, ruff, pytest, compose PG + Qdrant). Spike BM25X (ADR-0006). Gọi thử LiteLLM với Gemini, Ollama, vLLM và llama.cpp để lấy JSON theo schema, pin phiên bản và hash (ADR-0007). Đo VRAM khi chạy embedding + reranker trên GTX 1660S | BM25X đạt, nếu không thì chuyển sang fallback. Model vừa VRAM | ✅ xong ([ticket](.scratch/p0-bootstrap/issues/)) |
-| **P1 Corpus** | 06–12/10 | Chốt `docs/corpus/candidates.md`, tải file nguồn (HTML/DOCX để parse, kèm PDF; commit tất cả theo ADR-0010). Parser tách văn bản thành provision. Chunker thích ứng. Trích tham chiếu chéo thành quan hệ. Ghi `documents/provisions/relations.jsonl`, nạp vào PG, index vào Qdrant và BM25X | Test parser trên mẫu NĐ 168 và Luật 36 (VBHN) | 🔄 đang làm ([ticket](.scratch/p1-corpus/issues/)) |
+| **P0 Khởi tạo + spike** | 05–07/10 | Khung repo (uv, ruff, pytest, compose PG + Qdrant). Spike BM25X (ADR-0006; trượt cổng, thay bằng BM25 tự viết ở ADR-0014). Gọi thử LiteLLM với Gemini, Ollama, vLLM và llama.cpp để lấy JSON theo schema, pin phiên bản và hash (ADR-0007). Đo VRAM khi chạy embedding + reranker trên GTX 1660S | BM25X đạt, nếu không thì chuyển sang fallback (đã chuyển: ADR-0014). Model vừa VRAM | ✅ xong ([ticket](.scratch/p0-bootstrap/issues/)) |
+| **P1 Corpus** | 06–12/10 | Chốt `docs/corpus/candidates.md`, tải file nguồn (HTML/DOCX để parse, kèm PDF; commit tất cả theo ADR-0010). Parser tách văn bản thành provision. Chunker thích ứng. Trích tham chiếu chéo thành quan hệ. Ghi `documents/provisions/relations.jsonl`, nạp vào PG, index vào Qdrant và BM25 tự viết (ADR-0014; không dùng BM25X) | Test parser trên mẫu NĐ 168 và Luật 36 (VBHN) | 🔄 đang làm ([ticket](.scratch/p1-corpus/issues/)) |
 | **P2 Đánh giá** | 09–15/10 | Gold set 100 câu (LLM viết nháp, chủ dự án duyệt). Dev set tổng hợp. Metric ở mức provision kèm paired bootstrap. Chạy B0–B2, R1, R2 | Có số baseline | ⏳ chưa bắt đầu |
 | **P3 Retrieval hiểu cấu trúc + fine-tune** | 13–20/10 | S1–S3. Fine-tune reranker trên Kaggle T4 (R3), theo quy tắc chống rò rỉ ở ADR-0009. **Nếu trễ thì cắt phần fine-tune trước tiên** | Có số RQ1 và RQ2 | ⏳ chưa bắt đầu |
 | **P4 Answer + sản phẩm** | 16–24/10 | Analyzer, generator, kiểm tra trích dẫn (G0/G1). API SSE với hàng đợi riêng cho từng request. Guest + tài khoản (JWT). Rate limit và trần ngân sách. Trace. UI React gồm chat, panel trích dẫn hiện nguyên văn provision, feedback, đổi mật khẩu. Trang admin (tài khoản, trace, feedback, chi phí theo ngày). **Nếu trễ thì cắt nhóm feedback và chi phí của trang admin trước** (xem tạm bằng SQL); không cắt đường lõi từ câu hỏi tới câu trả lời đã qua kiểm tra trích dẫn | Chạy được trọn luồng từ câu hỏi đến câu trả lời | ⏳ chưa bắt đầu |
@@ -54,7 +54,7 @@ Artifact thực nghiệm (không phải code) vẫn được dùng: reranker che
 
 | Rủi ro | Ứng phó |
 |---|---|
-| BM25X không hỗ trợ input đã tách sẵn hoặc bigram | Fallback theo ADR-0006 |
+| ~~BM25X không hỗ trợ input đã tách sẵn hoặc bigram~~ | Đã xảy ra ở spike P0-02: dùng BM25 tự viết thuần stdlib (ADR-0014) |
 | QCVN báo hiệu đường bộ (TT 51/2024/TT-BGTVT) có nhiều hình và bảng | Parser lấy phần text; bảng/hình/ký hiệu trích sang text bằng model vision (muse-spark-1.3, ticket P1-08), pilot trước khi chạy hàng loạt, gắn nhãn `annex_extracted` |
 | Embedding + reranker vượt 6GB VRAM | Dùng fp16 hoặc giảm số ứng viên rerank; đo ngay ở P0 |
 | Fine-tune quá lâu trên Kaggle | Cắt R3, giữ R1 và R2 |
@@ -70,3 +70,4 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
 - Mở rộng dev set; mở rộng gold set cho sản phẩm sau khi bảo vệ đồ án (ADR-0009).
 - Quản lý phiên bản đầy đủ theo provision (ADR-0002).
 - Tối ưu deploy (VPS, cloud GPU) (ADR-0008).
+- Index node `annex` thô (QCVN 41:2024 cắt từ 51/2024/TT-BGTVT, mẫu biểu 27/29/65): v1 **không index** (chủ dự án chốt 07/10/2026, làm sau). Hệ quả: nhóm câu hỏi "báo hiệu đường bộ" chưa được corpus phủ, phải ghi rõ khi soạn gold set P2. Chỉ `annex_extracted` có `auto_check: pass` được index (ADR-0015).
