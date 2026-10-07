@@ -8,6 +8,11 @@ Mỗi dòng gồm: loại, provision nguồn, vị trí đoạn trong text ngu�
 
 Không dùng LLM để trích (ADR-0004). Độ chính xác đo bằng **mẫu chấm tay**, không bằng unit test.
 
+**Ghi chú từ review ticket 14 (07/10/2026), phải xử lý ở đây khi đã có registry (ticket 11):**
+
+- Bảng tên thường gọi của ticket 14 đang cứng ID văn bản đang index kèm ngày VBHN (nguồn của một lỗi đã gặp: `49/VBHN-VPQH@2026-03` thay vì `@2026-03-17`). Tách lại: bảng chỉ ánh xạ **tên → số hiệu gốc**; ID văn bản được index (VBHN kèm ngày) lấy từ **registry**, không cứng trong code.
+- Số hiệu **tường minh của Luật gốc** ("Điều 5 Luật số 36/2024/QH15") hiện không được ánh xạ sang VBHN đang index nên ra `target_id = null`. Áp ánh xạ gốc → văn bản đang index từ registry (ADR-0002) trước khi ghi `target_id`; trích dẫn vẫn hiển thị số hiệu gốc.
+
 **Đọc trước:** `.scratch/p1-corpus/spec.md`, ADR-0004, ADR-0002, ticket 14, ticket 16 (sau khi xong).
 
 **Blocked by:** 11, 14, 16.

@@ -21,6 +21,9 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 
 - Regex quét text phẳng để tìm nhiễu (footer, "cơ sở dữ liệu quốc gia", "Bộ Tư pháp"…) khớp nhầm cả điều khoản thật. Chỉ bỏ nhiễu bằng khớp nguyên dòng ở đúng vị trí (ví dụ 3 dòng footer vbpl ở cuối văn bản), có nhật ký, và đối chiếu bằng cổng "không mất chữ" (ADR-0017).
 - Chunking đo bằng token của tokenizer thật, không đoán từ ký tự; mô phỏng trên file thật trước khi chốt tham số. Tiêu đề Chương/Mục dài (trung bình 48 token mỗi Điều) làm header lấn át phần thân; mức phạt nằm ở lời dẫn của Khoản nên chunk Điểm phải mang lời dẫn (ADR-0016).
+- Tiêu đề Chương/Mục có thể dán liền vào dòng Chương (158, 336) và có thể xuống nhiều dòng (NĐ 168 Chương III = 2 dòng): gom theo run dòng chữ hoa, dừng ở dòng chữ thường hoặc dòng mở đầu provision khác. Tiêu đề rất dài ở văn bản sửa đổi nhiều văn bản (24/2026/TT-BXD: tới 482 ký tự), nên chỉ để làm metadata (ADR-0016).
+- Mọi thay đổi gộp block ở parser phá tương ứng 1:1 giữa blocks và node mà parser dùng để gắn footnote; phải truyền bản đồ block → node (`owners`), nếu không footnote lệch chủ im lặng.
+- Đừng chốt luật nhận dạng bằng mẫu hẹp: "điều" viết thường xuất hiện 13 lần trong 25 file HTML và cả 13 đều là tham chiếu thật ("các điều 8, 9, 10 … Thông tư này", "tại điều này"); luật "chỉ khớp Điều hoa" mất đúng các tham chiếu đó. Quét toàn corpus trước khi đổi luật.
 
 ## Conventions
 

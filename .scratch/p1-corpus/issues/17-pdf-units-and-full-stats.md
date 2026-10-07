@@ -16,6 +16,10 @@ Kèm **kiểm mẫu trang đối chiếu ảnh** cho các đơn vị chỉ có P
 
 - [ ] Registry khai báo đủ 10 đơn vị PDF cộng 62/2026 và 71/2025 (bộ lọc Chương VII); test đối chiếu `candidates.md` ✅ và file nguồn xanh
 - [ ] `provisions.jsonl` có đủ 19 đơn vị index; số Chương/Điều liên tục, không ID trùng (ngoại lệ đã ghi), footnote 1:1, mã Bản corpus
+- [ ] Nhật ký làm sạch cho **nhiễu riêng của PDF Công báo** (`_is_noise`: header CÔNG BÁO, khối người ký, số trang), theo cùng nguyên tắc ADR-0017 (khớp nguyên văn, có nhật ký); ticket 09 chỉ phủ nhánh HTML. Cổng **tập ID không đổi** và **không mất chữ** hiện mới phủ HTML, phải mở rộng cho nhánh PDF
+- [ ] **Audit tiêu đề Chương/Mục của nhánh PDF**: luật gom tiêu đề của ticket 09 (run dòng chữ HOA, dừng ở dòng có chữ thường) chỉ mới kiểm trên HTML; mọi `title` PDF phải là tiêu đề thật, không phải số trang, ký hiệu hay đoạn viết hoa khác (cross-review chỉ ra dòng chỉ gồm số/ký hiệu có thể bị nuốt)
+- [ ] Cổng "không mất chữ" phải phủ cả những đoạn bị cắt **trước** seam của `classify_text_blocks` (bảng Nơi nhận do `_cut_signature` ở nhánh HTML, nhiễu PDF `_is_noise`), vì cổng của ticket 09 đứng ở seam nên không thấy chúng
+- [ ] Hồi quy parser PDF sau thay đổi của ticket 09 (luật gom tiêu đề Chương/Mục chữ hoa, `parent` mới của đoạn nối): `tests/test_vbpl_pdf_parser.py` và `tests/test_pdf_only_units.py` xanh trên Arch (nếu chưa chạy ở ticket 09)
 - [ ] Bất biến không mất chữ và bất biến chunk (ticket 12) xanh trên đủ 19 đơn vị
 - [ ] Kiểm mẫu trang đối chiếu ảnh cho từng đơn vị PDF, kết quả ghi vào `## Comments`
 - [ ] **Báo cáo thống kê chunk đủ 19 đơn vị** chạy trên Arch, đính vào `## Comments` và so với ADR-0016; nêu rõ chênh lệch

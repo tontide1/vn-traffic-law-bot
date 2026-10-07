@@ -12,6 +12,8 @@ Ghép địa chỉ đích từ **hai nơi**: tiêu đề Điều của văn bả
 
 **Trạng thái** (sinh vào `provisions.jsonl` bởi bước dựng, tất định từ quan hệ): còn hiệu lực; **bị bãi bỏ** (không index); **bị sửa đổi hoặc thay thế** (vẫn index, gắn Quan hệ tới Provision sửa đổi, truy hồi ưu tiên provision mới). Áp cho 4 cặp (candidates.md, mục "Đơn vị index v1"): 168 với 238/2026; 151 với 184/2025 và 236/2026; 65/2024 với 105/2026; 79/2024 với 37/2026. Chunker (ticket 12) không đọc trạng thái; áp ở bước dựng index (ticket 18/19).
 
+**Ghi chú từ cross-review ticket 09 (08/10/2026), cần để ý ở đây:** ticket 09 đã gắn nội dung trích dẫn của chỉ thị sửa đổi vào **provision sâu nhất mở chỉ thị** (khoảng 270 node đổi `parent` từ Khoản sang Điểm, ví dụ 184/2025 Điều 4 Khoản 3: 53 node); đây là cấu trúc đúng cho ticket này. Hai kẽ hở cơ chế chưa có ca thật trên 25 file: (1) `item_open` (Điểm kết thúc ":") không reset khi vùng trích dẫn đóng, chỉ reset ở provision cấu trúc kế tiếp; (2) nhìn trước của luật đoạn nối bỏ qua mọi block thuộc vùng trích dẫn kể cả dòng trông như đầu cấu trúc. Khi duyệt `parent` của node thuộc vùng trích dẫn (đối chiếu chỉ thị với đích), kiểm hai ca này và báo nếu gặp ca thật.
+
 **Đọc trước:** `.scratch/p1-corpus/spec.md`, ADR-0002 (kể cả addendum 05/10/2026), ADR-0012, ADR-0004, ticket 14, `docs/corpus/candidates.md`.
 
 **Blocked by:** 11, 14.
