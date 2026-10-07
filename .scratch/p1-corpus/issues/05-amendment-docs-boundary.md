@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (parser hiện đã raise ValueError khi ID trùng — là hành vi đúng chờ xử lý ở ticket này)
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; code ở `a2c28c9`, `3c63f56` — kiểm hồi quy lần đầu trên máy Arch, xem `## Comments`)
 
 - [ ] Ranh giới văn bản sửa đổi: nội dung kiểu "Sửa đổi, bổ sung … như sau:" / trích dẫn quy định đang sửa ("'1. …'") bị parse thành provision của chính văn bản sửa đổi. Cần xác định ranh giới: đoạn sau "như sau:" đến hết chỉ thị sửa đổi là **nội dung sửa đổi**, không phải provision của văn bản sửa đổi; chạy ra ID riêng (vd `238/2026:Điều1.Khoản1(28a)`) hoặc gắn provision bị sửa (ADR-0012: ID theo địa chỉ pháp lý của provision sửa đổi)
 - [ ] Ranh giới Phụ lục / biểu mẫu: Phụ lục chứa mẫu Quyết định có tiêu đề "Điều 1. Phê duyệt…" bị parse thành Điều. Cần cắt phần sau "PHỤ LỤC" thành node riêng (kind="annex", không sinh provision)
@@ -17,5 +17,10 @@
 
 ## Comments
 
-- Đo bằng parser của ticket 02 (ValueError liệt kê ID trùng), ngày 06/10/2026.
-- Errata 3 chỗ gõ nhầm của NĐ 168 đã xử lý riêng (manifest mục 7 + `_ERRATA` trong parser).
+- Kiểm độc lập 08/10/2026 (kiến trúc sư, máy Arch/Omarchy): hồi quy nhánh PDF lần đầu chạy được —
+  `uv run --extra dev pytest tests/test_vbpl_pdf_parser.py tests/test_pdf_only_units.py tests/test_seam_gate.py -q`
+  → **58 passed** (185s); toàn bộ `pytest tests/ -q` → **500 passed**; `ruff check .` sạch (HANDOFF mục 2).
+- Status chuyển `ready-for-agent` → `done` theo HANDOFF mục 3. Các ô checklist **không tick lại từng ô**
+  vì đã kiểm bằng test hồi quy (parser chạy trên PDF thật, không raise ID trùng, Phụ lục thành node riêng),
+  không kiểm lại từng ô bằng tay; code nằm ở `a2c28c9` (ranh giới văn bản sửa đổi + node annex + ID duy nhất)
+  và `3c63f56` (tiêu đề PHỤ LỤC chịu được lỗi OCR).

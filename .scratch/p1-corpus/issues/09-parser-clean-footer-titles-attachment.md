@@ -12,7 +12,7 @@ Chỉ bỏ nhiễu, **không sửa chữ pháp lý** (ngoài errata đã đối 
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026 — hai ô PDF còn mở đã xanh trên máy Arch, xem `## Comments`)
 
 - [x] Trên cả 25 file HTML (24 vbpl + 41-VBHN-BCA) không node nào còn chứa ba dòng footer; chỉ dòng khớp nguyên văn ở cuối văn bản bị bỏ, và mọi dòng bị bỏ nằm trong nhật ký làm sạch (mẫu, vị trí, số lượng theo văn bản)
 - [x] Test hồi quy: điều khoản thật có cụm "cơ sở dữ liệu quốc gia" (NĐ 151 Điều 10 Khoản 2; 12/2025/TT-BCA Điều 12 Khoản 4) vẫn còn nguyên
@@ -21,11 +21,31 @@ Chỉ bỏ nhiễu, **không sửa chữ pháp lý** (ngoài errata đã đối 
 - [x] Bảng gắn vào provision sâu nhất đang mở: đọc nguồn và xác nhận trên các văn bản có bảng (14/2025/TT-BXD, 17/2026/TT-BXD, 38/2024/TT-BGTVT, 158, 336, 36/2024/TT-BGTVT, 72/2024, 41-VBHN: 18 node bảng trong HTML) và không còn bảng nào gắn vào Điều khi nó nằm trong Khoản/Điểm
 - [x] Tập ID provision của mọi văn bản trước và sau thay đổi **trùng khớp** (test hồi quy so sánh tập ID trên 25 HTML)
 - [x] Bất biến không mất chữ: mọi đoạn nguồn hoặc nằm trong một provision, hoặc nằm trong nhật ký làm sạch
-- [ ] Các test hiện có (`tests/test_vbpl_html_parser.py`, `tests/test_vbpl_pdf_parser.py`) được cập nhật cho nghĩa mới của `parent` và vẫn xanh; không weaken test để cho qua
-- [ ] Luật chung cũng áp dụng cho nhánh PDF. Hồi quy PDF (`tests/test_pdf_only_units.py` và `tests/test_vbpl_pdf_parser.py`) **chỉ chạy trên máy Arch** (AGENTS.md); báo kết quả vào `## Comments`
+- [x] Các test hiện có (`tests/test_vbpl_html_parser.py`, `tests/test_vbpl_pdf_parser.py`) được cập nhật cho nghĩa mới của `parent` và vẫn xanh; không weaken test để cho qua
+- [x] Luật chung cũng áp dụng cho nhánh PDF. Hồi quy PDF (`tests/test_pdf_only_units.py` và `tests/test_vbpl_pdf_parser.py`) **chỉ chạy trên máy Arch** (AGENTS.md); báo kết quả vào `## Comments`
 - [x] `uv run --extra dev ruff check .` sạch
 
 ## Comments
+
+### Hai ô PDF còn mở — đã chạy trên máy Arch 08/10/2026 (kiến trúc sư)
+
+```
+uv run --extra dev pytest tests/test_vbpl_pdf_parser.py tests/test_pdf_only_units.py tests/test_seam_gate.py -q
+→ 58 passed in 185.35s
+uv run --extra dev pytest tests/ -q          → 500 passed in 209.88s
+uv run --extra dev ruff check .              → All checks passed!
+```
+
+- `tests/test_vbpl_html_parser.py` và `tests/test_vbpl_pdf_parser.py` đều nằm trong 500 ca xanh.
+  Kiểm thêm "không weaken test": trong commit `7f468a3` (`git show 7f468a3 -- tests/`) **không dòng
+  assertion nào bị xoá** (`grep -c '^-.*assert'` = 0); diff test chỉ thêm ca (fixture `provision_ids_html.json`
+  + 525 dòng trong `test_vbpl_html_parser.py`).
+- Hồi quy nhánh PDF lần đầu chạy trên bản hiện tại ⇒ nhánh PDF hết trạng thái "chưa kiểm"; ba commit
+  `7f468a3`, `6ee3571`, `41fc692` coi như đã được kiểm trên PDF thật.
+- **Chưa làm trong lượt này** (thuộc ticket 17): audit tiêu đề Chương/Mục trên **12 đơn vị PDF thật**,
+  cổng không mất chữ cho PDF lớn, số chunk của 12 đơn vị PDF.
+
+## Phụ lục — nhật ký chi tiết (nhánh HTML, máy Ubuntu)
 
 ### Đã làm (nhánh HTML, máy Ubuntu)
 

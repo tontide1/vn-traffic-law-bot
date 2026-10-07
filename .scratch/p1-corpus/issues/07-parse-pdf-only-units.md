@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (parser). Liên quan 05 (ranh giới Phụ lục/văn bản sửa đổi — 4/6 lỗi dưới là cùng lớp với 05).
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; code ở `4ed736e`, `21c1695` — kiểm hồi quy lần đầu trên máy Arch, xem `## Comments`)
 
 - [ ] Trang hỏng/trống — chốt 07/10/2026: chép **errata RỖNG có ghi nhận** vào manifest + `_PAGE_ERRATA` (mỗi trang: file, số trang, lý do, nội dung thô dưới đây) để recheck sau; tiêu chí "không mất trang" = **trang đọc được = trang parse + trang trong errata**. Chưa cần code trong ticket này; code + ghi manifest khi implement. Bảng errata rỗng (đo 06/10/2026, pdfminer):
   | File | Trang | Lý do | Nội dung thô |
@@ -41,7 +41,20 @@
 
 - Việc cần sửa parser (chi tiết acceptance ở checklist trên): (1) cơ chế trang trống/hỏng thống nhất; (2) ranh giới Phụ lục + bảng trong Điều + QCVN (làm chung 05); (3) tách Chương/Điều khi gộp dòng ở 47; (4) sửa gộp dòng/header cho 36-BYT; (5) chính sách trang tiếng Anh 58-p2; (6) kiểm leftover CB sau khi hết raise.
 
-## Đã chốt với chủ dự án 07/10/2026 (không còn câu hỏi mở)
+## Kiểm độc lập 08/10/2026 (kiến trúc sư, máy Arch/Omarchy)
+
+- Hồi quy nhánh PDF lần đầu chạy: `uv run --extra dev pytest tests/test_vbpl_pdf_parser.py tests/test_pdf_only_units.py tests/test_seam_gate.py -q`
+  → **58 passed** (185s), trong đó có phép đọc thật bằng `pdftotext` từng trang đối chiếu `_PAGE_ERRATA`
+  cho các PDF nhỏ. Toàn bộ `pytest tests/ -q` → **500 passed**; `ruff check .` sạch.
+- Status chuyển `ready-for-agent` → `done` theo HANDOFF mục 3. Các ô checklist **không tick lại từng ô**:
+  cổng ở đây là “parser chạy qua các đơn vị chỉ có PDF”, đã kiểm bằng test trên PDF thật; code ở
+  `4ed736e` (parse đơn vị PDF qua errata trang + tách header) và `21c1695` (51-p1: Điều của Thông tư với
+  QCVN là annex, bỏ latch 36).
+- **Chưa kiểm trong lượt này** (việc của ticket 17, wave 2): cổng trang cho **cả** PDF lớn (29/VBHN 90 trang,
+  218/2026 112 trang), nhật ký nhiễu trên trang thật, audit tiêu đề Chương/Mục trên 12 đơn vị,
+  số chunk của 12 đơn vị PDF.
+
+
 
 1. Trang trống (47-p95, 51-p1..p4-p95, 65-p109, 58-p2-p30/31): errata RỖNG có ghi nhận (bảng ở checklist); "không mất trang" = trang đọc được = trang parse + trang errata.
 2. Phụ lục text layer → node `kind="annex"` (gộp ý ticket 05); Phụ lục dạng bảng phức tạp/ký hiệu → ticket 08.
