@@ -22,7 +22,6 @@ SOURCES = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"
 ND168 = "168/2024/NĐ-CP"
 ND151 = "151/2024/NĐ-CP"
 ND336 = "336/2025/NĐ-CP"
-VBHN55 = "55/VBHN-VPQH@2026-03-23"
 
 
 def cur(doc, article=None, clause=None, item=None, known=frozenset()):
@@ -116,18 +115,20 @@ def test_explicit_doc_number_gives_tuong_minh_null_when_out_of_corpus():
     assert by_span["Điều 4"].target_doc == "189/2025/NĐ-CP"
 
 
-def test_common_name_resolves_to_current_vbhn_when_indexed():
+def test_common_name_resolves_to_original_number():
     # 168 Điều20.Khoản6.Điểmd thật: "khoản 1 Điều 64 của Luật Trật tự, an toàn
-    # giao thông đường bộ" → VBHN 55 đang index.
+    # giao thông đường bộ" → số hiệu gốc 36/2024/QH15 (bảng chỉ ánh xạ tên →
+    # gốc; ID VBHN đang index do tầng trên qua registry — review ticket 14).
     text = (
         "d) Điều khiển xe ô tô kinh doanh vận tải quá thời gian quy định tại khoản 1 "
         "Điều 64 của Luật Trật tự, an toàn giao thông đường bộ; không thực hiện đúng "
         "quy định về thời gian nghỉ giữa hai lần lái xe liên tục của người lái xe;"
     )
-    position, known = cur(ND168, "20", "6", "d", known={VBHN55})
+    position, known = cur(ND168, "20", "6", "d")
     out = parse_legal_references(text, position, known)
     assert len(out) == 1
-    assert out[0].target_id == f"{VBHN55}:Điều64.Khoản1"
+    assert out[0].target_id is None
+    assert out[0].target_doc == "36/2024/QH15"
     assert out[0].resolution == "ten_thuong_goi"
 
 
@@ -141,6 +142,7 @@ def test_common_name_out_of_indexed_set_gives_null():
     out = parse_legal_references(text, position, known)
     assert len(out) == 1
     assert out[0].target_id is None
+    assert out[0].target_doc == "36/2024/QH15"
     assert out[0].resolution == "ten_thuong_goi"
 
 
@@ -219,39 +221,27 @@ def test_bare_continuations_expand():
     assert {t.resolution for t in out} == {"tuong_doi"}
 
 
-def test_common_names_table_maps_to_indexed_docs_and_one_to_many():
+def test_common_names_table_maps_to_original_numbers():
+    # Review ticket 14: bảng chỉ ánh xạ tên → số hiệu gốc (không cứng ID index).
     from traffic_law_chatbot.corpus.common_names import lookup
 
-    assert lookup("Luật Trật tự, an toàn giao thông đường bộ") == [
-        VBHN55,
-        "36/2024/QH15",
-    ]
-    assert lookup("Luật Đường bộ") == ["49/VBHN-VPQH@2026-03-17", "35/2024/QH15"]
+    assert lookup("Luật Trật tự, an toàn giao thông đường bộ") == ["36/2024/QH15"]
+    assert lookup("Luật Đường bộ") == ["35/2024/QH15"]
     assert lookup("Nghị định 168") == [ND168]
     assert lookup("Luật Xử lý vi phạm hành chính") == ["15/2012/QH13"]
     assert lookup("văn bản không tồn tại") == []
 
 
-def test_common_name_with_many_indexed_docs_expands():
-    # Một tên ứng với nhiều văn bản đang index → một đích mỗi văn bản.
-    text = "thực hiện theo quy định tại khoản 1 Điều 64 của Luật Đường bộ;"
-    position, known = cur(
-        ND168, "20", "6", "d", known={"49/VBHN-VPQH@2026-03-17", "35/2024/QH15"}
-    )
+def test_short_decree_name_resolves_when_indexed():
+    # Cơ chế: tên ngắn "Nghị định 168" → số hiệu gốc 168/2024 (đang index) →
+    # đích hợp lệ. Chuỗi tổng hợp tối thiểu (provision thật dùng số hiệu đầy
+    # đủ, đi đường tường minh); bảng tra bằng test lookup ở trên.
+    text = "thực hiện theo quy định tại khoản 1 Điều 6 Nghị định 168;"
+    position, known = cur(ND336, "2", "1", known={ND168})
     out = parse_legal_references(text, position, known)
-    assert {t.target_id for t in out} == {
-        "49/VBHN-VPQH@2026-03-17:Điều64.Khoản1",
-        "35/2024/QH15:Điều64.Khoản1",
-    }
-
-
-def test_luat_duong_bo_locks_to_vbhn49_id():
-    # Khoá đúng doc_id VBHN 49 (tests/test_pdf_only_units.py DOC49).
-    text = "thực hiện theo quy định tại Điều 10 Luật Đường bộ;"
-    position, known = cur(ND168, "20", "6", "d", known={"49/VBHN-VPQH@2026-03-17"})
-    out = parse_legal_references(text, position, known)
-    assert [t.target_id for t in out] == ["49/VBHN-VPQH@2026-03-17:Điều10"]
-    assert out[0].resolution == "ten_thuong_goi"
+    assert [(t.target_id, t.resolution) for t in out] == [
+        (f"{ND168}:Điều6.Khoản1", "ten_thuong_goi")
+    ]
 
 
 def test_nay_scope_beats_later_doc_anchor():
@@ -377,6 +367,18 @@ def test_lowercase_dieu_nay_is_current_article():
     ]
 
 
+def test_explicit_doc_number_with_colon_typo():
+    # Biến thể "số:" (lỗi gõ trong 184/2025 Điều5) vẫn là số hiệu tường minh.
+    out = parse_legal_references(
+        "Sửa đổi, bổ sung khoản 2 Điều 7 Nghị định số: 92/2015/NĐ-CP.",
+        CurrentPosition(doc_id="184/2025/NĐ-CP"),
+        {"184/2025/NĐ-CP"},
+    )
+    assert [(t.target_doc, t.resolution) for t in out] == [
+        ("92/2015/NĐ-CP", "tuong_minh")
+    ]
+
+
 def test_unresolvable_item_without_clause_gives_null():
     # Nhánh "không phân giải được": "điểm b" mà vị trí hiện tại không có Khoản
     # (nguồn ở cấp Điều) → target_id null, vẫn giữ đoạn gốc. Không có mẫu thật
@@ -465,3 +467,20 @@ def test_full_run_invariants_on_three_docs():
     assert total > 1000
     assert nulls > 0
     assert {"tuong_doi", "cung_van_ban", "tuong_minh", "ten_thuong_goi"} <= seen_res
+
+
+def test_find_doc_mentions_without_address_heads():
+    # Lời dẫn không có đầu Điều/Khoản/Điểm vẫn nêu được văn bản (tầng lời dẫn).
+    from traffic_law_chatbot.corpus.legal_address import find_doc_mentions
+
+    assert find_doc_mentions(
+        "Nghị định này quy định chi tiết một số điều và biện pháp thi hành "
+        "Luật Trật tự, an toàn giao thông đường bộ bao gồm:"
+    ) == [("36/2024/QH15", "name")]
+    assert find_doc_mentions(
+        "SỬA ĐỔI MỘT SỐ ĐIỀU CỦA THÔNG TƯ SỐ 82/2024/TT-BCA NGÀY 15/03/2025"
+    ) == [("82/2024/TT-BCA", "explicit")]
+    assert (
+        find_doc_mentions("Trong Thông tư này, các từ ngữ được hiểu như sau:")
+        == []
+    )

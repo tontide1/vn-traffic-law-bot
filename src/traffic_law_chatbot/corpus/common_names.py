@@ -1,32 +1,21 @@
-"""Bảng tên thường gọi → văn bản (ticket 14, dùng chung với analyzer ở P4).
+"""Bảng tên thường gọi → số hiệu gốc (ticket 14/15, dùng chung với analyzer ở P4).
 
-Một tên có thể ứng với nhiều văn bản (ví dụ "Luật Đường bộ" vừa là văn bản
-gốc 35/2024/QH15 vừa là VBHN 49/VBHN-VPQH đang index). Bộ phân tích địa chỉ
-(`legal_address`) lọc danh sách này theo văn bản đang index (`known_docs`):
-chỉ giữ văn bản có trong corpus; không có văn bản nào trong corpus thì trả
-một đích `target_id = null` theo văn bản đầu danh sách (để đo bỏ sót).
-
-Ngày VBHN: 55/VBHN-VPQH là 23/03/2026 (xác minh PDF gốc, candidates.md ¹³);
-49/VBHN-VPQH là 17/03/2026 (tests/test_pdf_only_units.py DOC49, HANDOFF mục 6).
+Bảng chỉ ánh xạ tên → số hiệu gốc; ID văn bản được index (VBHN kèm ngày) lấy
+từ registry (`registry.load_documents()` + quan hệ `consolidate`), không cứng
+trong code (review ticket 14). Một tên có thể ứng với nhiều số hiệu gốc.
 """
 
 from __future__ import annotations
 
 import re
 
-#: Tên thường gọi (đã chuẩn hoá chữ thường, một dấu cách) → danh sách văn bản,
-#: văn bản hiện hành (đang index) đứng trước.
+#: Tên thường gọi (đã chuẩn hoá chữ thường, một dấu cách) → danh sách số hiệu
+#: gốc (không phải ID index; VBHN tra từ registry).
 COMMON_NAMES: dict[str, list[str]] = {
-    "luật đường bộ": ["49/VBHN-VPQH@2026-03-17", "35/2024/QH15"],
-    "luật trật tự, an toàn giao thông đường bộ": [
-        "55/VBHN-VPQH@2026-03-23",
-        "36/2024/QH15",
-    ],
+    "luật đường bộ": ["35/2024/QH15"],
+    "luật trật tự, an toàn giao thông đường bộ": ["36/2024/QH15"],
     # Biến thể không dấu phẩy, vẫn gặp trong văn bản và câu hỏi.
-    "luật trật tự an toàn giao thông đường bộ": [
-        "55/VBHN-VPQH@2026-03-23",
-        "36/2024/QH15",
-    ],
+    "luật trật tự an toàn giao thông đường bộ": ["36/2024/QH15"],
     # Ngoài corpus (để đo bỏ sót, target_id = null).
     "luật xử lý vi phạm hành chính": ["15/2012/QH13"],
     "bộ luật hình sự": ["100/2015/QH13"],
