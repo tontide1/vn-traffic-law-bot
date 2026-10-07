@@ -28,6 +28,11 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - BM25 trên chunk không tra được theo địa chỉ pháp lý: "Điều 6 Nghị định 168/2024/NĐ-CP" trả chunk có tham chiếu "Điều 6" trong thân (token `điều_6` có ở thân nhiều chunk, số hiệu có ở mọi chunk nên idf gần 0). Tra theo cấu trúc là việc của S1 (ADR-0004), đừng kỳ vọng BM25 làm.
 
 - Bản trích bảng bằng model vision có thể **thiếu cả một bảng** mà `auto_check` vẫn `pass` (74/2026/VBHN-TT-BXD Điều 6 mất Bảng 1 vì số 60/50 trùng Bảng 2; "20/20 số khớp" chỉ chứng minh không bịa, không chứng minh đủ). Prompt "MỘT bảng" cho trang có nhiều bảng là nguyên nhân. Khi nhận bản trích: đếm số bảng/nhóm cột trên ảnh và nhãn `Bảng N` ở text layer, rồi mới coi là đủ.
+- Mẫu `.gitignore` không có `/` đầu khớp mọi cấp: `artifacts/` đã chặn luôn `docs/corpus/artifacts/` (artifact commit). Trước khi chốt thư mục artifact chạy `git check-ignore -v`, và dùng `/artifacts/` cho thư mục gốc.
+- Metadata trích được từ chính văn bản (tiêu đề, ngày ban hành, ngày hiệu lực) thì có test đối chiếu lại toàn bộ; chỗ không trích được ghi ngoại lệ có lý do (41/VBHN: HTML LibreOffice hỏng "T HÔNG TƯ", "b iển"), không nới phép so.
+- Văn bản sửa đổi có thể sửa **nhiều văn bản khác nhau**, và văn bản đích nằm ở **tiêu đề Chương**, không chỉ ở chỉ thị hay tiêu đề Điều (37/2026/TT-BCA: Chương I sửa 79/2024, II sửa 82/2024, III sửa 02/2018). Gán văn bản đích mặc định của cặp cho mọi chỉ thị tạo link và trạng thái giả trông hợp lệ (7/9 provision của 79 bị đánh "bị sửa đổi" sai). Thứ tự ưu tiên: chỉ thị > Điều > Chương > mặc định cặp; quét mọi chỗ lệch bằng bảng.
+- Trạng thái hiệu lực phải **lan xuống provision con** khi cha bị thay thế/bãi bỏ toàn văn (168: 88 con, gồm 12 mức phạt của Điều 20 Khoản 5, còn bị coi hiệu lực); "bổ sung cụm từ" đổi text đích nên là sửa đổi, khác "bổ sung khoản mới". Đo trên dữ liệu thật, đừng tin số lượng tự báo.
+- Người viết code tự chấm mẫu 100/100 không phải kiểm độc lập (nó chấm đúng cả 19 quan hệ sai đích). Chấm chéo bằng agent khác, đọc nguồn trước khi xem đáp án, và ép mẫu có nhóm yếu (bổ sung cụm từ, bãi bỏ, đích rỗng).
 
 ## Conventions
 
