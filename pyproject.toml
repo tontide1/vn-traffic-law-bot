@@ -6,6 +6,7 @@ requires-python = "==3.11.*"
 dependencies = [
   "litellm==1.104.0",
   "pdfminer-six==20260107",
+  "psycopg[binary]==3.2.10",
   "tokenizers==0.23.2",
 ]
 
@@ -13,6 +14,16 @@ dependencies = [
 dev = [
   "ruff",
   "pytest",
+]
+# Nhúng + nạp Qdrant (ticket 19). Chỉ cài trên máy Arch có GPU: phiên bản pin theo
+# môi trường đã đo ở P0-08 (torch 2.14.1+cu126, sentence-transformers 6.1.0,
+# transformers 5.18.0) và qdrant-client khớp server v1.19.2. Tài liệu tra qua ctx7
+# theo đúng các phiên bản này trước khi viết code.
+embed = [
+  "torch==2.14.1",
+  "sentence-transformers==6.1.0",
+  "transformers==5.18.0",
+  "qdrant-client==1.19.1",
 ]
 
 [build-system]
@@ -31,3 +42,6 @@ select = ["E", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+  "pg: cần service PostgreSQL (tự skip khi không có, xem tests/test_db_corpus.py)",
+]
