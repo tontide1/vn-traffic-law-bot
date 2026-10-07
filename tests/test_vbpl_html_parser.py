@@ -423,6 +423,29 @@ def test_41_ids_unique_and_articles_1_to_40():
     assert not any(p["kind"] == "footnote" and "id" in p for p in parse_41())
 
 
+def test_41_dieu31_missing_space_errata_restores_khoan1():
+    """Errata ticket 11: HTML LibreOffice mất dấu cách ở số khoản Điều 31
+    ("1.Các trường hợp đóng lại số máy…"), nên Khoản 1 không được nhận ra và
+    các Điểm a–đ bị gắn vào Điều 31. Bản gốc 79/2024/TT-BCA (văn bản mà VBHN hợp
+    nhất) viết đúng "1. Các trường hợp đóng lại số máy, số khung để đăng ký xe"
+    — chỉ thêm một dấu cách, không đổi chữ luật (manifest lưu ý 14).
+    """
+    goc = parse_vbpl_html(load("79-2024-TT-BCA.vbpl.html"), "79/2024/TT-BCA")
+    goc_khoan = next(
+        p for p in goc if p.get("id") == "79/2024/TT-BCA:Điều31.Khoản1"
+    )
+    khoan = node41("Điều31.Khoản1")
+    assert khoan["text"] == goc_khoan["text"] == (
+        "1. Các trường hợp đóng lại số máy, số khung để đăng ký xe"
+    )
+    assert khoan["parent"] == f"{DOC_41}:Điều31"
+    for letter in "abcdđ":
+        diem = node41(f"Điều31.Khoản1.Điểm{letter}")
+        assert diem["parent"] == f"{DOC_41}:Điều31.Khoản1"
+    ids = {p["id"] for p in parse_41() if "id" in p}
+    assert not any(i.startswith(f"{DOC_41}:Điều31.Điểm") for i in ids)
+
+
 def test_41_four_chapters():
     chapters = [p["text"] for p in parse_41() if p["kind"] == "chapter"]
     assert chapters == ["Chương I", "Chương II", "Chương III", "Chương IV"]

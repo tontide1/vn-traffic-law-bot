@@ -93,8 +93,14 @@ _ERRATA_SUBSTR: dict[str, dict[str, str]] = {
     # 13/2025 khoản 10 Điều 12 bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2
     # Điều 17; 79/2024 có 2 lần ở điểm c + 1 lần ở điểm d, VBHN chỉ bỏ lần thứ
     # hai (manifest lưu ý 9). File HTML gốc giữ nguyên.
+    #
+    # HTML do LibreOffice chuyển mất dấu cách ở số khoản Điều 31: "1.Các trường
+    # hợp đóng lại số máy…" — 79/2024/TT-BCA (văn bản gốc mà VBHN hợp nhất) viết
+    # đúng "1. Các trường hợp đóng lại số máy…" nên thiếu dấu cách ở đây là lỗi
+    # chuyển đổi; chỉ thêm một dấu cách, không đổi chữ luật (manifest lưu ý 14).
     "41/VBHN-BCA@2025-09-11": {
         "bưu chính công ích thì": "bưu chính thì",
+        "1.Các trường hợp đóng lại số máy": "1. Các trường hợp đóng lại số máy",
     },
 }
 

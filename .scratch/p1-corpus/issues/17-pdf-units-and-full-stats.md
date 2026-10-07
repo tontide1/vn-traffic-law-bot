@@ -28,3 +28,21 @@ Kèm **kiểm mẫu trang đối chiếu ảnh** cho các đơn vị chỉ có P
 - [ ] Hai lần dựng liên tiếp cho artifact byte-identical; `ruff check` sạch
 
 ## Comments
+
+### Nhận từ ticket 11 (vòng 2, chủ dự án giao)
+
+25 hàng `loaded = false` trong `docs/corpus/artifacts/documents.jsonl` hiện đang để trống
+`issued`/`effective`. Khi nạp nhóm PDF, **điền bằng `corpus/document_meta.py`** trích từ
+chính văn bản (cùng phương pháp đã đối chiếu 25/25 ở `tests/test_registry.py`), **không**
+chép tay từ `candidates.md`:
+
+- `issued` = dòng "Hà Nội, ngày …" của văn bản;
+- `effective` = ngày hiệu lực của Điều hiệu lực/điều khoản thi hành, sớm nhất và không sớm
+  hơn `issued`; VBHN dùng `document_meta.effective_date(..., consolidated=True)` — lấy
+  ngày hiệu lực của **văn bản gốc** đã hợp nhất (có thể trước ngày ký VBHN, ADR-0002);
+- `title` trích từ dòng loại văn bản; nếu nhánh PDF hỏng dòng đó (tiền lệ 41/VBHN-BCA:
+  "T HÔNG TƯ") thì lấy tiêu đề của văn bản gốc và ghi ngoại lệ **có lý do** trong test,
+  không nới phép so;
+- cờ `index` đã chốt sẵn cho cả 25 hàng (12 `true`: 49/55/58/65-2026/74/27/29-VBHN,
+  51/2024/TT-BGTVT, 36/2024/TT-BYT, 62/2026/TT-BCA, 47/2024/TT-BGTVT, 71/2025/TT-BXD;
+  13 `false`, trong đó 14/18/19-VBHN-BCA vì đơn vị 13/16/17 dựng từ văn bản thành phần).
