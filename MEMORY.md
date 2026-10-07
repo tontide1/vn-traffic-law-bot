@@ -33,6 +33,7 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Văn bản sửa đổi có thể sửa **nhiều văn bản khác nhau**, và văn bản đích nằm ở **tiêu đề Chương**, không chỉ ở chỉ thị hay tiêu đề Điều (37/2026/TT-BCA: Chương I sửa 79/2024, II sửa 82/2024, III sửa 02/2018). Gán văn bản đích mặc định của cặp cho mọi chỉ thị tạo link và trạng thái giả trông hợp lệ (7/9 provision của 79 bị đánh "bị sửa đổi" sai). Thứ tự ưu tiên: chỉ thị > Điều > Chương > mặc định cặp; quét mọi chỗ lệch bằng bảng.
 - Trạng thái hiệu lực phải **lan xuống provision con** khi cha bị thay thế/bãi bỏ toàn văn (168: 88 con, gồm 12 mức phạt của Điều 20 Khoản 5, còn bị coi hiệu lực); "bổ sung cụm từ" đổi text đích nên là sửa đổi, khác "bổ sung khoản mới". Đo trên dữ liệu thật, đừng tin số lượng tự báo.
 - Người viết code tự chấm mẫu 100/100 không phải kiểm độc lập (nó chấm đúng cả 19 quan hệ sai đích). Chấm chéo bằng agent khác, đọc nguồn trước khi xem đáp án, và ép mẫu có nhóm yếu (bổ sung cụm từ, bãi bỏ, đích rỗng).
+- Model nhúng `AITeamVN/Vietnamese_Embedding` (BGE-M3 fine-tune): nhập **chữ thô, không tách từ**; trần đã train **2048** (8192 trong config là di sản BGE-M3, phải đặt `max_seq_length = 2048` tường minh); không prefix; CLS rồi L2; 1024 chiều; chỉ dense. Nguồn và trích nguyên văn ở Comments ticket 19.
 
 ## Conventions
 
