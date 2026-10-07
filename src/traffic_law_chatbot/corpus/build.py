@@ -87,6 +87,7 @@ _DOC_FIELDS = (
     "index",
     "loaded",
     "source",
+    "sources",
     "parser",
     "units",
     "part_of",
@@ -422,6 +423,14 @@ def _document_row(
         "loaded": document.loaded,
         "source": (
             str(document.source.relative_to(_REPO_ROOT)) if document.source else None
+        ),
+        # Văn bản nhiều part khai `sources`: giữ đủ danh sách tệp theo thứ tự
+        # part (rỗng khi một tệp); `source` giữ nguyên nghĩa cũ (một file duy
+        # nhất). Ticket 20 nạp PostgreSQL cần trường này (quyết định 1e).
+        "sources": (
+            [str(p.relative_to(_REPO_ROOT)) for p in document.sources]
+            if document.sources
+            else []
         ),
         "parser": document.parser,
         "units": list(document.units),

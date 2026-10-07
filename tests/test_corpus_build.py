@@ -586,3 +586,23 @@ def test_bare_letter_inventory_unchanged_only_validity_flips(corpus):
     assert sum(1 for row in corpus["relations"] if row["kind"] == "tham_chieu") == (
         3835
     )
+
+
+def test_documents_artifact_lists_source_files_in_part_order(corpus):
+    """Quyết định 1e: `documents.jsonl` có trường `sources` (danh sách tệp theo
+    thứ tự part, rỗng khi văn bản chỉ có một tệp); `source` giữ nguyên nghĩa
+    cũ (một file duy nhất). Ticket 20 nạp PostgreSQL cần trường này."""
+    by_id = {d["doc_id"]: d for d in corpus["documents"]}
+    assert by_id["58/VBHN-BXD@2026-07-02"]["sources"] == [
+        "docs/corpus/sources/58-VBHN-BXD.congbao-p1.pdf",
+        "docs/corpus/sources/58-VBHN-BXD.congbao-p2.pdf",
+    ]
+    assert by_id["51/2024/TT-BGTVT"]["sources"] == [
+        f"docs/corpus/sources/51-2024-TT-BGTVT.congbao-p{i}.pdf" for i in (1, 2, 3, 4)
+    ]
+    assert by_id["58/VBHN-BXD@2026-07-02"]["source"] is None
+    assert by_id["168/2024/NĐ-CP"]["sources"] == []
+    assert (
+        by_id["168/2024/NĐ-CP"]["source"]
+        == "docs/corpus/sources/168-2024-ND-CP.vbpl.html"
+    )
