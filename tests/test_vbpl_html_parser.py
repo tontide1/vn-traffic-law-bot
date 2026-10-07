@@ -1,9 +1,13 @@
 # Test parser HTML vbpl — cổng qua NĐ 168 (ticket 02)
 import functools
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
 
+from traffic_law_chatbot.corpus import vbpl_html_parser
+from traffic_law_chatbot.corpus.provision_parser import _apply_errata
 from traffic_law_chatbot.corpus.vbpl_html_parser import (
     parse_document_id,
     parse_vbpl_html,
@@ -13,9 +17,26 @@ SOURCES = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"
 
 FAKE_ID = '<script>{"legislationIdentifier":"XX/2024/TEST"}</script>'
 
+# 41/VBHN-BCA là HTML do LibreOffice chuyển từ .doc: không có ld+json, phải
+# truyền doc_id tường minh (VBHN định danh kèm ngày, ADR-0002).
+DOC_IDS = {"41-VBHN-BCA.bocongan.html": "41/VBHN-BCA@2025-09-11"}
+HTML_FILES = sorted(p.name for p in SOURCES.glob("*.html"))
+
 
 def load(name: str) -> str:
     return (SOURCES / name).read_text(encoding="utf-8")
+
+
+def doc_id_of(name: str) -> str:
+    return DOC_IDS.get(name) or parse_document_id(load(name))
+
+
+def parse_file(
+    name: str,
+    log: list[dict] | None = None,
+    owners: list[dict | None] | None = None,
+) -> list[dict]:
+    return parse_vbpl_html(load(name), doc_id_of(name), log, owners)
 
 
 def test_parse_document_id():
@@ -35,7 +56,8 @@ def test_nd168_counts_match_prov_classes():
     Chênh lệch được giải thích:
     - prov-chapter = 10: gồm 4 tiêu đề "Chương I..IV" + 6 dòng tên chương (mỗi
       dòng là một <p class="prov-chapter">). Parser chỉ nhận dòng "Chương N"
-      làm node chapter → 4. Dòng tên chương rơi vào preamble, không tạo node.
+      làm node chapter → 4. Dòng tên chương được gắn vào node Chương dưới dạng
+      trường `title` (ticket 09), không tạo node riêng.
     - prov-section = 25: tương tự, gồm 8 tiêu đề "Mục n" + 17 dòng tên mục → parser 8.
     - article = 55: khớp.
     - clause = 332: khớp.
@@ -466,3 +488,504 @@ def test_41_explicit_doc_id_param():
     with pytest.raises(ValueError, match="Không suy ra được số hiệu"):
         parse_vbpl_html(load(VBHN_41))
     assert node41("Điều1")["address"] == "Điều 1"
+
+
+# --- Ticket 09: làm sạch nhiễu ở biên parser (ADR-0017) ---
+
+# Ba dòng footer portal vbpl.vn, phải khớp NGUYÊN DÒNG và đứng cuối văn bản.
+FOOTER_LINES = (
+    "CƠ SỞ DỮ LIỆU QUỐC GIA VỀ PHÁP LUẬT",
+    "Đơn vị chủ quản:",
+    "Bộ Tư pháp",
+)
+# 12/25 file HTML có footer đứng cuối văn bản (đo 07/10/2026, ADR-0017).
+FOOTER_DOCS = frozenset(
+    {
+        "12-2025-TT-BCA.vbpl.html",
+        "13-2025-TT-BCA.vbpl.html",
+        "14-2025-TT-BXD.vbpl.html",
+        "151-2024-ND-CP.vbpl.html",
+        "168-2024-ND-CP.vbpl.html",
+        "184-2025-ND-CP.vbpl.html",
+        "336-2025-ND-CP.vbpl.html",
+        "36-2024-TT-BGTVT.vbpl.html",
+        "51-2025-TT-BCA.vbpl.html",
+        "65-2024-TT-BCA.vbpl.html",
+        "72-2024-TT-BCA.vbpl.html",
+        "73-2024-TT-BCA.vbpl.html",
+    }
+)
+
+
+@pytest.mark.parametrize("name", HTML_FILES)
+def test_footer_lines_dropped_at_end_and_logged(name):
+    """Ticket 09: footer portal không còn trong provision nào của 25 file HTML;
+    mỗi dòng bị bỏ nằm trong nhật ký làm sạch (mẫu, vị trí, văn bản).
+
+    So NGUYÊN DÒNG (==) chứ không `in`: 24-2026-TT-BXD và 72-2025-TT-BXD có
+    node annex thật chứa "Bộ Tư pháp" trong danh sách "Nơi nhận: …" — cổng
+    này không được đòi xoá chữ pháp lý.
+    """
+    log: list[dict] = []
+    provisions = parse_file(name, log)
+    assert not [n for n in provisions if n["text"].strip() in FOOTER_LINES]
+    drops = [e for e in log if e["action"] == "drop"]
+    if name in FOOTER_DOCS:
+        assert [e["pattern"] for e in drops] == list(FOOTER_LINES)
+        assert [e["text"] for e in drops] == list(FOOTER_LINES)
+    else:
+        assert drops == []
+    assert {e["doc_id"] for e in log} <= {doc_id_of(name)}
+    assert {e["position"] for e in log} <= {"end_of_document"}
+    assert {e["action"] for e in log} <= {"drop", "annex"}
+    assert all(isinstance(e["block_index"], int) for e in log)
+
+
+def test_footer_lines_not_at_end_of_document_are_kept():
+    """Nhiễu chỉ bỏ khi khớp nguyên dòng VÀ đúng vị trí: cùng ba dòng đó ở giữa
+    văn bản thì giữ nguyên (dsách cho phép, ADR-0017)."""
+    doc = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p><p>1. Nội dung.</p>"
+        + "".join(f"<p>{line}</p>" for line in FOOTER_LINES)
+        + "<p>Điều 2. Điều khoản thi hành</p><p>1. Có hiệu lực.</p>"
+    )
+    log: list[dict] = []
+    provisions = parse_vbpl_html(doc, log=log)
+    assert log == []
+    assert [n["text"] for n in provisions if n["text"].strip() in FOOTER_LINES] == list(
+        FOOTER_LINES
+    )
+
+
+def test_footer_partial_trailing_sequence_is_kept():
+    """Chỉ chấp nhận đúng chuỗi ba dòng theo thứ tự: dòng đơn lẻ ở cuối văn bản
+    có thể là chữ pháp lý ("Bộ Tư pháp" trong "Nơi nhận"), không bỏ."""
+    doc = FAKE_ID + "<p>Điều 1. Phạm vi</p><p>1. Nội dung.</p><p>Bộ Tư pháp</p>"
+    log: list[dict] = []
+    provisions = parse_vbpl_html(doc, log=log)
+    assert log == []
+    assert [n["text"] for n in provisions][-1] == "Bộ Tư pháp"
+
+
+def test_real_provisions_named_in_adr0017_kept():
+    """ADR-0017: regex quét text phẳng từng khớp nhầm điều khoản thật. Cổng hồi
+    quy: hai điều khoản được ADR nêu tên vẫn nguyên vẹn."""
+    by_id = {p["id"]: p for p in parse_file("151-2024-ND-CP.vbpl.html") if "id" in p}
+    k2 = by_id["151/2024/NĐ-CP:Điều10.Khoản2"]["text"]
+    assert "xây dựng cơ sở dữ liệu quốc gia" in k2
+    assert k2.endswith("an toàn giao thông đường bộ.")
+    by_id = {p["id"]: p for p in parse_file("12-2025-TT-BCA.vbpl.html") if "id" in p}
+    k4 = by_id["12/2025/TT-BCA:Điều12.Khoản4"]["text"]
+    assert k4.startswith("4. Thí sinh mang điện thoại")
+    assert k4.endswith("hủy bỏ kết quả sát hạch.")
+
+
+# --- Ticket 09: cổng không mất chữ và cổng ID (ADR-0012, ADR-0017) ---
+
+IDS_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "provision_ids_html.json"
+
+
+def _source_blocks(name: str) -> list[str]:
+    """Block stream đúng biên seam của `parse_vbpl_html` (sau khi tách footnote,
+    cắt template/signature; chưa qua classify): dùng private helper của parser
+    để cổng không-mất-chữ không lặp lại logic phân loại cần kiểm."""
+    body, _notes = vbpl_html_parser._split_footnotes(
+        vbpl_html_parser._legal_body(load(name))
+    )
+    return [
+        text
+        for _, text, _ in vbpl_html_parser._walk_blocks(
+            vbpl_html_parser._cut_signature(body)
+        )
+    ]
+
+
+@pytest.mark.parametrize("name", HTML_FILES)
+def test_no_source_block_lost(name):
+    """ADR-0017 gate: mọi đoạn nguồn hoặc nằm trong node chứa nó (owners[i] —
+    node Chương/Mục với dòng tiêu đề, node tương ứng với các block khác), hoặc
+    nằm trong nhật ký làm sạch. Không đoạn nào biến mất mà không giải thích."""
+    log: list[dict] = []
+    owners: list[dict | None] = []
+    parse_file(name, log, owners)
+    doc_id = doc_id_of(name)
+    blocks = [_apply_errata(text, doc_id) for text in _source_blocks(name)]
+    assert len(owners) == len(blocks)
+    logged = [e["text"] for e in log]
+    for i, text in enumerate(blocks):
+        node = owners[i]
+        if node is None:
+            assert text in logged, (name, i, text[:60])
+            continue
+        assert text == node["text"] or text in (node.get("title") or ""), (
+            name,
+            i,
+            text[:60],
+        )
+    assert sum(1 for node in owners if node is None) == sum(
+        1 for e in log if e["action"] == "drop"
+    )
+
+
+# --- Ticket 09: tiêu đề Chương/Mục gắn vào node Chương/Mục ---
+
+# Đối chiếu tay trên NĐ 168 (ticket 09): mỗi node Chương/Mục mang tiêu đề của
+# nó; tiêu đề dài xuống hàng nhiều dòng vẫn phải gom đủ.
+ND168_TITLES = {
+    "Chương I": "NHỮNG QUY ĐỊNH CHUNG",
+    "Chương II": (
+        "HÀNH VI VI PHẠM, HÌNH THỨC, MỨC XỬ PHẠT, MỨC TRỪ ĐIỂM GIẤY PHÉP LÁI XE"
+        " VÀ BIỆN PHÁP KHẮC PHỤC HẬU QUẢ VI PHẠM HÀNH CHÍNH VỀ TRẬT TỰ, AN TOÀN"
+        " GIAO THÔNG TRONG LĨNH VỰC GIAO THÔNG ĐƯỜNG BỘ"
+    ),
+    "Chương III": (
+        "THẨM QUYỀN, THỦ TỤC XỬ PHẠT, TRỪ ĐIỂM, PHỤC HỒI ĐIỂM GIẤY PHÉP LÁI XE"
+    ),
+    "Chương IV": "ĐIỀU KHOẢN THI HÀNH",
+}
+
+
+def test_nd168_chapter_titles_attached_to_chapter_nodes():
+    """Ticket 09: tiêu đề Chương/Mục không còn là node `preamble`; nó nằm ở
+    trường `title` của node Chương/Mục, `text` của node giữ nguyên dòng nguồn."""
+    provisions = parse_file("168-2024-ND-CP.vbpl.html")
+    chapters = [p for p in provisions if p["kind"] == "chapter"]
+    assert [p["text"] for p in chapters] == list(ND168_TITLES)
+    assert {p["text"]: p["title"] for p in chapters} == ND168_TITLES
+    sections = [p for p in provisions if p["kind"] == "section"]
+    assert sections[0]["text"] == "Mục 1"
+    assert sections[0]["title"] == "VI PHẠM QUY TẮC GIAO THÔNG ĐƯỜNG BỘ"
+    assert sections[7]["text"] == "Mục 3"
+    assert sections[7]["title"] == (
+        "TRÌNH TỰ, THỦ TỤC, THẨM QUYỀN TRỪ ĐIỂM, PHỤC HỒI ĐIỂM GIẤY PHÉP LÁI XE"
+    )
+
+
+@pytest.mark.parametrize("name", HTML_FILES)
+def test_every_chapter_section_has_title_and_no_title_preamble(name):
+    """Mọi node Chương/Mục của 25 file HTML có tiêu đề, và không còn node
+    `preamble` nào đứng ngay sau Chương/Mục (chỗ đó là tiêu đề, đã gắn)."""
+    provisions = parse_file(name)
+    for i, node in enumerate(provisions):
+        if node["kind"] not in ("chapter", "section"):
+            continue
+        assert node.get("title"), (name, node["text"])
+        assert i + 1 >= len(provisions) or provisions[i + 1]["kind"] != "preamble", (
+            name,
+            node["text"],
+        )
+
+
+def test_glued_chapter_title_extracted_but_text_kept_verbatim():
+    """Nhiều file HTML dán tiêu đề vào dòng Chương/Mục ("Chương INHỮNG QUY ĐỊNH
+    CHUNG", 158/336): vẫn trích được tiêu đề mà không sửa chữ của node."""
+    doc = FAKE_ID + "<p>Chương IQUY ĐỊNH CHUNG</p><p>Điều 1. Phạm vi</p>"
+    chapter = parse_vbpl_html(doc)[0]
+    assert chapter["text"] == "Chương IQUY ĐỊNH CHUNG"
+    assert chapter["title"] == "QUY ĐỊNH CHUNG"
+    by_text = {
+        p["text"]: p
+        for p in parse_file("336-2025-ND-CP.vbpl.html")
+        if p["kind"] in ("chapter", "section")
+    }
+    assert by_text["Chương INHỮNG QUY ĐỊNH CHUNG"]["title"] == "NHỮNG QUY ĐỊNH CHUNG"
+    assert by_text["Mục 1\xa0THẨM QUYỀN XỬ PHẠT"]["title"] == "THẨM QUYỀN XỬ PHẠT"
+
+
+def test_chapter_title_run_stops_at_non_uppercase_text():
+    """Chỉ gom các dòng tiêu đề (chữ hoa) ngay sau Chương/Mục: dòng "Căn cứ …"
+    vẫn là `preamble` thật, không bị tiêu đề nuốt."""
+    doc = (
+        FAKE_ID
+        + "<p>Chương I</p><p>QUY ĐỊNH CHUNG</p>"
+        + "<p>Căn cứ Luật Giao thông đường bộ;</p>"
+        + "<p>Điều 1. Phạm vi</p><p>1. Nội dung.</p>"
+    )
+    provisions = parse_vbpl_html(doc)
+    assert provisions[0]["title"] == "QUY ĐỊNH CHUNG"
+    assert [p["kind"] for p in provisions] == [
+        "chapter",
+        "preamble",
+        "article",
+        "clause",
+    ]
+
+
+def test_chapter_title_run_stops_at_lines_without_uppercase_letters():
+    """Ticket 09 (cross-review): chỉ gom dòng CÓ chữ cái viết hoa — dòng chỉ gồm
+    số/ký hiệu dừng vùng tiêu đề và rơi về `preamble`, không bị nuốt thành tiêu đề."""
+    doc = FAKE_ID + "<p>Chương I</p><p>123</p><p>---</p><p>Điều 1. Phạm vi</p>"
+    provisions = parse_vbpl_html(doc)
+    assert [p["kind"] for p in provisions] == [
+        "chapter",
+        "preamble",
+        "preamble",
+        "article",
+    ]
+    assert "title" not in provisions[0]
+    # Dòng số/ký hiệu dừng vùng tiêu đề: dòng tiêu đề phía sau nó cũng không bị gom.
+    doc2 = (
+        FAKE_ID + "<p>Mục 2</p><p>123</p><p>QUY ĐỊNH CHUNG</p><p>Điều 1. Phạm vi</p>"
+    )
+    provisions2 = parse_vbpl_html(doc2)
+    assert [p["kind"] for p in provisions2] == [
+        "section",
+        "preamble",
+        "preamble",
+        "article",
+    ]
+    assert "title" not in provisions2[0]
+
+
+# --- Ticket 09: đoạn nối và bảng thuộc provision sâu nhất đang mở ---
+
+# Các file HTML có node bảng trong provision (15 bảng, đo 07/10/2026).
+# 36/2024/TT-BGTVT, 72/2024/TT-BCA và 336/2025/NĐ-CP không còn ở đây: bảng duy
+# nhất của chúng là khối chữ ký cuối văn bản → node annex (xem SIGNATURE_TABLE_DOCS).
+TABLE_DOCS = (
+    "14-2025-TT-BXD.vbpl.html",
+    "158-2024-ND-CP.vbpl.html",
+    "17-2026-TT-BXD.vbpl.html",
+    "38-2024-TT-BGTVT.vbpl.html",
+    "41-VBHN-BCA.bocongan.html",
+)
+
+# Bảng chữ ký ở cuối văn bản (không còn block nào sau): không phải quy định →
+# node annex, không gắn provision. Giá trị: (neo trong text, mẫu khớp nhật ký).
+SIGNATURE_TABLE_DOCS = {
+    "36-2024-TT-BGTVT.vbpl.html": ("KT. BỘ TRƯỞNG", "(Đã ký)"),
+    "72-2024-TT-BCA.vbpl.html": ("BỘ TRƯỞNG", "(Đã ký)"),
+    "336-2025-ND-CP.vbpl.html": ("Trần Hồng Hà", "(đã ký)"),
+}
+
+
+def test_content_between_items_belongs_to_previous_item():
+    """Ticket 09: đoạn không đánh số nằm giữa hai Điểm thuộc Điểm đứng trước.
+    Kiểm trên file thật: NĐ 158/2024 Điều 38 Khoản 2 (hai đoạn "Trường hợp …"
+    giữa Điểm b và Điểm c)."""
+    provisions = parse_file("158-2024-ND-CP.vbpl.html")
+    k2 = "158/2024/NĐ-CP:Điều38.Khoản2"
+    assert [p["kind"] for p in provisions if p.get("parent") == k2] == [
+        "item",
+        "item",
+        "item",
+    ]
+    children = [p for p in provisions if p.get("parent") == f"{k2}.Điểmb"]
+    assert [p["kind"] for p in children] == ["content", "content"]
+    assert all(p["address"] == "Điểm b" for p in children)
+    assert children[0]["text"].startswith(
+        "Trường hợp đơn vị kinh doanh vận tải nộp lại Giấy phép liên vận GMS"
+    )
+    assert children[1]["text"].startswith("Trường hợp quá thời hạn trên")
+
+
+def test_content_after_item_ending_with_colon_belongs_to_item():
+    """Ticket 09: đoạn sau Điểm cuối thuộc Điểm đó khi đoạn trước kết thúc bằng
+    ":". Kiểm trên file thật: 41/VBHN-BCA Điều 37 Khoản 5 Điểm e ("Một số
+    trường hợp có seri riêng, gồm:" + 8 đoạn "Biển số xe có seri …")."""
+    provisions = parse_file(VBHN_41)
+    e = f"{DOC_41}:Điều37.Khoản5.Điểme"
+    children = [p for p in provisions if p.get("parent") == e]
+    assert len(children) == 8
+    assert all(p["kind"] == "content" for p in children)
+    assert children[0]["text"].startswith("Biển số xe có seri “CD”")
+    assert children[-1]["text"].startswith("Biển số xe sử dụng năng lượng sạch")
+    assert not [
+        p
+        for p in provisions
+        if p.get("parent") == f"{DOC_41}:Điều37.Khoản5" and p["kind"] == "content"
+    ]
+
+
+def test_clause_tail_after_last_item_belongs_to_clause():
+    """Ticket 09: đoạn sau Điểm cuối không thuộc Điểm khi đoạn trước kết thúc
+    bằng "." — nó là đoạn kết của Khoản. Kiểm trên file thật: NĐ 94/2026
+    Điều 19 Khoản 1 (đoạn "Trường hợp giấy tờ …" sau Điểm đ) và đoạn giữa
+    Điểm c với Điểm d phải thuộc Điểm c."""
+    provisions = parse_file("94-2026-ND-CP.vbpl.html")
+    k1 = "94/2026/NĐ-CP:Điều19.Khoản1"
+    tail = [p for p in provisions if p.get("parent") == k1 and p["kind"] == "content"]
+    assert len(tail) == 1
+    assert tail[0]["text"].startswith(
+        "Trường hợp giấy tờ quy định tại điểm b, điểm c và điểm d khoản này"
+    )
+    assert tail[0]["address"] == "Khoản 1"
+    giua = [p for p in provisions if p.get("parent") == f"{k1}.Điểmc"]
+    assert len(giua) == 1
+    assert giua[0]["text"].startswith("Trường hợp thuê cơ sở vật chất gắn liền với đất")
+    assert giua[0]["address"] == "Điểm c"
+
+
+@pytest.mark.parametrize("name", TABLE_DOCS)
+def test_table_attaches_to_deepest_open_provision(name):
+    """Ticket 09: bảng thuộc provision sâu nhất đang mở — không còn bảng nào gắn
+    vào Điều khi nó nằm trong Khoản/Điểm. Đối chiếu với node cấu trúc gần nhất
+    đứng trước bảng trong cùng file."""
+    provisions = parse_file(name)
+    assert [p for p in provisions if p["kind"] == "table"]
+    for i, node in enumerate(provisions):
+        if node["kind"] != "table":
+            continue
+        before = [
+            p
+            for p in provisions[:i]
+            if p["kind"] in ("article", "clause", "item")
+        ]
+        expected = before[-1] if before else None
+        assert node["parent"] == (expected["id"] if expected else None), (name, i)
+        assert node["address"] == (expected["address"] if expected else None)
+
+
+@pytest.mark.parametrize("name", SIGNATURE_TABLE_DOCS)
+def test_signature_table_at_end_becomes_annex_and_logged(name):
+    """Khối chữ ký cuối văn bản không phải quy định: bảng ở **block cuối cùng**
+    của văn bản có dòng "(Đã ký)" hay "(đã ký)" thành node annex (cùng nhánh với
+    "Nơi nhận"), không gắn provision; mỗi lần cắt ghi nhật ký làm sạch. Chữ của
+    bảng vẫn nằm trong node annex (không mất chữ)."""
+    anchor, pattern = SIGNATURE_TABLE_DOCS[name]
+    log: list[dict] = []
+    provisions = parse_file(name, log)
+    assert not [p for p in provisions if p["kind"] == "table"]
+    annex = [p for p in provisions if p["kind"] == "annex" and pattern in p["text"]]
+    assert len(annex) == 1
+    assert annex[0]["parent"] is None
+    assert annex[0]["address"] is None
+    assert anchor in annex[0]["text"]
+    assert not [
+        p
+        for p in provisions
+        if pattern in p["text"] and p["kind"] != "annex"
+    ]
+    assert [e["pattern"] for e in log if e["action"] == "annex"] == [pattern]
+    signature, = [e for e in log if e["pattern"] == pattern]
+    assert signature["text"] == annex[0]["text"]
+    assert signature["position"] == "end_of_document"
+    assert signature["doc_id"] == doc_id_of(name)
+
+
+def test_signature_table_not_at_end_stays_provision_table():
+    """Chỉ cắt khối chữ ký ở cuối văn bản: bảng có mẫu chữ ký mà còn block sau nó
+    thì giữ nguyên là node bảng (không quét text phẳng tìm chữ ký)."""
+    doc = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p>"
+        + "<table><tr><td>KT. BỘ TRƯỞNG (Đã ký) Nguyễn Văn A</td></tr></table>"
+        + "<table><tr><td>Bảng số liệu</td></tr></table>"
+    )
+    log: list[dict] = []
+    provisions = parse_vbpl_html(doc, log=log)
+    assert [p["kind"] for p in provisions] == ["article", "table", "table"]
+    assert [e for e in log if e["action"] == "annex"] == []
+    # bảng cuối (mẫu chữ thường) mà không ở cuối văn bản cũng không cắt
+    doc2 = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p>"
+        + "<table><tr><td>TM. CHÍNH PHỦ (đã ký) Trần Văn B</td></tr></table>"
+        + "<p>Điều 2. Điều khoản thi hành</p>"
+    )
+    assert [p["kind"] for p in parse_vbpl_html(doc2)] == [
+        "article",
+        "table",
+        "article",
+    ]
+    # bảng cuối không có mẫu chữ ký thì vẫn là bảng
+    doc3 = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p>"
+        + "<p>1. Nội dung.</p>"
+        + "<table><tr><td>Bảng số liệu cuối</td></tr></table>"
+    )
+    assert [p["kind"] for p in parse_vbpl_html(doc3)] == [
+        "article",
+        "clause",
+        "table",
+    ]
+
+
+def test_table_count_and_docs_match_measured_html():
+    """Đo 07/10/2026 trên 8 văn bản HTML: 18 node bảng → **15** bảng giữ
+    kind="table" (không đổi) và **3** bảng chữ ký cuối văn bản (36/2024/TT-BGTVT,
+    72/2024/TT-BCA, 336/2025/NĐ-CP) thành node annex (có mục nhật ký `annex`).
+    Cổng bắt lỗi nhận dạng bảng/annex đổi hành vi."""
+    counts: dict[str, int] = {}
+    signatures: dict[str, int] = {}
+    for name in HTML_FILES:
+        log: list[dict] = []
+        provisions = parse_file(name, log)
+        counts[name] = sum(1 for p in provisions if p["kind"] == "table")
+        signatures[name] = sum(1 for e in log if e["action"] == "annex")
+    assert {name for name, count in counts.items() if count} == set(TABLE_DOCS)
+    assert {name for name, count in signatures.items() if count} == set(
+        SIGNATURE_TABLE_DOCS
+    )
+    assert sum(counts.values()) == 15
+    assert sum(signatures.values()) == 3
+
+
+def test_synthetic_content_between_items_lookahead():
+    """Quy tắc nhìn trước ở mức đơn vị: đoạn giữa hai Điểm thuộc Điểm trước;
+    đoạn sau Điểm cuối thuộc Điểm nếu Điểm đó kết thúc bằng ":", nếu không thì
+    là đoạn kết của Khoản."""
+    doc = (
+        FAKE_ID
+        + "<p>Điều 1. Phạm vi</p><p>1. Danh sách:</p>"
+        + "<p>a) Mục a;</p><p>Trường hợp riêng của a.</p><p>b) Mục b.</p>"
+        + "<p>2. Danh sách khác:</p>"
+        + "<p>a) Mục a của khoản 2;</p><p>Câu kết của khoản 2.</p>"
+        + "<p>3. Không có điểm:</p><p>Đoạn của khoản 3.</p>"
+    )
+    provisions = parse_vbpl_html(doc)
+    contents = [p for p in provisions if p["kind"] == "content"]
+    assert [p["parent"] for p in contents] == [
+        "XX/2024/TEST:Điều1.Khoản1.Điểma",
+        "XX/2024/TEST:Điều1.Khoản2",
+        "XX/2024/TEST:Điều1.Khoản3",
+    ]
+    assert contents[0]["address"] == "Điểm a"
+    assert contents[1]["address"] == "Khoản 2"
+
+
+def test_synthetic_content_after_item_ending_with_colon():
+    doc = (
+        FAKE_ID
+        + "<p>Điều 2. Phạm vi</p><p>1. Danh sách:</p>"
+        + "<p>a) Mục a;</p><p>b) Gồm:</p><p>Đoạn một của b.</p><p>Đoạn hai của b.</p>"
+    )
+    provisions = parse_vbpl_html(doc)
+    contents = [p for p in provisions if p["kind"] == "content"]
+    assert [p["parent"] for p in contents] == [
+        "XX/2024/TEST:Điều2.Khoản1.Điểmb",
+        "XX/2024/TEST:Điều2.Khoản1.Điểmb",
+    ]
+
+
+def test_synthetic_table_inside_clause_and_item():
+    doc = (
+        FAKE_ID
+        + "<p>Điều 5. Mức phạt</p><p>1. Danh sách:</p>"
+        + "<table><tr><td>Bảng 1</td></tr></table>"
+        + "<p>2. Khoản sau:</p><p>a) Bảng số 2:</p>"
+        + "<table><tr><td>Bảng 2</td></tr></table>"
+    )
+    tables = [p for p in parse_vbpl_html(doc) if p["kind"] == "table"]
+    assert [p["parent"] for p in tables] == [
+        "XX/2024/TEST:Điều5.Khoản1",
+        "XX/2024/TEST:Điều5.Khoản2.Điểma",
+    ]
+
+
+def test_provision_ids_unchanged_vs_snapshot():
+    """ADR-0012: làm sạch ở biên parser không được đổi tập ID provision. Fixture
+    là digest tập ID của 25 file HTML sinh từ commit trước thay đổi; mọi thay
+    đổi ID (thêm/bớt/đổi tên) làm test này đỏ."""
+    rows = json.loads(IDS_FIXTURE.read_text(encoding="utf-8"))
+    assert {row["file"] for row in rows} == set(HTML_FILES)
+    for row in rows:
+        name = row["file"]
+        assert doc_id_of(name) == row["doc_id"], name
+        ids = sorted(p["id"] for p in parse_file(name) if "id" in p)
+        assert len(ids) == row["count"], name
+        assert hashlib.sha256("\n".join(ids).encode()).hexdigest() == row[
+            "ids_sha256"
+        ], name

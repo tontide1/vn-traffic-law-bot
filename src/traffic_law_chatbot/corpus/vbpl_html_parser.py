@@ -120,24 +120,33 @@ def parse_document_id(html: str) -> str:
     return f"{m.group(1)}/{m.group(2)}/{m.group(3)}"
 
 
-def parse_vbpl_html(html: str, doc_id: str | None = None) -> list[dict]:
+def parse_vbpl_html(
+    html: str,
+    doc_id: str | None = None,
+    log: list[dict] | None = None,
+    owners: list[dict | None] | None = None,
+) -> list[dict]:
     """Parser HTML: trả về danh sách provision (schema xem `provision_parser`)
     cộng các node kind="footnote".
 
     doc_id bắt buộc với HTML không có metadata ld+json (LibreOffice, ticket 06);
     không truyền thì suy ra từ HTML như trước.
+    log: nhật ký làm sạch, xem `classify_text_blocks` (ADR-0017).
+    owners: block → node chứa đoạn, xem `classify_text_blocks`.
     """
     body, notes = _split_footnotes(_legal_body(html))
     blocks = list(_walk_blocks(_cut_signature(body)))
     if doc_id is None:
         doc_id = parse_document_id(html)
+    block_owners: list[dict | None] = owners if owners is not None else []
     provisions = classify_text_blocks(
-        [(kind, text) for kind, text, _ in blocks], doc_id
+        [(kind, text) for kind, text, _ in blocks], doc_id, log, block_owners
     )
     owner = {
         num: node
-        for (_, _, markers), node in zip(blocks, provisions)
+        for (_, _, markers), node in zip(blocks, block_owners)
         for num in markers
+        if node is not None
     }
     for num, text in notes:
         node = owner.get(num)

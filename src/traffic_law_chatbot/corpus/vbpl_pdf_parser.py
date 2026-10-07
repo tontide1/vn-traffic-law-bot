@@ -200,13 +200,17 @@ def _is_noise(page_no: int, height: float, y0: float, y1: float, text: str) -> b
 
 
 def parse_vbhn_pdf(
-    path: str | Path, doc_id: str, expected_pages: int | None = None
+    path: str | Path,
+    doc_id: str,
+    expected_pages: int | None = None,
+    log: list[dict] | None = None,
 ) -> list[dict]:
     """Parser PDF: trả về danh sách provision (schema xem `provision_parser`)
     cộng các node kind="footnote".
 
     doc_id bắt buộc (PDF VBHN để trống ô số hiệu — manifest lưu ý 1).
     expected_pages: kiểm không mất trang (55-VBHN có lỗi flate stream).
+    log: nhật ký làm sạch, xem `classify_text_blocks` (ADR-0017).
     """
     pages = _pages(path)
     if expected_pages is not None and len(pages) != expected_pages:
@@ -287,8 +291,16 @@ def parse_vbhn_pdf(
             "cần errata trang trong _PAGE_ERRATA"
         )
 
-    provisions = classify_text_blocks([("text", p[0]) for p in paragraphs], doc_id)
-    owner = {m: node for p, node in zip(paragraphs, provisions) for m in p[1]}
+    owners: list[dict | None] = []
+    provisions = classify_text_blocks(
+        [("text", p[0]) for p in paragraphs], doc_id, log, owners
+    )
+    owner = {
+        m: node
+        for p, node in zip(paragraphs, owners)
+        for m in p[1]
+        if node is not None
+    }
     for num, text in footnotes:
         node = owner.get(num)
         provisions.append(
