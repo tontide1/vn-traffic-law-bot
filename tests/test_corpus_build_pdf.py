@@ -117,3 +117,91 @@ def test_expected_pages_comes_from_pdfinfo_alive(monkeypatch):
         assert "trang" in str(exc)
     else:
         raise AssertionError("số trang pdfinfo sai mà không nổ")
+
+
+D218 = "218/2026/NĐ-CP"
+D158 = "158/2024/NĐ-CP"
+
+
+@functools.lru_cache(maxsize=None)
+def _rows218() -> tuple:
+    # 218 chưa bật loaded trong registry (pi đang bật): parse trực tiếp, không
+    # phụ thuộc cờ (pi gợi ý dataclasses.replace — `_parse` không đọc cờ).
+    return tuple(build.build_rows(DOCS[D218], built_at=BUILT_AT, commit=COMMIT))
+
+
+def test_218_amendment_resolves_into_part_prefixed_vbhn_id():
+    """218/2026 sửa 158/2024 (hợp nhất trong 58/VBHN): đích phân giải theo đuôi
+    địa chỉ ra ID thật mang tiền tố part (trước sửa: null + note sai "địa chỉ
+    23/5 không có trong 158/2024/NĐ-CP" dù ID `#p1` có thật)."""
+    from traffic_law_chatbot.corpus.amendments import extract_amendment_relations
+    from traffic_law_chatbot.corpus.cross_references import build_index_map
+
+    ids58 = {row["id"] for row in _rows(D58) if row["id"]}
+    assert ids58
+    assert all(i.split(":")[0] == D58 + "#p1" for i in ids58)
+    documents = registry.load_documents()
+    index_map = build_index_map(documents, registry.load_relations())
+    assert index_map[D158] == D58
+    known = {d.doc_id for d in documents} | {d.number for d in documents if d.number}
+    rels = extract_amendment_relations(
+        list(_rows218()),
+        amending_doc=D218,
+        target_doc=D158,
+        target_ids=ids58,
+        targets_by_doc={D58: ids58},
+        index_map=index_map,
+        known_docs=known,
+    )
+    got = [r for r in rels if r.source_id == f"{D218}:Điều10.Khoản1"]
+    assert [(r.target_doc, r.target_id) for r in got] == [
+        (D158, f"{D58}#p1:Điều23.Khoản5")
+    ]
+
+
+def test_218_status_applies_to_part_prefixed_vbhn_rows():
+    """End-to-end lượt 1c: quan hệ 218 → ID `#pN` thật nên 58/VBHN có provision
+    `bi_sua_doi` (trước sửa: 0 vì mọi target_id null)."""
+    rows_by_doc = {D218: list(_rows218()), D58: list(_rows(D58))}
+    documents = registry.load_documents()
+    relations = registry.load_relations()
+    prov_rows, amend_rels = build._provision_relations(
+        documents, relations, rows_by_doc, "2026-10-07@deadbeefcafe"
+    )
+    assert [r for r in amend_rels if r.target_id and "#p" in r.target_id]
+    build._apply_provision_status(documents, relations, rows_by_doc, amend_rels)
+    modified = [
+        row["id"] for row in rows_by_doc[D58] if row["status"] != "con_hieu_luc"
+    ]
+    assert modified
+    assert f"{D58}#p1:Điều23.Khoản5" in modified
+    _ = prov_rows
+
+
+def test_218_index_false_only_addresses_stay_null():
+    """Hồi quy lượt 1c: 3 địa chỉ chỉ có ở bản 158/2024 (index=false, không nằm
+    trong 58/VBHN) giữ null kèm note trung thực — không được ép thành valid."""
+    from traffic_law_chatbot.corpus.amendments import extract_amendment_relations
+    from traffic_law_chatbot.corpus.cross_references import build_index_map
+
+    ids58 = {row["id"] for row in _rows(D58) if row["id"]}
+    documents = registry.load_documents()
+    index_map = build_index_map(documents, registry.load_relations())
+    known = {d.doc_id for d in documents} | {d.number for d in documents if d.number}
+    rels = extract_amendment_relations(
+        list(_rows218()),
+        amending_doc=D218,
+        target_doc=D158,
+        target_ids=ids58,
+        targets_by_doc={D58: ids58},
+        index_map=index_map,
+        known_docs=known,
+    )
+    got = [r for r in rels if r.target_doc == D158 and r.target_id is None]
+    honest = sorted(r.note for r in got if (r.note or "").startswith("địa chỉ"))
+    # Ba địa chỉ chỉ có ở bản 158/2024 (index=false): 12/6/b, 21/3/a, 45/4/b.
+    assert honest == [
+        "địa chỉ 12/6/b không có trong 158/2024/NĐ-CP",
+        "địa chỉ 21/3/a không có trong 158/2024/NĐ-CP",
+        "địa chỉ 45/4/b không có trong 158/2024/NĐ-CP",
+    ]

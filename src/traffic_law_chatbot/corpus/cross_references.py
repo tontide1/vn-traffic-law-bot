@@ -27,6 +27,7 @@ from traffic_law_chatbot.corpus.legal_address import (
     CurrentPosition,
     find_doc_mentions,
     parse_legal_references,
+    tail_index,
 )
 
 __all__ = [
@@ -158,6 +159,9 @@ def extract_cross_references(
     index_map = dict(index_map or {})
     known = set(known_docs or ()) | {doc_id} | set(target_index)
     by_id = {p.get("id"): p for p in provisions}
+    # Bảng đuôi địa chỉ theo văn bản đích (dựng một lần: ID part `#pN` nhiều,
+    # tra từng quan hệ sẽ đắt): `_remap_target` tra theo đuôi, trả ID thật.
+    tail_tables = {d: tail_index(s) for d, s in target_index.items()}
     lead_docs, lead_ambiguous = _lead_in_docs(provisions, doc_id)
     out: list[CrossReference] = []
     chapter_title: str | None = None
@@ -186,6 +190,7 @@ def extract_cross_references(
                 by_id,
                 lead_docs,
                 lead_ambiguous,
+                tail_tables,
             )
         )
     out.sort(key=lambda r: (r.source_id, r.start, r.end))
@@ -223,6 +228,8 @@ def _amended_position(node: dict, by_id: dict, amend_relations: list) -> tuple |
             target = hits[0].target_id
             if target:
                 doc, _, addr = target.partition(":")
+                # Phạm vi là văn bản (trần), không phải part `#pN` của ID.
+                doc = doc.split("#", 1)[0]
                 article = clause = None
                 for part in addr.split("."):
                     base = part.split("#", 1)[0]
@@ -249,6 +256,7 @@ def _extract_node(
     by_id: dict,
     lead_docs: dict[str, str],
     lead_ambiguous: set[str],
+    tail_tables: dict[str, dict[str, str]],
 ) -> list[CrossReference]:
     if node["kind"] == "content":
         return _extract_quoted(
@@ -261,6 +269,7 @@ def _extract_node(
             amend_relations,
             known,
             by_id,
+            tail_tables,
         )
     position = CurrentPosition.from_provision_id(node["id"])
     parsed = parse_legal_references(node["text"], position, known)
@@ -286,6 +295,7 @@ def _extract_node(
             target_index,
             index_map,
             "binh_thuong",
+            tail_tables,
         )
         for target in parsed
     ]
@@ -301,6 +311,7 @@ def _extract_quoted(
     amend_relations: list,
     known: set[str],
     by_id: dict,
+    tail_tables: dict[str, dict[str, str]],
 ) -> list[CrossReference]:
     parent = node.get("parent")
     if _is_amendment_context(node, article_title, by_id):
@@ -339,6 +350,7 @@ def _extract_quoted(
             target_index,
             index_map,
             context,
+            tail_tables,
             parent_id=parent,
         )
         for target in parsed
@@ -389,6 +401,7 @@ def _remap_target(
     target_index: dict[str, set[str]],
     index_map: dict[str, str],
     context: str,
+    tail_tables: dict[str, dict[str, str]],
     parent_id: str | None = None,
 ) -> CrossReference:
     source_id = node.get("id") or parent_id or ""
@@ -419,14 +432,16 @@ def _remap_target(
     tid: str | None = None
     note = ""
     if indexed in target_index and target.article is not None:
-        candidate = f"{indexed}:Điều{target.article}"
+        # Phân giải theo đuôi địa chỉ (như amendments._remap): ID part `#pN`
+        # trả về ID thật để join được vào chunk index.
+        table = tail_tables.get(indexed) or tail_tables.get(doc) or {}
+        want = f"Điều{target.article}"
         if target.clause is not None:
-            candidate += f".Khoản{target.clause}"
+            want += f".Khoản{target.clause}"
         if target.item is not None:
-            candidate += f".Điểm{target.item}"
-        if candidate in target_index[indexed]:
-            tid = candidate
-        else:
+            want += f".Điểm{target.item}"
+        tid = table.get(want)
+        if tid is None:
             note = f"địa chỉ không có trong {indexed}"
     elif indexed in target_index:
         note = ""

@@ -215,6 +215,30 @@ def test_broken_hyphen_does_not_swallow_next_word():
     assert doc == "41/2024/TT"
 
 
+def test_fallback_to_original_space_when_indexed_doc_unparsed():
+    # Quyết định 5 (cơ chế, không phụ thuộc registry đã nạp VBHN nào):
+    # `index_map` trỏ 36/2024 về VBHN-29 nhưng VBHN chưa có tập ID (không có
+    # trong `targets_by_doc`) thì fallback về số hiệu gốc, giữ link valid trên
+    # text hiện có thay vì null oan.
+    rels = extract_amendment_relations(
+        list(provisions("72/2025/TT-BXD", "72-2025-TT-BXD.vbpl.html")),
+        amending_doc="72/2025/TT-BXD",
+        target_doc="36/2024/TT-BGTVT",
+        target_ids=target_ids("36/2024/TT-BGTVT", "36-2024-TT-BGTVT.vbpl.html"),
+        targets_by_doc={},
+        index_map={"36/2024/TT-BGTVT": "29/VBHN-BXD@2026-06-12"},
+        known_docs={"72/2025/TT-BXD", "36/2024/TT-BGTVT"},
+    )
+    got = [r for r in rels if r.source_id == "72/2025/TT-BXD:Điều1.Khoản1"]
+    assert [(r.kind, r.target_doc, r.target_id) for r in got] == [
+        (
+            "sua_doi",
+            "36/2024/TT-BGTVT",
+            "36/2024/TT-BGTVT:Điều38.Khoản2.Điểmd",
+        )
+    ]
+
+
 def test_thay_the_body_lists_each_target():
     # 37 Điều5 (Chương II → 82/2024): 9 đích đều ngoài corpus (82/2024), null —
     # KHÔNG được ghép vào tập ID của 79 (lỗi lặng lẽ: trước đây 7 cái hiện

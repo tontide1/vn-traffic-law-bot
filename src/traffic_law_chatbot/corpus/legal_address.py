@@ -41,8 +41,10 @@ __all__ = [
     "AtomicTarget",
     "CurrentPosition",
     "RESOLUTIONS",
+    "address_tail",
     "find_doc_mentions",
     "parse_legal_references",
+    "tail_index",
 ]
 
 RESOLUTIONS = (
@@ -66,10 +68,12 @@ class CurrentPosition:
     @classmethod
     def from_provision_id(cls, pid: str) -> CurrentPosition:
         """Dựng vị trí từ ID provision theo ADR-0012
-        ("168/2024/NĐ-CP:Điều6.Khoản16.Điểma")."""
+        ("168/2024/NĐ-CP:Điều6.Khoản16.Điểma"). Hậu tố part PDF (`#pN`) bỏ khỏi
+        văn bản (vị trí dùng để phân giải địa chỉ, theo văn bản gốc)."""
         doc, _, addr = pid.partition(":")
         if not doc or not addr:
             raise ValueError(f"ID provision không hợp lệ: {pid!r}")
+        doc = doc.split("#", 1)[0]
         article = clause = item = None
         for part in addr.split("."):
             base = part.split("#", 1)[0]  # bỏ hậu tố trùng số ("Khoản5#2")
@@ -84,7 +88,10 @@ class CurrentPosition:
 
 @dataclass(frozen=True)
 class AtomicTarget:
-    """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
+    (
+        """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
+        """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
+    )
 
     span: str  # đoạn text gốc
     start: int  # vị trí đoạn trong text nguồn
@@ -95,6 +102,25 @@ class AtomicTarget:
     item: str | None  # ký hiệu Điểm đích
     target_id: str | None  # ID ADR-0012, None khi ngoài corpus/không phân giải
     resolution: str  # một trong RESOLUTIONS
+
+
+def address_tail(provision_id: str) -> str:
+    """Đuôi địa chỉ sau tiền tố văn bản ("58/VBHN-BXD@2026-07-02#p1:Điều23.Khoản5"
+    → "Điều23.Khoản5"). Dùng để phân giải đích khi ID mang hậu tố part PDF."""
+    return provision_id.split(":", 1)[1]
+
+
+def tail_index(ids) -> dict[str, str]:
+    """{đuôi địa chỉ → ID thật} của một văn bản đích.
+
+    ID thật giữ nguyên tiền tố part (`#pN`) để join được vào chunk index.
+    Đuôi trùng (hai part cùng địa chỉ) lấy ID đầu tiên theo thứ tự sắp xếp —
+    tất định; corpus hiện tại không có đuôi trùng giữa các part.
+    """
+    index: dict[str, str] = {}
+    for pid in sorted(ids):
+        index.setdefault(address_tail(pid), pid)
+    return index
 
 
 _DOC_TYPE = r"(nghị định|thông tư|quyết định|luật|bộ luật|pháp lệnh)"
