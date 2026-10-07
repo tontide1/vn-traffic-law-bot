@@ -18,6 +18,7 @@ from traffic_law_chatbot.db import (
     provision_by_id,
     relations_of,
 )
+from traffic_law_chatbot.db.dsn import classify_connect_error
 from traffic_law_chatbot.db.load import current_corpora
 
 pytestmark = pytest.mark.pg
@@ -41,7 +42,33 @@ def _connect():
     try:
         return psycopg.connect(dsn_from_env(), connect_timeout=3)
     except Exception as exc:
+        if classify_connect_error(exc) == "fail":
+            pytest.fail(
+                f"PostgreSQL tới được nhưng cấu hình sai ({exc}); kiểm tra "
+                "cách cấp env (`set -a; . ./.env; set +a` hoặc POSTGRES_DSN), "
+                "mật khẩu lúc khởi tạo volume, role/db — xem HANDOFF."
+            )
         pytest.skip(f"không có PostgreSQL ở {dsn_from_env()}: {exc!r}")
+
+
+def test_classify_connect_error_without_service():
+    """Phân loại lỗi kết nối không cần service thật (chuỗi lỗi thật của PG)."""
+    unreachable = [
+        "connection to server at 127.0.0.1, port 5432 failed: Connection refused",
+        "could not translate host name terjung to address: Name or service not known",
+        "connection to server timed out",
+    ]
+    for message in unreachable:
+        assert classify_connect_error(psycopg.OperationalError(message)) == "skip"
+    misconfigured = [
+        "password authentication failed for user traffic-law-chatbot",
+        "no pg_hba.conf entry for host 172.18.0.1, database traffic_law",
+        'role "traffic-law-chatbot" does not exist',
+        'database "traffic_law" does not exist',
+        "permission denied for table provisions",
+    ]
+    for message in misconfigured:
+        assert classify_connect_error(psycopg.OperationalError(message)) == "fail"
 
 
 @pytest.fixture(scope="module")
