@@ -561,9 +561,14 @@ def _parse_sentence(
                     if k is None
                     else (current.clause if k.value.lower() == "này" else k.value)
                 )
-                d = clause_article.get(id(k)) if k is not None else None
-                if d is None and k is not None:
-                    d = next((x for x in dieu_heads if x.start > k.start), None)
+                # "khoản này" là khoản bao: không giằng Điều đứng sau (vd "…
+                # khoản này … Điều 20 …" — Điều 20 thuộc tham chiếu khác).
+                if k is not None and k.value.lower() == "này":
+                    d = None
+                else:
+                    d = clause_article.get(id(k)) if k is not None else None
+                    if d is None and k is not None:
+                        d = next((x for x in dieu_heads if x.start > k.start), None)
                 if d is None:
                     article = current.article
                     nay = k is not None and k.value.lower() == "này"
@@ -589,7 +594,8 @@ def _parse_sentence(
             if id(h) in governed_khoan:
                 continue  # chỉ là phạm vi của các điểm, không tính đích riêng
             clause = current.clause if h.value.lower() == "này" else h.value
-            d = clause_article[id(h)]
+            # Như trên: "khoản này" là khoản bao, không giằng Điều đứng sau.
+            d = None if h.value.lower() == "này" else clause_article[id(h)]
             if d is None:
                 article, nay = current.article, h.value.lower() == "này"
             else:
@@ -639,8 +645,10 @@ def _parse_sentence(
                     if k is None
                     else (current.clause if k.value.lower() == "này" else k.value)
                 )
+                # Như đầu điểm tường minh: "khoản này" là khoản bao, không
+                # giằng Điều đứng sau.
                 d = None
-                if k is not None:
+                if k is not None and k.value.lower() != "này":
                     d = clause_article.get(id(k))
                     if d is None:
                         d = next((x for x in dieu_heads if x.start > k.start), None)

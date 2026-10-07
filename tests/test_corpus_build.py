@@ -549,3 +549,40 @@ def test_build_document_keeps_default_status_but_corpus_computes_it(corpus, tmp_
     assert all(row["status"] == "con_hieu_luc" for row in single)
     corp = [row for row in corpus["provisions"] if row["doc_id"] == "168/2024/NĐ-CP"]
     assert any(row["status"] != "con_hieu_luc" for row in corp)
+
+
+def test_bare_letter_list_resolves_to_enclosing_clause(corpus):
+    """47/2024 Điều21.Khoản1.Điểmi: 'điểm b, c, d, đ, e, g khoản này' thuộc khoản
+    bao — 6 target_id thật (trước sửa: null + note "không có trong" sai)."""
+    by_span = {
+        row.get("span"): row
+        for row in corpus["relations"]
+        if row.get("source_id") == "47/2024/TT-BGTVT:Điều21.Khoản1.Điểmi"
+    }
+    assert set(by_span) >= {"điểm b", "c", "d", "đ", "e", "g", "khoản 5"}
+    for letter in ("b", "c", "d", "đ", "e", "g"):
+        span = "điểm b" if letter == "b" else letter
+        assert by_span[span]["target_id"] == (
+            f"47/2024/TT-BGTVT:Điều21.Khoản1.Điểm{letter}"
+        )
+
+
+def test_bare_letter_inventory_unchanged_only_validity_flips(corpus):
+    """Danh sách điểm trần còn null đều trung thực: 4 ca "không có trong" (địa
+    chỉ tường minh nhưng provision không tồn tại, vd 71/2025-Điều56.Điểmb trỏ
+    khoản 1 Điều 10) + 10 ca "ngoài corpus" (văn bản đích không có trong corpus,
+    vd 62/2026→75/2024; loại khác, không thuộc phạm vi sửa này)."""
+    nulls = [
+        row
+        for row in corpus["relations"]
+        if row["kind"] == "tham_chieu"
+        and row["target_id"] is None
+        and re.fullmatch(r"[a-zđ]", row.get("span") or "")
+    ]
+    assert len(nulls) == 14
+    assert sum(1 for row in nulls if "không có trong" in (row["note"] or "")) == 4
+    assert sum(1 for row in nulls if "ngoài corpus" in (row["note"] or "")) == 10
+    # Inventory ổn định: sửa chỉ đổi validity, không thêm/xóa quan hệ.
+    assert sum(1 for row in corpus["relations"] if row["kind"] == "tham_chieu") == (
+        3835
+    )
