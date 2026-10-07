@@ -50,6 +50,7 @@ p2–p4 toàn annex; **không còn đơn vị nào raise**.
    I + CÁC hoặc IC, nên không tham lam), chuẩn hoá NBSP, lỗi to thì `raise`; `text` giữ nguyên nguồn (cổng không mất chữ). Giao pi sau ticket 11 vòng 2.
 2. Kiểm xác định "mọi nhãn `Bảng N` ở text layer phải có trong bản trích" cho `vision_extract.py` (ticket 08, Comments).
 3. Khối ký/Nơi nhận còn là `annex` ở 236/2026, 336/2025, 72/2024 (không index, nhẹ): gộp vào ticket 17.
+5. Ticket 18 (`chunk_index.py`): `doc_indexed` OR-ghép khi `index` hỗn hợp trong một văn bản ⇒ nên `raise`; thêm test provision bãi bỏ nhiều dòng trong chunk `~n`, cây ba tầng; `repealed_via` chỉ khi UI P4 cần (omp review 08/10).
 4. 105/2026: preamble chẻ 12 dòng, thiếu dòng quốc hiệu (nhẹ, không ảnh hưởng index).
 
 ## Việc đã chốt trong phiên (đừng làm lại)
