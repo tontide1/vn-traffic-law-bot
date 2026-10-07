@@ -120,6 +120,61 @@ def test_index_is_not_built_from_repealed_text():
     assert len(index.chunks) == 2
 
 
+def test_mixed_index_flag_in_one_document_raises():
+    """Cờ `index` là của cả văn bản: dòng cùng `doc_id` mà lệch cờ ⇒ `raise`
+    (không `or`-ghép thành "được index" — lỗi người khai registry)."""
+    rows = [
+        {"id": "D:Điều1", "doc_id": "D", "kind": "article", "parent": None,
+         "order": 0, "text": "Điều 1", "index": True},
+        {"id": "D:Điều1.Khoản1", "doc_id": "D", "kind": "clause",
+         "parent": "D:Điều1", "order": 1, "text": "1. x", "index": False},
+    ]
+    with pytest.raises(ValueError, match="cờ `index` không nhất quán"):
+        apply_status([_chunk("D:Điều1.Khoản1", "D", "1. x")], rows)
+
+
+def test_repealed_multiline_lines_are_cut_inside_a_split_chunk():
+    """Khoản bị bãi bỏ **nhiều dòng** nằm trong chunk tách `~n`: cắt ĐÚNG từng dòng
+    đã bãi bỏ (khớp nguyên dòng), giữ các dòng còn sống, ghi `repealed_payload`.
+
+    Ca thật tương ứng: lá vượt trần bị tách `~n` và một Khoản trong đó bị bãi bỏ
+    (62/2026 Điều 6, 236/2026 Điều 13); `#tail` cùng `provision_id` đã có test riêng.
+    """
+    repealed_text = "2. Khoản bị bãi bỏ dòng một\ndòng hai của khoản bị bãi bỏ"
+    rows = [
+        {"id": "D:Điều1", "doc_id": "D", "kind": "article", "parent": None,
+         "order": 0, "text": "Điều 1", "index": True},
+        {"id": "D:Điều1.Khoản1", "doc_id": "D", "kind": "clause",
+         "parent": "D:Điều1", "order": 1, "text": "1. Khoản còn sống",
+         "index": True},
+        {"id": "D:Điều1.Khoản2", "doc_id": "D", "kind": "clause",
+         "parent": "D:Điều1", "order": 2, "text": repealed_text,
+         "index": True, "status": STATUS_REPEALED,
+         "status_via": ["E:Điều9"]},
+    ]
+    split_chunk = _chunk(
+        "D:Điều1~1",
+        "D",
+        f"1. Khoản còn sống\n{repealed_text}",
+        part="split",
+    )
+    # Chunker thật giữ `provision_id` của node gốc cho mọi phần `~n` (chỉ `chunk_id`
+    # mang hậu tố) — `_chunk` chỉ bỏ `#tail` nên phải đặt lại ở đây.
+    split_chunk["provision_id"] = "D:Điều1"
+    kept, stats = apply_status([split_chunk], rows)
+    assert len(kept) == 1
+    chunk = kept[0]
+    assert chunk["part"] == "split"
+    assert "1. Khoản còn sống" in chunk["body"]
+    for line in repealed_text.splitlines():
+        assert line not in chunk["text"]
+    assert chunk["repealed_payload"] == ["D:Điều1.Khoản2"]
+    assert stats["trimmed"] == 1 and stats["trimmed_lines"] == 2
+    index = ChunkIndex.build([split_chunk], rows=rows)
+    hits = index.search("dòng hai của khoản bị bãi bỏ", k=5)
+    assert all("dòng hai của khoản bị bãi bỏ" not in c["text"] for c, _ in hits)
+
+
 def test_ancestor_repeal_drops_every_descendant_chunk():
     rows = [
         {"id": "D:Điều1", "doc_id": "D", "kind": "article", "parent": None,
