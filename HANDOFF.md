@@ -70,20 +70,25 @@ Chấm chéo độc lập (omp, mẫu 100 quan hệ phân tầng, `random.Random
    trước khi public. Cần bạn cho phép rewrite history và chọn thời điểm (khuyến nghị: trước P5, sau khi freeze).
 3. **`xe đạp điện` thuộc loại xe nào** theo luật (16 văn bản chỉ nói "xe đạp máy, xe thô sơ") — cần cho chuẩn hoá truy vấn
    và gold set P2. Kiến trúc sư không tự suy nghĩa từ.
-4. **Có mở trục ablation "nâng trần chunk ~1024" không?** Số đo 19 đơn vị: 512 → 3.199 chunk (trung vị 164);
+4. **Chuẩn hoá truy vấn (kết quả audit từ vựng 19 đơn vị đã có, xem Comments ticket 17):**
+   đời thường top-5 12/25, theo luật 11/25; còn đúng 4 cụm 0 hit ("vượt đèn đỏ", "phạt nguội", "cà vẹt", "bấm còi");
+   "xe tải" và "xe đạp điện" đã có hit nhờ Luật 35/2024 (qua VBHN 49). Khuyến nghị: mở rộng **viết tắt** (GPLX, CSGT —
+   đã có 2 ca chứng minh), bảng đồng nghĩa nhỏ **có nguồn** cho 4 cụm 0 hit, **không** viết lại truy vấn thành câu luật
+   dài, và gold set P2 phải dựng trên đúng Bản corpus 19 đơn vị này.
+5. **Có mở trục ablation "nâng trần chunk ~1024" không?** Số đo 19 đơn vị: 512 → 3.199 chunk (trung vị 164);
    1024 → 1.680 chunk (**−47%**, trung vị 254); 2048 → 1.167. Đây là trục **thật**, đã ghi ADR-0016. Quyết ở P2/P3.
-5. **3 ca null của 218/2026** (`12/6/b`, `21/3/a`, `45/4/b`): địa chỉ chỉ tồn tại ở bản gốc `158/2024` (`index = false`),
+6. **3 ca null của 218/2026** (`12/6/b`, `21/3/a`, `45/4/b`): địa chỉ chỉ tồn tại ở bản gốc `158/2024` (`index = false`),
    bản VBHN không có. Khuyến nghị **giữ null + note** (không neo vào tổ tiên) — cần bạn xác nhận.
-6. **Hai hạn chế quan hệ** (đã ghi Comments ticket 16, cố ý không sửa để không phá bản chấm chéo + số đóng băng):
+7. **Hai hạn chế quan hệ** (đã ghi Comments ticket 16, cố ý không sửa để không phá bản chấm chéo + số đóng băng):
    (a) note rỗng khi `target_doc` ngoài corpus mà địa chỉ không phân giải được (ca `09/2025:Điều1.Khoản2`);
    (b) tham chiếu tương đối trong **khối văn bản trích thay thế** bị gán cho chính văn bản sửa đổi khi văn bản bị sửa
    **ngoài corpus** (`65/2026 Điều 67` — 1 ca thành `65/2026:Điều1.Khoản2`, SAI). Đối chứng đúng: `238/2026 Điều12.Khoản1`
    → gán đúng cho 168. Sửa sau đóng băng (khuyến nghị) hay sửa ngay (phải dựng lại artifact + chấm chéo lại)?
-7. **Cổng "không mất chữ" nhánh PDF mới ở mức TRANG** (`seam_gate.pdf_page_violations`), chưa có cổng mức block như
+8. **Cổng "không mất chữ" nhánh PDF mới ở mức TRANG** (`seam_gate.pdf_page_violations`), chưa có cổng mức block như
    nhánh HTML (ticket 09). Bằng chứng hiện tại là kiểm tay multiset 17 part = 0 mất chữ. Khuyến nghị mở **ticket nhỏ**.
-8. **Ticket 13 có cắt không?** PLAN ghi P2 bắt đầu 09–15/10; nếu P2 gấp thì 13 (đối chiếu 11 văn bản) là việc cắt được
+9. **Ticket 13 có cắt không?** PLAN ghi P2 bắt đầu 09–15/10; nếu P2 gấp thì 13 (đối chiếu 11 văn bản) là việc cắt được
    (không chặn 18/19/20). Cần bạn chọn: chạy song song (spawn) hay hoãn sau freeze.
-9. Cũ, vẫn mở: ghi chú `#n` trong ADR-0012 đủ chưa hay tách ADR riêng.
+10. Cũ, vẫn mở: ghi chú `#n` trong ADR-0012 đủ chưa hay tách ADR riêng.
 
 ## 7. Môi trường & cách làm việc (giữ nguyên cho phiên sau)
 

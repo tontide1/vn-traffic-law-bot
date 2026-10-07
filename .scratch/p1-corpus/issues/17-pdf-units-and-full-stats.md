@@ -185,3 +185,23 @@ Căn cứ: max 763 < 768 và 0 chunk vượt trần cứng. Số đo ba cấu h�
 
 **Cơ chế errata đã được QA độc lập bằng ảnh** (omp, 3 lượt): không trang nào bị bỏ oan; 2 trang gõ lại khớp từng đoạn;
 `51/2024#p4` xác nhận toàn ảnh biển báo. Kiểm chéo của kiến trúc sư bằng số đo: trang trắng PNG 1.200 byte / 0 ảnh nhúng.
+
+### Mốc (7) — audit từ vựng trên đủ 19 đơn vị (omp, 08/10/2026; kiến trúc sư đã kiểm lại số)
+
+Engine riêng của omp (KHÔNG dùng công cụ của pi), 25 cặp hỏi như audit 16 văn bản, corpus = Bản chốt
+`2026-10-08@bfc575b04422` (3.199 chunk, chưa áp trạng thái để so tương đối). Kết quả:
+
+- **Đời thường top-5: 12/25** (trước 13/25) và **theo luật top-5: 11/25** (trước 14/25) — thêm 12 văn bản PDF
+  làm **xáo trộn thứ hạng cả hai chiều**: tốt lên (P02 vượt đèn đỏ luật 7→3; P08 chở quá người đời 50→8;
+  P11 giữ xe >50→5 đời và 1 luật), tệ đi (P03 nồng độ cồn luật 2→40; P10 tước bằng rượu đời 3→50+;
+  P14 CSGT luật 4→50+; P22 cà vẹt luật 1→50+ — nhưng gold P22 là `79/2024` **ngoài** 19 đơn vị nên trượt là tất yếu).
+- **Còn đúng 4 cụm 0 hit** sau khi có Luật 36/2024 (qua VBHN 55) + 11 văn bản PDF khác: **"vượt đèn đỏ",
+  "phạt nguội", "cà vẹt", "bấm còi"**. Hết 0 hit: **"xe tải"** (4 chunk, nhờ Luật 35/2024 qua VBHN 49) và
+  **"xe đạp điện"** (2 chunk: `151/2024 Điều4.Khoản3`, `55/VBHN Điều34.Khoản2`) — kiến trúc sư kiểm lại khớp.
+- **Ca "cấp lại GPLX"** pi gặp khi chạy BM25 áp trạng thái: omp truy ra gốc là **viết tắt "GPLX" (0 hit trong
+  3.199 chunk** — kiến trúc sư kiểm: 0 lần, trong khi "giấy phép lái xe" có **1.341** lần) + hiệu ứng áp trạng thái
+  làm rớt chunk đúng; viết đầy đủ thì top-1 đúng (`12/2025:Điều20`). Không phải lỗi index.
+- **Kết luận chuẩn hoá truy vấn (khuyến nghị, để chủ dự án quyết ở P2):** (a) mở rộng **viết tắt** là việc rẻ và có
+  bằng chứng (GPLX, CSGT); (b) 4 cụm 0-hit cần **bảng đồng nghĩa nhỏ có nguồn**, không tự đặt; (c) **KHÔNG** viết lại
+  truy vấn thành câu luật dài (P09/P10/P12/P21: câu ngắn idf cao thắng câu dài); (d) mọi so sánh phải trên **bộ 19
+  đơn vị** vì việc nạp PDF đã đổi thứ hạng — gold set P2 phải dựng trên Bản corpus này.
