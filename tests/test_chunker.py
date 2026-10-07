@@ -5,12 +5,18 @@ provision đã biết + quy tắc cấu trúc (header không có Chương/Mục,
 mang, `Khoản#tail`, tham số cấu hình).
 """
 
+import dataclasses
 from datetime import date
+from pathlib import Path
 
 import pytest
 
-from traffic_law_chatbot.corpus import build
-from traffic_law_chatbot.corpus.chunker import ChunkConfig, chunk_document
+from traffic_law_chatbot.corpus import build, registry
+from traffic_law_chatbot.corpus.chunker import (
+    ChunkConfig,
+    chunk_document,
+    chunk_stats,
+)
 from traffic_law_chatbot.corpus.embed_tokenizer import count_tokens
 
 BUILT_AT = date(2026, 10, 7)
@@ -182,3 +188,301 @@ def test_chunk_ids_unique_and_tokens_counted_with_real_tokenizer(corpus):
     for chunk in chunks:
         assert chunk["n_tokens"] == count_tokens(chunk["text"])
         assert chunk["n_tokens"] <= 768
+
+
+# --- Ticket 12: lá quá cỡ, annex_extracted, footnote, cổng văn bản index=true ---
+
+
+def _rows_and_chunks(doc_id: str) -> tuple[list[dict], list[dict], str]:
+    doc = next(d for d in registry.load_documents() if d.doc_id == doc_id)
+    rows = build.build_rows(doc, built_at=BUILT_AT, commit=COMMIT)
+    return rows, chunk_document(rows, doc.label), doc.label
+
+
+def test_oversized_amendment_leaf_splits_at_quoted_clauses():
+    """Hai lá quá cỡ thật của 16 văn bản index=true (đo 07/10/2026):
+    105/2026/TT-BCA Điều 2 (1.429 token) và 236/2026/NĐ-CP Điều 13 (1.289 token).
+    Chúng là Điều sửa đổi trích nguyên một Điều mới (các node `content` phẳng,
+    không có con cấu trúc) nên phải tách `~n` theo ranh giới khoản trích dẫn."""
+    for doc_id, article, expected_parts in (
+        ("105/2026/TT-BCA", "Điều2", 4),
+        ("236/2026/NĐ-CP", "Điều13", 4),
+    ):
+        rows, chunks, _label = _rows_and_chunks(doc_id)
+        provision_id = f"{doc_id}:{article}"
+        parts = [c for c in chunks if c["provision_id"] == provision_id]
+        assert len(parts) == expected_parts, doc_id
+        assert [c["chunk_id"] for c in parts] == [
+            f"{provision_id}~{i}" for i in range(1, expected_parts + 1)
+        ]
+        assert all(c["part"] == "split" for c in parts)
+        assert all(c["n_tokens"] <= 512 for c in parts)
+        # Không mất chữ: nối các phần (chuẩn hoá khoảng trắng) đúng bằng payload.
+        payload = "\n".join(
+            row["text"] for row in rows if row["parent"] == provision_id
+        )
+        joined = "\n".join(c["body"] for c in parts)
+        normalize = lambda text: " ".join(text.split())  # noqa: E731
+        assert normalize(joined) == normalize(payload)
+        # Mỗi phần (trừ phần đầu) mở đầu ở một khoản được trích dẫn.
+        for part in parts[1:]:
+            assert part["body"].lstrip()[0].isdigit(), part["chunk_id"]
+
+
+def test_oversized_single_clause_falls_back_to_sentences():
+    """Đơn vị khoản trích dẫn vẫn quá lớn thì cắt theo câu (không cắt giữa câu khi
+    còn cách khác), và không mất chữ."""
+    sentences = [
+        f"{index}. Điều khoản thử nghiệm số {index} quy định về xử phạt vi phạm "
+        f"hành chính trong lĩnh vực giao thông đường bộ đối với hành vi thứ {index};"
+        for index in range(1, 31)
+    ]
+    rows = [
+        {
+            "id": "XX/2024/TEST:Điều1",
+            "doc_id": "XX/2024/TEST",
+            "kind": "article",
+            "address": "Điều 1",
+            "parent": None,
+            "order": 0,
+            "text": "Điều 1. Sửa đổi, bổ sung Điều 7",
+            "index": True,
+            "chapter": None,
+            "chapter_title": None,
+            "section": None,
+            "section_title": None,
+        },
+        {
+            "id": None,
+            "doc_id": "XX/2024/TEST",
+            "kind": "content",
+            "address": "Điều 1",
+            "parent": "XX/2024/TEST:Điều1",
+            "order": 1,
+            "text": " ".join(sentences),
+            "index": True,
+            "chapter": None,
+            "chapter_title": None,
+            "section": None,
+            "section_title": None,
+        },
+    ]
+    chunks = chunk_document(rows, "Văn bản thử")
+    assert len(chunks) > 1
+    assert all(c["part"] == "split" for c in chunks)
+    assert all(c["n_tokens"] <= 768 for c in chunks)
+    joined = " ".join(c["body"] for c in chunks)
+    assert " ".join(joined.split()) == " ".join(rows[1]["text"].split())
+
+
+def test_extracted_annex_is_its_own_chunk_with_label_and_metadata():
+    """ADR-0015: node `annex_extracted` `auto_check: pass` thành chunk riêng, gắn
+    provision cha, header có nhãn "Bảng trích bằng model" và số trang; node
+    `needs-review` không index. Lấy front-matter thật của artifact Ticket 08."""
+    extracted = (
+        Path(__file__).resolve().parent.parent
+        / "docs"
+        / "corpus"
+        / "extracted"
+        / "74-VBHN-TT-BXD.congbao.dieu6-p4-5.md"
+    ).read_text(encoding="utf-8")
+    front, body = extracted.split("---", 2)[1], extracted.split("---", 2)[2].strip()
+    assert "auto_check: pass" in front and "source_pages: 4-5" in front
+    rows = [
+        {
+            "id": "74/2026/VBHN-TT-BXD:Điều6",
+            "doc_id": "74/2026/VBHN-TT-BXD",
+            "kind": "article",
+            "address": "Điều 6",
+            "parent": None,
+            "order": 0,
+            "text": "Điều 6. Tốc độ khai thác tối đa cho phép xe cơ giới",
+            "index": True,
+            "chapter": "Chương II",
+            "chapter_title": "QUY ĐỊNH VỀ TỐC ĐỘ",
+            "section": None,
+            "section_title": None,
+        },
+        {
+            "id": "74/2026/VBHN-TT-BXD:Điều6.Khoản1",
+            "doc_id": "74/2026/VBHN-TT-BXD",
+            "kind": "clause",
+            "address": "Khoản 1",
+            "parent": "74/2026/VBHN-TT-BXD:Điều6",
+            "order": 1,
+            "text": "1. Tốc độ khai thác tối đa cho phép xe cơ giới.",
+            "index": True,
+            "chapter": "Chương II",
+            "chapter_title": "QUY ĐỊNH VỀ TỐC ĐỘ",
+            "section": None,
+            "section_title": None,
+        },
+        {
+            "id": "74/2026/VBHN-TT-BXD:Điều6.Khoản1#bang1",
+            "doc_id": "74/2026/VBHN-TT-BXD",
+            "kind": "annex_extracted",
+            "address": "Khoản 1",
+            "parent": "74/2026/VBHN-TT-BXD:Điều6.Khoản1",
+            "order": 2,
+            "text": body,
+            "title": "Bảng 1 + Bảng 2 - tốc độ khai thác tối đa",
+            "source_pages": "4-5",
+            "extracted_by": "opencode-go/muse-spark-1.3-contributor#xhigh",
+            "auto_check": "pass",
+            "index": True,
+            "chapter": "Chương II",
+            "chapter_title": "QUY ĐỊNH VỀ TỐC ĐỘ",
+            "section": None,
+            "section_title": None,
+        },
+    ]
+    label = "Thông tư 38/2024/TT-BGTVT (VBHN 74/2026/VBHN-TT-BXD, 15/09/2026)"
+    chunks = chunk_document(rows, label)
+    extracted_chunks = [c for c in chunks if c["kind"] == "annex_extracted"]
+    assert len(extracted_chunks) == 1
+    chunk = extracted_chunks[0]
+    assert chunk["provision_id"] == "74/2026/VBHN-TT-BXD:Điều6.Khoản1"
+    assert chunk["attached_chunk_id"] == "74/2026/VBHN-TT-BXD:Điều6"
+    assert "Bảng trích bằng model" in chunk["header"]
+    assert "trang 4-5" in chunk["header"]
+    assert chunk["auto_check"] == "pass"
+    assert chunk["body"] == body
+    # Chunk của provision vẫn giữ nguyên văn Lời dẫn (bảng text layer nếu có).
+    dieu = next(c for c in chunks if c["kind"] == "article")
+    assert "1. Tốc độ khai thác tối đa cho phép xe cơ giới." in dieu["body"]
+    # needs-review không được index.
+    next(r for r in rows if r["kind"] == "annex_extracted")["auto_check"] = (
+        "needs-review"
+    )
+    assert not [
+        c
+        for c in chunk_document(rows, label)
+        if c["kind"] == "annex_extracted"
+    ]
+
+
+def test_footnote_is_metadata_not_chunk_text():
+    """Footnote VBHN (ADR-0016): nằm ở metadata `footnotes`, không vào chữ chunk."""
+    rows, chunks, _label = _rows_and_chunks("41/VBHN-BCA@2025-09-11")
+    with_notes = [c for c in chunks if c["footnotes"]]
+    assert with_notes
+    for chunk in with_notes:
+        for note in chunk["footnotes"]:
+            assert note["anchor"] and note["text"]
+            assert note["text"] not in chunk["text"]
+    for row in rows:
+        if row["kind"] != "footnote":
+            continue
+        assert all(row["text"] not in c["text"] for c in chunks)
+
+
+def test_index_false_provisions_are_never_chunked():
+    """Chunker chỉ nhận provision `index = true` (ticket 11): văn bản chỉ lưu
+    (72/2025/TT-BXD, 158/2024/NĐ-CP) không sinh chunk nào."""
+    for doc_id in ("72/2025/TT-BXD", "158/2024/NĐ-CP"):
+        doc = next(d for d in registry.load_documents() if d.doc_id == doc_id)
+        assert doc.index is False
+        rows = build.build_rows(doc, built_at=BUILT_AT, commit=COMMIT)
+        assert chunk_document(rows, doc.label) == []
+
+
+def test_table_of_provision_stays_in_its_chunk():
+    """Bảng gắn vào provision (node `table`, ticket 09) đi theo chunk của provision
+    chứa nó, giữ nguyên văn text layer (ADR-0016) — kể cả khi Điều bị tách Điểm."""
+    rows = [
+        {
+            "id": "XX/2024/TEST:Điều1",
+            "doc_id": "XX/2024/TEST",
+            "kind": "article",
+            "address": "Điều 1",
+            "parent": None,
+            "order": 0,
+            "text": "Điều 1. Giờ học",
+            "index": True,
+            "chapter": "Chương I",
+            "chapter_title": "QUY ĐỊNH CHUNG",
+            "section": None,
+            "section_title": None,
+        },
+        {
+            "id": "XX/2024/TEST:Điều1.Khoản1",
+            "doc_id": "XX/2024/TEST",
+            "kind": "clause",
+            "address": "Khoản 1",
+            "parent": "XX/2024/TEST:Điều1",
+            "order": 1,
+            "text": "1. Khung giờ học:",
+            "index": True,
+            "chapter": "Chương I",
+            "chapter_title": "QUY ĐỊNH CHUNG",
+            "section": None,
+            "section_title": None,
+        },
+        {
+            "id": None,
+            "doc_id": "XX/2024/TEST",
+            "kind": "table",
+            "address": "Khoản 1",
+            "parent": "XX/2024/TEST:Điều1.Khoản1",
+            "order": 2,
+            "text": "STT Nội dung Số giờ 1 Lý thuyết 40",
+            "index": True,
+            "chapter": "Chương I",
+            "chapter_title": "QUY ĐỊNH CHUNG",
+            "section": None,
+            "section_title": None,
+        },
+    ]
+    chunks = chunk_document(rows, "Văn bản thử")
+    assert any("STT Nội dung Số giờ 1 Lý thuyết 40" in c["body"] for c in chunks)
+
+
+def test_config_has_only_the_ablation_axes_of_adr0016():
+    """Không thêm tham số cấu hình mới ngoài các trục ablation ADR-0016."""
+    assert [field.name for field in dataclasses.fields(ChunkConfig)] == [
+        "max_tokens",
+        "leaf_max_tokens",
+        "max_len",
+        "include_doc_label",
+        "include_article_title",
+        "carry_lead_in",
+        "include_chapter_in_text",
+    ]
+
+
+def test_snapshot_amendment_directive_of_238():
+    """Snapshot một chỉ thị sửa đổi của 238/2026 (Điều 2 sửa Điều 6 NĐ 168)."""
+    _rows, chunks, label = _rows_and_chunks("238/2026/NĐ-CP")
+    chunk = next(
+        c for c in chunks if c["provision_id"] == "238/2026/NĐ-CP:Điều2"
+    )
+    assert chunk["header"].startswith(
+        f"{label}\nĐiều 2. Sửa đổi, bổ sung một số điểm, khoản của Điều 6"
+    )
+    assert chunk["body"].startswith("1. Bổ sung khoản 1a vào trước khoản 1 như sau:")
+    assert "1a. Phạt cảnh cáo" in chunk["text"]
+    assert chunk["n_tokens"] <= 512
+
+
+def test_tail_only_when_clause_is_split_and_carries_lead_in():
+    """Cổng `#tail`: 94/2026 Điều 19 Khoản 1 vừa trần nên **không** có `#tail`
+    (header của chunk Khoản mang Lời dẫn "1. Hồ sơ bao gồm:"); các `#tail` thật
+    của văn bản này phải nằm trong Khoản bị tách."""
+    _rows, chunks, _label = _rows_and_chunks("94/2026/NĐ-CP")
+    tails = [c for c in chunks if c["part"] == "tail"]
+    assert [c["chunk_id"] for c in tails] == ["94/2026/NĐ-CP:Điều12.Khoản2#tail"]
+    khoan1 = next(
+        c for c in chunks if c["chunk_id"] == "94/2026/NĐ-CP:Điều19.Khoản1"
+    )
+    assert "1. Hồ sơ bao gồm:" in khoan1["header"]
+    assert khoan1["part"] is None
+
+
+def test_chunk_stats_shape_and_caps():
+    """Thống kê token (báo cáo so với ADR-0016) và trần: p90 ≤ p99 ≤ max ≤ 768."""
+    _rows, chunks, _label = _rows_and_chunks("168/2024/NĐ-CP")
+    stats = chunk_stats(chunks)
+    assert stats["n_chunks"] == len(chunks) == 565
+    assert stats["median"] <= stats["p90"] <= stats["p99"] <= stats["max"] <= 768
+    assert stats["empty_bodies"] == 0
+    assert stats["split_parts"] == 0 and stats["tails"] == 1

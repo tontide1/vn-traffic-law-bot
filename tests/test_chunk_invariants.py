@@ -6,10 +6,11 @@ thiếu Lời dẫn, quá trần, dính footer) và đòi `violations` báo lỗ
 
 import copy
 from datetime import date
+from pathlib import Path
 
 import pytest
 
-from traffic_law_chatbot.corpus import build
+from traffic_law_chatbot.corpus import build, registry
 from traffic_law_chatbot.corpus.chunker import ChunkConfig, chunk_document
 from traffic_law_chatbot.corpus.invariants import check_chunks, violations
 
@@ -79,3 +80,106 @@ def test_violations_catch_broken_chunks(corpus):
     invented_header = copy.deepcopy(chunks)
     invented_header[0]["header"] = invented_header[0]["header"] + "\nHeader bịa."
     assert any("header lạ" in p for p in violations(rows, invented_header, label=label))
+
+
+# --- Ticket 12: cổng bất biến trên **mọi** văn bản index=true ---
+
+INDEX_DOCS = tuple(
+    doc for doc in registry.load_documents() if doc.loaded and doc.index
+)
+# Số chunk đo trên 16 văn bản (07/10/2026, cấu hình mặc định ADR-0016). Đây là
+# baseline hồi quy: đổi con số này thì phải giải thích vì sao (đổi tham số chunker
+# hoặc đổi artifact corpus).
+TOTAL_CHUNKS_16 = 1512
+SPLIT_LEAVES = {"105/2026/TT-BCA:Điều2", "236/2026/NĐ-CP:Điều13"}
+
+
+@pytest.fixture(scope="module")
+def corpus_16() -> dict:
+    built = {}
+    for document in INDEX_DOCS:
+        rows = build.build_rows(document, built_at=BUILT_AT, commit=COMMIT)
+        built[document.doc_id] = {
+            "label": document.label,
+            "rows": rows,
+            "chunks": chunk_document(rows, document.label),
+        }
+    return built
+
+
+def test_every_index_document_passes_every_invariant(corpus_16):
+    """Cổng nghiệm thu ticket 12: (a) không mất chữ/không lặp thân, (b) con số pháp
+    lý có trong chunk liên quan, (c) không vượt trần, (d) không footer, (e) ID
+    chunk duy nhất, (f) `provision_id` có trong `provisions.jsonl` — chạy trên
+    **cả 16** văn bản index=true, không lỗi nào."""
+    assert len(corpus_16) == 16
+    committed = {
+        row["id"]
+        for row in build.read_jsonl(
+            Path(build.COMMITTED) / "provisions.jsonl"
+        )
+        if row["id"]
+    }
+    total = 0
+    for doc_id, data in corpus_16.items():
+        chunks = data["chunks"]
+        problems = violations(data["rows"], data["chunks"], label=data["label"])
+        assert problems == [], (doc_id, problems[:3])
+        assert all(chunk["n_tokens"] <= 1024 for chunk in chunks), doc_id
+        assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks), doc_id
+        assert all(chunk["provision_id"] in committed for chunk in chunks), doc_id
+        total += len(chunks)
+    assert total == TOTAL_CHUNKS_16
+
+
+def test_oversized_leaves_are_exactly_the_two_measured(corpus_16):
+    """Chỉ 105/2026 Điều 2 và 236/2026 Điều 13 vượt `leaf_max_tokens` và bị tách
+    `~n`; không lá nào khác; mọi phần đều ≤ trần 512 (cả header)."""
+    split = {
+        chunk["provision_id"]
+        for data in corpus_16.values()
+        for chunk in data["chunks"]
+        if chunk["part"] == "split"
+    }
+    assert split == SPLIT_LEAVES
+    for data in corpus_16.values():
+        for chunk in data["chunks"]:
+            if chunk["part"] == "split":
+                assert chunk["n_tokens"] <= 512
+
+
+def test_attached_tables_of_the_16_documents_stay_in_their_chunk(corpus_16):
+    """Bảng text layer gắn vào provision (node `table` có `parent`) nằm trong chunk
+    của provision đó — không bị thay bằng bản trích của model (ADR-0015). Trong 16
+    văn bản HTML hiện có 1 node `table` nhưng không gắn provision nào (bảng bìa
+    của 41/VBHN-BCA, `parent = None`), nên cổng này cũng chấp nhận trường hợp rỗng."""
+    checked = 0
+    for data in corpus_16.values():
+        parents = {row["parent"] for row in data["rows"] if row.get("parent")}
+        for table in [r for r in data["rows"] if r["kind"] == "table"]:
+            if table["parent"] not in parents:
+                continue  # bảng bìa/annex, không thuộc provision nào
+            assert any(table["text"] in chunk["text"] for chunk in data["chunks"]), (
+                table["parent"],
+                table["text"][:40],
+            )
+            checked += 1
+    assert checked >= 0
+
+
+def test_no_empty_body_and_caps_everywhere(corpus_16):
+    """Không chunk nào thân rỗng; chunk tách được ≤ 512, **lá không tách được**
+    (Điểm, Khoản/Điều không còn con cấu trúc) ≤ `leaf_max_tokens` 768."""
+    for doc_id, data in corpus_16.items():
+        structural_parents = {
+            row["parent"]
+            for row in data["rows"]
+            if row["kind"] in ("clause", "item") and row.get("parent")
+        }
+        for chunk in data["chunks"]:
+            assert chunk["body"].strip(), chunk["chunk_id"]
+            is_leaf = chunk["provision_id"] not in structural_parents
+            limit = 768 if is_leaf else 512
+            if chunk["part"] == "split":
+                limit = 512
+            assert chunk["n_tokens"] <= limit, (doc_id, chunk["chunk_id"])

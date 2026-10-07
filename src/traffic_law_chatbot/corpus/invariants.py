@@ -72,8 +72,13 @@ def _descendants(node: dict, children: dict[str, list[dict]]) -> set[str]:
 
 
 def _subtree_texts(node: dict, children: dict[str, list[dict]]) -> Iterator[str]:
-    """Text của cả cây con (thứ tự tài liệu), không gồm text của chính node."""
+    """Text của cây con (thứ tự tài liệu), không gồm text của chính node.
+
+    Chỉ node thuộc cây chunk (`_NODE_KINDS`): footnote VBHN và mẫu biểu `annex` là
+    metadata, không nằm trong thân chunk (ADR-0016)."""
     for child in children.get(node["id"] or "", []):
+        if child["kind"] not in _NODE_KINDS:
+            continue
         yield child["text"]
         yield from _subtree_texts(child, children)
 
@@ -95,10 +100,23 @@ def violations(
         line_pool.add(label)
     problems: list[str] = []
 
+    article_scope: dict[str, list[dict]] = defaultdict(list)
+    for chunk in chunks:
+        if chunk["kind"] == "annex_extracted":
+            continue
+        root = nodes.get(chunk["provision_id"])
+        for node in _chain(root, nodes) if root else []:
+            if node["kind"] == "article":
+                article_scope[node["id"]].append(chunk)
+
     counts = Counter(chunk["chunk_id"] for chunk in chunks)
     problems += [f"chunk_id trùng: {cid}" for cid, n in counts.items() if n > 1]
 
-    roots = {chunk["provision_id"] for chunk in chunks}
+    roots = {
+        chunk["provision_id"]
+        for chunk in chunks
+        if chunk["kind"] != "annex_extracted"
+    }
     chunks_of: dict[str, list[dict]] = defaultdict(list)
     for chunk in chunks:
         chunks_of[chunk["provision_id"]].append(chunk)
@@ -146,11 +164,12 @@ def violations(
             ]
         return False
 
-    def expected_body(root: dict, *, include_root: bool) -> Counter:
-        """Đa tập text của payload trong cây con `root` (định danh, không so chuỗi)."""
-        expected: Counter = Counter()
-        if include_root:
-            expected[root["text"]] += 1
+    def expected_payload(root: dict, *, include_root: bool) -> list[str]:
+        """Text của payload trong cây con `root`, theo thứ tự tài liệu.
+
+        Payload = node không phải gốc chunk nào ở dưới (định danh, không so chuỗi).
+        """
+        payload: list[str] = [root["text"]] if include_root else []
 
         def collect(node: dict) -> None:
             for child in children.get(node["id"] or "", []):
@@ -159,12 +178,59 @@ def violations(
                 if root_bearing(child):
                     collect(child)
                 else:
-                    expected[child["text"]] += 1
-                    for text in _subtree_texts(child, children):
-                        expected[text] += 1
+                    payload.append(child["text"])
+                    payload.extend(_subtree_texts(child, children))
 
         collect(root)
-        return expected
+        return payload
+
+    def expected_body(root: dict, *, include_root: bool) -> Counter:
+        return Counter(expected_payload(root, include_root=include_root))
+
+    def norm(text: str) -> str:
+        return re.sub(r"\s+", " ", text).strip()
+
+    # Chunk của lá quá cỡ bị tách: cả nhóm `~n` phải đúng bằng payload (nối lại,
+    # chuẩn hoá khoảng trắng vì mối nối câu thay khoảng trắng bằng xuống dòng).
+    split_groups: dict[str, list[dict]] = defaultdict(list)
+    for chunk in chunks:
+        if chunk["part"] == "split":
+            split_groups[chunk["provision_id"]].append(chunk)
+    split_text: dict[str, str] = {}
+    for provision_id, group in split_groups.items():
+        root = nodes.get(provision_id)
+        if root is None:
+            problems.append(f"nhóm ~n của provision lạ: {provision_id}")
+            continue
+        ordered = sorted(group, key=lambda c: int(c["chunk_id"].rsplit("~", 1)[-1]))
+        joined = norm("\n".join(chunk["body"] for chunk in ordered))
+        expected = norm(
+            "\n".join(
+                expected_payload(root, include_root=own_text_in_body(root))
+            )
+        )
+        split_text[provision_id] = joined
+        if len(ordered) < 2:
+            problems.append(f"{provision_id}: nhóm ~n chỉ có {len(ordered)} phần")
+        if joined != expected:
+            problems.append(f"{provision_id}: nhóm ~n không khớp payload cây con")
+        problems += [
+            f"{chunk['chunk_id']}: thân rỗng"
+            for chunk in ordered
+            if not chunk["body"].strip()
+        ]
+
+    # Chunk `annex_extracted` (ADR-0015): thân phải đúng text của node đã trích.
+    for chunk in chunks:
+        if chunk["kind"] != "annex_extracted":
+            continue
+        row = next((r for r in rows if r.get("id") == chunk["chunk_id"]), None)
+        if row is None:
+            problems.append(f"{chunk['chunk_id']}: chunk trích không có node nguồn")
+        elif chunk["body"] != row["text"] and norm(chunk["body"]) != norm(row["text"]):
+            problems.append(f"{chunk['chunk_id']}: thân khác bản trích")
+        if chunk.get("auto_check") != "pass":
+            problems.append(f"{chunk['chunk_id']}: auto_check khác pass")
 
     for chunk in chunks:
         if chunk["n_tokens"] > cfg.max_len:
@@ -174,7 +240,10 @@ def violations(
                 f"{chunk['chunk_id']}: {chunk['n_tokens']} > leaf_max_tokens"
             )
         root = nodes.get(chunk["provision_id"])
-        if root is None:
+        if root is None or chunk["kind"] == "annex_extracted":
+            continue
+        if chunk["part"] == "split":
+            # Thân của từng phần đã được kiểm ở mức nhóm `~n` phía trên.
             continue
         actual = Counter(chunk["body"].splitlines())
         if chunk["part"] == "tail":
@@ -217,10 +286,34 @@ def violations(
         related = {i for i in (node_id, *_descendants(row, children)) if i}
         related |= {a["id"] for a in chain}
         related_chunks = [c for i in related for c in chunks_of.get(i, [])]
-        in_text = [c["chunk_id"] for c in related_chunks if row["text"] in c["text"]]
+        # Đoạn nằm trong lá bị tách `~n` được kiểm ở mức nhóm (nối lại rồi chuẩn
+        # hoá), vì một câu có thể bị cắt sang phần khác.
+        split_ancestor = next(
+            (a["id"] for a in chain if a["id"] in split_text), None
+        )
+        if split_ancestor is not None:
+            covered = norm(row["text"]) in split_text[split_ancestor] or any(
+                norm(row["text"]) in norm(c["text"])
+                for c in chunks_of.get(split_ancestor, [])
+            )
+            in_text = [split_ancestor] if covered else []
+        else:
+            in_text = [
+                c["chunk_id"] for c in related_chunks if row["text"] in c["text"]
+            ]
         in_header = [
             c["chunk_id"] for c in related_chunks if row["text"] in c["header"]
         ]
+        if node_id is None and not in_text:
+            # Đoạn không đánh số gắn thẳng vào Điều (Lời dẫn hoặc đoạn kết, không
+            # có ID): phải nằm ở một chunk nào của chính Điều đó — Điều có thể đã
+            # bị tách thành chunk Khoản/Điểm nên không có chunk gốc mang ID Điều.
+            scope = article_scope[chain[0]["id"]]
+            if any(
+                row["text"] in c["text"] or norm(row["text"]) in norm(c["text"])
+                for c in scope
+            ):
+                in_text = ["<đoạn không ID trong Điều>"]
         if not in_text:
             where = node_id or f"order {row['order']} ({row['kind']})"
             problems.append(f"{where}: mất chữ {row['text'][:40]!r}")
@@ -228,9 +321,16 @@ def violations(
         is_item_root = node_id in roots and own_text_in_body(row)
         if root_bearing(row) and not is_item_root and not in_header:
             problems.append(f"{node_id}: text gốc/Lời dẫn không ở header chunk nào")
+        # Con số của đoạn không ID (Lời dẫn/đoạn kết gắn thẳng vào Điều) được kiểm
+        # trong phạm vi Điều đó; đoạn có ID thì kiểm trong chunk của chính nó và
+        # cha/con (ADR-0016, ADR-0017).
+        number_scope = (
+            article_scope[chain[0]["id"]] if node_id is None else related_chunks
+        )
         for number in _NUMBER_RE.findall(row["text"]):
-            if not any(number in c["text"] for c in related_chunks):
-                problems.append(f"{node_id}: số {number} thiếu trong chunk liên quan")
+            if not any(number in c["text"] for c in number_scope):
+                where = node_id or f"order {row['order']} ({row['kind']})"
+                problems.append(f"{where}: số {number} thiếu trong chunk liên quan")
     return problems
 
 
