@@ -149,3 +149,39 @@ trường trạng thái + mã Bản corpus mới) nên để chủ dự án dự
    (bất biến chunk (a)–(g) + index BM25 + ngày ban hành/hiệu lực 25/25 hàng).
 6. Kiểm `doc_id` part của PDF nhiều part: `58/VBHN-BXD@2026-07-02#p1..#p2`,
    `51/2024/TT-BGTVT#p1..#p4` (thứ tự part + không trộn trang).
+
+### Wave 1c trên máy Arch (08/10/2026) — số chốt, quyết định của kiến trúc sư
+
+**Đã nạp đủ 19 đơn vị** (28 văn bản `index = true`, 38 hàng `loaded`, 50 hàng `documents.jsonl`):
+32.040 provision, **11.879 ID duy nhất / 0 trùng**, 4.947 quan hệ, trạng thái 31.181 `con_hieu_luc`
+/ 821 `bi_sua_doi` / 38 `bi_bai_bo`. Ngoài 12 văn bản PDF theo kế hoạch, `218/2026/NĐ-CP` cũng được nạp
+(`index` vẫn `false`) vì quan hệ sửa đổi của nó là điều kiện để đơn vị 4 (58/VBHN) có nhãn trạng thái.
+
+**Kiểm độc lập của kiến trúc sư, trên CÂY SẠCH** (`.worktrees/verify` = `5cbf2a0` + đúng 6 tệp của pi):
+`pytest tests/test_registry.py tests/test_corpus_build.py tests/test_chunk_invariants.py tests/test_chunk_index.py -q`
+→ **172 passed**; `pytest tests/ -q` → **538 passed** (766,9 giây); `ruff` sạch. Dựng lại artifact trên cây sạch
+→ 50 documents / 32.040 provision / 4.947 quan hệ / 3409 mục nhật ký, khớp lời khai. `scripts/chunk_stats.py --build`
+→ **3.199 chunk / trung vị 164 / p90 377 / p99 497 / max 763 / header > 2× thân 10,2% / 108 Khoản bị tách /
+11 chunk tách trên 3 lá / 14 tail / 14 thân rỗng / 10 vượt trần mềm 512 / 0 vượt trần cứng 768** — khớp từng số.
+
+**Đóng băng tham số (chốt 08/10/2026): `max_tokens = 512`, `leaf_max_tokens = 768`, `max_len = 1024`.**
+Căn cứ: max 763 < 768 và 0 chunk vượt trần cứng. Số đo ba cấu hình (để chủ dự án quyết có mở trục ablation ở P2/P3)
+đã ghi vào ADR-0016: 512 → 3.199 chunk; 1024 → 1.680 chunk (−47%, trung vị 254); 2048 → 1.167 chunk.
+
+**Trả lời 5 câu hỏi (mục 9.9 báo cáo của pi):**
+1. `documents.jsonl` thiếu `sources`: **THÊM** trường `sources` (danh sách tệp theo thứ tự part) vào `_DOC_FIELDS`
+   để hàng artifact tự mô tả được nguồn; đã giao opencode. Không thay `source` (một tệp) — giữ nguyên nghĩa cũ.
+2. 218/2026: **3 ca null còn lại là ĐÚNG**, không phải lỗi — ba địa chỉ đó (`12/6/b`, `21/3/a`, `45/4/b`) chỉ tồn
+   tại ở bản gốc `158/2024` (`index = false`), bản VBHN không có; note "không có trong" là thông tin trung thực.
+   Không thêm bất biến "null phải bằng 0".
+3. 14 chunk `article` thân rỗng: **GIỮ** — câu luật nằm ở chính dòng tiêu đề Điều, đã có trong `header`
+   (kiểm 14/14). Dời tiêu đề vào thân sẽ lặp chữ và đổi số token. Đã ghi vào ADR-0016.
+4. Cổng "không mất chữ" nhánh PDF mới ở mức TRANG: **ghi nhận là khoảng trống**, đưa vào `HANDOFF.md` thành việc nhỏ
+   (cần cổng mức block như ticket 09 đã làm cho HTML); bằng chứng hiện tại là kiểm tay multiset 17 part = 0 mất chữ.
+5. Số đóng băng: **xác nhận** (xem trên) + ADR-0016 đã cập nhật số 19 đơn vị.
+
+**Việc chưa làm trong wave 1c (không chặn đóng băng):** mốc (7) rà lại audit từ vựng trên 19 đơn vị
+(phương pháp ở `reports/prompts/lexical-audit-method.md`) — chuyển sang HANDOFF/backlog.
+
+**Cơ chế errata đã được QA độc lập bằng ảnh** (omp, 3 lượt): không trang nào bị bỏ oan; 2 trang gõ lại khớp từng đoạn;
+`51/2024#p4` xác nhận toàn ảnh biển báo. Kiểm chéo của kiến trúc sư bằng số đo: trang trắng PNG 1.200 byte / 0 ảnh nhúng.
