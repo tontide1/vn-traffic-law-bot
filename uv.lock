@@ -1061,6 +1061,7 @@ source = { editable = "." }
 dependencies = [
     { name = "litellm" },
     { name = "pdfminer-six" },
+    { name = "tokenizers" },
 ]
 
 [package.optional-dependencies]
@@ -1075,6 +1076,7 @@ requires-dist = [
     { name = "pdfminer-six", specifier = "==20260107" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "ruff", marker = "extra == 'dev'" },
+    { name = "tokenizers", specifier = "==0.23.2" },
 ]
 provides-extras = ["dev"]
 

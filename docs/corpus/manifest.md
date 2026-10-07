@@ -188,3 +188,65 @@ soffice --headless --convert-to html docs/corpus/sources/41-VBHN-BCA.bocongan.do
 Lưu ý 7. (đã đóng) 47/2024/TT-BGTVT dùng PDF Công báo 95 trang (text đầy đủ) —
 HTML vbpl không lấy được (search vbpl xếp hạng văn bản cũ thấp; ID legacy 43619
 không resolve sang new-UI). Cùng tier PDF-only với các VBHN 49/55/58/65.
+
+## Bộ lọc theo Điều và corpus dựng được (ticket 11)
+
+Registry `docs/corpus/units.toml` (version 2) khai 50 văn bản: **25 văn bản HTML đã
+nạp** (16 `index = true`, 9 `index = false` để parse tái lập — văn bản gốc/thành
+phần đã nằm trong VBHN được index, ADR-0002) và 25 văn bản chưa nạp (`loaded =
+false`, metadata để định danh VBHN và nối quan hệ; nhóm PDF ở ticket 17). 19 đơn vị
+index khớp bảng "Đơn vị index v1" của `candidates.md`, id = số thứ tự trong bảng đó.
+
+Bốn văn bản sửa đổi nhiều văn bản chỉ đóng góp một phần Điều cho corpus, nên registry
+khai bộ lọc theo cấu trúc (không quét text phẳng, ADR-0017); mọi Điều bị bỏ có dòng
+nhật ký `action="filter"` trong `cleaning_log.jsonl`:
+
+| Văn bản nguồn | Bộ lọc | Điều giữ lại / tổng | Node giữ lại / tổng | Điều giữ |
+|---|---|---|---|---|
+| 184/2025/NĐ-CP | `targets_in_corpus` | 1/28 | 30/612 | Điều 27 (151/2024/NĐ-CP) |
+| 13/2025/TT-BCA | `targets_in_corpus` | 3/14 | 53/232 | Điều 6 (65/2024), 10 (72/2024), 11 (73/2024) |
+| 37/2026/TT-BCA | `targets_in_corpus` | 2/8 | 16/36 | Điều 1, 2 (Chương I sửa 79/2024/TT-BCA) |
+| 24/2026/TT-BXD | `chapters = ["III"]` | 2/26 | 20/237 | Điều 8, 9 (Chương III sửa 47/2024/TT-BGTVT) |
+
+Mốc của `targets_in_corpus` là số hiệu đầy đủ của những văn bản thuộc **chính các
+đơn vị của văn bản sửa đổi** (khớp số hiệu đầy đủ, không khớp phần số trần vì
+"36/2024" có ở cả Luật 36/2024/QH15 lẫn Thông tư 36/2024/TT-BGTVT). Nhờ vậy 13/2025
+giữ Điều 6, 10, 11 (sửa 65/2024, 72/2024, 73/2024) nhưng bỏ **Điều 12 sửa
+79/2024/TT-BCA**: 79/2024 thuộc đơn vị 15 và nội dung của nó đã nằm trong
+41/VBHN-BCA được index, nên giữ Điều 12 là index trùng nội dung đã hợp nhất
+(ADR-0002). 37/2026 thuộc đơn vị 15 nên Điều 1–2 nhắm 79/2024 vẫn được giữ.
+
+Ghi chú: 13/2025 còn sửa 34/2018, 64/2020, 36/2023, 26/2024, 63/2024, 66/2024,
+67/2024, 69/2024, 02/2024 — ngoài corpus v1; 37/2026 còn sửa 82/2024 (Chương II) và
+02/2018 (Chương III); 24/2026 đã nằm trong VBHN 29/VBHN-BXD nên chỉ còn là +P của
+đơn vị 19 (47/2024) — bộ lọc theo Chương bỏ luôn mẫu biểu/phụ lục của các Chương bị
+bỏ (node gắn theo vị trí trong văn bản, không chỉ theo cây `parent`).
+
+Bộ lọc bỏ luôn **điều khoản thi hành và điều khoản chuyển tiếp** của các văn bản có
+bộ lọc (184/2025 Điều 28, 37/2026 Chương IV, 24/2026 Điều 24–26): ngày ban hành và
+ngày hiệu lực đã nằm ở metadata trong `documents.jsonl`. Muốn giữ nguyên văn một văn
+bản: bỏ khối `filter` của nó trong `units.toml` rồi dựng lại.
+
+Artifact commit ở `docs/corpus/artifacts/` (lệnh: `uv run python -m
+traffic_law_chatbot.corpus.build`; bản markdown xem **không** commit, ở
+`artifacts/corpus/`):
+
+| Artifact | Nội dung |
+|---|---|
+| `documents.jsonl` | 50 văn bản: số hiệu, loại, nhãn hiển thị, tiêu đề, ngày ban hành, ngày hiệu lực, trạng thái máy đọc được + ghi chú, cờ index/loaded, nguồn, đơn vị, `part_of`/`part_of_loaded` (VBHN 14/18/19-BCA không có file), `consolidates`, bộ lọc, số Điều/node trước–sau lọc, mã Bản corpus |
+| `provisions.jsonl` | 8.632 provision của 25 văn bản đã nạp (5.013 provision `index = true`); 6.631 provision có ID, **0 ID trùng** ngoài hai ngoại lệ `09/2025/TT-BXD:Điều2.Khoản5#2` và `:Điều16.Khoản11#2` (bản gốc đánh số trùng, ADR-0012) |
+| `relations.jsonl` | 53 quan hệ cấp văn bản lấy từ registry (`consolidate` 25, `amend` 25, `repeal` 2, `guide` 2 — không trích từ text) |
+| `cleaning_log.jsonl` | 1.037 dòng: 36 footer (`drop`), 3 khối ký (`annex`), 998 node bị bộ lọc bỏ (`filter`) |
+| `sources.sha256` | SHA256 của **cả 65 file** trong `docs/corpus/sources/` (định dạng `sha256sum`, kiểm bằng `sha256sum -c`) |
+
+Lưu ý 14. **Errata 41/VBHN-BCA Điều 31 — thiếu dấu cách ở số khoản** (ticket 11 vòng 2,
+chủ dự án chốt 07/10/2026): HTML do LibreOffice chuyển viết "1.Các trường hợp đóng lại
+số máy, số khung để đăng ký xe", nên parser không nhận ra Khoản 1 và các Điểm a–đ bị
+gắn vào Điều 31 (mất ID `41/VBHN-BCA@2025-09-11:Điều31.Khoản1`). Đối chiếu
+`79-2024-TT-BCA.vbpl.html` — văn bản gốc mà VBHN hợp nhất — viết đúng "1. Các trường
+hợp đóng lại số máy, số khung để đăng ký xe" với ID `79/2024/TT-BCA:Điều31.Khoản1`,
+nên đây là lỗi chuyển đổi chứ không phải lỗi bản gốc. Cơ chế `_ERRATA_SUBSTR` trong
+`provision_parser` (thay chuỗi con, chỉ thêm một dấu cách); file HTML giữ nguyên; test
+hồi quy `test_41_dieu31_missing_space_errata_restores_khoan1` so trực tiếp với 79/2024.
+Tập ID đổi đúng ở một văn bản: 400 → 401 (thêm `Điều31.Khoản1` và 5 Điểm a–đ chuyển
+từ `Điều31.Điểm*` sang `Điều31.Khoản1.Điểm*`), 24 văn bản còn lại không đổi.

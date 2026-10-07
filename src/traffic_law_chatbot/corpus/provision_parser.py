@@ -27,6 +27,26 @@ _DOC_NUM_RE = re.compile(r"(\d+)-(\d{4})-([A-Z]+)\b")
 # "CHƯƠNG I" và tên chương dính liền số ("Chương INHỮNG QUY ĐỊNH CHUNG").
 _CHAPTER_RE = re.compile(r"^(?:Chương|CHƯƠNG)\s+(?:[IVXLC]+|\d+)(?=\s|$|[A-ZĐ])")
 _SECTION_RE = re.compile(r"^(?:Mục|MỤC)\s+\d+[a-z]?\b")
+# Đầu dòng Chương/Mục và phần số tách riêng để lấy được địa chỉ sạch: dòng nguồn
+# có thể dán liền tiêu đề ("Chương INHỮNG QUY ĐỊNH CHUNG", "Mục 1\xa0VI PHẠM…").
+_CHAPTER_HEAD_RE = re.compile(r"^(?:Chương|CHƯƠNG)\s+")
+_SECTION_HEAD_RE = re.compile(r"^(?:Mục|MỤC)\s+(\d+[a-z]?)\b")
+_ROMAN_RUN_RE = re.compile(r"[IVXLC]+")
+_ROMAN_TABLE = (
+    (1000, "M"),
+    (900, "CM"),
+    (500, "D"),
+    (400, "CD"),
+    (100, "C"),
+    (90, "XC"),
+    (50, "L"),
+    (40, "XL"),
+    (10, "X"),
+    (9, "IX"),
+    (5, "V"),
+    (4, "IV"),
+    (1, "I"),
+)
 _ARTICLE_RE = re.compile(r"^Điều\s+\d+[a-z]?\s*\.\s", re.I)
 _ARTICLE_HEAD_RE = re.compile(r"^(Điều\s+\d+[a-z]?)", re.I)
 _CLAUSE_RE = re.compile(r"^(\d+[a-z]?)\.\s")
@@ -93,8 +113,14 @@ _ERRATA_SUBSTR: dict[str, dict[str, str]] = {
     # 13/2025 khoản 10 Điều 12 bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2
     # Điều 17; 79/2024 có 2 lần ở điểm c + 1 lần ở điểm d, VBHN chỉ bỏ lần thứ
     # hai (manifest lưu ý 9). File HTML gốc giữ nguyên.
+    #
+    # HTML do LibreOffice chuyển mất dấu cách ở số khoản Điều 31: "1.Các trường
+    # hợp đóng lại số máy…" — 79/2024/TT-BCA (văn bản gốc mà VBHN hợp nhất) viết
+    # đúng "1. Các trường hợp đóng lại số máy…" nên thiếu dấu cách ở đây là lỗi
+    # chuyển đổi; chỉ thêm một dấu cách, không đổi chữ luật (manifest lưu ý 14).
     "41/VBHN-BCA@2025-09-11": {
         "bưu chính công ích thì": "bưu chính thì",
+        "1.Các trường hợp đóng lại số máy": "1. Các trường hợp đóng lại số máy",
     },
 }
 
@@ -161,6 +187,73 @@ def _trailing_noise(blocks: list[tuple[str, str]], texts: list[str]) -> int:
 _STRUCT_RES = (_CHAPTER_RE, _SECTION_RE, _ARTICLE_RE, _CLAUSE_RE, _ITEM_RE)
 
 
+def _roman_to_int(numeral: str) -> int:
+    values = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    total = 0
+    for index, char in enumerate(numeral):
+        value = values[char]
+        if index + 1 < len(numeral) and values[numeral[index + 1]] > value:
+            total -= value
+        else:
+            total += value
+    return total
+
+
+def _int_to_roman(number: int) -> str:
+    if not 0 < number < 4000:
+        raise ValueError(f"số Chương ngoài khoảng La Mã: {number}")
+    out = []
+    for value, symbol in _ROMAN_TABLE:
+        while number >= value:
+            out.append(symbol)
+            number -= value
+    return "".join(out)
+
+
+def _is_roman(numeral: str) -> bool:
+    return bool(numeral) and _int_to_roman(_roman_to_int(numeral)) == numeral
+
+
+def _chapter_number(text: str, expected: str) -> tuple[str, int]:
+    """Số Chương của dòng "Chương …" và vị trí kết thúc số trong dòng nguồn.
+
+    Dòng rời ("Chương III", "Chương I QUY ĐỊNH CHUNG") lấy số ngay sau chữ
+    Chương. Dòng dán liền tiêu đề ("Chương INHỮNG QUY ĐỊNH CHUNG",
+    "Chương IIITHẨM QUYỀN, THỦ TỤC XỬ PHẠT" — 336/2025/NĐ-CP) phải giải theo
+    **dãy liên tục**: số kế tiếp bằng số Chương trước cộng một, Chương đầu là I;
+    số dán liền lấy tiền tố La Mã dài nhất còn hợp lệ ("IIIC" → "III", "IC" →
+    "I", vì "IC" không phải số La Mã hợp lệ) rồi bắt buộc khớp số mong đợi.
+    Không đủ căn cứ thì raise thay vì đoán.
+    """
+    head = _CHAPTER_HEAD_RE.match(text)
+    if head is None:
+        raise ValueError(f"không phải dòng Chương: {text[:40]!r}")
+    rest = text[head.end() :]
+    if rest[:1].isdigit():
+        digits = re.match(r"\d+", rest).group(0)
+        return digits, head.end() + len(digits)
+    run = _ROMAN_RUN_RE.match(rest)
+    if run is None:
+        raise ValueError(f"dòng Chương không có số: {text[:40]!r}")
+    numeral = run.group(0)
+    for length in range(len(numeral), 0, -1):
+        if _is_roman(numeral[:length]):
+            numeral = numeral[:length]
+            break
+    else:
+        raise ValueError(f"số La Mã không hợp lệ ở dòng Chương: {text[:40]!r}")
+    end = head.end() + len(numeral)
+    after = rest[len(numeral) :]
+    if not after or after[0].isspace():
+        return numeral, end
+    if numeral != expected:
+        raise ValueError(
+            f"không phân định được số Chương của {text[:60]!r}: dãy liên tục cần "
+            f"{expected!r} nhưng tiêu đề dán liền bắt đầu bằng {numeral!r}"
+        )
+    return numeral, end
+
+
 def _inside_item_run(
     i: int,
     blocks: list[tuple[str, str]],
@@ -186,14 +279,14 @@ def _inside_item_run(
 
 
 def _title_of_chapter(
-    head: re.Match,
+    end: int,
     i: int,
     blocks: list[tuple[str, str]],
     texts: list[str],
     quoted: list[bool],
     consumed: dict[int, int],
 ) -> str:
-    """Tiêu đề của node Chương/Mục ở block `i`.
+    """Tiêu đề của node Chương/Mục ở block `i` (số đã lấy tới vị trí `end`).
 
     Tiêu đề hoặc dán liền vào dòng Chương/Mục ("Chương INHỮNG QUY ĐỊNH CHUNG",
     158/336) hoặc là các dòng ngay sau đó. Chỉ gom dòng tiêu đề (có chữ cái viết
@@ -202,7 +295,7 @@ def _title_of_chapter(
     thật không bị nuốt. Các block đã gom được ghi vào `consumed` (block → block
     của node Chương/Mục) để không sinh node `preamble`."""
     parts = []
-    glued = texts[i][head.end() :].strip()
+    glued = texts[i][end:].strip()
     if glued:
         parts.append(glued)
     j = i + 1
@@ -291,6 +384,9 @@ def classify_text_blocks(
     blocks = list(blocks)
     n_blocks = len(blocks)
     texts = [_apply_errata(text, doc_id) for _, text in blocks]
+    # Số Chương mong đợi của dòng kế tiếp: dãy liên tục bắt đầu từ I (để giải dòng
+    # Chương dán liền tiêu đề; xem `_chapter_number`).
+    next_chapter = "I"
     noise = _trailing_noise(blocks, texts)
     if noise:
         for i in range(len(blocks) - noise, len(blocks)):
@@ -427,13 +523,27 @@ def classify_text_blocks(
             cur_clause = None
             cur_item = None
             item_open = False
+            if _CHAPTER_RE.match(text):
+                number, end = _chapter_number(text, next_chapter)
+                address = f"Chương {number}"
+                next_chapter = (
+                    str(int(number) + 1)
+                    if number.isdigit()
+                    else _int_to_roman(_roman_to_int(number) + 1)
+                )
+                kind = "chapter"
+            else:
+                section = _SECTION_HEAD_RE.match(text)
+                address = f"Mục {section.group(1)}"
+                end = section.end()
+                kind = "section"
             node = {
-                "kind": "chapter" if _CHAPTER_RE.match(text) else "section",
-                "address": text,
+                "kind": kind,
+                "address": address,
                 "parent": None,
                 "text": text,
             }
-            title = _title_of_chapter(head, i, blocks, texts, quoted, consumed)
+            title = _title_of_chapter(end, i, blocks, texts, quoted, consumed)
             if title:
                 node["title"] = title
             out.append(node)

@@ -17,7 +17,8 @@ __pycache__/
 node_modules/
 dist/
 
-# Local data / artifacts
-artifacts/
+# Local data / artifacts (chỉ thư mục gốc; artifact corpus commit nằm ở
+# docs/corpus/artifacts/ nên không được khớp)
+/artifacts/
 *.log
 .playwright-mcp/

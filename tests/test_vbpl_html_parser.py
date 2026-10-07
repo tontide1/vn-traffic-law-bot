@@ -2,6 +2,7 @@
 import functools
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -166,6 +167,118 @@ def test_item_attaches_to_preceding_clause_not_next_article():
     assert len(items) == 1
     assert items[0]["id"] == "XX/2024/TEST:Điều3.Khoản1.Điểma"
     assert "Điều4" not in items[0]["id"]
+
+
+# Hợp đồng địa chỉ Chương/Mục (Việc A, ticket 12): `address` sạch ("Chương III",
+# "Mục 1") để tham chiếu theo địa chỉ pháp lý khớp được, còn `text` giữ nguyên
+# dòng nguồn (cổng "không mất chữ"). Số La Mã dán liền tiêu đề giải theo dãy
+# liên tục, tiền tố La Mã dài nhất còn hợp lệ.
+ADDRESS_RE = re.compile(r"^(?:Chương|Mục) (?:[IVXLC]+|\d+)$")
+
+GLUED_336 = [
+    ("chapter", "Chương INHỮNG QUY ĐỊNH CHUNG", "Chương I", "NHỮNG QUY ĐỊNH CHUNG"),
+    ("chapter", "Chương II", "Chương II", None),
+    (
+        "section",
+        "Mục 1\xa0VI PHẠM QUY ĐỊNH VỀ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ",
+        "Mục 1",
+        None,
+    ),
+    (
+        "section",
+        "Mục 3\xa0VI PHẠM QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ",
+        "Mục 3",
+        None,
+    ),
+    (
+        "chapter",
+        "Chương IIITHẨM QUYỀN, THỦ TỤC XỬ PHẠT",
+        "Chương III",
+        "THẨM QUYỀN, THỦ TỤC XỬ PHẠT",
+    ),
+    ("chapter", "Chương IVĐIỀU KHOẢN THI HÀNH", "Chương IV", "ĐIỀU KHOẢN THI HÀNH"),
+]
+
+
+def test_336_glued_chapter_and_section_addresses_are_clean():
+    """336/2025/NĐ-CP: dòng Chương/Mục dán liền tiêu đề (cả bằng NBSP) vẫn phải
+    cho địa chỉ sạch; `text` giữ nguyên dòng nguồn để cổng không mất chữ xanh."""
+    nodes = parse_file("336-2025-ND-CP.vbpl.html")
+    heads = {n["text"]: n for n in nodes if n["kind"] in ("chapter", "section")}
+    for kind, text, address, title in GLUED_336:
+        node = heads[text]
+        assert node["kind"] == kind
+        assert node["address"] == address
+        if title is not None:
+            assert node.get("title") == title
+    muc1 = heads["Mục 1\xa0VI PHẠM QUY ĐỊNH VỀ KẾT CẤU HẠ TẦNG ĐƯỜNG BỘ"]
+    assert "\xa0" not in muc1["address"]
+
+
+def test_158_glued_chapter_and_section_addresses_are_clean():
+    """158/2024/NĐ-CP: 5 Chương và 12 Mục đều dán liền tiêu đề bằng dấu cách."""
+    nodes = parse_file("158-2024-ND-CP.vbpl.html")
+    chapters = [
+        (n["address"], n["text"]) for n in nodes if n["kind"] == "chapter"
+    ]
+    assert chapters == [
+        ("Chương I", "Chương I QUY ĐỊNH CHUNG"),
+        ("Chương II", "Chương II QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ TRONG NƯỚC"),
+        ("Chương III", "Chương III QUY ĐỊNH VỀ HOẠT ĐỘNG VẬN TẢI ĐƯỜNG BỘ QUỐC TẾ"),
+        ("Chương IV", "Chương IV TỔ CHỨC THỰC HIỆN"),
+        ("Chương V", "Chương V ĐIỀU KHOẢN THI HÀNH"),
+    ]
+    sections = [n for n in nodes if n["kind"] == "section"]
+    assert len(sections) == 12
+    assert all(re.match(r"^Mục \d+$", n["address"]) for n in sections)
+    assert all(n["address"] in n["text"] for n in sections)
+
+
+@pytest.mark.parametrize("name", HTML_FILES)
+def test_chapter_section_addresses_are_clean_in_every_file(name: str):
+    r"""Cổng: mọi địa chỉ Chương/Mục của cả 25 văn bản HTML khớp
+    `^(Chương|Mục) ([IVXLC]+|\d+)$`; không còn NBSP hay tiêu đề dính trong địa chỉ."""
+    for node in parse_file(name):
+        if node["kind"] not in ("chapter", "section"):
+            continue
+        assert ADDRESS_RE.match(node["address"]), (name, node["address"])
+        assert "\xa0" not in node["address"]
+
+
+def test_ambiguous_glued_chapter_number_raises_instead_of_guessing():
+    """Dãy liên tục không phân định được thì raise (bài học "đừng chốt luật từ mẫu
+    hẹp"): sau Chương I, dòng "Chương IVCÁC QUY ĐỊNH" không thể là II."""
+    doc = (
+        FAKE_ID
+        + "<div><p><strong>Chương I</strong></p>"
+        + "<p><strong>Điều 1. Phạm vi điều chỉnh</strong></p>"
+        + "<p>1. Quy định về thử nghiệm.</p></div>"
+        + "<div><p><strong>Chương IVCÁC QUY ĐỊNH KHÁC</strong></p></div>"
+    )
+    with pytest.raises(ValueError, match="không phân định được số Chương"):
+        parse_vbpl_html(doc)
+
+
+def test_glued_chapter_number_takes_longest_valid_roman_prefix():
+    """Tiền tố La Mã dài nhất **còn hợp lệ**: "IIICÁC…" là III + CÁC (không phải
+    II + ICÁC), còn "ICÁC…" là I + CÁC vì "IC" không phải số La Mã hợp lệ —
+    không tham lam, không đoán."""
+    doc = (
+        FAKE_ID
+        + "<div><p><strong>Chương I</strong></p>"
+        + "<p><strong>Điều 1. Phạm vi điều chỉnh</strong></p>"
+        + "<p>1. Quy định về thử nghiệm.</p></div>"
+        + "<div><p><strong>Chương IICÁC QUY ĐỊNH CHUNG</strong></p>"
+        + "<p><strong>Điều 2. Đối tượng áp dụng</strong></p></div>"
+        + "<div><p><strong>Chương IIICÁC QUY ĐỊNH KHÁC</strong></p>"
+        + "<p><strong>Điều 3. Hiệu lực thi hành</strong></p></div>"
+    )
+    chapters = [p for p in parse_vbpl_html(doc) if p["kind"] == "chapter"]
+    assert [(c["address"], c["text"]) for c in chapters] == [
+        ("Chương I", "Chương I"),
+        ("Chương II", "Chương IICÁC QUY ĐỊNH CHUNG"),
+        ("Chương III", "Chương IIICÁC QUY ĐỊNH KHÁC"),
+    ]
 
 
 def test_236_portal_template_cut_from_provisions():
@@ -421,6 +534,29 @@ def test_41_ids_unique_and_articles_1_to_40():
     arts = [int(p["address"].split()[1]) for p in parse_41() if p["kind"] == "article"]
     assert arts == list(range(1, 41))
     assert not any(p["kind"] == "footnote" and "id" in p for p in parse_41())
+
+
+def test_41_dieu31_missing_space_errata_restores_khoan1():
+    """Errata ticket 11: HTML LibreOffice mất dấu cách ở số khoản Điều 31
+    ("1.Các trường hợp đóng lại số máy…"), nên Khoản 1 không được nhận ra và
+    các Điểm a–đ bị gắn vào Điều 31. Bản gốc 79/2024/TT-BCA (văn bản mà VBHN hợp
+    nhất) viết đúng "1. Các trường hợp đóng lại số máy, số khung để đăng ký xe"
+    — chỉ thêm một dấu cách, không đổi chữ luật (manifest lưu ý 14).
+    """
+    goc = parse_vbpl_html(load("79-2024-TT-BCA.vbpl.html"), "79/2024/TT-BCA")
+    goc_khoan = next(
+        p for p in goc if p.get("id") == "79/2024/TT-BCA:Điều31.Khoản1"
+    )
+    khoan = node41("Điều31.Khoản1")
+    assert khoan["text"] == goc_khoan["text"] == (
+        "1. Các trường hợp đóng lại số máy, số khung để đăng ký xe"
+    )
+    assert khoan["parent"] == f"{DOC_41}:Điều31"
+    for letter in "abcdđ":
+        diem = node41(f"Điều31.Khoản1.Điểm{letter}")
+        assert diem["parent"] == f"{DOC_41}:Điều31.Khoản1"
+    ids = {p["id"] for p in parse_41() if "id" in p}
+    assert not any(i.startswith(f"{DOC_41}:Điều31.Điểm") for i in ids)
 
 
 def test_41_four_chapters():
