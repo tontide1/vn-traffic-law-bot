@@ -39,9 +39,7 @@ p2–p4 toàn annex; **không còn đơn vị nào raise**.
    Chỉ khi xanh mới đóng ticket 09; đến lúc đó nhánh PDF coi như **chưa kiểm** sau thay đổi này.
 2. Ticket **13** (đối chiếu HTML↔PDF), **17** (đơn vị PDF + thống kê đủ 19 đơn vị, đóng băng tham số chunk) và **19** (nhúng Qdrant) cần Arch; ticket 18 chạy toàn corpus cũng cần Arch.
    Ticket 17 đã gom cả ba việc nợ PDF từ review (nhật ký nhiễu `_is_noise`, audit tiêu đề PDF, cổng không mất chữ cho phần cắt trước seam).
-2b. **Ticket 16, 4 đích của 37/2026/TT-BCA không có trong 79/2024 lẫn VBHN-41** (khoản 28 Điều 4; khoản 7 và khoản 3, 6 Điều 36;
-   khoản 5 Điều 10). Đang để `target_id = null` kèm note. Cần đối chiếu **62/2026/TT-BCA (PDF)**, có thể đã chèn thêm các
-   khoản đó vào 79: đọc PDF trên Arch rồi quyết giữ null hay đổi đích. Không đoán.
+2b. ~~Ticket 16, 4 đích của 37/2026 không có trong 79~~ — **đã giải thích, không cần Arch**: 37/2026 có 3 Chương sửa 3 Thông tư khác nhau (Chương I → 79/2024, Chương II → 82/2024/TT-BCA, Chương III → 02/2018/TT-BCA); opencode gán nhầm mọi chỉ thị cho 79. Sửa ở ticket 16 vòng 3 (đích lấy từ tiêu đề Chương).
 3. Trong lúc chưa có Arch: làm được 10, 11, 12, 14 (xong), 16, 15 (phần HTML) và code + test fixture của 18/20 trên Ubuntu. **Không** freeze tham số chunk (ADR-0016) và không đóng 09, 13, 17, 19 khi chưa chạy Arch.
 
 ## Việc đã chốt trong phiên (đừng làm lại)
