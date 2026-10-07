@@ -305,8 +305,12 @@ def test_documents_artifact_has_required_fields_and_vbhn_notes(corpus):
     assert all(d["units"] for d in loaded)
     assert all(d["issued"] and d["effective"] and d["title"] for d in loaded)
     assert all(d["source"] and d["parser"] == "vbpl_html" for d in loaded)
-    assert [d for d in corpus["documents"] if not d["loaded"]] and all(
-        d["source"] is None for d in corpus["documents"] if not d["loaded"]
+    unloaded = [d for d in corpus["documents"] if not d["loaded"]]
+    assert unloaded
+    # Hàng chưa nạp: nhóm PDF khai `source` (chờ parse trên Arch, ticket 17), nhóm
+    # không có file nguồn thì để trống.
+    assert all(
+        d["source"] is None or d["source"].endswith(".pdf") for d in unloaded
     )
     vbhn_bca = next(
         d for d in corpus["documents"] if d["doc_id"] == "14/VBHN-BCA@2025-04-26"
