@@ -126,7 +126,7 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
    `provisions/relations/cleaning_log` (~9.772 dòng nhiễu mỗi lần dựng lại); 2 node rác `kind="footnote"` là ô bảng
    (58/VBHN, 62/2026); `105/2026` preamble chẻ 12 dòng; ghi chú `#n` trong ADR-0012; phạm vi P1-08 (không trích Phụ lục
    mẫu biểu 27/29/65); purge `reference/` (91MB, có chuỗi giống Gemini API key của tác giả gốc) **trước khi public**.
-9. **Sau phiên thiết kế P3 (08/10/2026):** (a) seam kiểm thử của spec (giao diện bộ truy hồi; hai cỡ dữ liệu: fixture nhỏ dense tắt, và Bản corpus chốt đánh dấu `integration`) — các ticket đã viết theo seam này, chủ dự án chưa xác nhận bằng lời. (b) **Đã chốt:** ticket P3-10: nguồn không truy cập được (Qdrant hoặc PG tắt) chỉ cảnh báo, không chặn khởi động; chỉ lệch mã Bản corpus mới từ chối.
+9. **Sau phiên thiết kế P3 (08/10/2026):** (a) **Đã chốt (08/10/2026):** seam kiểm thử của spec là giao diện bộ truy hồi (truy vấn + cấu hình → Bằng chứng), hai cỡ dữ liệu (fixture nhỏ dense tắt; Bản corpus chốt); chỉ mô hình nhúng, Qdrant, reranker được thay bằng bản giả; `integration` chỉ cho test cần dense, rerank hoặc Qdrant, test dense-tắt trên Bản corpus chốt chạy được ở Ubuntu. (b) **Đã chốt:** ticket P3-10: nguồn không truy cập được (Qdrant hoặc PG tắt) chỉ cảnh báo, không chặn khởi động; chỉ lệch mã Bản corpus mới từ chối.
 
 ## 7. Máy Ubuntu — làm được gì
 

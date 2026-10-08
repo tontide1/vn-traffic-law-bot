@@ -176,7 +176,7 @@ Các bước, theo thứ tự chạy: Chuẩn hoá truy vấn → hybrid BM25 + 
 
 **Một test tốt** chỉ kiểm hành vi bên ngoài trên fixture trích từ dữ liệu thật hoặc trên Bản corpus chốt; không kiểm chi tiết cài đặt (không test từng hàm gộp, hàm phân hoạch, hàm chọn trong nhánh). Bài học đã ghi (`MEMORY.md`): test xanh không chứng minh đúng, nên mọi bước phải chạy thêm trên dữ liệu thật và đọc output. Không viết code production chỉ để phục vụ test; chế độ hạn chế (dense tắt) là tính năng sản phẩm đồng thời là cách chạy test không cần GPU.
 
-**Một seam ở mức cao nhất** (chờ chủ dự án xác nhận): **giao diện của bộ truy hồi** (truy vấn + cấu hình → Bằng chứng). Chạy ở hai cỡ dữ liệu:
+**Một seam ở mức cao nhất** (chủ dự án xác nhận 08/10/2026): **giao diện của bộ truy hồi** (truy vấn + cấu hình → Bằng chứng). Chỉ phần ngoài nặng (mô hình nhúng, Qdrant, reranker) được thay bằng bản giả; logic bên trong luôn chạy thật, và không có test riêng cho từng bước bên trong. Chạy ở hai cỡ dữ liệu:
 
 1. **Fixture nhỏ, dense tắt** (chạy được trên Ubuntu và CI): vài văn bản trích dạng artifact thật. Kiểm:
    - bằng chứng đúng N chunk khi đủ ứng viên; ô bước không lấp được trả lại ứng viên kế tiếp; tổng bước cấu trúc ≤ ⌊N/2⌋; hybrid giữ ≥ nửa;
@@ -188,7 +188,7 @@ Các bước, theo thứ tự chạy: Chuẩn hoá truy vấn → hybrid BM25 + 
    - chế độ hạn chế: dense tắt thì bằng chứng có cờ hạn chế, không ném lỗi;
    - khởi động: mã Bản corpus lệch thì từ chối chạy với thông báo nêu ba mã; cờ dev cho phép;
    - cấu hình: mã băm ổn định giữa các lần chạy; cấu hình mặc định không bật bước nào chưa được đăng ký; biến thể có tên cho đúng danh sách bước.
-2. **Bản corpus chốt, đánh dấu `integration`** (chạy trên Arch, tự skip khi thiếu extra hoặc dịch vụ): test parity (các cấu hình có tên tái hiện số đo đã ghi trước khi đổi đơn vị: dev set hợp nhất, auto-boost R@5 .6220 / MRR .5780 / nDCG@10 .5995; B2 R@5 .2992 / MRR .1994 / nDCG@10 .2430), test với dense bật, kịch bản "phạt kèm trừ điểm" (Khoản 5 điểm a và Khoản 16 điểm a của Điều 6 NĐ 168) với S2 hoặc S1 bật, và đo lại R1 sau khi sửa.
+2. **Bản corpus chốt.** Chỉ test cần dense, rerank hoặc Qdrant mới đánh dấu `integration` (chạy trên Arch, tự skip khi thiếu extra hoặc dịch vụ); test dense-tắt trên Bản corpus chốt không đánh dấu và chạy được nhắm đích trên Ubuntu (chủ dự án chốt 08/10/2026). Gồm: test parity (các cấu hình có tên tái hiện số đo đã ghi trước khi đổi đơn vị: dev set hợp nhất, auto-boost R@5 .6220 / MRR .5780 / nDCG@10 .5995; B2 R@5 .2992 / MRR .1994 / nDCG@10 .2430), test với dense bật, kịch bản "phạt kèm trừ điểm" (Khoản 5 điểm a và Khoản 16 điểm a của Điều 6 NĐ 168) với S2 hoặc S1 bật, và đo lại R1 sau khi sửa.
 
 **Các test hiện có giữ nguyên** (không sửa để cho qua): bộ test tra theo địa chỉ (13 câu gold nháp thật, thứ tự lý do, địa chỉ không tồn tại trả rỗng, câu chỉ nêu văn bản không ứng viên), bộ test harness (metric, paired bootstrap, RRF, smoke CLI), bộ test chunk (bất biến, tracer BM25, áp trạng thái), bộ test nhúng/Qdrant (integration). Test smoke CLI của biến thể `s1` (`test_cli_variant_s1_chay_tren_corpus_chot`, một trong hai test đỏ ở HANDOFF §5) đi qua `b2s1` → dense → `qdrant-client` nên đỏ giả trên máy không có extra `embed` (pi báo 08/10/2026; nguyên nhân `ImportError` cũ đã hết từ commit ead1dca), còn test smoke b0 chỉ cần BM25 nên xanh; test `s1` phải được đánh dấu `integration`/skip khi thiếu extra `embed` để không đỏ giả trên máy không GPU; theo quy tắc kho, dùng skill `test-audit` trước khi sửa test.
 

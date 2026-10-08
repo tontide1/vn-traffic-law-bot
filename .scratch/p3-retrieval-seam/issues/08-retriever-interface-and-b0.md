@@ -23,4 +23,5 @@ Harness gọi bộ truy hồi cho B0, vẫn tính metric theo **đơn vị cũ**
 - [ ] Test hành vi trên fixture (dense tắt): Bằng chứng đúng N chunk khi đủ ứng viên; thiếu ứng viên thì trả ít hơn mà không lỗi; mỗi chunk có nhãn bước và hạng; chunk mang văn bản nguyên văn, trạng thái và `via`.
 - [ ] Fixture gồm ít nhất ba văn bản trích, ít nhất 2×N chunk, và một văn bản có ID mang hậu tố `#pN`; ghi rõ trong ticket nào mở rộng thêm ca nào.
 - [ ] Harness gọi bộ truy hồi cho B0, in mã Bản corpus, tên Biến thể và mã băm cấu hình; số B0 trên dev set hợp nhất **khớp số trước**: R@5 .2992 / MRR .1994 / nDCG@10 .2430 (lệnh ở ticket 01); bảng trước/sau trong `## Comments`.
+- [ ] Test dense-tắt trên Bản corpus chốt (ví dụ parity B0) **không** gắn `integration` và chạy được nhắm đích trên Ubuntu; chỉ test cần dense, rerank hoặc Qdrant mới gắn `integration` (quy tắc chốt 08/10/2026).
 - [ ] `ruff check` sạch; test nhắm đích xanh trên Ubuntu.
