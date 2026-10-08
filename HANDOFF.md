@@ -66,8 +66,9 @@ mức dòng cho PDF (**22 part / 59.908 dòng → 0 vi phạm**), chấm chéo q
 → b2 .445/.370/.4057; **b2s1 .575/.4947/.5296** (b2s1−b0: R@5 +0,2000 [+0,1150,+0,2900] p=.000). Riêng 13 câu S1:
 S1 = 1,0000 mọi chỉ số (b0 .3077).
 
-**Trên dev set (127 câu union)**: b0 R@5 .2992/MRR .1994/nDCG .2430; b2 .2992/.1994/.2430 (BM25 và hybrid bằng nhau
-trên bộ này); **auto-boost .6220/.5780/.5995** (p=.000).
+**Trên dev set (127 câu union)**: b0 R@5 .3150/R@10 .4173/MRR .2142/nDCG .2621 (đo lại 08/10/2026 ở HEAD; trên gold nháp
+b0 tái hiện đúng .375/.263/.2989); b2 .2992/.3858/.1994/.2430 (kiến trúc sư, commit 96e1a4f), tức hybrid **không hơn**
+BM25 trên bộ này (ghi chú cũ "b0 = b2" là nhầm số b2 cho b0); **auto-boost .6220/.5780/.5995** (p=.000).
 
 **Tune (dev set, không dùng gold):** RRF `k` **không đáng tune** (metric giống hệt ở k=20/60/100; p=0,73–0,82) → giữ 60.
 `s1-mode`: `auto-boost` là **mặc định mới** (auto-boost > auto > fuse trên mọi bộ). Ngân sách ứng viên rerank: trần
