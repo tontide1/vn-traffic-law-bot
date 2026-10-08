@@ -215,3 +215,42 @@ def test_parse_llm_question_strips_code_fence():
         )
         == "X?"
     )
+
+
+def test_llm_addr_tier_split_and_require():
+    assert make_devset.llm_addr_tier("Nghị định 168 điều 6 phạt ô tô thế nào?") == (
+        "L1/llm-addr"
+    )
+    assert make_devset.llm_addr_tier("khoản 2 điều 64 luật trật tự nói gì?") == (
+        "L1/llm-addr"
+    )
+    assert make_devset.llm_addr_tier(
+        "theo thông tư 47/2024 thì xe mới mua có phải kiểm định không?"
+    ) == ("L2/llm-addr")
+    assert make_devset.llm_addr_tier("Xe tôi bị phạt thì làm sao?") is None
+    assert make_devset.llm_has_any_address("theo 47/2024 thì sao?")
+    assert not make_devset.llm_has_any_address("Xe tôi bị phạt thì làm sao?")
+
+
+def test_filter_llm_rows_require_drops_addressless():
+    rows = [
+        {"question": "Theo Điều 6 thì sao?"},
+        {"question": "Theo 168/2024 thì sao?"},
+        {"question": "Xe tôi bị phạt thì làm sao?"},
+    ]
+    kept, counts = make_devset.filter_llm_rows(rows, [], None, 0.8, addr_rule="require")
+    assert [r["question"] for r in kept] == [
+        "Theo Điều 6 thì sao?",
+        "Theo 168/2024 thì sao?",
+    ]
+    assert counts["address"] == 1
+
+
+def test_verify_llm_addr_subset_matches_committed_files():
+    raw_path = REPO / "docs" / "gold" / "devset-v1-llm-addr-raw.jsonl"
+    llm_path = REPO / "docs" / "gold" / "devset-v1-llm-addr.jsonl"
+    if not raw_path.exists() or not llm_path.exists():
+        pytest.skip("chưa sinh bộ LLM có địa chỉ")
+    result = make_devset.main(["--verify-llm-addr"])
+    assert result["verified"] is True
+    assert result["rows"] > 0

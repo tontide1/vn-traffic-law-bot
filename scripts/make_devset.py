@@ -298,6 +298,39 @@ PROMPT_USER = (
     "Provision: {text}"
 )
 
+LLM_ADDR_SEED = 20261011
+N_LLM_ADDR = 15
+
+PROMPT_ADDR = (
+    "Dựa vào provision pháp luật sau (thuộc văn bản {label}), đặt MỘT câu hỏi "
+    "ngắn gọn bằng ngôn ngữ người dùng thật, CÓ nêu số hiệu văn bản và/hoặc "
+    'số Điều/Khoản như người dân thường hỏi (ví dụ "Nghị định 168 điều 6 phạt '
+    'ô tô thế nào?", "theo thông tư 47/2024 thì xe mới mua có phải kiểm '
+    'định không?", "khoản 2 điều 64 luật trật tự an toàn giao thông nói '
+    'gì?"). KHÔNG chép nguyên câu chữ luật dài.\n'
+    'Trả về đúng một dòng JSON: {{"question": "<câu hỏi>"}}.\n'
+    "Provision: {text}"
+)
+
+# Số hiệu văn bản (có gạch chéo) — phân biệt L2/llm-addr với câu không địa chỉ.
+_DOCNUM_RE = re.compile(r"\d{2,4}/\d{4}")
+
+
+def llm_addr_tier(question: str) -> str | None:
+    """Tier cho bộ LLM có địa chỉ: nêu số Điều/Khoản/Điểm → L1/llm-addr; chỉ
+    nêu số hiệu văn bản → L2/llm-addr; không địa chỉ nào → None (bỏ)."""
+    if _ADDRESS_RE.search(question):
+        return "L1/llm-addr"
+    if _DOCNUM_RE.search(question):
+        return "L2/llm-addr"
+    return None
+
+
+def llm_has_any_address(question: str) -> bool:
+    """Câu hỏi có địa chỉ (provision hoặc văn bản) hay không."""
+    return llm_addr_tier(question) is not None
+
+
 # Câu có địa chỉ provision là lỗi vi phạm prompt (bỏ, không giữ làm L1/llm).
 _ADDRESS_RE = re.compile(r"(Điều|Khoản|Điểm)\s+\d", re.IGNORECASE)
 
@@ -354,21 +387,26 @@ def parse_llm_question(raw: str) -> str:
 
 def build_llm_subset(
     provisions: list[dict],
+    documents: list[dict],
     *,
     count: int,
     seed: int,
     model: str,
     api_base: str | None,
     today: str,
+    prompt_template: str = PROMPT_USER,
+    tier_fn=None,
 ) -> tuple[list[dict], list[dict]]:
-    """Lấy mẫu 40 provision + gọi LLM từng câu. Trả (hàng đã parse, hàng thô
-    làm bằng chứng). Tier luôn L2/llm (prompt cấm địa chỉ provision)."""
+    """Lấy mẫu provision + gọi LLM từng câu. Trả (hàng đã parse, hàng thô làm
+    bằng chứng). Mặc định tier L2/llm; `tier_fn(câu hỏi)` cho phép gán tier
+    khác (trả None để giữ câu cho bước lọc quyết)."""
     rng = random.Random(seed)
+    labels = labels_by_doc(documents)
     sampled = sample_provisions(provisions, count, rng)
     rows: list[dict] = []
     raws: list[dict] = []
     for row in sampled:
-        prompt = PROMPT_USER.format(text=row["text"])
+        prompt = prompt_template.format(text=row["text"], label=labels[row["doc_id"]])
         raw = generate_llm(prompt, model, api_base)
         raws.append(
             {
@@ -381,10 +419,11 @@ def build_llm_subset(
                 "raw": raw,
             }
         )
+        tier = tier_fn(parse_llm_question(raw)) if tier_fn else "L2/llm"
         rows.append(
             {
                 "question": parse_llm_question(raw),
-                "tier": "L2/llm",
+                "tier": tier,
                 "gold_doc_id": row["doc_id"],
                 "gold_provision_id": row["id"],
                 "stratum": row["doc_id"],
@@ -400,11 +439,16 @@ def filter_llm_rows(
     template_rows: list[dict],
     gold: list[str] | None,
     threshold: float,
+    addr_rule: str = "forbid",
 ) -> tuple[list[dict], dict[str, int]]:
-    """Lọc theo thứ tự: vi phạm địa chỉ → trùng template → trùng gold →
-    tự trùng. Trả (giữ lại, đếm từng loại)."""
+    """Lọc theo thứ tự: địa chỉ → trùng template → trùng gold → tự trùng.
+    `addr_rule`: "forbid" bỏ câu có địa chỉ provision; "require" bỏ câu KHÔNG
+    có địa chỉ nào. Trả (giữ lại, đếm từng loại)."""
     counts = {"address": 0, "template": 0, "gold": 0, "self": 0}
-    kept = [r for r in rows if not llm_has_address(r["question"])]
+    if addr_rule == "require":
+        kept = [r for r in rows if llm_has_any_address(r["question"])]
+    else:
+        kept = [r for r in rows if not llm_has_address(r["question"])]
     counts["address"] = len(rows) - len(kept)
     template_questions = [r["question"] for r in template_rows]
     if gold is not None:
@@ -484,6 +528,18 @@ def main(argv: list[str] | None = None) -> dict:
     )
     parser.add_argument("--llm-seed", type=int, default=LLM_SEED)
     parser.add_argument("--llm-count", type=int, default=N_LLM)
+    parser.add_argument(
+        "--llm-addr-subset",
+        action="store_true",
+        help="sinh bộ LLM có địa chỉ (seed riêng) thay vì các bộ trên",
+    )
+    parser.add_argument("--llm-addr-seed", type=int, default=LLM_ADDR_SEED)
+    parser.add_argument("--llm-addr-count", type=int, default=N_LLM_ADDR)
+    parser.add_argument(
+        "--verify-llm-addr",
+        action="store_true",
+        help="kiểm lại bộ LLM có địa chỉ từ file đã commit (không gọi model)",
+    )
     parser.add_argument("--model", default=os.environ.get("LLM_MODEL", ""))
     parser.add_argument("--api-base", default=os.environ.get("LLM_API_BASE") or None)
     parser.add_argument(
@@ -507,8 +563,34 @@ def main(argv: list[str] | None = None) -> dict:
     corpus = provisions[0]["corpus"] if provisions else "unknown"
     if args.verify_llm:
         return verify_llm_subset(args)
+    if args.verify_llm_addr:
+        return verify_llm_subset(
+            args,
+            raw_name=LLM_ADDR_RAW_NAME,
+            llm_name=LLM_ADDR_NAME,
+            tier_fn=llm_addr_tier,
+            addr_rule="require",
+        )
+    if args.llm_addr_subset:
+        return main_llm_subset(
+            args,
+            corpus,
+            provisions,
+            documents,
+            raw_name=LLM_ADDR_RAW_NAME,
+            llm_name=LLM_ADDR_NAME,
+            prompt=PROMPT_ADDR,
+            tier_fn=llm_addr_tier,
+            addr_rule="require",
+            section="Bổ sung LLM có địa chỉ",
+            seed=args.llm_addr_seed,
+            count=args.llm_addr_count,
+            addr_line="Bỏ câu thiếu địa chỉ",
+            tier_line="Tier theo địa chỉ: L1/llm-addr (số Điều/Khoản/Điểm), "
+            "L2/llm-addr (chỉ số hiệu văn bản).",
+        )
     if args.llm_subset:
-        return main_llm_subset(args, corpus, provisions)
+        return main_llm_subset(args, corpus, provisions, documents)
     rows = build_rows(
         provisions,
         documents,
@@ -551,13 +633,36 @@ def main(argv: list[str] | None = None) -> dict:
 
 LLM_RAW_NAME = "devset-v1-llm-raw.jsonl"
 LLM_NAME = "devset-v1-llm.jsonl"
+LLM_ADDR_RAW_NAME = "devset-v1-llm-addr-raw.jsonl"
+LLM_ADDR_NAME = "devset-v1-llm-addr.jsonl"
 
 
-def _llm_paths(out: Path) -> tuple[Path, Path]:
-    return out.parent / LLM_RAW_NAME, out.parent / LLM_NAME
+def _llm_paths(
+    out: Path, raw_name: str = LLM_RAW_NAME, llm_name: str = LLM_NAME
+) -> tuple[Path, Path]:
+    return out.parent / raw_name, out.parent / llm_name
 
 
-def main_llm_subset(args, corpus: str, provisions: list[dict]) -> dict:
+def main_llm_subset(
+    args,
+    corpus: str,
+    provisions: list[dict],
+    documents: list[dict],
+    *,
+    raw_name: str = LLM_RAW_NAME,
+    llm_name: str = LLM_NAME,
+    prompt: str = PROMPT_USER,
+    tier_fn=None,
+    addr_rule: str = "forbid",
+    section: str = "Bổ sung LLM",
+    seed: int | None = None,
+    count: int | None = None,
+    addr_line: str = ("Bỏ vi phạm địa chỉ (có số Điều/Khoản/Điểm)"),
+    tier_line: str = (
+        "Tier bộ này luôn `L2/llm` (prompt cấm địa chỉ provision; "
+        "câu vi phạm đã bỏ chứ không giữ làm L1/llm)."
+    ),
+) -> dict:
     """Sinh bộ con LLM: lấy mẫu + gọi model + lọc + ghi raw/filtered + báo cáo."""
     import datetime as _dt
 
@@ -570,11 +675,14 @@ def main_llm_subset(args, corpus: str, provisions: list[dict]) -> dict:
     ]
     rows, raws = build_llm_subset(
         provisions,
-        count=args.llm_count,
-        seed=args.llm_seed,
+        documents,
+        count=args.llm_count if count is None else count,
+        seed=args.llm_seed if seed is None else seed,
         model=args.model,
         api_base=args.api_base,
         today=_dt.date.today().isoformat(),
+        prompt_template=prompt,
+        tier_fn=tier_fn,
     )
     gold = extract_gold_questions(GOLD_DRAFT)
     kept, counts = filter_llm_rows(
@@ -582,8 +690,9 @@ def main_llm_subset(args, corpus: str, provisions: list[dict]) -> dict:
         template_rows,
         gold,
         args.threshold,
+        addr_rule=addr_rule,
     )
-    raw_path, llm_path = _llm_paths(args.out)
+    raw_path, llm_path = _llm_paths(args.out, raw_name, llm_name)
     raw_path.write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in raws),
         encoding="utf-8",
@@ -592,29 +701,52 @@ def main_llm_subset(args, corpus: str, provisions: list[dict]) -> dict:
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept),
         encoding="utf-8",
     )
-    append_llm_report(args.report_path, kept, counts, args, corpus)
+    append_llm_report(
+        args.report_path,
+        kept,
+        counts,
+        args,
+        corpus,
+        section=section,
+        seed=seed,
+        count=count,
+        addr_line=addr_line,
+        tier_line=tier_line,
+    )
     result = {"rows": len(kept), **counts, "out": str(llm_path)}
     print(json.dumps(result, ensure_ascii=False))
     return result
 
 
 def append_llm_report(
-    path: Path, kept: list[dict], counts: dict, args, corpus: str
+    path: Path,
+    kept: list[dict],
+    counts: dict,
+    args,
+    corpus: str,
+    *,
+    section: str = "Bổ sung LLM",
+    seed: int | None = None,
+    count: int | None = None,
+    addr_line: str = "Bỏ vi phạm địa chỉ (có số Điều/Khoản/Điểm)",
+    tier_line: str = "Tier luôn L2/llm.",
 ) -> None:
     """Thêm/cập nhật mục "Bổ sung LLM" trong báo cáo devset (giữ phần template)."""
     from collections import Counter
 
     by_stratum = Counter(r["stratum"] for r in kept)
-    section = [
+    title = section.removeprefix("## ").strip()
+    body = [
         "",
-        "## Bổ sung LLM",
+        f"## {title}",
         "",
-        f"- Seed lấy mẫu: `{args.llm_seed}` (riêng với seed template)",
+        f"- Seed lấy mẫu: `{args.llm_seed if seed is None else seed}` "
+        "(riêng với seed template)",
         f"- Model: `{args.model}` (temperature 0; ngày sinh trong file raw)",
         f"- Bản corpus: `{corpus}`",
-        f"- Lấy mẫu: {args.llm_count} provision → sinh {args.llm_count} câu, "
-        f"giữ {len(kept)}",
-        f"- Bỏ vi phạm địa chỉ (có số Điều/Khoản/Điểm): {counts['address']}",
+        f"- Lấy mẫu: {args.llm_count if count is None else count} provision → "
+        f"sinh {args.llm_count if count is None else count} câu, giữ {len(kept)}",
+        f"- {addr_line}: {counts['address']}",
         f"- Bỏ gần trùng bộ template: {counts['template']}",
         "- Bỏ gần trùng gold set: "
         + (
@@ -624,23 +756,29 @@ def append_llm_report(
         ),
         f"- Bỏ tự trùng trong bộ LLM: {counts['self']}",
         f"- Số đơn vị (doc_id) có câu: {len(by_stratum)}",
-        "- Tier bộ này luôn `L2/llm` (prompt cấm địa chỉ provision; câu vi phạm "
-        "đã bỏ chứ không giữ làm L1/llm).",
+        tier_line,
         "- Tune dùng UNION (template + LLM) ở ngân sách bằng chứng cố định "
         "(ADR-0016); báo cáo thêm breakdown theo từng bộ con để phát hiện lệch.",
         "",
     ]
     previous = path.read_text(encoding="utf-8") if path.exists() else "# Dev set v1\n"
-    marker = "\n## Bổ sung LLM\n"
-    if marker in ("\n" + previous):
-        previous = previous.split(marker)[0]
-    path.write_text(previous.rstrip("\n") + "\n" + "\n".join(section), encoding="utf-8")
+    head = "\n## " + title
+    if head in ("\n" + previous):
+        previous = previous.split(head)[0]
+    path.write_text(previous.rstrip("\n") + "\n" + "\n".join(body), encoding="utf-8")
 
 
-def verify_llm_subset(args) -> dict:
+def verify_llm_subset(
+    args,
+    *,
+    raw_name: str = LLM_RAW_NAME,
+    llm_name: str = LLM_NAME,
+    tier_fn=None,
+    addr_rule: str = "forbid",
+) -> dict:
     """Kiểm lại từ file đã commit (không gọi model): parse raw + lọc lại, so
     byte với file đã lọc. Đỏ khi bất kỳ bước nào đổi (prompt, parser, lọc)."""
-    raw_path, llm_path = _llm_paths(args.out)
+    raw_path, llm_path = _llm_paths(args.out, raw_name, llm_name)
     lines = raw_path.read_text(encoding="utf-8").splitlines()
     raws = [json.loads(line) for line in lines]
     template_rows = [
@@ -649,7 +787,7 @@ def verify_llm_subset(args) -> dict:
     rows = [
         {
             "question": parse_llm_question(r["raw"]),
-            "tier": "L2/llm",
+            "tier": tier_fn(parse_llm_question(r["raw"])) if tier_fn else "L2/llm",
             "gold_doc_id": r["gold_doc_id"],
             "gold_provision_id": r["gold_provision_id"],
             "stratum": r["gold_doc_id"],
@@ -658,7 +796,9 @@ def verify_llm_subset(args) -> dict:
         for r in raws
     ]
     gold = extract_gold_questions(GOLD_DRAFT)
-    kept, _counts = filter_llm_rows(rows, template_rows, gold, args.threshold)
+    kept, _counts = filter_llm_rows(
+        rows, template_rows, gold, args.threshold, addr_rule=addr_rule
+    )
     expected = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept)
     actual = llm_path.read_text(encoding="utf-8")
     assert actual == expected, (
