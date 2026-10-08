@@ -6,7 +6,7 @@ Thuật ngữ dùng theo `CONTEXT.md`, các quyết định nằm ở `docs/adr/
 ## Mục tiêu
 
 1. **Đồ án tốt nghiệp** (thay cho VinaLawRAG) với 3 câu hỏi nghiên cứu:
-   - **RQ1:** Retrieval hiểu cấu trúc (tra theo địa chỉ pháp lý, mở rộng tham chiếu chéo, lọc trạng thái hiệu lực và loại phương tiện) tăng Recall@k ở mức provision bao nhiêu so với hybrid BM25 + dense?
+   - **RQ1:** Retrieval hiểu cấu trúc (tra theo địa chỉ pháp lý, mở rộng tham chiếu chéo, ghi chú và ưu tiên theo hiệu lực, chuẩn hoá truy vấn theo loại phương tiện và viết tắt) tăng Recall@k ở mức provision bao nhiêu so với hybrid BM25 + dense?
    - **RQ2:** Reranker AITeamVN gốc so với checkpoint-4500 của UIT-DSC so với bản fine-tune trên corpus giao thông.
    - **RQ3:** Kiểm tra trích dẫn tất định giảm tỷ lệ trích dẫn sai và con số pháp lý sai trong câu trả lời bao nhiêu?
 2. **Sản phẩm thật**: có một bản public (guest và tài khoản) cùng gói tự host bằng docker compose, chọn được LLM qua API hoặc LLM local.
@@ -16,9 +16,10 @@ Thuật ngữ dùng theo `CONTEXT.md`, các quyết định nằm ở `docs/adr/
 ```
 B0 BM25 → B1 dense → B2 hybrid RRF
  → R1 + reranker gốc → R2 + checkpoint-4500 → R3 + fine-tune traffic          (RQ2)
- → S1 + tra theo địa chỉ pháp lý → S2 + tham chiếu chéo → S3 + lọc hiệu lực/loại phương tiện  (RQ1)
+ → S1 + tra theo địa chỉ pháp lý → S2 + mở rộng tham chiếu → S3a + hiệu lực (ghi chú, ưu tiên provision mới) → S3b + chuẩn hoá truy vấn (loại phương tiện, viết tắt)  (RQ1)
 Answer: G0 generator → G1 + kiểm tra trích dẫn                                  (RQ3)
 Metric: Recall@5/10, MRR, nDCG@10 theo gold provision; citation P/R; độ đúng con số pháp lý; tỷ lệ từ chối đúng; latency p50/p95; chi phí/câu
+Ngân sách: mọi biến thể so ở cùng N chunk bằng chứng (ADR-0018); một bước chỉ bật trong sản phẩm khi qua quy tắc ADR-0019; S3b không lọc theo nhãn cấu trúc (ADR-0004, addendum 08/10/2026)
 ```
 
 ## Các giai đoạn
@@ -26,9 +27,9 @@ Metric: Recall@5/10, MRR, nDCG@10 theo gold provision; citation P/R; độ đún
 | Giai đoạn | Thời gian | Nội dung | Cổng qua | Trạng thái |
 |---|---|---|---|---|
 | **P0 Khởi tạo + spike** | 05–07/10 | Khung repo (uv, ruff, pytest, compose PG + Qdrant). Spike BM25X (ADR-0006; trượt cổng, thay bằng BM25 tự viết ở ADR-0014). Gọi thử LiteLLM với Gemini, Ollama, vLLM và llama.cpp để lấy JSON theo schema, pin phiên bản và hash (ADR-0007). Đo VRAM khi chạy embedding + reranker trên GTX 1660S | BM25X đạt, nếu không thì chuyển sang fallback (đã chuyển: ADR-0014). Model vừa VRAM | ✅ xong ([ticket](.scratch/p0-bootstrap/issues/)) |
-| **P1 Corpus** | 06–12/10 | Chốt `docs/corpus/candidates.md`, tải file nguồn (HTML/DOCX để parse, kèm PDF; commit tất cả theo ADR-0010). Parser tách văn bản thành provision. Chunker thích ứng. Trích tham chiếu chéo thành quan hệ. Ghi `documents/provisions/relations.jsonl`, nạp vào PG, index vào Qdrant và BM25 tự viết (ADR-0014; không dùng BM25X) | Test parser trên mẫu NĐ 168 và Luật 36 (VBHN) | 🔄 đang làm ([ticket](.scratch/p1-corpus/issues/)) |
-| **P2 Đánh giá** | 09–15/10 | Gold set 100 câu (LLM viết nháp, chủ dự án duyệt). Dev set tổng hợp. Metric ở mức provision kèm paired bootstrap. Chạy B0–B2, R1, R2 | Có số baseline | ⏳ chưa bắt đầu |
-| **P3 Retrieval hiểu cấu trúc + fine-tune** | 13–20/10 | S1–S3. Fine-tune reranker trên Kaggle T4 (R3), theo quy tắc chống rò rỉ ở ADR-0009. **Nếu trễ thì cắt phần fine-tune trước tiên** | Có số RQ1 và RQ2 | ⏳ chưa bắt đầu |
+| **P1 Corpus** | 06–12/10 | Chốt `docs/corpus/candidates.md`, tải file nguồn (HTML/DOCX để parse, kèm PDF; commit tất cả theo ADR-0010). Parser tách văn bản thành provision. Chunker thích ứng. Trích tham chiếu chéo thành quan hệ. Ghi `documents/provisions/relations.jsonl`, nạp vào PG, index vào Qdrant và BM25 tự viết (ADR-0014; không dùng BM25X) | Test parser trên mẫu NĐ 168 và Luật 36 (VBHN) | ✅ xong ([ticket](.scratch/p1-corpus/issues/); ticket 22 để backlog) |
+| **P2 Đánh giá** | 09–15/10 | Gold set 100 câu (LLM viết nháp, chủ dự án duyệt). Dev set tổng hợp. Metric ở mức provision kèm paired bootstrap. Chạy B0–B2, R1, R2 | Có số baseline | 🔄 đang làm (harness và dev set xong; gold nháp chờ duyệt; R2 thiếu trọng số, xem HANDOFF §6) |
+| **P3 Retrieval hiểu cấu trúc + fine-tune** | 13–20/10 | S1–S3b (ADR-0018, ADR-0019). Fine-tune reranker trên Kaggle T4 (R3), theo quy tắc chống rò rỉ ở ADR-0009. **Nếu trễ thì cắt theo thứ tự: fine-tune (R3), rồi S3b, rồi S2** | Có số RQ1 và RQ2 | 🔄 đang làm ([ticket](.scratch/p3-retrieval-seam/issues/)) |
 | **P4 Answer + sản phẩm** | 16–24/10 | Analyzer, generator, kiểm tra trích dẫn (G0/G1). API SSE với hàng đợi riêng cho từng request. Guest + tài khoản (JWT). Rate limit và trần ngân sách. Trace. UI React gồm chat, panel trích dẫn hiện nguyên văn provision, feedback, đổi mật khẩu. Trang admin (tài khoản, trace, feedback, chi phí theo ngày). **Nếu trễ thì cắt nhóm feedback và chi phí của trang admin trước** (xem tạm bằng SQL); không cắt đường lõi từ câu hỏi tới câu trả lời đã qua kiểm tra trích dẫn | Chạy được trọn luồng từ câu hỏi đến câu trả lời | ⏳ chưa bắt đầu |
 | **P5 Đóng gói + deploy** | 24–31/10 | Ba profile compose `cpu`/`gpu`/`local-llm`. Artifact dựng sẵn + `make bootstrap`. PC nhà + Cloudflare Tunnel. CI (ruff, unit, retrieval regression trên fixture nhỏ, build image) | **Freeze 31/10** | ⏳ chưa bắt đầu |
 
@@ -71,3 +72,6 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
 - Quản lý phiên bản đầy đủ theo provision (ADR-0002).
 - Tối ưu deploy (VPS, cloud GPU) (ADR-0008).
 - Index node `annex` thô (QCVN 41:2024 cắt từ 51/2024/TT-BGTVT, mẫu biểu 27/29/65): v1 **không index** (chủ dự án chốt 07/10/2026, làm sau). Hệ quả: nhóm câu hỏi "báo hiệu đường bộ" chưa được corpus phủ, phải ghi rõ khi soạn gold set P2. Chỉ `annex_extracted` có `auto_check: pass` được index (ADR-0015).
+- Trang lược đồ quan hệ văn bản cho người dùng (tham chiếu, sửa đổi, thay thế), dựng từ view `relations_both` (chủ dự án chốt 08/10/2026).
+- Trục trần chunk 1024: phải mint Bản corpus mới và so theo token (ADR-0018); không mở trước freeze.
+- Tra theo địa chỉ không kèm số hiệu (ưu tiên provision thuộc văn bản "xử phạt" khi câu có từ khoá phạt hoặc trừ điểm): chỉ mở khi log thật cho thấy nhu cầu (ADR-0004, addendum 08/10/2026).

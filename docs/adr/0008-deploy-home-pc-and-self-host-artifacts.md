@@ -5,7 +5,7 @@ date: 2026-10-05
 
 # Bản public chạy trên PC nhà qua Cloudflare Tunnel; bản tự host dùng artifact dựng sẵn
 
-Bản public chạy trên PC của chủ dự án (Ryzen 5600, 32GB, GTX 1660S 6GB), mở ra internet qua Cloudflare Tunnel, với profile `gpu` để có reranker. Lý do: miễn phí, và chất lượng retrieval khớp với bản được đo trong đồ án. Người tự host chạy `docker compose` với profile `cpu` (mặc định, không reranker), `gpu`, hoặc `local-llm` (thêm Ollama). Họ tải artifact dựng sẵn (snapshot Qdrant, thư mục index BM25 tự viết (ADR-0014), corpus jsonl) bằng `make bootstrap` thay vì tự ingest và embed.
+Bản public chạy trên PC của chủ dự án (Ryzen 5600, 32GB, GTX 1660S 6GB), mở ra internet qua Cloudflare Tunnel, với profile `gpu` để có reranker. Lý do: miễn phí, và chất lượng retrieval khớp với bản được đo trong đồ án. Người tự host chạy `docker compose` với profile `cpu` (mặc định, không reranker), `gpu`, hoặc `local-llm` (thêm Ollama). Họ tải artifact dựng sẵn (snapshot Qdrant, ~~thư mục index BM25 tự viết (ADR-0014)~~ (bỏ: xem addendum 08/10/2026), corpus jsonl) bằng `make bootstrap` thay vì tự ingest và embed.
 
 ## Consequences
 
@@ -16,3 +16,4 @@ Bản public chạy trên PC của chủ dự án (Ryzen 5600, 32GB, GTX 1660S 6
 - Trace lưu nguyên văn câu hỏi và câu trả lời của mọi người dùng, kể cả guest, để phân tích lỗi và so với gold set; UI thông báo rõ việc này, và dữ liệu được xoá sau khi bảo vệ đồ án. Nghĩa vụ pháp lý về dữ liệu cá nhân chưa tra; phải tra trước khi mở bản public.
 - Deploy chạy thủ công; không chạy lệnh dọn volume (`docker system prune --volumes`).
 - Reranker chạy trên CPU quá chậm (khoảng 47 s/câu theo đo của TRAFFIC_LAW_LLM_RAG_AGENTIC), nên profile `cpu` tắt reranker.
+- **Addendum 08/10/2026 (artifact):** artifact gồm snapshot Qdrant, corpus jsonl và `chunks.jsonl` (chunk sẵn sàng index, đã áp trạng thái hiệu lực, mang mã Bản corpus); **không còn thư mục index BM25**: chỉ mục BM25 được dựng lại lúc khởi động từ `chunks.jsonl`. Đo trên Ubuntu 4 nhân, dựng lại cả chunk hoá mất khoảng 5,6 s và RAM đỉnh 524 MB (khởi động từ `chunks.jsonl` ước tính khoảng 2 s); nạp pickle chỉ nhanh hơn khoảng 5 s nhưng gắn với phiên bản code và `pickle.load` không an toàn với file tải về. Nhờ `chunks.jsonl`, ranh giới chunk và ID chunk trong snapshot Qdrant không đổi theo phiên bản mã chunker hay tokenizer. `tokenizer.json` của model nhúng không nằm trong artifact mà được tải cùng model (kiểm SHA như hiện nay).
