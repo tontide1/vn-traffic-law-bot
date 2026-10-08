@@ -9,7 +9,10 @@
         --variant b0,b1,b2 --baseline b0
 
 Biến thể: **b0** = BM25 (`ChunkIndex`, ticket 18), **b1** = dense (`embed_index`,
-ticket 19), **b2** = hybrid RRF hợp nhất b0+b1. Số đo ở **mức provision** theo ADR-0013
+ticket 19), **b2** = hybrid RRF hợp nhất b0+b1. Rerank (RQ2): **r1**/**r2** =
+rerank top-N ứng viên của b2s1 bằng model R1/R2, **b2r1**/**b2r2** = rerank ứng
+viên của b2 (R1 = AITeamVN gốc, R2 = checkpoint-4500 UIT-DSC — chưa có trọng số
+trên máy này nên r2/b2r2 nổ rõ ràng). Số đo ở **mức provision** theo ADR-0013
 (cùng nhánh trong cây provision tính là trúng), so biến thể bằng **paired bootstrap**
 theo ADR-0009.
 
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -28,10 +32,27 @@ from pathlib import Path
 from traffic_law_chatbot.corpus import build, registry
 from traffic_law_chatbot.corpus.chunker import chunk_document
 from traffic_law_chatbot.retrieval import eval as E
+from traffic_law_chatbot.retrieval import rerank as R
 from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
 from traffic_law_chatbot.retrieval.chunk_index import ChunkIndex
 
-__all__ = ["bm25_rankings", "corpus_meta", "dense_rankings", "load_chunks"]
+__all__ = [
+    "bm25_rankings",
+    "corpus_meta",
+    "dense_rankings",
+    "load_chunks",
+    "rerank_base",
+    "reranked_rankings",
+]
+
+
+def rerank_base(variant: str) -> tuple[str, str]:
+    """(biến thể nền, khoá model) cho biến thể rerank. Thuần (để test)."""
+    if variant in ("b2r1", "b2r2"):
+        return "b2", variant[-2:]
+    if variant in ("r1", "r2"):
+        return "b2s1", variant[-2:]
+    raise SystemExit(f"biến thể lạ: {variant!r} (rerank: r1/r2/b2r1/b2r2)")
 
 
 def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
@@ -145,6 +166,93 @@ def dense_rankings(
     return out
 
 
+def _ensure_b2(rankings, questions, rows, args) -> None:
+    """Có `rankings["b2"]` (RRF của b0+b1); dùng chung cho nhánh b2 và rerank."""
+    for need in ("b0", "b1"):
+        if need not in rankings:
+            if need == "b0":
+                rankings[need] = bm25_rankings(
+                    questions, rows, depth=max(int(x) for x in args.k.split(","))
+                )
+            else:
+                rankings[need] = dense_rankings(
+                    questions,
+                    depth=max(int(x) for x in args.k.split(",")),
+                    collection=args.collection,
+                    url=args.url,
+                )
+    rankings["b2"] = E.rrf_fuse(
+        {"b0": rankings["b0"], "b1": rankings["b1"]},
+        k=args.rrf_k,
+        top=max(int(x) for x in args.k.split(",")),
+    )
+
+
+def _ensure_b2s1(rankings, questions, rows, args) -> None:
+    """Có `rankings["b2s1"]` (S1 lên trước rồi B2); dùng chung cho nhánh s1/b2s1
+    và rerank (r1/r2)."""
+    if "s1" not in rankings:
+        rankings["s1"], resolutions = s1_rankings(questions, rows)
+        counts = Counter(resolutions.values())
+        print(f"  S1 phân giải: {dict(counts)}")
+    if "b2" not in rankings:
+        _ensure_b2(rankings, questions, rows, args)
+    rankings["b2s1"] = (
+        combine_s1_first(
+            rankings["s1"], rankings["b2"], depth=max(int(x) for x in args.k.split(","))
+        )
+        if args.s1_mode == "first"
+        else E.rrf_fuse(
+            {"s1": rankings["s1"], "b2": rankings["b2"]},
+            k=args.rrf_k,
+            top=max(int(x) for x in args.k.split(",")),
+        )
+    )
+
+
+def reranked_rankings(
+    questions: list[E.GoldQuestion],
+    base: dict[str, list[str]],
+    rows: list[dict],
+    *,
+    model_key: str,
+    candidates: int,
+    r2_weights: str | None = None,
+) -> dict[str, list[str]]:
+    """Rerank top-N ứng viên (provision ID phân biệt) bằng text provision.
+
+    `model_key`: "r1" (AITeamVN gốc) hoặc "r2" (checkpoint UIT-DSC — cần
+    `--r2-weights`, thiếu thì nổ rõ ràng chứ không bịa điểm). Chấm ở mức
+    provision (cùng không gian với gold); số độ trễ đo riêng trên chunk thật.
+    """
+    if model_key == "r1":
+        bundle = R.load_reranker(R.R1_MODEL, revision=R.R1_REVISION)
+    elif model_key == "r2":
+        if not r2_weights:
+            raise SystemExit(
+                "r2 cần trọng số checkpoint-4500 (--r2-weights): chưa có trên "
+                "máy này (thư mục UIT-DSC chỉ còn config/tokenizer, chưa "
+                "publish Hub, không có Kaggle creds)"
+            )
+        bundle = R.load_reranker(r2_weights)
+    else:
+        raise SystemExit(f"model rerank lạ: {model_key!r} (chỉ r1/r2)")
+    texts = {row["id"]: row["text"] for row in rows if row.get("id")}
+    out: dict[str, list[str]] = {}
+    for question in questions:
+        unique = list(dict.fromkeys(base.get(question.qid, ())))[:candidates]
+        present = [pid for pid in unique if pid in texts]
+        scores = (
+            R.score_pairs(bundle, question.question, [texts[pid] for pid in present])
+            if present
+            else []
+        )
+        ordered = R.reranked_order(present, scores)
+        ordered += [pid for pid in unique if pid not in texts]
+        out[question.qid] = ordered
+    return out
+
+
 def _print_metrics(
     name: str,
     result: dict,
@@ -185,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gold", type=Path, required=True)
     parser.add_argument(
-        "--variant", default="b0", help="b0,b1,b2,s1,b2s1 (mặc định b0)"
+        "--variant", default="b0", help="b0,b1,b2,s1,b2s1,r1,r2,b2r1,b2r2 (mặc định b0)"
     )
     parser.add_argument(
         "--s1-mode",
@@ -196,6 +304,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--k", default="5,10")
     parser.add_argument("--baseline", default="b0")
     parser.add_argument("--bootstrap", type=int, default=1000)
+    parser.add_argument(
+        "--rrf-k",
+        type=int,
+        default=60,
+        help="hằng số RRF cho b2/b2s1 (mặc định 60)",
+    )
     parser.add_argument("--artifacts", type=Path, default=build.COMMITTED)
     parser.add_argument("--collection", default="traffic_law_chunks")
     parser.add_argument("--url", default="http://127.0.0.1:6333")
@@ -204,6 +318,17 @@ def main(argv: list[str] | None = None) -> int:
         "--tier",
         default="",
         help="chỉ chạy câu có tầng chứa chuỗi này (ví dụ S1, L3, S3)",
+    )
+    parser.add_argument(
+        "--rerank-candidates",
+        type=int,
+        default=20,
+        help="số ứng viên đưa vào rerank (mặc định 20; P0 đo 12/20/50)",
+    )
+    parser.add_argument(
+        "--r2-weights",
+        default=os.environ.get("RERANK_R2_WEIGHTS"),
+        help="đường dẫn trọng số checkpoint-4500 cho r2/b2r2 (chưa có: nổ rõ ràng)",
     )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
     args = parser.parse_args(argv)
@@ -222,12 +347,12 @@ def main(argv: list[str] | None = None) -> int:
     parent_of = {row["id"]: row.get("parent") for row in rows if row.get("id")}
     golds = {q.qid: q.golds for q in questions}
     draft = "draft" in args.gold.name.lower()
+    subset = "+".join(
+        Path(part).stem for part in str(args.gold).split(",") if part.strip()
+    )
 
     scope = f" | tầng chứa {args.tier!r}" if args.tier else ""
-    print(
-        f"gold: {args.gold.name} ({len(questions)} câu){scope} | "
-        f"Bản corpus: {code or '?'}"
-    )
+    print(f"gold: {subset} ({len(questions)} câu){scope} | Bản corpus: {code or '?'}")
     if draft:
         print(
             "!! gold NHÁP chưa duyệt — số dưới đây là SỐ THĂM DÒ TRÊN NHÁP, "
@@ -235,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     print(
         f"biến thể: {args.variant} | k={ks} | baseline={args.baseline}"
-        f" | s1-mode={args.s1_mode}"
+        f" | s1-mode={args.s1_mode} | rrf-k={args.rrf_k}"
     )
 
     rankings: dict[str, dict[str, list[str]]] = {}
@@ -248,47 +373,29 @@ def main(argv: list[str] | None = None) -> int:
                 questions, depth=depth, collection=args.collection, url=args.url
             )
         elif name in ("s1", "b2s1"):
-            rankings["s1"], resolutions = s1_rankings(questions, rows)
-            s1_stats = Counter(resolutions.values())
-            print(f"  S1 phân giải: {dict(s1_stats)}")
+            _ensure_b2s1(rankings, questions, rows, args)
             if name == "s1":
                 rankings[name] = rankings["s1"]
-            else:
-                if "b2" not in rankings:
-                    if "b0" not in rankings:
-                        rankings["b0"] = bm25_rankings(questions, rows, depth=depth)
-                    if "b1" not in rankings:
-                        rankings["b1"] = dense_rankings(
-                            questions,
-                            depth=depth,
-                            collection=args.collection,
-                            url=args.url,
-                        )
-                    rankings["b2"] = E.rrf_fuse(
-                        {"b0": rankings["b0"], "b1": rankings["b1"]}, top=depth
-                    )
-                rankings[name] = (
-                    combine_s1_first(rankings["s1"], rankings["b2"], depth=depth)
-                    if args.s1_mode == "first"
-                    else E.rrf_fuse(
-                        {"s1": rankings["s1"], "b2": rankings["b2"]}, top=depth
-                    )
-                )
         elif name == "b2":
-            for need in ("b0", "b1"):
-                if need not in rankings:
-                    if need == "b0":
-                        rankings[need] = bm25_rankings(questions, rows, depth=depth)
-                    else:
-                        rankings[need] = dense_rankings(
-                            questions,
-                            depth=depth,
-                            collection=args.collection,
-                            url=args.url,
-                        )
-            rankings[name] = E.rrf_fuse(
-                {"b0": rankings["b0"], "b1": rankings["b1"]}, top=depth
-            )
+            _ensure_b2(rankings, questions, rows, args)
+        elif name in ("r1", "r2", "b2r1", "b2r2"):
+            base_name, model_key = rerank_base(name)
+            if base_name not in rankings:
+                if base_name == "b2s1":
+                    _ensure_b2s1(rankings, questions, rows, args)
+                else:
+                    _ensure_b2(rankings, questions, rows, args)
+            try:
+                rankings[name] = reranked_rankings(
+                    questions,
+                    rankings[base_name],
+                    rows,
+                    model_key=model_key,
+                    candidates=args.rerank_candidates,
+                    r2_weights=args.r2_weights,
+                )
+            except R.ModelUnavailable as exc:
+                raise SystemExit(f"{name}: {exc}")
         else:
             raise SystemExit(f"biến thể lạ: {name!r} (chỉ b0/b1/b2)")
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
@@ -321,6 +428,7 @@ def main(argv: list[str] | None = None) -> int:
                 {
                     "corpus": code,
                     "gold": str(args.gold),
+                    "subset": subset,
                     "gold_is_draft": draft,
                     "questions": len(questions),
                     "k": ks,

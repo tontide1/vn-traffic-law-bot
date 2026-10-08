@@ -21,7 +21,7 @@ import math
 import random
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 __all__ = [
@@ -74,11 +74,22 @@ def parse_gold_cell(cell: str, *, doc_id: str = "") -> tuple[str, tuple[str, ...
 
 
 def load_gold(path: str | Path) -> list[GoldQuestion]:
-    """Đọc gold set: bảng markdown (như `docs/gold/gold-100-draft.md`) hoặc JSONL.
+    """Đọc gold set: bảng markdown hoặc JSONL (một tệp, hoặc nhiều tệp cách `,`).
 
-    JSONL: mỗi dòng `{"question"|"q", "gold"|"golds", "doc_id"?, "tier"?, "qid"?}`.
+    JSONL: mỗi dòng `{"question"|"q", "gold"|"golds"|"gold_provision_id",
+    "doc_id"|"gold_doc_id"?, "tier"?, "qid"?}`. Nhiều tệp ⇒ **hợp** lại (dev set
+    template + LLM) và gắn tiền tố tệp vào `qid` để không trùng.
     """
-    path = Path(path)
+    paths = [Path(part.strip()) for part in str(path).split(",") if part.strip()]
+    if len(paths) > 1:
+        out: list[GoldQuestion] = []
+        for one in paths:
+            for question in load_gold(one):
+                out.append(
+                    replace(question, qid=f"{one.stem}:{question.qid}")
+                )
+        return out
+    path = paths[0]
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".jsonl" or (
         text.lstrip().startswith("{") and not text.lstrip().startswith("|")
@@ -89,8 +100,14 @@ def load_gold(path: str | Path) -> list[GoldQuestion]:
                 continue
             row = json.loads(line)
             question = row.get("question") or row.get("q") or ""
-            doc = row.get("doc_id", "")
-            raw = row.get("golds") or row.get("gold") or ""
+            doc = row.get("doc_id") or row.get("gold_doc_id") or ""
+            raw = (
+                row.get("golds")
+                or row.get("gold")
+                or row.get("gold_provision_ids")
+                or row.get("gold_provision_id")
+                or ""
+            )
             golds = tuple(raw) if isinstance(raw, list) else (raw,)
             golds = tuple(
                 g if ":" in g else f"{doc}:{g}" for g in golds if g

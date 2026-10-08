@@ -260,3 +260,42 @@ def test_ndcg_khong_vuot_1_khi_nhieu_muc_cung_nhanh_gold():
     same_branch = ("D:Điều1.Khoản1", "D:Điều1.Khoản1.Điểma")
     assert ndcg_at_k(ranked, same_branch, PARENT, 10) == pytest.approx(1.0)
     assert ndcg_at_k(["D:Điều9"], same_branch, PARENT, 10) == 0.0
+
+
+def test_load_gold_nhan_dinh_dang_dev_set(tmp_path):
+    """Dev set dùng `gold_provision_id` + `gold_doc_id` (một gold mỗi câu)."""
+    gold = tmp_path / "dev.jsonl"
+    gold.write_text(
+        json.dumps(
+            {
+                "question": "Theo Điều 5 Thông tư 105/2026/TT-BCA, nội dung là gì?",
+                "tier": "L1",
+                "gold_doc_id": "105/2026/TT-BCA",
+                "gold_provision_id": "105/2026/TT-BCA:Điều5",
+                "stratum": "105/2026/TT-BCA",
+                "seed": 20261009,
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    questions = load_gold(gold)
+    assert len(questions) == 1
+    assert questions[0].golds == ("105/2026/TT-BCA:Điều5",)
+    assert questions[0].doc_id == "105/2026/TT-BCA"
+
+
+def test_load_gold_nhieu_tep_cho_hop(tmp_path):
+    """Nhiều tệp ⇒ hợp lại (template + LLM), `qid` gắn tiền tố tệp để không trùng."""
+    one = tmp_path / "a.jsonl"
+    two = tmp_path / "b.jsonl"
+    row = {"question": "x", "gold_doc_id": "D", "gold_provision_id": "D:Điều1"}
+    one.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    two.write_text(
+        json.dumps({**row, "question": "y"}, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    questions = load_gold(f"{one},{two}")
+    assert len(questions) == 2
+    assert [q.qid for q in questions] == ["a:1", "b:1"]
