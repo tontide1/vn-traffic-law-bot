@@ -72,9 +72,37 @@ _Avoid_: snapshot, version dữ liệu
 Đơn vị được index để truy hồi, sinh từ đúng một provision (cùng toàn bộ provision con của nó nếu vừa trần kích thước), kèm tiêu đề và lời dẫn của các provision cha. Phần thân của các chunk trong một văn bản (không kể tiêu đề và lời dẫn của provision cha lặp lại ở đầu chunk) không chồng lấn và không bỏ sót chữ nào của provision.
 _Avoid_: dùng "chunk" để chỉ provision
 
+**Ứng viên**:
+Chunk do một bước truy hồi đề xuất cho một câu hỏi, kèm hạng và bước đã đề xuất nó, trước khi được chọn vào bằng chứng.
+_Avoid_: kết quả, hit (dành riêng cho việc "trúng gold" khi đo)
+
+**Tra theo địa chỉ**:
+Bước truy hồi (S1) đưa lên đầu ứng viên thuộc provision mà câu hỏi nêu địa chỉ pháp lý.
+_Avoid_: tra cứu cấu trúc
+
+**Mở rộng tham chiếu**:
+Bước truy hồi (S2) thêm vào ứng viên các chunk của provision mà một ứng viên tham chiếu chéo tới.
+_Avoid_: follow link, sibling (nghĩa khác: provision cùng cha)
+
+**Chuẩn hoá truy vấn**:
+Bước thêm vào cuối câu hỏi các cụm luật tương ứng với viết tắt hoặc từ đời thường trong câu (giữ nguyên chữ gốc), theo một bảng ánh xạ có nguồn.
+_Avoid_: viết lại truy vấn (khác: câu hỏi viết lại độc lập của analyzer)
+
 **Bằng chứng**:
-Tập chunk được đưa cho mô hình ngôn ngữ để trả lời một câu hỏi.
+Tập chunk, kèm các ghi chú hiệu lực, được đưa cho mô hình ngôn ngữ để trả lời một câu hỏi.
 _Avoid_: context (mơ hồ), nguồn
+
+**Ngân sách bằng chứng**:
+Số chunk tối đa của bằng chứng; cố định khi so các biến thể với nhau và luôn được lấp đủ khi còn ứng viên. Ghi chú hiệu lực không tính vào ngân sách.
+_Avoid_: ngân sách context
+
+**Ghi chú hiệu lực**:
+Thông tin kèm bằng chứng cho biết một provision được nhắc tới hoặc được trích đã bị bãi bỏ, bị sửa đổi (và bởi provision nào), hoặc chỉ có hiệu lực từ một ngày sau hôm nay.
+_Avoid_: cảnh báo, status
+
+**Câu hỏi con**:
+Phần độc lập của một câu hỏi ghép, được truy hồi riêng và có hạn mức chỗ riêng trong bằng chứng.
+_Avoid_: sub-query
 
 **Trích dẫn**:
 Dấu chỉ trong câu trả lời trỏ tới một chunk thuộc bằng chứng, hiển thị cho người dùng dưới dạng địa chỉ pháp lý.
@@ -102,6 +130,10 @@ Provision mà câu trả lời đúng bắt buộc phải dựa vào.
 
 **Dev set**:
 Câu hỏi tổng hợp do mô hình ngôn ngữ sinh, không duyệt tay, dùng để tinh chỉnh tham số.
+
+**Biến thể**:
+Một hàng của bảng ablation (B0…G1): một cách truy hồi hoặc trả lời có tên. Mọi số đo gắn với một biến thể và một Bản corpus.
+_Avoid_: mode, phiên bản
 
 ### Người dùng
 

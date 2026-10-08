@@ -1,0 +1,104 @@
+# Bảng chuẩn hoá truy vấn (ticket P3-04, nghiên cứu). Trạng thái 'đề xuất': chưa có hiệu lực
+# ở truy hồi cho đến khi chủ dự án duyệt từng dòng (ADR-0004 addendum 08/10/2026).
+# Mỗi dòng: surface (chữ người dùng hay gõ) → legal (cụm luật nối cuối câu, nguyên văn trong
+# provision nguồn). sources là mẫu tối đa 4 ID con_hieu_luc chứa legal; tổng số provision chứa
+# legal ghi trong note khi cần. Dòng mơ hồ có ambiguous = true và phương án trong note.
+
+[[rows]]
+surface = "gplx"
+legal = "giấy phép lái xe"
+group = "viet_tat"
+sources = ["105/2026/TT-BCA:Điều4", "105/2026/TT-BCA:Điều4.Khoản2", "105/2026/TT-BCA:Điều6.Khoản5", "12/2025/TT-BCA:Điều1.Khoản1"]
+status = "đề xuất"
+ambiguous = false
+note = "Viết tắt của 'giấy phép lái xe'. GPLX 0 chunk trong Bản corpus (đúng Mốc (7)); cụm đầy đủ có 530 chunk."
+
+[[rows]]
+surface = "csgt"
+legal = "cảnh sát giao thông"
+group = "viet_tat"
+sources = ["105/2026/TT-BCA:Điều4.Khoản1", "105/2026/TT-BCA:Điều7.Khoản1", "12/2025/TT-BCA:Điều11.Khoản1", "12/2025/TT-BCA:Điều11.Khoản2.Điểma"]
+status = "đề xuất"
+ambiguous = false
+note = "Viết tắt của 'Cảnh sát giao thông' (tên lực lượng). CSGT có 5 chunk, cụm đầy đủ có 327 chunk; không mơ hồ về nghĩa."
+
+[[rows]]
+surface = "vượt đèn đỏ"
+legal = "đèn tín hiệu giao thông"
+group = "zero_hit"
+sources = ["151/2024/NĐ-CP:Điều4.Khoản1.Điểmb", "168/2024/NĐ-CP:Điều12.Khoản16.Điểma", "168/2024/NĐ-CP:Điều12.Khoản3", "168/2024/NĐ-CP:Điều3.Khoản3.Điểmđ"]
+status = "đề xuất"
+ambiguous = true
+note = "MƠ HỒ. Phương án A (đề xuất): 'đèn tín hiệu giao thông' (26 provision có id). Các điểm lỗi 'không chấp hành hiệu lệnh của đèn tín hiệu giao thông' (168/2024 Điều 6.9.b, 7.7.c, 8.7.c, 9.2.đ) là vượt đèn đỏ, nhưng cụm còn kéo điều đào tạo (151/2024 Điều 4.1.b) và điều phá dỡ vật che biển/đèn (168/2024 Điều 3.3.đ). Chọn sai: lấy thêm đoạn không về lỗi vượt đèn. Phương án B: 'không chấp hành hiệu lệnh' (nguyên văn ở 17 provision), rộng hơn, gồm biển báo, vạch kẻ đường, người điều khiển giao thông; chọn sai kéo lỗi không phải đèn. Phương án C: 'không chấp hành hiệu lệnh của đèn tín hiệu giao thông' (9 từ), chính xác nhất nhưng vượt giới hạn 6 từ đề xuất ở ticket P3-04."
+
+[[rows]]
+surface = "phạt nguội"
+legal = "thiết bị kỹ thuật nghiệp vụ"
+group = "zero_hit"
+sources = ["168/2024/NĐ-CP:Điều4.Khoản2", "168/2024/NĐ-CP:Điều4.Khoản3.Điểmb", "168/2024/NĐ-CP:Điều47.Khoản8", "168/2024/NĐ-CP:Điều47.Khoản8.Điểmc"]
+status = "đề xuất"
+ambiguous = true
+note = "MƠ HỒ. 'Phạt nguội' (xử phạt không có mặt người vi phạm, dựa trên dữ liệu thiết bị) không có cụm nguyên văn trong corpus. Phương án A (đề xuất): 'thiết bị kỹ thuật nghiệp vụ' (51 provision có id, gồm 168/2024 Điều 4.2, 4.3.b, 47.8). Chọn sai: kéo cả quy định về thời hạn và quản lý dữ liệu thiết bị. Phương án B: 'phát hiện thông qua phương tiện' (2 provision: 168/2024 Điều 4.3.b, 336/2025 Điều 4.2), hẹp hơn; không khớp 'thông qua sử dụng phương tiện' ở Điều 47.8, nên chọn sai là bỏ sót Điều 47.8 (xử lý khi chưa dừng được phương tiện). Phương án C: 'chủ phương tiện' (74 provision có id), đúng với việc phạt chủ xe nhưng quá rộng."
+
+[[rows]]
+surface = "cà vẹt"
+legal = "giấy chứng nhận đăng ký xe"
+group = "zero_hit"
+sources = ["151/2024/NĐ-CP:Điều11.Khoản12.Điểmd", "158/2024/NĐ-CP:Điều11.Khoản10.Điểmb", "158/2024/NĐ-CP:Điều11.Khoản4.Điểma", "158/2024/NĐ-CP:Điều23.Khoản5.Điểmb"]
+status = "đề xuất"
+ambiguous = false
+note = "'Cà vẹt' là tên thường gọi của giấy đăng ký xe; văn bản gọi là 'giấy chứng nhận đăng ký xe' (41/VBHN-BCA Điều 6.7 và 40 provision khác). Cụm cũng là chuỗi con của 'giấy chứng nhận đăng ký xe máy chuyên dùng' (cùng loại giấy, không phải loại xe khác)."
+
+[[rows]]
+surface = "bấm còi"
+legal = "sử dụng còi"
+group = "zero_hit"
+sources = ["168/2024/NĐ-CP:Điều13.Khoản5.Điểmd", "168/2024/NĐ-CP:Điều14.Khoản2.Điểmđ", "168/2024/NĐ-CP:Điều6.Khoản1.Điểmđ", "168/2024/NĐ-CP:Điều6.Khoản3.Điểmb"]
+status = "đề xuất"
+ambiguous = true
+note = "MƠ HỒ. 'Bấm còi' không có trong provision có id (chỉ có trong phụ lục 27/VBHN-BXD). Phương án A (đề xuất): 'sử dụng còi' (8 provision có id, gồm 168/2024 Điều 6.1.đ, 6.3.b, 7.1.i, 7.9.k, 8.3.b, 13.5.d, 14.2.đ; 55/VBHN Điều 21.2). Các điều này là lỗi có điều kiện (22h–05h, khu đông dân cư, còi hơi, vượt âm lượng, sai quy chuẩn). Chọn sai: nếu 'bấm còi' là mọi lần nhấn còi, cụm chỉ bắt các điều có điều kiện; nếu hiểu hẹp thì cụm kéo nhầm. Phương án B: bỏ dòng; khi đó câu 'bấm còi' không có cụm luật nào."
+
+[[rows]]
+surface = "xe máy"
+legal = "xe mô tô, xe gắn máy"
+group = "loai_xe"
+sources = ["158/2024/NĐ-CP:Điều8.Khoản10", "168/2024/NĐ-CP:Điều12.Khoản2.Điểmd", "168/2024/NĐ-CP:Điều12.Khoản5", "168/2024/NĐ-CP:Điều14"]
+status = "đề xuất"
+ambiguous = false
+note = "Đời thường 'xe máy' = xe mô tô và xe gắn máy (hai nhóm đi cùng nhau, CONTEXT 'Loại phương tiện'). Không ứng với 'xe máy chuyên dùng': cụm luật không chứa chữ đó. Ticket 16 phải loại 'xe máy' nằm trong 'xe máy chuyên dùng' khi khớp."
+
+[[rows]]
+surface = "xe hơi"
+legal = "xe ô tô"
+group = "loai_xe"
+sources = ["105/2026/TT-BCA:Điều6.Khoản5", "12/2025/TT-BCA:Điều11.Khoản2.Điểmc", "12/2025/TT-BCA:Điều18.Khoản6", "12/2025/TT-BCA:Điều19.Khoản2"]
+status = "đề xuất"
+ambiguous = false
+note = "'Xe hơi' là tên thường gọi của xe ô tô. Cụm luật là nhóm rộng xe ô tô (CONTEXT 'Loại phương tiện'), gồm cả ô tô tải và ô tô chở người."
+
+[[rows]]
+surface = "xe con"
+legal = "xe ô tô con"
+group = "loai_xe"
+sources = ["41/VBHN-BCA@2025-09-11:Điều37.Khoản8", "79/2024/TT-BCA:Điều37.Khoản8"]
+status = "đề xuất"
+ambiguous = true
+note = "MƠ HỒ. 'Xe con' thường nghĩa là ô tô chở người cỡ nhỏ, nhưng corpus không định nghĩa 'xe ô tô con': cụm có 2 provision có id (41/VBHN-BCA và 79/2024/TT-BCA Điều 37.8, 'trừ xe ô tô con') và nhiều chỗ ở phụ lục biển báo (51/2024, không có id). Phương án A (đề xuất): 'xe ô tô con' (nguồn hẹp). Chọn sai: kéo chunk phụ lục biển báo. Phương án B: 'xe ô tô' (nhóm rộng). Chọn sai: câu về xe con nhận cả quy định ô tô tải, ô tô khách."
+
+[[rows]]
+surface = "xe tải"
+legal = "xe ô tô tải"
+group = "loai_xe"
+sources = ["158/2024/NĐ-CP:Điều8.Khoản6", "168/2024/NĐ-CP:Điều21", "168/2024/NĐ-CP:Điều21.Khoản4", "29/VBHN-BXD@2026-06-12:Điều33.Khoản3.Điểma"]
+status = "đề xuất"
+ambiguous = false
+note = "'Xe tải' là xe ô tô tải (nguyên văn ở 20 provision có id). Thuộc nhóm xe ô tô (CONTEXT 'Loại phương tiện')."
+
+[[rows]]
+surface = "xe đạp điện"
+legal = "xe đạp máy"
+group = "loai_xe"
+sources = ["168/2024/NĐ-CP:Điều12.Khoản1", "168/2024/NĐ-CP:Điều12.Khoản2.Điểmđ", "168/2024/NĐ-CP:Điều35.Khoản3.Điểma", "168/2024/NĐ-CP:Điều9"]
+status = "đề xuất"
+ambiguous = true
+note = "MƠ HỒ (căn cứ đã kiểm). 55/VBHN-VPQH Điều 34.2.b: 'Xe đạp máy, gồm cả xe đạp điện, là xe đạp có trợ lực từ động cơ ... khi xe đạt tới tốc độ 25 km/h', thuộc xe thô sơ (Điều 34.2); cụm 'xe đạp máy' có nguyên văn ở 17 provision có id (chủ yếu 168/2024 Điều 9). Phương án A (đề xuất): nối 'xe đạp máy'. Chọn sai: người dùng gọi 'xe đạp điện' cho xe điện chạy trên 25 km/h hoặc không đạp được (luật xếp là xe gắn máy hoặc xe mô tô), nên câu nhận mức phạt của xe đạp thay vì của xe máy. Phương án B: bỏ dòng ('xe đạp điện' đã có 2 chunk nguồn, chỉ lợi nhỏ ở kiểm nhanh BM25)."
