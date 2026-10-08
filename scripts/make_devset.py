@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import re
+import time
 from pathlib import Path
 
 from traffic_law_chatbot.retrieval.tokenizer import tokenize
@@ -284,6 +286,140 @@ def build_rows(
     return rows
 
 
+LLM_SEED = 20261010
+N_LLM = 40
+
+PROMPT_USER = (
+    "Dựa vào provision pháp luật sau, đặt MỘT câu hỏi ngắn gọn bằng ngôn ngữ "
+    "người dùng thật (người dân hỏi về tình huống hoặc nhu cầu của mình). "
+    "KHÔNG nêu số Điều, Khoản hay Điểm nào. KHÔNG chép nguyên câu chữ luật "
+    "dài. Chỉ hỏi về một tình huống hoặc nhu cầu.\n"
+    'Trả về đúng một dòng JSON: {{"question": "<câu hỏi>"}}.\n'
+    "Provision: {text}"
+)
+
+# Câu có địa chỉ provision là lỗi vi phạm prompt (bỏ, không giữ làm L1/llm).
+_ADDRESS_RE = re.compile(r"(Điều|Khoản|Điểm)\s+\d", re.IGNORECASE)
+
+
+def llm_has_address(question: str) -> bool:
+    """Câu hỏi có nêu số Điều/Khoản/Điểm (trái prompt) hay không."""
+    return _ADDRESS_RE.search(question) is not None
+
+
+def generate_llm(prompt: str, model: str, api_base: str | None) -> str:
+    """Một lượt gọi LLM (temperature 0), thử lại lùi dần khi nghẽn/quota."""
+    import litellm
+    from litellm import completion
+
+    kwargs: dict = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
+    }
+    if api_base:
+        kwargs["api_base"] = api_base
+    retryable = (
+        litellm.RateLimitError,
+        litellm.APIConnectionError,
+        litellm.InternalServerError,
+        litellm.ServiceUnavailableError,
+        litellm.Timeout,
+    )
+    last_error: Exception | None = None
+    for wait in (0, 10, 30, 60):
+        if wait:
+            time.sleep(wait)
+        try:
+            response = completion(**kwargs)
+            return response.choices[0].message.content.strip()
+        except retryable as exc:
+            last_error = exc
+    raise last_error  # type: ignore[misc]
+
+
+def parse_llm_question(raw: str) -> str:
+    """Lấy câu hỏi từ phản hồi thô (JSON một dòng, có thể bọc fence code;
+    dự phòng text trần)."""
+    cleaned = re.sub(r"^```\w*\s*", "", raw.strip())
+    cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+    try:
+        data = json.loads(cleaned)
+        if isinstance(data, dict) and data.get("question"):
+            return str(data["question"]).strip()
+    except (json.JSONDecodeError, ValueError, AttributeError):
+        pass
+    return cleaned
+
+
+def build_llm_subset(
+    provisions: list[dict],
+    *,
+    count: int,
+    seed: int,
+    model: str,
+    api_base: str | None,
+    today: str,
+) -> tuple[list[dict], list[dict]]:
+    """Lấy mẫu 40 provision + gọi LLM từng câu. Trả (hàng đã parse, hàng thô
+    làm bằng chứng). Tier luôn L2/llm (prompt cấm địa chỉ provision)."""
+    rng = random.Random(seed)
+    sampled = sample_provisions(provisions, count, rng)
+    rows: list[dict] = []
+    raws: list[dict] = []
+    for row in sampled:
+        prompt = PROMPT_USER.format(text=row["text"])
+        raw = generate_llm(prompt, model, api_base)
+        raws.append(
+            {
+                "seed": seed,
+                "model": model,
+                "date": today,
+                "gold_doc_id": row["doc_id"],
+                "gold_provision_id": row["id"],
+                "prompt": prompt,
+                "raw": raw,
+            }
+        )
+        rows.append(
+            {
+                "question": parse_llm_question(raw),
+                "tier": "L2/llm",
+                "gold_doc_id": row["doc_id"],
+                "gold_provision_id": row["id"],
+                "stratum": row["doc_id"],
+                "seed": seed,
+            }
+        )
+        time.sleep(2)
+    return rows, raws
+
+
+def filter_llm_rows(
+    rows: list[dict],
+    template_rows: list[dict],
+    gold: list[str] | None,
+    threshold: float,
+) -> tuple[list[dict], dict[str, int]]:
+    """Lọc theo thứ tự: vi phạm địa chỉ → trùng template → trùng gold →
+    tự trùng. Trả (giữ lại, đếm từng loại)."""
+    counts = {"address": 0, "template": 0, "gold": 0, "self": 0}
+    kept = [r for r in rows if not llm_has_address(r["question"])]
+    counts["address"] = len(rows) - len(kept)
+    template_questions = [r["question"] for r in template_rows]
+    if gold is not None:
+        kept, dropped = filter_against_gold(kept, template_questions, threshold)
+        counts["template"] = len(dropped)
+        kept, dropped = filter_against_gold(kept, gold, threshold)
+        counts["gold"] = len(dropped)
+    else:
+        kept, dropped = filter_against_gold(kept, template_questions, threshold)
+        counts["template"] = len(dropped)
+    kept, dropped = dedup(kept, threshold)
+    counts["self"] = len(dropped)
+    return kept, counts
+
+
 def write_report(
     path: Path,
     *,
@@ -342,6 +478,21 @@ def main(argv: list[str] | None = None) -> dict:
     )
     parser.add_argument("--threshold", type=float, default=THRESHOLD)
     parser.add_argument(
+        "--llm-subset",
+        action="store_true",
+        help="sinh bộ con LLM (40 provision, seed riêng) thay vì bộ template",
+    )
+    parser.add_argument("--llm-seed", type=int, default=LLM_SEED)
+    parser.add_argument("--llm-count", type=int, default=N_LLM)
+    parser.add_argument("--model", default=os.environ.get("LLM_MODEL", ""))
+    parser.add_argument("--api-base", default=os.environ.get("LLM_API_BASE") or None)
+    parser.add_argument(
+        "--verify-llm",
+        action="store_true",
+        help="kiểm lại từ file đã commit (không gọi model): parse + lọc lại "
+        "raw, so byte với file đã lọc",
+    )
+    parser.add_argument(
         "--out", type=Path, default=REPO / "docs" / "gold" / "devset-v1.jsonl"
     )
     parser.add_argument(
@@ -354,6 +505,10 @@ def main(argv: list[str] | None = None) -> dict:
     documents = load_jsonl(ARTIFACTS / "documents.jsonl")
     relations = load_jsonl(ARTIFACTS / "relations.jsonl")
     corpus = provisions[0]["corpus"] if provisions else "unknown"
+    if args.verify_llm:
+        return verify_llm_subset(args)
+    if args.llm_subset:
+        return main_llm_subset(args, corpus, provisions)
     rows = build_rows(
         provisions,
         documents,
@@ -390,6 +545,126 @@ def main(argv: list[str] | None = None) -> dict:
         "gold_dropped": len(gold_dropped) if gold_dropped is not None else 0,
         "out": str(args.out),
     }
+    print(json.dumps(result, ensure_ascii=False))
+    return result
+
+
+LLM_RAW_NAME = "devset-v1-llm-raw.jsonl"
+LLM_NAME = "devset-v1-llm.jsonl"
+
+
+def _llm_paths(out: Path) -> tuple[Path, Path]:
+    return out.parent / LLM_RAW_NAME, out.parent / LLM_NAME
+
+
+def main_llm_subset(args, corpus: str, provisions: list[dict]) -> dict:
+    """Sinh bộ con LLM: lấy mẫu + gọi model + lọc + ghi raw/filtered + báo cáo."""
+    import datetime as _dt
+
+    if not args.model:
+        raise SystemExit("thiếu model: đặt LLM_MODEL hoặc --model")
+    template_rows = [
+        json.loads(line)
+        for line in args.out.read_text(encoding="utf-8").splitlines()
+        if args.out.exists()
+    ]
+    rows, raws = build_llm_subset(
+        provisions,
+        count=args.llm_count,
+        seed=args.llm_seed,
+        model=args.model,
+        api_base=args.api_base,
+        today=_dt.date.today().isoformat(),
+    )
+    gold = extract_gold_questions(GOLD_DRAFT)
+    kept, counts = filter_llm_rows(
+        rows,
+        template_rows,
+        gold,
+        args.threshold,
+    )
+    raw_path, llm_path = _llm_paths(args.out)
+    raw_path.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in raws),
+        encoding="utf-8",
+    )
+    llm_path.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept),
+        encoding="utf-8",
+    )
+    append_llm_report(args.report_path, kept, counts, args, corpus)
+    result = {"rows": len(kept), **counts, "out": str(llm_path)}
+    print(json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def append_llm_report(
+    path: Path, kept: list[dict], counts: dict, args, corpus: str
+) -> None:
+    """Thêm/cập nhật mục "Bổ sung LLM" trong báo cáo devset (giữ phần template)."""
+    from collections import Counter
+
+    by_stratum = Counter(r["stratum"] for r in kept)
+    section = [
+        "",
+        "## Bổ sung LLM",
+        "",
+        f"- Seed lấy mẫu: `{args.llm_seed}` (riêng với seed template)",
+        f"- Model: `{args.model}` (temperature 0; ngày sinh trong file raw)",
+        f"- Bản corpus: `{corpus}`",
+        f"- Lấy mẫu: {args.llm_count} provision → sinh {args.llm_count} câu, "
+        f"giữ {len(kept)}",
+        f"- Bỏ vi phạm địa chỉ (có số Điều/Khoản/Điểm): {counts['address']}",
+        f"- Bỏ gần trùng bộ template: {counts['template']}",
+        "- Bỏ gần trùng gold set: "
+        + (
+            "CHƯA LỌC (thiếu file)"
+            if counts.get("gold") is None
+            else str(counts["gold"])
+        ),
+        f"- Bỏ tự trùng trong bộ LLM: {counts['self']}",
+        f"- Số đơn vị (doc_id) có câu: {len(by_stratum)}",
+        "- Tier bộ này luôn `L2/llm` (prompt cấm địa chỉ provision; câu vi phạm "
+        "đã bỏ chứ không giữ làm L1/llm).",
+        "- Tune dùng UNION (template + LLM) ở ngân sách bằng chứng cố định "
+        "(ADR-0016); báo cáo thêm breakdown theo từng bộ con để phát hiện lệch.",
+        "",
+    ]
+    previous = path.read_text(encoding="utf-8") if path.exists() else "# Dev set v1\n"
+    marker = "\n## Bổ sung LLM\n"
+    if marker in ("\n" + previous):
+        previous = previous.split(marker)[0]
+    path.write_text(previous.rstrip("\n") + "\n" + "\n".join(section), encoding="utf-8")
+
+
+def verify_llm_subset(args) -> dict:
+    """Kiểm lại từ file đã commit (không gọi model): parse raw + lọc lại, so
+    byte với file đã lọc. Đỏ khi bất kỳ bước nào đổi (prompt, parser, lọc)."""
+    raw_path, llm_path = _llm_paths(args.out)
+    lines = raw_path.read_text(encoding="utf-8").splitlines()
+    raws = [json.loads(line) for line in lines]
+    template_rows = [
+        json.loads(line) for line in args.out.read_text(encoding="utf-8").splitlines()
+    ]
+    rows = [
+        {
+            "question": parse_llm_question(r["raw"]),
+            "tier": "L2/llm",
+            "gold_doc_id": r["gold_doc_id"],
+            "gold_provision_id": r["gold_provision_id"],
+            "stratum": r["gold_doc_id"],
+            "seed": r["seed"],
+        }
+        for r in raws
+    ]
+    gold = extract_gold_questions(GOLD_DRAFT)
+    kept, _counts = filter_llm_rows(rows, template_rows, gold, args.threshold)
+    expected = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept)
+    actual = llm_path.read_text(encoding="utf-8")
+    assert actual == expected, (
+        f"file đã lọc khác với tính lại ({len(actual)} != {len(expected)} byte)"
+    )
+    result = {"rows": len(kept), "verified": True, "out": str(llm_path)}
     print(json.dumps(result, ensure_ascii=False))
     return result
 

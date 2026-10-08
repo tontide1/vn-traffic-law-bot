@@ -15,3 +15,17 @@
 ```bash
 uv run python scripts/make_devset.py --seed 20261009
 ```
+
+## Bổ sung LLM
+
+- Seed lấy mẫu: `20261010` (riêng với seed template)
+- Model: `gemini/gemini-3.5-flash-lite` (temperature 0; ngày sinh trong file raw)
+- Bản corpus: `2026-10-08@bfc575b04422`
+- Lấy mẫu: 40 provision → sinh 40 câu, giữ 38
+- Bỏ vi phạm địa chỉ (có số Điều/Khoản/Điểm): 1
+- Bỏ gần trùng bộ template: 0
+- Bỏ gần trùng gold set: 0
+- Bỏ tự trùng trong bộ LLM: 1
+- Số đơn vị (doc_id) có câu: 27
+- Tier bộ này luôn `L2/llm` (prompt cấm địa chỉ provision; câu vi phạm đã bỏ chứ không giữ làm L1/llm).
+- Tune dùng UNION (template + LLM) ở ngân sách bằng chứng cố định (ADR-0016); báo cáo thêm breakdown theo từng bộ con để phát hiện lệch.

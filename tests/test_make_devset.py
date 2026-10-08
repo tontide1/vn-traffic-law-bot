@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 ARTIFACTS = REPO / "docs" / "corpus" / "artifacts"
 
@@ -163,4 +165,53 @@ def test_full_address_expands_clause_and_item():
     assert (
         make_devset.full_address("58/VBHN-BXD@2026-07-02#p1:Điều23.Khoản5")
         == "Khoản 5 Điều 23"
+    )
+
+
+def test_parse_llm_question_json_and_plain():
+    assert (
+        make_devset.parse_llm_question('{"question": "Xe này phạt bao nhiêu?"}')
+        == "Xe này phạt bao nhiêu?"
+    )
+    assert make_devset.parse_llm_question("  Câu hỏi trần?  ") == "Câu hỏi trần?"
+
+
+def test_llm_has_address_flags_provision_numbers():
+    assert make_devset.llm_has_address("Theo Điều 6 thì sao?")
+    assert make_devset.llm_has_address("khoản 2 quy định gì?")
+    # "điểm a" (chữ, không số) được cho qua: cấm cả chữ sẽ nuốt nhầm câu hỏi
+    # thật ("điểm mù", "điểm dừng"); ranh giới là SỐ Điều/Khoản/Điểm.
+    assert not make_devset.llm_has_address("điểm a có giữ không?")
+    assert not make_devset.llm_has_address("Xe tôi bị phạt thì làm sao?")
+    assert not make_devset.llm_has_address("Nghị định 168 nói gì?")
+
+
+def test_filter_llm_rows_order_and_counts():
+    rows = [
+        {"question": "Theo Điều 6 thì sao?", "tier": "L2/llm"},
+        {"question": "Xe tôi bị phạt thì làm sao?"},
+        {"question": "Xe tôi bị phạt thì làm sao !"},
+    ]
+    kept, counts = make_devset.filter_llm_rows(rows, [], None, 0.8)
+    assert counts["address"] == 1
+    assert len(kept) == 1
+    assert counts["self"] == 1
+
+
+def test_verify_llm_subset_matches_committed_files():
+    raw_path = REPO / "docs" / "gold" / "devset-v1-llm-raw.jsonl"
+    llm_path = REPO / "docs" / "gold" / "devset-v1-llm.jsonl"
+    if not raw_path.exists() or not llm_path.exists():
+        pytest.skip("chưa sinh bộ LLM")
+    result = make_devset.main(["--verify-llm"])
+    assert result["verified"] is True
+    assert result["rows"] > 0
+
+
+def test_parse_llm_question_strips_code_fence():
+    assert (
+        make_devset.parse_llm_question(
+            '```json\n{"question": "X?"}\n```'
+        )
+        == "X?"
     )
