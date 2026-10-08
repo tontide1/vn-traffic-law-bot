@@ -6,7 +6,8 @@ build + commit, ADR-0009) → chunker.
 
 Artifact commit nằm ở `docs/corpus/artifacts/`:
 `documents.jsonl`, `provisions.jsonl`, `relations.jsonl`, `cleaning_log.jsonl`,
-`sources.sha256`. Bản markdown xem và bản sao để soi nằm ở `artifacts/corpus/`
+`sources.sha256`, và `chunks.jsonl` (chunk sẵn sàng index, dựng ở bước sau cùng bởi
+`retrieval.chunk_file`; ADR-0008 addendum). Bản markdown xem và bản sao để soi nằm ở `artifacts/corpus/`
 (đã bị `.gitignore`, ADR-0017: markdown không phải bản chuẩn).
 
 JSONL là sản phẩm tất định: cùng file nguồn + cùng mã Bản corpus thì byte-identical.
@@ -750,6 +751,11 @@ def main() -> None:  # pragma: no cover - dựng artifact bằng tay
     )
     for name in ("documents", "provisions", "relations", "log", "sources"):
         print(f"  {name}: {files[name]}")
+    # Tệp chunk sẵn sàng index (ADR-0008 addendum): cùng bước dựng artifact.
+    from traffic_law_chatbot.retrieval.chunk_file import build_chunk_file
+
+    chunk_info = build_chunk_file()
+    print(f"  chunks: {chunk_info['path']} ({chunk_info['chunks']} chunk)")
 
 
 if __name__ == "__main__":  # pragma: no cover

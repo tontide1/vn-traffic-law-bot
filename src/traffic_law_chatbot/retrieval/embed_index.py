@@ -1,7 +1,9 @@
 """Nhúng chunk (AITeamVN/Vietnamese_Embedding) và nạp vào Qdrant (ticket 19).
 
-Luật trạng thái hiệu lực **không chép lại ở đây**: mô-đun gọi thẳng
-`chunk_index.apply_status` của ticket 18 (một chỗ duy nhất cho luật đó).
+Luật trạng thái hiệu lực **không chép lại ở đây**: `index_chunks` đọc `chunks.jsonl`
+(đã áp trạng thái, xem `chunk_file`); các lệnh báo cáo chunk hoá lại bằng
+`prepare_chunks`, gọi thẳng `chunk_index.apply_status` của ticket 18 (một chỗ duy
+nhất cho luật đó).
 
 Cấu hình model (theo `## Comments` ticket 19 — nghiên cứu đã đối chiếu model card,
 `sentence_bert_config.json`, `1_Pooling/config.json`, `modules.json`):
@@ -39,9 +41,13 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from traffic_law_chatbot.corpus import build, registry
-from traffic_law_chatbot.corpus.chunker import chunk_document
-from traffic_law_chatbot.retrieval.chunk_index import ChunkIndex, apply_status
+from traffic_law_chatbot.corpus import build
+from traffic_law_chatbot.retrieval.chunk_file import (
+    CHUNKS_FILENAME,
+    prepare_chunks,
+    read_chunks,
+)
+from traffic_law_chatbot.retrieval.chunk_index import ChunkIndex
 
 __all__ = [
     "COLLECTION",
@@ -246,37 +252,28 @@ def corpus_rows(artifacts: Path | None = None) -> tuple[list[dict], str]:
     return rows, code
 
 
-def prepare_chunks(rows: list[dict]) -> list[dict]:
-    """Chunk của mọi văn bản `index = true` rồi **áp trạng thái** (ticket 18)."""
-    labels = {doc.doc_id: doc.label for doc in registry.load_documents()}
-    by_doc: dict[str, list[dict]] = {}
-    for row in rows:
-        by_doc.setdefault(row["doc_id"], []).append(row)
-    chunks: list[dict] = []
-    for doc_id, doc_rows in by_doc.items():
-        chunks += chunk_document(doc_rows, labels.get(doc_id, doc_id))
-    kept, stats = apply_status(chunks, rows)
-    return kept, stats
-
-
 def index_chunks(
     client,
     model,
     *,
-    rows: list[dict] | None = None,
     corpus_code: str | None = None,
     collection: str = COLLECTION,
     recreate: bool = False,
     batch_size: int = 32,
     artifacts: Path | None = None,
 ) -> dict[str, Any]:
-    """Nhúng + nạp toàn bộ chunk đã áp trạng thái; trả số đo để báo cáo."""
+    """Nhúng + nạp toàn bộ chunk của tệp chunk; trả số đo để báo cáo.
+
+    Đọc `chunks.jsonl` của artifact (đã áp trạng thái), **không chunk hoá lại**
+    (ADR-0008, addendum 08/10/2026): ID chunk, và `uuid5` của điểm, không đổi theo
+    phiên bản mã chunker hay tokenizer.
+    """
     import torch
 
-    if rows is None:
-        rows, code_from_artifacts = corpus_rows(artifacts)
-        corpus_code = corpus_code or code_from_artifacts
-    chunks, status_stats = prepare_chunks(rows)
+    chunks, code_from_file = read_chunks(
+        (artifacts or build.COMMITTED) / CHUNKS_FILENAME
+    )
+    corpus_code = corpus_code or code_from_file
     ensure_collection(client, collection=collection, recreate=recreate)
     torch.cuda.reset_peak_memory_stats()
     started = time.perf_counter()
@@ -289,7 +286,6 @@ def index_chunks(
     )
     return {
         "chunks": len(chunks),
-        "status_stats": status_stats,
         "upserted": upserted,
         "embed_seconds": round(embed_seconds, 2),
         "peak_vram_mb": round(peak_bytes / 1e6, 1),

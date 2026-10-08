@@ -29,18 +29,17 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from traffic_law_chatbot.corpus import build, registry
-from traffic_law_chatbot.corpus.chunker import chunk_document
+from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval import eval as E
 from traffic_law_chatbot.retrieval import rerank as R
 from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
+from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
 from traffic_law_chatbot.retrieval.chunk_index import ChunkIndex
 
 __all__ = [
     "bm25_rankings",
     "corpus_meta",
     "dense_rankings",
-    "load_chunks",
     "rerank_base",
     "reranked_rankings",
 ]
@@ -63,17 +62,6 @@ def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
         doc_rows = build.read_jsonl(documents)
         code = doc_rows[0].get("corpus", "") if doc_rows else ""
     return rows, code
-
-
-def load_chunks(rows: list[dict]) -> list[dict]:
-    labels = {doc.doc_id: doc.label for doc in registry.load_documents()}
-    by_doc: dict[str, list[dict]] = {}
-    for row in rows:
-        by_doc.setdefault(row["doc_id"], []).append(row)
-    chunks: list[dict] = []
-    for doc_id, doc_rows in by_doc.items():
-        chunks += chunk_document(doc_rows, labels.get(doc_id, doc_id))
-    return chunks
 
 
 def s1_rankings(
@@ -152,12 +140,10 @@ def combine_s1_first(
     return out
 
 
-def indexed_provisions(rows: list[dict]) -> set[str]:
-    """Provision có chunk **trong index** sau khi áp trạng thái (ticket 18)."""
-    from traffic_law_chatbot.retrieval.chunk_index import apply_status
-
-    kept, _ = apply_status(load_chunks(rows), rows)
-    return {chunk["provision_id"] for chunk in kept}
+def indexed_provisions(artifacts: Path) -> set[str]:
+    """Provision có chunk **trong index**: đọc tệp chunk đã áp trạng thái."""
+    chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
+    return {chunk["provision_id"] for chunk in chunks}
 
 
 def unretrievable_golds(
@@ -183,11 +169,11 @@ def unretrievable_golds(
 
 
 def bm25_rankings(
-    questions: list[E.GoldQuestion], rows: list[dict], *, depth: int
+    questions: list[E.GoldQuestion], artifacts: Path, *, depth: int
 ) -> dict[str, list[str]]:
-    """b0: BM25 trên chunk, trả `provision_id` theo thứ tự điểm."""
-    chunks = load_chunks(rows)
-    index = ChunkIndex.build(chunks, rows=rows)
+    """b0: BM25 trên tệp chunk của artifact, trả `provision_id` theo thứ tự điểm."""
+    chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
+    index = ChunkIndex.build(chunks)
     return {
         q.qid: [chunk["provision_id"] for chunk, _ in index.search(q.question, k=depth)]
         for q in questions
@@ -217,7 +203,9 @@ def _ensure_b2(rankings, questions, rows, args) -> None:
         if need not in rankings:
             if need == "b0":
                 rankings[need] = bm25_rankings(
-                    questions, rows, depth=max(int(x) for x in args.k.split(","))
+                    questions,
+                    args.artifacts,
+                    depth=max(int(x) for x in args.k.split(",")),
                 )
             else:
                 rankings[need] = dense_rankings(
@@ -421,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
     results: dict[str, dict] = {}
     for name in [v.strip() for v in args.variant.split(",") if v.strip()]:
         if name == "b0":
-            rankings[name] = bm25_rankings(questions, rows, depth=depth)
+            rankings[name] = bm25_rankings(questions, args.artifacts, depth=depth)
         elif name == "b1":
             rankings[name] = dense_rankings(
                 questions, depth=depth, collection=args.collection, url=args.url
@@ -454,7 +442,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"biến thể lạ: {name!r} (chỉ b0/b1/b2)")
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
 
-    indexed = indexed_provisions(rows)
+    indexed = indexed_provisions(args.artifacts)
     missing = unretrievable_golds(questions, indexed, parent_of)
     n_missing = sum(len(v) for v in missing.values())
     print(
