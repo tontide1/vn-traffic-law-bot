@@ -18,6 +18,10 @@ parser**; mô-đun này chỉ lo phần câu hỏi còn thiếu so với provisi
 - `khong_co_dia_chi` — không tìm thấy địa chỉ nào;
 - `phan_giai_duoc` — có ít nhất một ứng viên là provision thật trong corpus;
 - `ngoai_corpus` — có địa chỉ nhưng văn bản/provision không có trong corpus;
+- `van_ban` — chỉ nêu văn bản: **không sinh ứng viên** (nhồi cả danh sách Điều đã
+  đo được là có hại), nhưng `mentions` giữ `doc_id` để tầng trên boost;
+- `provision_khong_co` — văn bản có trong corpus nhưng provision được hỏi không
+  (ví dụ bị bộ lọc theo Điều loại);
 - `khong_phan_giai` — có số nhưng thiếu mảnh (ví dụ "khoản 2" mà không rõ văn bản).
 """
 
@@ -40,8 +44,14 @@ __all__ = [
 ]
 
 # Thứ tự cụ thể giảm dần — dùng cả cho `rank` và cho báo cáo.
-REASONS = ("diem", "khoan", "dieu", "van_ban")
-RESOLUTIONS = ("phan_giai_duoc", "khong_co_dia_chi", "ngoai_corpus", "khong_phan_giai")
+REASONS = ("diem", "khoan", "dieu")
+RESOLUTIONS = (
+    "phan_giai_duoc",
+    "khong_co_dia_chi",
+    "ngoai_corpus",
+    "provision_khong_co",
+    "khong_phan_giai",
+)
 
 # Văn bản "hiện tại" giả cho câu hỏi (không phải doc_id thật): địa chỉ tương đối
 # dựa vào nó sẽ bị coi là không phân giải được, không bao giờ trả ứng viên.
@@ -73,7 +83,7 @@ def _compact(text: str) -> str:
 
 @dataclass(frozen=True)
 class Candidate:
-    """Một ứng viên: provision thật + lý do + hạng (0 là cụ thể nhất)."""
+    """Một ứng viên: provision thật + lý do (`diem`|`khoan`|`dieu`) + hạng."""
 
     provision_id: str
     reason: str
@@ -262,9 +272,13 @@ class AddressIndex:
             """Thêm ứng viên theo mức cụ thể giảm dần; trả về True nếu trúng đâu đó."""
             hit = False
             if article is None:
-                for pid in self.articles_by_doc.get(doc, ()):
-                    add(pid, "van_ban")
-                return bool(self.articles_by_doc.get(doc))
+                # Chỉ nêu VĂN BẢN (không Điều): KHÔNG sinh ứng viên nào. Nhồi cả
+                # danh sách Điều (đo được: 7–39 ứng viên) đẩy kết quả đúng của
+                # retriever nội dung ra khỏi top-k (kết quả âm trên
+                # `devset-v1-llm-addr`, 7 câu chỉ nêu số hiệu). Ngữ cảnh "văn bản
+                # này có liên quan" vẫn được ghi ở `mentions` để tầng trên boost
+                # theo `doc_id` mà không chiếm chỗ trong xếp hạng.
+                return False
             base = f"{doc}:Điều{article}"
             if item is not None:
                 pid = (
@@ -349,8 +363,17 @@ class AddressIndex:
             resolution = "phan_giai_duoc"
         elif any(m.resolution == "ngoai_corpus" for m in mentions):
             resolution = "ngoai_corpus"
+        elif any(m.resolution == "van_ban" for m in mentions):
+            # Chỉ nêu văn bản: văn bản có trong corpus nhưng không có địa chỉ cấu
+            # trúc để trả ứng viên (null trung thực, không bịa).
+            resolution = "van_ban"
+        elif any(
+            m.article or m.clause or m.item for m in mentions
+        ):
+            # Văn bản có trong corpus nhưng provision được hỏi KHÔNG có trong
+            # corpus (ví dụ bị bộ lọc theo Điều loại: 13/2025 Điều 24).
+            resolution = "provision_khong_co"
         elif mentions:
-            # Có địa chỉ nhưng không có ID nào khớp (ví dụ "Điều 99 Nghị định 168").
             resolution = "khong_phan_giai"
         else:
             resolution = "khong_co_dia_chi"

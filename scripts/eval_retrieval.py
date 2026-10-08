@@ -86,11 +86,56 @@ def s1_rankings(
     index = AddressIndex.from_corpus(rows)
     rankings: dict[str, list[str]] = {}
     resolutions: dict[str, str] = {}
+    docs: dict[str, list[str]] = {}
     for question in questions:
         result = index.lookup(question.question)
         rankings[question.qid] = list(result.provision_ids)
         resolutions[question.qid] = result.resolution
-    return rankings, resolutions
+        docs[question.qid] = sorted(
+            {m.doc_id for m in result.mentions if m.doc_id}
+        )
+    return rankings, resolutions, docs
+
+
+def doc_of(provision_id: str) -> str:
+    """Văn bản của một provision (bỏ hậu tố part `#pN`)."""
+    return provision_id.split(":", 1)[0].split("#", 1)[0]
+
+
+def combine_s1_auto(
+    s1: dict[str, list[str]],
+    other: dict[str, list[str]],
+    docs: dict[str, list[str]],
+    *,
+    depth: int,
+    boost: bool,
+) -> dict[str, list[str]]:
+    """`s1-mode auto`: prepend **chỉ khi** địa chỉ tới provision cụ thể.
+
+    `boost=False` (auto): câu chỉ nêu văn bản ⇒ **lùi về base** (S1 không có kết
+    quả). `boost=True` (auto-boost): vẫn ưu tiên chunk thuộc văn bản được nêu
+    nhưng **giữ nguyên thứ tự của retriever nội dung** (phân hoạch ổn định) —
+    không nhồi danh sách Điều như `first` cũ.
+    """
+    out: dict[str, list[str]] = {}
+    for qid in set(s1) | set(other):
+        base = list(other.get(qid, ()))
+        specific = list(s1.get(qid, ()))
+        if specific:
+            merged: list[str] = []
+            for pid in specific + base:
+                if pid not in merged:
+                    merged.append(pid)
+            out[qid] = merged[:depth]
+            continue
+        if boost and docs.get(qid):
+            wanted = set(docs[qid])
+            preferred = [pid for pid in base if doc_of(pid) in wanted]
+            rest = [pid for pid in base if doc_of(pid) not in wanted]
+            out[qid] = (preferred + rest)[:depth]
+            continue
+        out[qid] = base[:depth]
+    return out
 
 
 def combine_s1_first(
@@ -192,22 +237,31 @@ def _ensure_b2s1(rankings, questions, rows, args) -> None:
     """Có `rankings["b2s1"]` (S1 lên trước rồi B2); dùng chung cho nhánh s1/b2s1
     và rerank (r1/r2)."""
     if "s1" not in rankings:
-        rankings["s1"], resolutions = s1_rankings(questions, rows)
+        rankings["s1"], resolutions, s1_docs = s1_rankings(questions, rows)
+        rankings["s1_docs"] = s1_docs  # type: ignore[assignment]
         counts = Counter(resolutions.values())
         print(f"  S1 phân giải: {dict(counts)}")
     if "b2" not in rankings:
         _ensure_b2(rankings, questions, rows, args)
-    rankings["b2s1"] = (
-        combine_s1_first(
-            rankings["s1"], rankings["b2"], depth=max(int(x) for x in args.k.split(","))
+    depth = max(int(x) for x in args.k.split(","))
+    if args.s1_mode == "first":
+        rankings["b2s1"] = combine_s1_first(
+            rankings["s1"], rankings["b2"], depth=depth
         )
-        if args.s1_mode == "first"
-        else E.rrf_fuse(
+    elif args.s1_mode == "fuse":
+        rankings["b2s1"] = E.rrf_fuse(
             {"s1": rankings["s1"], "b2": rankings["b2"]},
             k=args.rrf_k,
-            top=max(int(x) for x in args.k.split(",")),
+            top=depth,
         )
-    )
+    else:  # auto | auto-boost
+        rankings["b2s1"] = combine_s1_auto(
+            rankings["s1"],
+            rankings["b2"],
+            rankings.get("s1_docs") or {},  # type: ignore[arg-type]
+            depth=depth,
+            boost=args.s1_mode == "auto-boost",
+        )
 
 
 def reranked_rankings(
@@ -297,8 +351,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--s1-mode",
-        default="first",
-        choices=("first", "fuse"),
+        default="auto-boost",
+        choices=("auto", "auto-boost", "first", "fuse"),
         help="cách ghép S1 với retriever nội dung (mặc định first: S1 lên trước)",
     )
     parser.add_argument("--k", default="5,10")
