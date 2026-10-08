@@ -1,0 +1,256 @@
+"""Dev set v1 (ticket P2): sinh tất định + lọc gần trùng."""
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+ARTIFACTS = REPO / "docs" / "corpus" / "artifacts"
+
+
+def _script():
+    spec = importlib.util.spec_from_file_location(
+        "make_devset", REPO / "scripts" / "make_devset.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+make_devset = _script()
+dedup = make_devset.dedup
+extract_gold_questions = make_devset.extract_gold_questions
+filter_against_gold = make_devset.filter_against_gold
+jaccard = make_devset.jaccard
+sample_pairs = make_devset.sample_pairs
+sample_provisions = make_devset.sample_provisions
+
+
+def _load():
+    rows = [
+        json.loads(line)
+        for line in (ARTIFACTS / "provisions.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    rels = [
+        json.loads(line)
+        for line in (ARTIFACTS / "relations.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    return rows, rels
+
+
+def test_jaccard_identical_and_disjoint():
+    assert jaccard("Điều 6 phạt tiền", "Điều 6 phạt tiền") == 1.0
+    assert jaccard("phạt tiền vượt đèn đỏ", "cấp biển số xe") == 0.0
+    assert jaccard("", "câu hỏi") == 0.0
+
+
+def test_dedup_keeps_first_drops_near_duplicate():
+    rows = [
+        {"question": "Điều 6 phạt bao nhiêu tiền?"},
+        {"question": "Điều 6 phạt bao nhiêu tiền?"},
+        {"question": "Biển số xe cấp ở đâu?"},
+    ]
+    kept, dropped = dedup(rows, 0.8)
+    assert [r["question"] for r in kept] == [
+        "Điều 6 phạt bao nhiêu tiền?",
+        "Biển số xe cấp ở đâu?",
+    ]
+    assert len(dropped) == 1 and dropped[0][2] >= 0.8
+
+
+def test_extract_gold_questions_missing_file_returns_none(tmp_path):
+    assert extract_gold_questions(tmp_path / "chua-co.md") is None
+
+
+def test_extract_gold_questions_picks_question_lines(tmp_path):
+    path = tmp_path / "gold.md"
+    path.write_text(
+        "# Nháp\nhành vi vượt đèn đỏ\n1. Vượt đèn đỏ bị phạt bao nhiêu?\n"
+        "- Trừ mấy điểm?\n",
+        encoding="utf-8",
+    )
+    assert extract_gold_questions(path) == [
+        "Vượt đèn đỏ bị phạt bao nhiêu?",
+        "Trừ mấy điểm?",
+    ]
+
+
+def test_extract_gold_questions_reads_markdown_table(tmp_path):
+    path = tmp_path / "gold.md"
+    path.write_text(
+        "| STT | Câu hỏi | Tầng | Gold |\n"
+        "|---|---|---|---|\n"
+        "| 1 | Vượt đèn đỏ bị phạt bao nhiêu? | L2 | 168 + 168:Điều7 |\n"
+        "| 2 | Không phải câu hỏi | L2 | 168 |\n",
+        encoding="utf-8",
+    )
+    assert extract_gold_questions(path) == ["Vượt đèn đỏ bị phạt bao nhiêu?"]
+
+
+def test_frames_tier_shape_and_no_address_leak_in_l2():
+    frames = make_devset
+    l1 = frames.frame_l1("Điều 6", "Nghị định 168/2024/NĐ-CP", 0)
+    assert "Điều 6" in l1 and l1.endswith("?")
+    l2 = frames.frame_l2(
+        "Vi phạm quy tắc giao thông đường bộ",
+        "Nghị định 168/2024/NĐ-CP",
+        1,
+    )
+    assert not re.search(r"Điều\s+\d+", l2)
+    assert l2.endswith("?")
+    l3 = frames.frame_l3(
+        "Điều 6",
+        "Nghị định 168/2024/NĐ-CP",
+        "Điều 20",
+        "Nghị định 168/2024/NĐ-CP",
+        2,
+    )
+    assert "Điều 6" in l3 and "Điều 20" in l3
+
+
+def test_rerun_same_seed_gives_identical_file(tmp_path):
+    def _run(name: str) -> dict:
+        return make_devset.main(
+            [
+                "--seed",
+                "20261009",
+                "--n-l1l2",
+                "8",
+                "--n-l3",
+                "4",
+                "--out",
+                str(tmp_path / f"{name}.jsonl"),
+                "--report-path",
+                str(tmp_path / f"{name}.md"),
+            ]
+        )
+
+    first = _run("a")
+    second = _run("b")
+    assert first["rows"] == second["rows"] > 0
+    assert (tmp_path / "a.jsonl").read_bytes() == (
+        tmp_path / "b.jsonl"
+    ).read_bytes()
+    rows = [
+        json.loads(line)
+        for line in (tmp_path / "a.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert {r["tier"] for r in rows} <= {"L1", "L2", "L3"}
+    assert all(
+        set(r)
+        == {
+            "question",
+            "tier",
+            "gold_doc_id",
+            "gold_provision_id",
+            "stratum",
+            "seed",
+        }
+        for r in rows
+    )
+
+
+def test_full_address_expands_clause_and_item():
+    assert make_devset.full_address("168/2024/NĐ-CP:Điều6") == "Điều 6"
+    assert (
+        make_devset.full_address("168/2024/NĐ-CP:Điều6.Khoản1") == "Khoản 1 Điều 6"
+    )
+    assert (
+        make_devset.full_address("58/VBHN-BXD@2026-07-02#p1:Điều23.Khoản5")
+        == "Khoản 5 Điều 23"
+    )
+
+
+def test_parse_llm_question_json_and_plain():
+    assert (
+        make_devset.parse_llm_question('{"question": "Xe này phạt bao nhiêu?"}')
+        == "Xe này phạt bao nhiêu?"
+    )
+    assert make_devset.parse_llm_question("  Câu hỏi trần?  ") == "Câu hỏi trần?"
+
+
+def test_llm_has_address_flags_provision_numbers():
+    assert make_devset.llm_has_address("Theo Điều 6 thì sao?")
+    assert make_devset.llm_has_address("khoản 2 quy định gì?")
+    # "điểm a" (chữ, không số) được cho qua: cấm cả chữ sẽ nuốt nhầm câu hỏi
+    # thật ("điểm mù", "điểm dừng"); ranh giới là SỐ Điều/Khoản/Điểm.
+    assert not make_devset.llm_has_address("điểm a có giữ không?")
+    assert not make_devset.llm_has_address("Xe tôi bị phạt thì làm sao?")
+    assert not make_devset.llm_has_address("Nghị định 168 nói gì?")
+
+
+def test_filter_llm_rows_order_and_counts():
+    rows = [
+        {"question": "Theo Điều 6 thì sao?", "tier": "L2/llm"},
+        {"question": "Xe tôi bị phạt thì làm sao?"},
+        {"question": "Xe tôi bị phạt thì làm sao !"},
+    ]
+    kept, counts = make_devset.filter_llm_rows(rows, [], None, 0.8)
+    assert counts["address"] == 1
+    assert len(kept) == 1
+    assert counts["self"] == 1
+
+
+def test_verify_llm_subset_matches_committed_files():
+    raw_path = REPO / "docs" / "gold" / "devset-v1-llm-raw.jsonl"
+    llm_path = REPO / "docs" / "gold" / "devset-v1-llm.jsonl"
+    if not raw_path.exists() or not llm_path.exists():
+        pytest.skip("chưa sinh bộ LLM")
+    result = make_devset.main(["--verify-llm"])
+    assert result["verified"] is True
+    assert result["rows"] > 0
+
+
+def test_parse_llm_question_strips_code_fence():
+    assert (
+        make_devset.parse_llm_question(
+            '```json\n{"question": "X?"}\n```'
+        )
+        == "X?"
+    )
+
+
+def test_llm_addr_tier_split_and_require():
+    assert make_devset.llm_addr_tier("Nghị định 168 điều 6 phạt ô tô thế nào?") == (
+        "L1/llm-addr"
+    )
+    assert make_devset.llm_addr_tier("khoản 2 điều 64 luật trật tự nói gì?") == (
+        "L1/llm-addr"
+    )
+    assert make_devset.llm_addr_tier(
+        "theo thông tư 47/2024 thì xe mới mua có phải kiểm định không?"
+    ) == ("L2/llm-addr")
+    assert make_devset.llm_addr_tier("Xe tôi bị phạt thì làm sao?") is None
+    assert make_devset.llm_has_any_address("theo 47/2024 thì sao?")
+    assert not make_devset.llm_has_any_address("Xe tôi bị phạt thì làm sao?")
+
+
+def test_filter_llm_rows_require_drops_addressless():
+    rows = [
+        {"question": "Theo Điều 6 thì sao?"},
+        {"question": "Theo 168/2024 thì sao?"},
+        {"question": "Xe tôi bị phạt thì làm sao?"},
+    ]
+    kept, counts = make_devset.filter_llm_rows(rows, [], None, 0.8, addr_rule="require")
+    assert [r["question"] for r in kept] == [
+        "Theo Điều 6 thì sao?",
+        "Theo 168/2024 thì sao?",
+    ]
+    assert counts["address"] == 1
+
+
+def test_verify_llm_addr_subset_matches_committed_files():
+    raw_path = REPO / "docs" / "gold" / "devset-v1-llm-addr-raw.jsonl"
+    llm_path = REPO / "docs" / "gold" / "devset-v1-llm-addr.jsonl"
+    if not raw_path.exists() or not llm_path.exists():
+        pytest.skip("chưa sinh bộ LLM có địa chỉ")
+    result = make_devset.main(["--verify-llm-addr"])
+    assert result["verified"] is True
+    assert result["rows"] > 0
