@@ -1,15 +1,17 @@
-# HANDOFF — 08/10/2026 (bàn giao sang máy **Ubuntu**)
+# HANDOFF — 08/10/2026 (Ubuntu → **Arch**, sau phiên thiết kế chủ đề 1 của P3)
 
-Phiên trước chạy trên **Arch/Omarchy** (`vn-traffic-law-bot`, workspace Herdr `w6`). Kiến trúc sư: pi `w6:p1`;
+**Việc đầu tiên trên Arch:** đọc `.scratch/p3-retrieval-seam/spec.md`, rồi làm ticket trong `.scratch/p3-retrieval-seam/issues/` (01–06 không có blocker; đồ thị blocking nằm ở dòng `Blocked by` của từng ticket). Phiên Ubuntu này chỉ thiết kế và viết tài liệu, **chưa viết dòng code nào của bộ truy hồi**.
+
+Phiên Arch trước (07–08/10) chạy ở `vn-traffic-law-bot`, workspace Herdr `w6`. Kiến trúc sư: pi `w6:p1`;
 agent viết code: pi `w6:p5`, opencode `w6:p7`, pi thứ hai `w6:pA` (worktree `.worktrees/t13`); QA/vision: omp `w6:p3`.
-Đọc file này trước, rồi `MEMORY.md`, rồi ticket trong `.scratch/p1-corpus/issues/`.
+Đọc file này trước, rồi `MEMORY.md`, rồi spec và ticket P3. Ticket P1 (`.scratch/p1-corpus/issues/`) chỉ để tra cứu.
 
 ## 1. Trạng thái một câu
 
 **P1 Corpus đã ĐÓNG và đã kiểm độc lập** (đủ 19 đơn vị, Bản corpus chốt đã commit, quan hệ + trạng thái chấm chéo
 99/99, trần chunk đóng băng, BM25 + Qdrant + PostgreSQL đã chạy thật). **P2 đã có đủ đầu vào** (harness đo metric +
 paired bootstrap, dev set 127+14 câu, gold nháp 100 câu chờ chủ dự án duyệt). **P3 đã mở màn**: S1 tra theo địa chỉ
-pháp lý đã có và vừa được sửa một kết quả âm quan trọng; reranker R1 đo được, **R2 chưa vì thiếu trọng số checkpoint-4500**.
+pháp lý đã có và vừa được sửa một kết quả âm quan trọng; reranker R1 đo được, **R2 chưa vì thiếu trọng số checkpoint-4500**. Thiết kế truy hồi hiểu cấu trúc đã **chốt ngày 08/10/2026** (20 quyết định: ADR-0018 ngân sách bằng chứng N chunk cố định, ADR-0019 quy tắc bật bước, addendum ADR-0004 và ADR-0008); spec và 18 ticket ở `.scratch/p3-retrieval-seam/`.
 
 ## 2. Số chốt của Bản corpus (dùng cho báo cáo — ĐỪNG đổi nếu không mint bản mới)
 
@@ -43,6 +45,7 @@ mức dòng cho PDF (**22 part / 59.908 dòng → 0 vi phạm**), chấm chéo q
 | 20 PostgreSQL | ✅ | `db/` (psycopg 3, SQL migration, view `relations_both`); đã nạp thật |
 | 21 cổng block PDF | ✅ | `seam_gate.pdf_block_violations` |
 | 22 lỗ parser PDF | ⏸️ backlog | 5 ca, 3/5 sửa được nhưng **bản vá làm mất 1.054 ID** ⇒ để vòng sau; bằng chứng ở `reports/pi-ticket22-parser-fixes.patch` |
+| P3: spec + 18 ticket | ✅ thiết kế (08/10) | `.scratch/p3-retrieval-seam/spec.md` và `issues/01…18`; chưa ticket nào bắt đầu |
 
 **P2/P3 đã làm thêm (ngoài ticket):**
 - `retrieval/eval.py` + `scripts/eval_retrieval.py`: Recall@5/10, MRR, nDCG@10 **mức provision** (ADR-0003), `branch_hit`
@@ -56,6 +59,8 @@ mức dòng cho PDF (**22 part / 59.908 dòng → 0 vi phạm**), chấm chéo q
 - `retrieval/address_lookup.py` (**S1**) + `retrieval/rerank.py` (**R1/R2**).
 
 ## 4. Số đo đã có (đều là **số thăm dò**, chỉ báo cáo sau khi gold chốt)
+
+> **Cảnh báo (08/10/2026):** các số dưới đây dùng đơn vị đo cũ, và harness còn các lỗi đã kiểm trên code: S1 hụt 947 ID mang hậu tố `#pN`; rerank chấm text dòng provision (không phải text chunk) và pool bị chặn ở `max(ks)`; b0/b1 không khử trùng provision còn b2 trở đi thì có; S1 không lọc trạng thái. Vì vậy kết luận "R1 làm hại" chưa đáng tin cho tới khi ticket P3-12 đo lại, và số b0/b1/b2 sẽ đổi khi ticket P3-09 thống nhất đơn vị. Các số này dùng làm tham chiếu parity ở ticket P3-01.
 
 **Trên gold NHÁP (100 câu)** — dense/hybrid thắng BM25 có ý nghĩa: b0 R@5 .375/MRR .263/nDCG .2989 → b1 .455/.344/.3861
 → b2 .445/.370/.4057; **b2s1 .575/.4947/.5296** (b2s1−b0: R@5 +0,2000 [+0,1150,+0,2900] p=.000). Riêng 13 câu S1:
@@ -77,9 +82,9 @@ hơn trên nửa địa chỉ chính xác .7143 vs .5714).
 **Rerank R1 (chưa fine-tune) làm HẠI**: union b2 .2992/.1994 → b2r1 .2520/.1492 (R@10 đứng yên); độ trễ 9,5 s cho 20
 ứng viên, peak VRAM 1.177 MB. ⇒ cần R2/R3 đã fine-tune mới kỳ vọng tăng (đúng dự đoán PLAN).
 
-## 5. TEST ĐỎ cần biết (chủ dự án yêu cầu ghi lại, KHÔNG chạy lại để xác nhận)
+## 5. Test đỏ đã biết (cập nhật 08/10/2026 trên Ubuntu)
 
-Suite trên cây sạch ở commit `0f304bd` (trước 2 commit cuối): **2 failed, 635 passed, 1 skipped** (13m10s):
+Suite trên cây sạch ở commit `0f304bd` (Arch): **2 failed, 635 passed, 1 skipped** (13m10s):
 
 ```
 FAILED tests/test_address_lookup.py::test_cli_variant_s1_chay_tren_corpus_chot
@@ -88,11 +93,9 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
        (scripts/eval_retrieval.py:35)
 ```
 
-**Nguyên nhân (đã xác định, không cần đoán):** ở `0f304bd`, `scripts/eval_retrieval.py` đã import
-`retrieval/rerank.py` trong khi tệp đó **còn untracked** (chưa commit) ⇒ 2 test smoke của CLI nổ `ImportError`.
-**Đã hết về mặt nguyên nhân** vì commit `ead1dca` đã đưa `rerank.py` vào repo. **Việc của phiên Ubuntu: chạy lại suite
-một lần để xác nhận xanh** (không cần GPU; nhớ `env -u POSTGRES_*` nếu muốn test `pg` dùng mật khẩu mặc định của
-container, hoặc export `.env` — xem mục 7). Ngoài 2 test này, không có test đỏ nào khác.
+- **Nguyên nhân cũ (đã hết):** `scripts/eval_retrieval.py` import `retrieval/rerank.py` khi tệp đó còn untracked; commit `ead1dca` đã đưa `rerank.py` vào repo.
+- **Kiểm trên Ubuntu từng test riêng** (pi chạy, không chạy full suite vì máy yếu, xem §7): `test_cli_b0_tren_corpus_chot` **xanh** (12,9 s; b0 chỉ cần BM25). `test_cli_variant_s1_chay_tren_corpus_chot` **đỏ giả** trên máy không có extra `embed`: biến thể `s1` đi qua `b2s1` → dense → `qdrant-client`. Không còn là `ImportError`.
+- **Xử lý:** ticket P3-01 đánh dấu test `s1` là `integration` và tự skip khi thiếu extra. **Chưa xác nhận trên Arch sau `ead1dca`**: chạy lại hai test trên đây (`uv run --extra embed pytest tests/test_address_lookup.py::test_cli_variant_s1_chay_tren_corpus_chot tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot`) trước khi sửa gì.
 
 ## 6. CHẶN + CẦN NGƯỜI QUYẾT
 
@@ -109,9 +112,8 @@ container, hoặc export `.env` — xem mục 7). Ngoài 2 test này, không có
 3. **PostgreSQL dev lệch `.env`**: container tạo 06/10 với mật khẩu mặc định, `.env` dùng user `traffic-law-chatbot`.
    Cách gỡ: `docker compose down -v postgres && docker compose up -d postgres` rồi nạp lại (4 giây; volume chỉ có
    corpus vừa nạp + dữ liệu thử) — hoặc sửa `.env` cho khớp container. Kiến trúc sư **không tự làm vì nó xoá volume**.
-4. **Trục ablation**: (a) trần chunk **1024** (−47% số chunk: 3.199 → 1.680; trung vị 164 → 254) — mở hay không;
-   (b) **chuẩn hoá truy vấn** — mở rộng viết tắt (GPLX, CSGT), bảng đồng nghĩa nhỏ **có nguồn** cho 4 cụm 0 hit
-   ("vượt đèn đỏ", "phạt nguội", "cà vẹt", "bấm còi"), **không** viết lại truy vấn thành câu luật dài.
+4. **Trục ablation (ĐÃ QUYẾT 08/10/2026):** (a) trần chunk **1024** (−47% số chunk: 3.199 → 1.680; trung vị 164 → 254): **không mở trước freeze** (phải mint Bản corpus mới và so theo token; ADR-0018, PLAN "Để sau v1");
+   (b) **chuẩn hoá truy vấn** (S3b): bảng viết tắt và từ đời thường → cụm luật **có nguồn** (GPLX, CSGT, 4 cụm 0 hit "vượt đèn đỏ", "phạt nguội", "cà vẹt", "bấm còi", loại xe), **thêm** vào cuối câu, **không** viết lại truy vấn thành câu luật dài, mặc định tắt (ADR-0004 addendum, ADR-0019); chủ dự án duyệt từng dòng bảng; ticket P3-04 (bảng) và P3-16 (bước).
 5. **3 ca null của 218/2026** (`12/6/b`, `21/3/a`, `45/4/b`): địa chỉ chỉ tồn tại ở bản gốc `158/2024` (`index=false`);
    khuyến nghị giữ null + note.
 6. **Hai hạn chế quan hệ** (Comments ticket 16, cố ý không sửa để không phá số đóng băng): note rỗng khi `target_doc`
@@ -124,6 +126,7 @@ container, hoặc export `.env` — xem mục 7). Ngoài 2 test này, không có
    `provisions/relations/cleaning_log` (~9.772 dòng nhiễu mỗi lần dựng lại); 2 node rác `kind="footnote"` là ô bảng
    (58/VBHN, 62/2026); `105/2026` preamble chẻ 12 dòng; ghi chú `#n` trong ADR-0012; phạm vi P1-08 (không trích Phụ lục
    mẫu biểu 27/29/65); purge `reference/` (91MB, có chuỗi giống Gemini API key của tác giả gốc) **trước khi public**.
+9. **Sau phiên thiết kế P3 (08/10/2026):** (a) seam kiểm thử của spec (giao diện bộ truy hồi; hai cỡ dữ liệu: fixture nhỏ dense tắt, và Bản corpus chốt đánh dấu `integration`) — các ticket đã viết theo seam này, chủ dự án chưa xác nhận bằng lời. (b) **Đã chốt:** ticket P3-10: nguồn không truy cập được (Qdrant hoặc PG tắt) chỉ cảnh báo, không chặn khởi động; chỉ lệch mã Bản corpus mới từ chối.
 
 ## 7. Máy Ubuntu — làm được gì
 
@@ -135,6 +138,8 @@ container, hoặc export `.env` — xem mục 7). Ngoài 2 test này, không có
   6.1.0, transformers 5.18.0, qdrant-client 1.19.1, sentencepiece 0.2.2).
 - Docker Compose (`postgres` 16.15 + `qdrant` v1.19.2) đã chạy sẵn trên máy Arch; trên Ubuntu cần dựng lại nếu muốn
   chạy test `pg`/`integration`.
+- Ubuntu **không chạy full suite** (ước 60–90 phút so với 13 phút trên Arch; chủ dự án chốt 08/10/2026): chạy test nhắm đích `.venv/bin/pytest <path>::<test>`.
+- Ubuntu chưa có `.env` (test `pg` tự skip; ticket P3-06 cần khoá LLM nên chạy ở máy có `.env`).
 
 ## 8. Cách làm việc (giữ nguyên — đã trả giá để rút ra)
 
@@ -155,10 +160,7 @@ container, hoặc export `.env` — xem mục 7). Ngoài 2 test này, không có
 
 ## 9. Việc tiếp theo (thứ tự đề xuất)
 
-1. Chạy suite trên Ubuntu để xác nhận 2 test đỏ ở mục 5 đã hết (không cần GPU).
-2. Chủ dự án **duyệt gold set** (mục 6.2) — xong là chạy bảng chính thức: `uv run python scripts/eval_retrieval.py
-   --gold docs/gold/gold-100.md --variant b0,b1,b2,s1,b2s1 --k 5,10 --baseline b0 --bootstrap` (chạy trên Arch).
-3. **Lấy trọng số R2** (mục 6.1) rồi đo dòng R2 của RQ2 (R1 đã đo: làm hại, cần R2/R3 fine-tune).
-4. Quyết trục ablation (mục 6.4) rồi chạy ablation trên dev set ở ngân sách bằng chứng cố định (ADR-0013).
-5. S2 (mở rộng tham chiếu chéo) và S3 (lọc hiệu lực/loại phương tiện) — hai trục còn lại của RQ1.
-6. Sau đó: P4 (answer + kiểm tra trích dẫn, RQ3) và P5 (đóng gói, freeze 31/10).
+1. **Mốc đăng ký trước (ADR-0019):** commit chứa ADR-0018, ADR-0019 và spec P3 (`git log -- docs/adr/0019-*`) phải có **trước** khi chạy bất kỳ phép đo hybrid nào của ticket P3 12, 15, 16.
+2. **Arch, ticket P3** (`.scratch/p3-retrieval-seam/issues/`): bắt đầu 01 đến 06 song song (không blocker). 01 và 02 mở khoá nhiều nhất (07, 08 → 09 → 10–12 → 13 → 14–17 → 18). Xếp ticket 12 sớm vì cả chuỗi 13–17 chờ nó. Ticket 06 cần `.env` có khoá LLM (không cần GPU); ticket 03, 04, 05 làm được trên Ubuntu.
+3. **Chủ dự án:** duyệt gold set (§6.2; chưa chạy gold chính thức); lấy trọng số R2 (§6.1); duyệt từng dòng bảng chuẩn hoá truy vấn khi ticket 04 xong.
+4. **Sau P3:** P4 (answer + kiểm tra trích dẫn, RQ3) cần grill và spec riêng cho chủ đề 2 (analyzer, generator, kiểm tra trích dẫn) và chủ đề 3 (DB ứng dụng, API/SSE, UI, trace); các điểm bàn giao đã liệt kê ở Further Notes của spec P3. Rồi P5 (đóng gói, freeze 31/10).

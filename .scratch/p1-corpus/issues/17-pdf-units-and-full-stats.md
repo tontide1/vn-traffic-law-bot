@@ -12,22 +12,26 @@ Kèm **kiểm mẫu trang đối chiếu ảnh** cho các đơn vị chỉ có P
 
 **Blocked by:** 12.
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; đóng theo HANDOFF §3, xem `## Comments`)
 
-- [ ] Registry khai báo đủ 10 đơn vị PDF cộng 62/2026 và 71/2025 (bộ lọc Chương VII); test đối chiếu `candidates.md` ✅ và file nguồn xanh
-- [ ] `provisions.jsonl` có đủ 19 đơn vị index; số Chương/Điều liên tục, không ID trùng (ngoại lệ đã ghi), footnote 1:1, mã Bản corpus
-- [ ] Nhật ký làm sạch cho **nhiễu riêng của PDF Công báo** (`_is_noise`: header CÔNG BÁO, khối người ký, số trang), theo cùng nguyên tắc ADR-0017 (khớp nguyên văn, có nhật ký); ticket 09 chỉ phủ nhánh HTML. Cổng **tập ID không đổi** và **không mất chữ** hiện mới phủ HTML, phải mở rộng cho nhánh PDF
+- [x] Registry khai báo đủ 10 đơn vị PDF cộng 62/2026 và 71/2025 (bộ lọc Chương VII); test đối chiếu `candidates.md` ✅ và file nguồn xanh
+- [x] `provisions.jsonl` có đủ 19 đơn vị index; số Chương/Điều liên tục, không ID trùng (ngoại lệ đã ghi), footnote 1:1, mã Bản corpus
+- [x] Nhật ký làm sạch cho **nhiễu riêng của PDF Công báo** (`_is_noise`: header CÔNG BÁO, khối người ký, số trang), theo cùng nguyên tắc ADR-0017 (khớp nguyên văn, có nhật ký); ticket 09 chỉ phủ nhánh HTML. Cổng **tập ID không đổi** và **không mất chữ** hiện mới phủ HTML, phải mở rộng cho nhánh PDF (→ ticket 21, done)
 - [ ] **Audit tiêu đề Chương/Mục của nhánh PDF**: luật gom tiêu đề của ticket 09 (run dòng chữ HOA, dừng ở dòng có chữ thường) chỉ mới kiểm trên HTML; mọi `title` PDF phải là tiêu đề thật, không phải số trang, ký hiệu hay đoạn viết hoa khác (cross-review chỉ ra dòng chỉ gồm số/ký hiệu có thể bị nuốt)
-- [ ] Cổng "không mất chữ" phải phủ cả những đoạn bị cắt **trước** seam của `classify_text_blocks` (bảng Nơi nhận do `_cut_signature` ở nhánh HTML, nhiễu PDF `_is_noise`), vì cổng của ticket 09 đứng ở seam nên không thấy chúng
-- [ ] Hồi quy parser PDF sau thay đổi của ticket 09 (luật gom tiêu đề Chương/Mục chữ hoa, `parent` mới của đoạn nối): `tests/test_vbpl_pdf_parser.py` và `tests/test_pdf_only_units.py` xanh trên Arch (nếu chưa chạy ở ticket 09)
-- [ ] Bất biến không mất chữ và bất biến chunk (ticket 12) xanh trên đủ 19 đơn vị
+- [x] Cổng "không mất chữ" phải phủ cả những đoạn bị cắt **trước** seam của `classify_text_blocks` (bảng Nơi nhận do `_cut_signature` ở nhánh HTML, nhiễu PDF `_is_noise`), vì cổng của ticket 09 đứng ở seam nên không thấy chúng (→ ticket 21, done)
+- [x] Hồi quy parser PDF sau thay đổi của ticket 09 (luật gom tiêu đề Chương/Mục chữ hoa, `parent` mới của đoạn nối): `tests/test_vbpl_pdf_parser.py` và `tests/test_pdf_only_units.py` xanh trên Arch (nếu chưa chạy ở ticket 09)
+- [x] Bất biến không mất chữ và bất biến chunk (ticket 12) xanh trên đủ 19 đơn vị
 - [ ] Kiểm mẫu trang đối chiếu ảnh cho từng đơn vị PDF, kết quả ghi vào `## Comments`
-- [ ] **Báo cáo thống kê chunk đủ 19 đơn vị** chạy trên Arch, đính vào `## Comments` và so với ADR-0016; nêu rõ chênh lệch
-- [ ] Trần chunk và các tham số chốt/đóng băng (hoặc đề xuất điều chỉnh ADR-0016 nếu số đo mới chỉ ra điều khác); không đóng băng trước khi báo cáo xong
-- [ ] Review chéo: agent còn lại đọc diff trước khi đóng; tôi review bằng `/code-review`
+- [x] **Báo cáo thống kê chunk đủ 19 đơn vị** chạy trên Arch, đính vào `## Comments` và so với ADR-0016; nêu rõ chênh lệch
+- [x] Trần chunk và các tham số chốt/đóng băng (hoặc đề xuất điều chỉnh ADR-0016 nếu số đo mới chỉ ra điều khác); không đóng băng trước khi báo cáo xong
+- [x] Review chéo: agent còn lại đọc diff trước khi đóng; tôi review bằng `/code-review`
 - [ ] Hai lần dựng liên tiếp cho artifact byte-identical; `ruff check` sạch
 
 ## Comments
+
+### Đồng bộ trạng thái (08/10/2026, Ubuntu)
+
+Ticket đã xong theo HANDOFF §3 (kiến trúc sư kiểm độc lập trên Arch); dòng Status cũ `ready-for-agent` là lỗi thời nên đã đổi. Khi đồng bộ chỉ tích ô mà chính `## Comments` (hoặc tài liệu được dẫn) có bằng chứng; `ruff check .` sạch được kiểm lại ngày 08/10/2026 trên Ubuntu (mã nguồn = HEAD `5b75249`). Đã tích: ô 1, 2, 6, 7, 9 (số chunk 19 đơn vị; ADR-0016 đã cập nhật), 10 (đóng băng 512/768/1024) và 11 (kiến trúc sư kiểm độc lập trên cây sạch); ô 3 và 5 (phần PDF được chuyển sang ticket 21, done: cổng mức dòng 22 part / 59.908 dòng → 0 vi phạm, HANDOFF §2). Còn trống: ô 4 (audit tiêu đề Chương/Mục trên PDF thật), ô 8 (kiểm mẫu trang đối chiếu ảnh cho từng đơn vị PDF; mới có QA bằng ảnh cho errata và 10 mốc footnote), ô 12 (hai lần dựng byte-identical). Mốc (7) audit từ vựng đã làm sau đó: xem mục "Mốc (7)" bên dưới.
 
 ### Nhận từ ticket 11 (vòng 2, chủ dự án giao)
 

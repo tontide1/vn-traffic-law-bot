@@ -10,7 +10,7 @@ Phân loại mọi khác biệt: lỗi parser, lỗi HTML của vbpl (như "đ)"
 
 **Blocked by:** 11.
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; 6/6 ô đã tích, báo cáo ở `## Comments`)
 
 - [x] Công cụ đối chiếu chạy được trên từng văn bản và xuất báo cáo: provision chỉ có ở một nguồn, provision khác nội dung (sau chuẩn hoá khoảng trắng và dấu câu), kèm đoạn khác
 - [x] Báo cáo chạy trên Arch cho cả 11 văn bản được đính vào `## Comments` (chạy 12 — thêm 72/2025/TT-BXD)

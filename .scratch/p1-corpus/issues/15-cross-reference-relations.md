@@ -17,17 +17,21 @@ Không dùng LLM để trích (ADR-0004). Độ chính xác đo bằng **mẫu c
 
 **Blocked by:** 11, 14, 16.
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; đóng theo HANDOFF §3, xem `## Comments`)
 
-- [ ] `relations.jsonl` chứa Quan hệ tham chiếu cho mọi văn bản đang index (gồm các đơn vị PDF khi đã có từ ticket 17; nếu 17 chưa xong thì các văn bản HTML trước, ghi rõ phạm vi)
+- [x] `relations.jsonl` chứa Quan hệ tham chiếu cho mọi văn bản đang index (gồm các đơn vị PDF khi đã có từ ticket 17; nếu 17 chưa xong thì các văn bản HTML trước, ghi rõ phạm vi)
 - [ ] Chiều ngược hoạt động: từ một hành vi vi phạm trong NĐ 168 (chọn ít nhất ba hành vi) tìm được Điểm trừ điểm tham chiếu tới nó, đối chiếu nguồn và ghi vào `## Comments`
 - [ ] Tham chiếu trong nội dung trích dẫn của văn bản sửa đổi phân giải theo provision bị sửa (kiểm trên ít nhất 5 ca của 238/2026 hoặc 184/2025)
-- [ ] **Chấm mẫu 100 quan hệ** phân tầng theo cách phân giải, do agent đọc nguồn và chấm đúng/sai; đạt ≥95% cho loại đã phân giải; agent còn lại chấm lại cùng mẫu, các ca bất đồng (tối đa 20) gửi chủ dự án duyệt
+- [x] **Chấm mẫu 100 quan hệ** phân tầng theo cách phân giải, do agent đọc nguồn và chấm đúng/sai; đạt ≥95% cho loại đã phân giải; agent còn lại chấm lại cùng mẫu, các ca bất đồng (tối đa 20) gửi chủ dự án duyệt
 - [ ] Danh sách tham chiếu có dạng "tại điều/khoản…" mà không sinh Quan hệ (bỏ sót), kèm phân loại nguyên nhân, ghi vào `## Comments`
 - [ ] Hai lần dựng cho `relations.jsonl` byte-identical
-- [ ] `uv run --extra dev pytest` các test mới xanh, `ruff check` sạch
+- [x] `uv run --extra dev pytest` các test mới xanh, `ruff check` sạch
 
 ## Comments
+
+### Đồng bộ trạng thái (08/10/2026, Ubuntu)
+
+Ticket đã xong theo HANDOFF §3 (kiến trúc sư kiểm độc lập trên Arch); dòng Status cũ `ready-for-agent` là lỗi thời nên đã đổi. Khi đồng bộ chỉ tích ô mà chính `## Comments` (hoặc tài liệu được dẫn) có bằng chứng; `ruff check .` sạch được kiểm lại ngày 08/10/2026 trên Ubuntu (mã nguồn = HEAD `5b75249`). Đã tích: ô 1 (3.835 `tham_chieu` trên 19 đơn vị, mục "Chấm chéo độc lập"), ô 4 (mẫu chấm chéo độc lập của omp trên artifact cuối: `tham_chieu` 15/15, ngoài corpus 8/8, đích null 8/8), ô 7 (12 test; suite 538 xanh ở ticket 17 wave 1c). Còn trống, không có bằng chứng riêng trong Comments và không chặn việc đóng theo HANDOFF §3: ô 2 (chiều ngược cho ≥3 hành vi NĐ 168 → Điểm trừ điểm; chiều ngược đã chạy ở view `relations_both`, xem ticket 20), ô 3 (≥5 ca tham chiếu trong khối trích dẫn), ô 5 (danh sách tham chiếu bị bỏ sót; hạn chế đã biết: danh sách điểm "điểm b c", HANDOFF §6.8), ô 6 (hai lần dựng byte-identical).
 
 ### Phần trích xuất (08/10/2026, opencode) — đã xong, chờ tích hợp build
 

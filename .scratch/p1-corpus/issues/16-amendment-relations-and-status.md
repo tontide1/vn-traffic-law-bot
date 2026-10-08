@@ -18,18 +18,22 @@ Ghép địa chỉ đích từ **hai nơi**: tiêu đề Điều của văn bả
 
 **Blocked by:** 14 (phần trích xuất chỉ thị, bắt đầu được ngay). 11 chỉ chặn **phần tích hợp** vào bộ dựng corpus (sinh `relations.jsonl`, trạng thái vào `provisions.jsonl`); nới cạnh 08/10/2026 với sự đồng ý của chủ dự án. Phần trích xuất là hàm thuần trên provision do parser sinh, ở module mới, **không sửa `registry.py` / `build.py`** cho tới khi 11 xong (ticket 11 đang sửa hai file đó).
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; đóng theo HANDOFF §3, xem `## Comments`)
 
-- [ ] Mọi chỉ thị của 238/2026 nhắm vào 168/2024 có `target_id` hợp lệ trong 168, hoặc nằm trong danh sách ngoại lệ giải thích được (bổ sung provision mới, thay thế cụm từ); không còn chỉ thị nào bỏ trống mà không giải thích
-- [ ] Tương tự cho 184/2025 và 236/2026 với 151/2024, 105/2026 với 65/2024, 37/2026 với 79/2024 (đối chiếu với `candidates.md`)
-- [ ] Trạng thái "bị bãi bỏ" và "bị sửa đổi/thay thế" sinh đúng vào provision bị tác động; provision bị sửa đổi có liên kết tới Provision sửa đổi tương ứng
-- [ ] Đích ngoài corpus ghi `target_id = null` và không làm đổi trạng thái provision nào trong corpus
-- [ ] **Chấm mẫu 100 quan hệ** (phân tầng theo loại chỉ thị) do agent đọc nguồn và chấm đúng/sai; đạt ≥95%; agent còn lại chấm lại cùng mẫu, các ca bất đồng (tối đa 20) gửi chủ dự án duyệt
-- [ ] Test hồi quy trên chuỗi thật cho từng dạng chỉ thị (sửa đổi, bổ sung, thay thế cụm từ, bãi bỏ, tiêu đề Điều nêu mục tiêu + chỉ thị nêu phần còn lại)
+- [x] Mọi chỉ thị của 238/2026 nhắm vào 168/2024 có `target_id` hợp lệ trong 168, hoặc nằm trong danh sách ngoại lệ giải thích được (bổ sung provision mới, thay thế cụm từ); không còn chỉ thị nào bỏ trống mà không giải thích
+- [x] Tương tự cho 184/2025 và 236/2026 với 151/2024, 105/2026 với 65/2024, 37/2026 với 79/2024 (đối chiếu với `candidates.md`)
+- [x] Trạng thái "bị bãi bỏ" và "bị sửa đổi/thay thế" sinh đúng vào provision bị tác động; provision bị sửa đổi có liên kết tới Provision sửa đổi tương ứng
+- [x] Đích ngoài corpus ghi `target_id = null` và không làm đổi trạng thái provision nào trong corpus
+- [x] **Chấm mẫu 100 quan hệ** (phân tầng theo loại chỉ thị) do agent đọc nguồn và chấm đúng/sai; đạt ≥95%; agent còn lại chấm lại cùng mẫu, các ca bất đồng (tối đa 20) gửi chủ dự án duyệt
+- [x] Test hồi quy trên chuỗi thật cho từng dạng chỉ thị (sửa đổi, bổ sung, thay thế cụm từ, bãi bỏ, tiêu đề Điều nêu mục tiêu + chỉ thị nêu phần còn lại)
 - [ ] `relations.jsonl` là đầu ra dựng tất định (hai lần dựng byte-identical), không sửa tay
-- [ ] `uv run --extra dev pytest` các test mới xanh, `ruff check` sạch; chạy nhẹ trên Ubuntu
+- [x] `uv run --extra dev pytest` các test mới xanh, `ruff check` sạch; chạy nhẹ trên Ubuntu
 
 ## Comments
+
+### Đồng bộ trạng thái (08/10/2026, Ubuntu)
+
+Ticket đã xong theo HANDOFF §3 (kiến trúc sư kiểm độc lập trên Arch); dòng Status cũ `ready-for-agent` là lỗi thời nên đã đổi. Khi đồng bộ chỉ tích ô mà chính `## Comments` (hoặc tài liệu được dẫn) có bằng chứng; `ruff check .` sạch được kiểm lại ngày 08/10/2026 trên Ubuntu (mã nguồn = HEAD `5b75249`). Đã tích: ô 1 đến 6 và ô 8 (số đo từng cặp văn bản ở "Phần trích xuất"; chấm chéo độc lập của omp 99/99 và 66/66; 17 test trong `tests/test_amendments.py`). Còn trống: ô 7 (hai lần dựng `relations.jsonl` byte-identical không có bằng chứng riêng). Hai hạn chế đã biết giữ nguyên (HANDOFF §6.6).
 
 ### Phần trích xuất (08/10/2026, opencode) — đã xong, chờ review để commit
 

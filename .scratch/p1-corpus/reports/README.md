@@ -36,12 +36,12 @@ Các báo cáo gốc nằm ở `/tmp` của máy Ubuntu nên đã chép vào đ�
 | `omp-ticket16-crossgrade-round1.md`, `omp-ticket16-regrade-round3.md` | chấm chéo quan hệ sửa đổi (round 1: 55/62; round 3 sau sửa: 66/66, kiểm cả văn bản đích) |
 | `omp-xref-grade-ticket15.md` | chấm chéo tham chiếu chéo: 74/82, 7 sai đều là 151 Điều 1 |
 | `omp-embedding-model-research.md` | model nhúng `AITeamVN/Vietnamese_Embedding`: không tách từ, trần 2048, CLS + L2 |
-| `../lexical-audit-16-html.md` | khoảng cách từ vựng đời thường ↔ chữ luật (BM25, 16 văn bản HTML) |
+| `../lexical-audit-16-html.md` | khoảng cách từ vựng đời thường ↔ chữ luật (BM25, 16 văn bản HTML; bản 19 đơn vị ở Comments ticket 17) |
 
 ## `prompts/`
 
 Phong bì giao việc (đã dùng hoặc còn dở) để giao lại cho agent khác trên máy mới:
 
-- `integrate-ticket-16-and-15-into-build.md`: **việc còn dở**, tích hợp quan hệ sửa đổi, tham chiếu chéo và trạng thái vào bộ dựng (xem `HANDOFF.md`, mục "Việc dở dang").
+- `integrate-ticket-16-and-15-into-build.md`: tích hợp quan hệ sửa đổi, tham chiếu chéo và trạng thái vào bộ dựng (**đã làm xong** 08/10/2026, xem `HANDOFF.md` §3).
 - `ticket-17-ubuntu-part-done.md`: phong bì phần Ubuntu của ticket 17 (đã làm xong).
-- `lexical-audit-method.md`: cách đo khoảng cách từ vựng; chạy lại sau khi có đủ 19 đơn vị.
+- `lexical-audit-method.md`: cách đo khoảng cách từ vựng; **đã chạy lại trên đủ 19 đơn vị** (omp, 08/10/2026), kết quả ở Comments ticket 17, mục "Mốc (7)".

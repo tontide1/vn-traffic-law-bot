@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 (cần parser PDF cho phần text; ticket này chỉ xử lý phần bảng biểu/ảnh)
 
-**Status:** done (07/10/2026; còn 1 việc chờ chủ dự án: duyệt ADR-0015)
+**Status:** done (07/10/2026; ADR-0015 đã accepted)
 
 - [x] **Pilot trước (bắt buộc):** 6 lượt gọi, 5 trang ảnh của 74-VBHN (p4, p5, p7, p8) + 58-p1 (p21), rồi
   kiểm chứng cách gộp trang (p4+p5 trong 1 lượt). Thời gian 7–40 giây/lượt (riêng lượt 5 trang 93 giây).

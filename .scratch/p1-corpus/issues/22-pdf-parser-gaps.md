@@ -6,7 +6,7 @@ phơi ra. Sửa ở **parser**, không vá chunker (ADR-0016/0017).
 **Nguồn:** `.scratch/p1-corpus/reports/pi-ticket13-crosscheck-report.md` (mục 3a + mục 7),
 `/tmp/t13/crosscheck-report.md` (bản gốc của kiến trúc sư), `.scratch/p1-corpus/issues/13-crosscheck-html-vs-pdf.md`.
 
-**Trạng thái:** `ready-for-agent` — nhưng **chưa làm ngay** (xem "Quyết định" ở cuối).
+**Status:** ready-for-agent — nhưng **chưa làm ngay (backlog)** (xem "Quyết định" ở cuối).
 
 ## 1. Tái hiện ĐỎ (5/5) trên tệp thật
 

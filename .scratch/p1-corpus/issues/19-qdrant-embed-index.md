@@ -14,16 +14,20 @@
 
 **Blocked by:** 16, 17.
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; đóng theo HANDOFF §3, xem `## Comments`)
 
-- [ ] Collection tạo được qua docker compose (`qdrant`), cosine 1024 chiều; số điểm bằng số chunk của các đơn vị `index=true` trừ provision bị bãi bỏ
-- [ ] Nạp lại lần hai không tạo bản trùng (số điểm không đổi) và không đổi payload khi chunk không đổi
-- [ ] Payload đủ các trường nêu trên; mã Bản corpus có trong payload
+- [x] Collection tạo được qua docker compose (`qdrant`), cosine 1024 chiều; số điểm bằng số chunk của các đơn vị `index=true` trừ provision bị bãi bỏ
+- [x] Nạp lại lần hai không tạo bản trùng (số điểm không đổi) và không đổi payload khi chunk không đổi
+- [x] Payload đủ các trường nêu trên; mã Bản corpus có trong payload
 - [ ] Truy vấn thử: ít nhất 10 câu hỏi (cùng bộ với ticket 18) trả về chunk đúng trong top 5, đối chiếu nguồn và ghi vào `## Comments`; so sánh với BM25 trên cùng câu
-- [ ] Ghi vào `## Comments`: kết luận về `max_seq_length` (kèm nguồn), peak VRAM khi nhúng, thời gian nhúng toàn corpus, độ trễ rerank đo lại với chunk thật
-- [ ] Test tích hợp chạy được với docker compose, đánh dấu riêng để không chạy trên Ubuntu; `ruff check` sạch
+- [x] Ghi vào `## Comments`: kết luận về `max_seq_length` (kèm nguồn), peak VRAM khi nhúng, thời gian nhúng toàn corpus, độ trễ rerank đo lại với chunk thật
+- [x] Test tích hợp chạy được với docker compose, đánh dấu riêng để không chạy trên Ubuntu; `ruff check` sạch
 
 ## Comments
+
+### Đồng bộ trạng thái (08/10/2026, Ubuntu)
+
+Ticket đã xong theo HANDOFF §3 (kiến trúc sư kiểm độc lập trên Arch); dòng Status cũ `ready-for-agent` là lỗi thời nên đã đổi. Khi đồng bộ chỉ tích ô mà chính `## Comments` (hoặc tài liệu được dẫn) có bằng chứng; `ruff check .` sạch được kiểm lại ngày 08/10/2026 trên Ubuntu (mã nguồn = HEAD `5b75249`). Đã tích: ô 1, 2, 3, 5 và 6 (test `integration` có đánh dấu; suite Arch ở HANDOFF §5: 635 passed, chỉ 2 test smoke CLI của harness đỏ vì nguyên nhân khác, xem HANDOFF §5). Còn trống: ô 4 (14 truy vấn dense vs BM25 mới ghi so top-1; chưa ghi top-5 từng câu và đối chiếu nguồn).
 
 - **Nghiên cứu model nhúng (08/10/2026; omp tra, tôi tự tải lại model card, `sentence_bert_config.json`, `1_Pooling/config.json`, `modules.json` để kiểm; không tải trọng số):** `AITeamVN/Vietnamese_Embedding` là **BGE-M3 fine-tune** (base XLM-R-large; ~300k triplet tiếng Việt; Apache-2.0). (1) **Không tách từ**: ví dụ duy nhất của model card dùng chữ thô (`model.encode(["Trí tuệ nhân tạo là gì", …])`), tokenizer là XLM-R SentencePiece; chunk đưa **chữ thô** vào model, đừng thêm pyvi/underthesea (dấu `_` lệch phân phối train); số token đo bằng `tokenizer.json` của model (ticket 10) là đúng đầu vào thật. (2) **`max_seq_length`: trần đã train/khuyên dùng là 2048** (model card: "trained with a maximum sequence length of 2048", ví dụ `model.max_seq_length = 2048`; `_name_or_path` ghi `bge_vi_2048`); **8192** ở `sentence_bert_config.json`, `model_max_length` và `max_position_embeddings` 8194 là di sản nguyên từ BGE-M3 gốc, không phải năng lực tác giả đã đo. Khi nạp bằng sentence-transformers phải **đặt tường minh `max_seq_length = 2048`** (mặc định đọc 8192); trần chunk hiện tại 512/768/`max_len` 1024 nằm gọn dưới 2048; nếu sau này nâng trần chunk thì mốc phải kiểm là 2048, không phải 8192. (3) **Không có tiền tố/instruction** cho query hay passage; pooling **CLS**, rồi **Normalize L2** (modules: Transformer → Pooling → Normalize); dot == cosine; **1024 chiều**; chỉ dense (không sparse/ColBERT trong gói sentence-transformers). Qdrant: cosine, 1024 chiều, không cần multi-vector. (4) Số liệu tác giả tự báo trên **Legal Zalo 2021** (không train trên đó): Acc@1 0.7274, MRR@10 0.8181; BGE-M3 gốc 0.5682/0.6822; BKAI bi-encoder 0.7109/0.7951 (VN-MTEB là dịch máy đa domain, không dùng suy ra pháp luật). Chỉ là dữ kiện, chưa phải quyết định chọn model; ablation của dự án vẫn quyết. Báo cáo đầy đủ của omp: `/tmp/omp/embedding-model-research.md` (không commit).
 

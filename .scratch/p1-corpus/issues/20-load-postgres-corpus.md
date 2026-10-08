@@ -12,16 +12,20 @@
 
 **Blocked by:** 15, 16, 17.
 
-**Status:** ready-for-agent
+**Status:** done (08/10/2026; đóng theo HANDOFF §3, xem `## Comments`)
 
-- [ ] SQL migration tạo ba bảng, có khoá chính theo ID provision và chỉ mục cho truy vấn cha/con và quan hệ hai chiều
-- [ ] Nạp từ ba file jsonl của Bản corpus hiện tại; số hàng khớp số dòng của từng file
-- [ ] Nạp lại lần hai: số hàng không đổi; nạp Bản corpus mới thì thay đúng, không để hàng mồ côi
-- [ ] Truy vấn mẫu cho kết quả đúng trên dữ liệu thật: provision theo ID, các con, quan hệ đi và đến
-- [ ] Test tích hợp chạy được với docker compose (`postgres`), đánh dấu riêng để chạy trên Arch hoặc khi service sẵn sàng; không bắt chạy trên Ubuntu
-- [ ] `ruff check` sạch
+- [x] SQL migration tạo ba bảng, có khoá chính theo ID provision và chỉ mục cho truy vấn cha/con và quan hệ hai chiều
+- [x] Nạp từ ba file jsonl của Bản corpus hiện tại; số hàng khớp số dòng của từng file
+- [x] Nạp lại lần hai: số hàng không đổi; nạp Bản corpus mới thì thay đúng, không để hàng mồ côi
+- [x] Truy vấn mẫu cho kết quả đúng trên dữ liệu thật: provision theo ID, các con, quan hệ đi và đến
+- [x] Test tích hợp chạy được với docker compose (`postgres`), đánh dấu riêng để chạy trên Arch hoặc khi service sẵn sàng; không bắt chạy trên Ubuntu
+- [x] `ruff check` sạch
 
 ## Comments
+
+### Đồng bộ trạng thái (08/10/2026, Ubuntu)
+
+Ticket đã xong theo HANDOFF §3 (kiến trúc sư kiểm độc lập trên Arch); dòng Status cũ `ready-for-agent` là lỗi thời nên đã đổi. Khi đồng bộ chỉ tích ô mà chính `## Comments` (hoặc tài liệu được dẫn) có bằng chứng; `ruff check .` sạch được kiểm lại ngày 08/10/2026 trên Ubuntu (mã nguồn = HEAD `5b75249`). Đã tích cả 6 ô: migration (`documents` khoá `doc_id`; `provisions` khoá `(doc_id, doc_order)` kèm chỉ mục duy nhất trên `id`, chỉ mục cha/con và theo văn bản; `relations` khoá `id` với chỉ mục theo nguồn và đích; view `relations_both`), số hàng 50 / 32.040 / 4.947 khớp ba file, truy vấn mẫu, các test `pg` (nạp lại không nhân đôi; Bản corpus mới thay không mồ côi) xanh trong suite Arch ở HANDOFF §5.
 
 - Phiên bản pin: `psycopg[binary]==3.2.10` (tra tài liệu bằng ctx7 `/psycopg/psycopg`;
   dùng `psycopg.connect` context manager, `executemany` theo mẻ 2000, `dict_row`).

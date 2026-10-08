@@ -1,3 +1,5 @@
+> **Cập nhật 08/10/2026:** đây là bản đo trên 16 văn bản HTML. Bản chạy lại trên đủ 19 đơn vị ở Comments ticket 17, mục "Mốc (7)": còn đúng 4 cụm 0 hit ("vượt đèn đỏ", "phạt nguội", "cà vẹt", "bấm còi"); "xe tải" và "xe đạp điện" hết 0 hit; viết tắt GPLX có 0 lần trong 3.199 chunk.
+
 # Kiểm từ vựng đời thường ↔ chữ luật vs BM25 (omp, QA chỉ-đọc, 2026-10-07)
 
 Engine: tokenizer pháp lý (âm tiết, giữ số hiệu + `điều_5`, không stopword) +

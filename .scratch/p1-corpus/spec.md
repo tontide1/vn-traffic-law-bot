@@ -1,6 +1,6 @@
 # Spec: Đường ống corpus → chunk → quan hệ → index (phần P1 còn lại)
 
-**Status:** ready-for-agent
+**Status:** done (P1 đóng 08/10/2026, xem HANDOFF §1 và §3; ticket 22 còn backlog)
 
 Thuật ngữ dùng đúng `CONTEXT.md` (Văn bản, Số hiệu, VBHN, Provision, Địa chỉ pháp lý, Lời dẫn, Quan hệ, Tham chiếu chéo, Provision sửa đổi, Chunk, Bản corpus, Bằng chứng, Trích dẫn, Kiểm tra trích dẫn, Gold provision). Quyết định nền: ADR-0001/0002/0003/0004/0005/0009/0010/0012/0013/0014/0015 và đặc biệt **ADR-0016 (chunk)** và **ADR-0017 (làm sạch)**. Chủ dự án đặt nặng **làm sạch corpus** và **chunking**: chúng quyết định cả hệ thống RAG đúng hay sai, nên cổng kiểm chứng của hai việc này là điều kiện nghiệm thu, không phải phần phụ.
 

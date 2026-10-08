@@ -31,7 +31,7 @@
 
 <!-- ============ HERO ============ -->
 <section id="overview" class="pt-12">
-  <p class="text-xs font-medium uppercase tracking-widest text-sky-400">Đồ án tốt nghiệp · Đang lập kế hoạch</p>
+  <p class="text-xs font-medium uppercase tracking-widest text-sky-400">Đồ án tốt nghiệp · Đang ở P3: retrieval hiểu cấu trúc</p>
   <h1 class="mt-3 text-3xl font-bold text-white sm:text-4xl">Chatbot hỏi–đáp pháp luật giao thông đường bộ</h1>
   <p class="mt-4 max-w-3xl text-lg text-slate-400">
     Mỗi câu trả lời kèm trích dẫn tới đúng <strong class="text-slate-200">Điều / Khoản / Điểm</strong> của văn bản.
@@ -47,17 +47,17 @@
     <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
       <p class="text-xs uppercase tracking-wide text-slate-500">Gold set</p>
       <p class="mt-1 text-2xl font-semibold text-white">100 câu</p>
-      <p class="text-xs text-slate-500">khóa, chỉ dùng để báo cáo</p>
+      <p class="text-xs text-slate-500">khóa, chỉ dùng để báo cáo (hiện là bản nháp chờ duyệt)</p>
     </div>
     <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
       <p class="text-xs uppercase tracking-wide text-slate-500">Corpus v1</p>
-      <p class="mt-1 text-2xl font-semibold text-white">~25 văn bản</p>
-      <p class="text-xs text-slate-500">lõi giao thông đường bộ trung ương</p>
+      <p class="mt-1 text-2xl font-semibold text-white">19 đơn vị index</p>
+      <p class="text-xs text-slate-500">32.040 provision · 3.199 chunk (Bản corpus 2026-10-08)</p>
     </div>
     <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
       <p class="text-xs uppercase tracking-wide text-slate-500">Giai đoạn</p>
-      <p class="mt-1 text-2xl font-semibold text-white">P0 → P5</p>
-      <p class="text-xs text-amber-400">⏳ chưa bắt đầu</p>
+      <p class="mt-1 text-2xl font-semibold text-white">P3 / P0 → P5</p>
+      <p class="text-xs text-sky-400">🔄 P0, P1 xong · P2, P3 đang làm</p>
     </div>
   </div>
 
@@ -65,7 +65,7 @@
   <div class="mt-4 grid gap-4 lg:grid-cols-3">
     <div class="rounded-xl border-l-2 border-sky-500 bg-slate-900/60 p-5">
       <p class="font-mono text-sm text-sky-400">RQ1</p>
-      <p class="mt-2 text-sm text-slate-300">Retrieval hiểu cấu trúc (tra theo địa chỉ pháp lý, mở rộng tham chiếu chéo, lọc hiệu lực &amp; loại phương tiện) tăng <strong class="text-white">Recall@k ở mức provision</strong> bao nhiêu so với hybrid BM25 + dense?</p>
+      <p class="mt-2 text-sm text-slate-300">Retrieval hiểu cấu trúc (tra theo địa chỉ pháp lý, mở rộng tham chiếu chéo, ghi chú &amp; ưu tiên theo hiệu lực, chuẩn hoá truy vấn theo loại phương tiện và viết tắt) tăng <strong class="text-white">Recall@k ở mức provision</strong> bao nhiêu so với hybrid BM25 + dense?</p>
     </div>
     <div class="rounded-xl border-l-2 border-violet-500 bg-slate-900/60 p-5">
       <p class="font-mono text-sm text-violet-400">RQ2</p>
@@ -127,23 +127,28 @@
       <p class="text-xs font-semibold uppercase tracking-widest text-sky-400">Retrieval core — tất định, không multi-agent</p>
       <p class="mt-2 text-sm text-slate-400">Code quyết định bằng chứng; LLM chỉ phân tích câu hỏi và viết câu trả lời (đúng 2 lần gọi/câu hỏi).</p>
       <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
-        <span class="rounded-lg bg-slate-800 px-3 py-2 text-slate-200">Tra theo địa chỉ pháp lý</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">Chuẩn hoá truy vấn <span class="text-slate-500">(S3b)</span></span>
+        <span class="text-slate-600">→</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">BM25</span>
         <span class="text-slate-600">+</span>
-        <span class="rounded-lg bg-slate-800 px-3 py-2 text-slate-200">BM25X (lexical)</span>
-        <span class="text-slate-600">+</span>
-        <span class="rounded-lg bg-slate-800 px-3 py-2 text-slate-200">Dense (Qdrant)</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">Dense (Qdrant)</span>
         <span class="text-slate-600">→</span>
-        <span class="rounded-lg bg-slate-800 px-3 py-2 text-slate-200">RRF fusion</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">RRF fusion</span>
         <span class="text-slate-600">→</span>
-        <span class="rounded-lg bg-slate-800 px-3 py-2 text-slate-200">Lọc hiệu lực / loại phương tiện</span>
+        <span class="rounded-lg bg-violet-900/50 text-violet-200 px-3 py-2">Reranker cross-encoder</span>
         <span class="text-slate-600">→</span>
-        <span class="rounded-lg bg-slate-800 px-3 py-2 text-slate-200">Mở rộng tham chiếu chéo</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">Tra theo địa chỉ pháp lý <span class="text-slate-500">(S1)</span></span>
         <span class="text-slate-600">→</span>
-        <span class="rounded-lg bg-violet-900/50 px-3 py-2 text-violet-200">Reranker cross-encoder</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">Hiệu lực + ghi chú <span class="text-slate-500">(S3a)</span></span>
         <span class="text-slate-600">→</span>
-        <span class="rounded-lg bg-emerald-900/50 px-3 py-2 text-emerald-200">Kiểm tra trích dẫn (code)</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">Mở rộng tham chiếu chéo <span class="text-slate-500">(S2)</span></span>
+        <span class="text-slate-600">→</span>
+        <span class="rounded-lg bg-slate-800 text-slate-200 px-3 py-2">Đúng N chunk</span>
+        <span class="text-slate-600">→</span>
+        <span class="rounded-lg bg-emerald-900/50 text-emerald-200 px-3 py-2">Kiểm tra trích dẫn (code)</span>
       </div>
-      <p class="mt-3 text-xs text-slate-500">Không đạt kiểm tra → sinh lại 1 lần → vẫn không đạt thì trả lời kèm cảnh báo.</p>
+      <p class="mt-3 text-xs text-slate-500">Bằng chứng luôn đúng N chunk (khởi đầu 10): các bước cấu trúc thay chỗ ứng viên điểm thấp nhất, tối đa nửa ngân sách, và chỉ bật khi có bằng chứng tăng (ADR-0018, ADR-0019).</p>
+      <p class="mt-1 text-xs text-slate-500">Không đạt kiểm tra → sinh lại 1 lần → vẫn không đạt thì trả lời kèm cảnh báo.</p>
     </div>
 
     <!-- Box diagram -->
@@ -155,7 +160,7 @@
       <div class="space-y-3">
         <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Backend in-process</p>
         <div class="rounded-lg border border-slate-700 bg-slate-800/60 px-4 py-3 text-slate-200">Analyzer → Retriever → Reranker → Generator → Citation checker</div>
-        <div class="rounded-lg border border-dashed border-slate-700 px-4 py-3 text-slate-400">AITeamVN/Vietnamese_Embedding · AITeamVN/Vietnamese_Reranker · BM25X (Rust, in-process)</div>
+        <div class="rounded-lg border border-dashed border-slate-700 px-4 py-3 text-slate-400">AITeamVN/Vietnamese_Embedding · AITeamVN/Vietnamese_Reranker · BM25 tự viết (in-process)</div>
       </div>
       <div class="space-y-3">
         <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Data</p>
@@ -173,7 +178,7 @@
       <ul class="mt-3 space-y-2 text-sm text-slate-300">
         <li>• <strong class="text-white">Public:</strong> PC nhà (Ryzen 5600, 32GB, GTX 1660S 6GB) qua Cloudflare Tunnel, profile <code>gpu</code>.</li>
         <li>• <strong class="text-white">Tự host:</strong> <code>docker compose</code> với profile <code>cpu</code> (mặc định, không reranker — CPU ~47 s/câu), <code>gpu</code>, hoặc <code>local-llm</code> (thêm Ollama).</li>
-        <li>• <strong class="text-white">Bootstrap:</strong> <code>make bootstrap</code> tải artifact dựng sẵn (snapshot Qdrant, index BM25X, corpus jsonl) thay vì tự ingest + embed.</li>
+        <li>• <strong class="text-white">Bootstrap:</strong> <code>make bootstrap</code> tải artifact dựng sẵn (snapshot Qdrant, corpus jsonl, <code>chunks.jsonl</code>; BM25 dựng lại lúc khởi động) thay vì tự ingest + embed.</li>
         <li>• Deploy thủ công; CI chạy ruff, unit, retrieval regression trên fixture nhỏ, build image.</li>
       </ul>
     </div>
@@ -187,7 +192,7 @@
     </div>
   </div>
 
-  <p class="mt-6 text-xs text-slate-500">Nguồn: ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008</p>
+  <p class="mt-6 text-xs text-slate-500">Nguồn: ADR-0004, ADR-0005, ADR-0007, ADR-0008, ADR-0014, ADR-0018</p>
 </section>
 
 <!-- ============ COMPARE ============ -->
@@ -230,7 +235,7 @@
         </tr>
         <tr>
           <td class="px-4 py-3 font-medium text-slate-200">Lexical</td>
-          <td class="px-4 py-3 text-slate-300">BM25X (Rust, in-process) + cổng spike</td>
+          <td class="px-4 py-3 text-slate-300">BM25 tự viết thuần stdlib (in-process; ADR-0014, BM25X trượt cổng spike)</td>
           <td class="px-4 py-3 text-slate-400"><code>langchain_community.BM25Retriever</code> trên child chunk</td>
           <td class="px-4 py-3 text-slate-400"><code>rank_bm25.BM25Okapi</code> + stopwords VI</td>
         </tr>
@@ -266,7 +271,7 @@
         </tr>
         <tr>
           <td class="px-4 py-3 font-medium text-slate-200">Lọc metadata</td>
-          <td class="px-4 py-3 text-slate-300">trạng thái hiệu lực + loại phương tiện (ở mức provision)</td>
+          <td class="px-4 py-3 text-slate-300">ghi chú hiệu lực (S3a) + chuẩn hoá truy vấn theo loại xe (S3b); không lọc theo nhãn loại phương tiện</td>
           <td class="px-4 py-3 text-rose-400">không lọc</td>
           <td class="px-4 py-3 text-slate-400">status / topic / doc_id + exclude tự động theo regex</td>
         </tr>
@@ -302,8 +307,8 @@
     <div class="rounded-xl border border-emerald-900/50 bg-emerald-950/15 p-5">
       <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">Nên lấy từ B</p>
       <ul class="mt-3 space-y-2 text-sm text-slate-300">
-        <li>• <strong class="text-white">Sibling enrichment</strong> kiểu <code>_attach_siblings()</code> — rẻ, tất định, giải đúng bài "phạt tiền + trừ điểm" (2 provision ở 2 Điều khác nhau). Đáng thành mục con của S2/S3.</li>
-        <li>• Ngưỡng token chunker (Điều 600 / Khoản 500) làm <em>điểm khởi đầu</em> cho dev set, thay vì tune từ số 0.</li>
+        <li>• <strong class="text-white">Sibling enrichment</strong> kiểu <code>_attach_siblings()</code> — rẻ, tất định, giải đúng bài "phạt tiền + trừ điểm" (2 provision ở 2 Điều khác nhau). S2 ở P3 dùng quan hệ tham chiếu chéo đã trích ở ingest; sibling chưa làm.</li>
+        <li>• Ngưỡng token chunker (Điều 600 / Khoản 500) làm <em>điểm khởi đầu</em> cho dev set, thay vì tune từ số 0 (đã thay bằng số đo tokenizer thật: trần 512/768/1024, ADR-0016).</li>
       </ul>
     </div>
     <div class="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
@@ -500,15 +505,15 @@
         <span class="rounded bg-slate-800 px-2 py-1">36/2024 + 72/2025/TT-BGTVT · vận tải</span>
         <span class="rounded bg-slate-800 px-2 py-1">47/2024 or 30/2024/TT-BGTVT · đăng kiểm</span>
       </div>
-      <p class="mt-3 text-xs text-slate-500">Tất cả còn ở trạng thái <strong class="text-amber-400">❓ chưa kiểm chứng</strong> trên vbpl.vn — chỉ ingest văn bản đã đánh dấu ✅.</p>
+      <p class="mt-3 text-xs text-slate-500">Danh sách ban đầu (05/10/2026). Danh sách đã kiểm chứng và đã nạp (19 đơn vị index) nằm ở <code>docs/corpus/candidates.md</code> và <code>docs/corpus/manifest.md</code>; chỉ ingest văn bản đã đánh dấu ✅.</p>
     </div>
 
     <div class="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
       <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Ngoài phạm vi (v1)</p>
       <p class="mt-3 text-sm text-slate-400">Hàng không, đường sắt, đường thủy, hàng hải, văn bản địa phương, công văn, bản án, án lệ, blog/FAQ.</p>
       <p class="mt-4 text-xs font-semibold uppercase tracking-widest text-slate-500">Nguồn tải</p>
-      <p class="mt-2 text-sm text-slate-400">Ưu tiên HTML/DOCX từ vbpl.vn; PDF chỉ là phương án dự phòng.</p>
-      <p class="mt-3 text-xs text-slate-500">QCVN báo hiệu đường bộ (TT 51/2024) có nhiều hình và bảng → v1 chỉ lấy phần text.</p>
+      <p class="mt-2 text-sm text-slate-400">Ưu tiên HTML/DOCX từ vbpl.vn; VBHN và một số văn bản chỉ có PDF (Công báo, datafiles.chinhphu.vn) nên parse từ PDF. Mọi file nguồn được commit (ADR-0010).</p>
+      <p class="mt-3 text-xs text-slate-500">QCVN báo hiệu đường bộ (TT 51/2024) có nhiều hình và bảng → v1 không index phần QCVN; bảng và hình trích bằng model vision chỉ được index khi qua kiểm tự động (ADR-0015).</p>
     </div>
   </div>
 
@@ -523,7 +528,7 @@
       </div>
       <div class="rounded-lg border border-slate-700 bg-slate-800/40 p-4">
         <p class="font-mono text-xs text-sky-300">provisions.jsonl</p>
-        <p class="mt-1 text-sm text-slate-400">Địa chỉ pháp lý, nội dung, provision cha, trạng thái hiệu lực, loại phương tiện, con số pháp lý</p>
+        <p class="mt-1 text-sm text-slate-400">Địa chỉ pháp lý, nội dung, provision cha, tiêu đề Chương/Mục, trạng thái hiệu lực (kèm provision sửa đổi), mã Bản corpus</p>
       </div>
       <div class="rounded-lg border border-slate-700 bg-slate-800/40 p-4">
         <p class="font-mono text-xs text-sky-300">relations.jsonl</p>
@@ -531,7 +536,7 @@
       </div>
     </div>
     <p class="mt-4 text-sm text-slate-400">
-      <strong class="text-slate-200">Chunk</strong> sinh từ đúng một provision kèm tiêu đề các provision cha; Điều quá dài tách theo Khoản, Khoản quá dài tách theo Điểm.
+      <strong class="text-slate-200">Chunk</strong> sinh từ đúng một provision kèm tiêu đề các provision cha; Điều quá dài tách theo Khoản, Khoản quá dài tách theo Điểm. Trần 512 token (lá 768, tối đa 1024) đo bằng tokenizer thật (ADR-0016); chunk của provision bị bãi bỏ không vào index (3.190 chunk).
     </p>
     <p class="mt-2 text-sm text-slate-400">
       <strong class="text-slate-200">Địa chỉ pháp lý</strong> ví dụ: <span class="font-mono text-slate-300">Điểm a Khoản 4 Điều 7 Nghị định 168/2024/NĐ-CP</span>.
@@ -569,11 +574,11 @@
     <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Offline — ingest &amp; index</p>
     <ol class="mt-4 space-y-3 text-sm">
       <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">1</span><span class="text-slate-300"><strong class="text-white">Chốt danh sách văn bản</strong> trong <code>docs/corpus/candidates.md</code>, kiểm chứng trên vbpl.vn.</span></li>
-      <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">2</span><span class="text-slate-300"><strong class="text-white">Tải HTML/DOCX</strong> từ vbpl.vn.</span></li>
+      <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">2</span><span class="text-slate-300"><strong class="text-white">Tải HTML/DOCX</strong> từ vbpl.vn, PDF từ Công báo hoặc datafiles.chinhphu.vn khi không có HTML; commit mọi file nguồn (ADR-0010).</span></li>
       <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">3</span><span class="text-slate-300"><strong class="text-white">Parser</strong> tách văn bản thành cây provision (Chương › Mục › Điều › Khoản › Điểm) + gán trạng thái hiệu lực ở mức provision.</span></li>
       <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">4</span><span class="text-slate-300"><strong class="text-white">Chunker thích ứng</strong> sinh chunk từ provision, kèm tiêu đề cha.</span></li>
       <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">5</span><span class="text-slate-300"><strong class="text-white">Trích tham chiếu chéo</strong> thành quan hệ mức provision.</span></li>
-      <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">6</span><span class="text-slate-300"><strong class="text-white">Ghi jsonl + nạp</strong> vào Postgres, index vào Qdrant và BM25X.</span></li>
+      <li class="flex gap-3"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 font-mono text-xs text-slate-400">6</span><span class="text-slate-300"><strong class="text-white">Ghi jsonl và <code>chunks.jsonl</code></strong> (chunk đã áp trạng thái), nạp vào Postgres và Qdrant; BM25 dựng lại lúc khởi động từ <code>chunks.jsonl</code>.</span></li>
     </ol>
   </div>
 
@@ -584,12 +589,12 @@
       <div class="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
         <p class="font-mono text-xs text-slate-500">1 · LLM #1</p>
         <p class="mt-1 font-semibold text-white">Analyzer</p>
-        <p class="mt-1 text-xs text-slate-400">JSON schema: ý định, câu hỏi viết lại độc lập, địa chỉ pháp lý nhắc tới, loại phương tiện, câu hỏi con. Nhận 6 lượt gần nhất.</p>
+        <p class="mt-1 text-xs text-slate-400">JSON schema: ý định, câu hỏi viết lại độc lập, loại phương tiện, câu hỏi con (địa chỉ pháp lý do code nhận diện, ADR-0004). Nhận 6 lượt gần nhất.</p>
       </div>
       <div class="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
         <p class="font-mono text-xs text-slate-500">2 · code</p>
         <p class="mt-1 font-semibold text-white">Retrieve</p>
-        <p class="mt-1 text-xs text-slate-400">Địa chỉ pháp lý + BM25X + dense → RRF → lọc hiệu lực/loại phương tiện → mở rộng tham chiếu chéo → rerank</p>
+        <p class="mt-1 text-xs text-slate-400">Chuẩn hoá truy vấn → BM25 + dense → RRF → rerank → tra địa chỉ pháp lý → hiệu lực (ghi chú) → mở rộng tham chiếu chéo → đúng N chunk</p>
       </div>
       <div class="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
         <p class="font-mono text-xs text-slate-500">3 · LLM #2</p>
@@ -612,7 +617,7 @@
 
   <!-- Ablation -->
   <h3 class="mt-10 text-lg font-semibold text-white">Bảng ablation</h3>
-  <p class="mt-2 text-sm text-slate-400">Cùng gold set, so sánh bằng paired bootstrap.</p>
+  <p class="mt-2 text-sm text-slate-400">Cùng ngân sách N chunk bằng chứng (ADR-0018), so sánh bằng paired bootstrap; một bước chỉ bật trong sản phẩm khi qua quy tắc ADR-0019. Tham số tune trên dev set; gold set chỉ để báo cáo.</p>
 
   <div class="mt-5 space-y-4">
     <div class="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
@@ -629,15 +634,16 @@
         <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">R1 gốc</span><span class="text-slate-600">→</span>
         <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">R2 checkpoint-4500</span><span class="text-slate-600">→</span>
         <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">R3 fine-tune traffic</span>
-        <span class="text-xs text-slate-500">— bị cắt trước tiên nếu trễ tiến độ</span>
+        <span class="text-xs text-slate-500">— nếu trễ thì cắt theo thứ tự R3, rồi S3b, rồi S2</span>
       </div>
     </div>
     <div class="rounded-xl border border-sky-900/50 bg-sky-950/10 p-5">
       <p class="text-xs font-semibold uppercase tracking-widest text-sky-400">RQ1 — hiểu cấu trúc</p>
       <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">S1 + tra theo địa chỉ pháp lý</span><span class="text-slate-600">→</span>
-        <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">S2 + tham chiếu chéo</span><span class="text-slate-600">→</span>
-        <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">S3 + lọc hiệu lực / loại phương tiện</span>
+        <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">S2 + mở rộng tham chiếu</span><span class="text-slate-600">→</span>
+        <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">S3a + hiệu lực (ghi chú, ưu tiên provision mới)</span><span class="text-slate-600">→</span>
+        <span class="rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs text-slate-300">S3b + chuẩn hoá truy vấn (loại phương tiện, viết tắt)</span>
       </div>
     </div>
     <div class="rounded-xl border border-emerald-900/50 bg-emerald-950/10 p-5">
@@ -658,8 +664,8 @@
     <div class="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
       <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Gold set vs Dev set</p>
       <ul class="mt-3 space-y-2 text-sm text-slate-300">
-        <li>• <strong class="text-white">Gold:</strong> 100 câu, LLM viết nháp → chủ dự án duyệt và viết lại theo cách người dùng thật hỏi. Khóa, chỉ báo cáo.</li>
-        <li>• <strong class="text-white">Dev:</strong> câu hỏi tổng hợp do LLM sinh, dùng để tinh chỉnh tham số.</li>
+        <li>• <strong class="text-white">Gold:</strong> 100 câu, LLM viết nháp → chủ dự án duyệt và viết lại theo cách người dùng thật hỏi. Khóa, chỉ báo cáo; hiện là bản nháp chờ duyệt.</li>
+        <li>• <strong class="text-white">Dev:</strong> câu hỏi tổng hợp (89 câu template tất định + 38 câu LLM + 14 câu LLM có địa chỉ), dùng để tinh chỉnh tham số.</li>
         <li>• Dữ liệu fine-tune reranker do LLM sinh; loại câu gần trùng gold set theo độ tương đồng embedding.</li>
       </ul>
     </div>
@@ -673,7 +679,7 @@
     </div>
   </div>
 
-  <p class="mt-6 text-xs text-slate-500">Nguồn: PLAN.md, ADR-0003, ADR-0004, ADR-0009</p>
+  <p class="mt-6 text-xs text-slate-500">Nguồn: PLAN.md, ADR-0003, ADR-0004, ADR-0009, ADR-0013, ADR-0018, ADR-0019</p>
 </section>
 
 <!-- ============ PROGRESS ============ -->
@@ -681,9 +687,9 @@
   <h2 class="text-2xl font-bold text-white">Tiến độ</h2>
   <div class="mt-4 flex items-center gap-4">
     <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-800">
-      <div class="h-full w-0 rounded-full bg-sky-500"></div>
+      <div class="h-full w-1/3 rounded-full bg-sky-500"></div>
     </div>
-    <span class="text-sm text-slate-400">0 / 6 giai đoạn</span>
+    <span class="text-sm text-slate-400">2 / 6 giai đoạn (P2 và P3 đang làm)</span>
   </div>
   <p class="mt-3 text-sm text-slate-500">05/10/2026 → freeze 31/10/2026. Không có <code>TODO.md</code> riêng: mỗi giai đoạn tách thành ticket trong <code>.scratch/&lt;feature-slug&gt;/</code>, trạng thái cập nhật tại đây và trong <code>PLAN.md</code>.</p>
 
@@ -694,10 +700,10 @@
         <span class="font-mono text-sm font-semibold text-sky-400">P0</span>
         <span class="font-semibold text-white">Khởi tạo + spike</span>
         <span class="text-sm text-slate-500">05–07/10</span>
-        <span class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-amber-400">⏳ chưa bắt đầu</span>
+        <span class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-emerald-400">✅ xong</span>
       </div>
       <p class="mt-3 text-sm text-slate-400">Khung repo (uv, ruff, pytest, compose PG + Qdrant). Spike BM25X. Gọi thử LiteLLM với Gemini và Ollama để lấy JSON theo schema, pin phiên bản và hash. Đo VRAM khi chạy embedding + reranker trên GTX 1660S.</p>
-      <p class="mt-2 text-xs text-emerald-400">Cổng qua: BM25X đạt (nếu không → fallback BM25Retriever); model vừa VRAM.</p>
+      <p class="mt-2 text-xs text-emerald-400">Kết quả: BM25X trượt cả 3 cổng spike → BM25 tự viết (ADR-0014); model vừa VRAM.</p>
     </div>
     <!-- P1 -->
     <div class="rounded-xl border border-rose-900/60 bg-rose-950/10 p-5">
@@ -707,11 +713,11 @@
         <span class="text-sm text-slate-500">06–12/10</span>
         <span class="ml-auto flex items-center gap-2">
           <span class="rounded bg-rose-900/60 px-2 py-0.5 text-xs text-rose-200">đường găng</span>
-          <span class="rounded-full bg-slate-800 px-3 py-1 text-xs text-amber-400">⏳ chưa bắt đầu</span>
+          <span class="rounded-full bg-slate-800 px-3 py-1 text-xs text-emerald-400">✅ xong</span>
         </span>
       </div>
-      <p class="mt-3 text-sm text-slate-400">Chốt danh sách văn bản, tải HTML/DOCX. Parser tách thành provision. Chunker thích ứng. Trích tham chiếu chéo. Ghi jsonl, nạp Postgres, index Qdrant + BM25X.</p>
-      <p class="mt-2 text-xs text-emerald-400">Cổng qua: test parser trên mẫu NĐ 168 và Luật 36 (VBHN).</p>
+      <p class="mt-3 text-sm text-slate-400">Chốt danh sách văn bản, tải HTML/DOCX. Parser tách thành provision. Chunker thích ứng. Trích tham chiếu chéo. Ghi jsonl, nạp Postgres, index Qdrant và BM25 tự viết.</p>
+      <p class="mt-2 text-xs text-emerald-400">Cổng qua: test parser trên mẫu NĐ 168 và Luật 36 (VBHN); đã đóng 08/10/2026 (19 đơn vị, 32.040 provision; ticket 22 để backlog).</p>
     </div>
     <!-- P2 -->
     <div class="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
@@ -719,10 +725,10 @@
         <span class="font-mono text-sm font-semibold text-sky-400">P2</span>
         <span class="font-semibold text-white">Đánh giá</span>
         <span class="text-sm text-slate-500">09–15/10</span>
-        <span class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-amber-400">⏳ chưa bắt đầu</span>
+        <span class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-sky-400">🔄 đang làm</span>
       </div>
       <p class="mt-3 text-sm text-slate-400">Gold set 100 câu (LLM nháp, chủ dự án duyệt). Dev set tổng hợp. Metric mức provision kèm paired bootstrap. Chạy B0–B2, R1, R2.</p>
-      <p class="mt-2 text-xs text-emerald-400">Cổng qua: có số baseline.</p>
+      <p class="mt-2 text-xs text-emerald-400">Cổng qua: có số baseline (đã có số thăm dò trên dev set; gold nháp chờ duyệt; R2 thiếu trọng số).</p>
     </div>
     <!-- P3 -->
     <div class="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
@@ -730,10 +736,10 @@
         <span class="font-mono text-sm font-semibold text-sky-400">P3</span>
         <span class="font-semibold text-white">Retrieval hiểu cấu trúc + fine-tune</span>
         <span class="text-sm text-slate-500">13–20/10</span>
-        <span class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-amber-400">⏳ chưa bắt đầu</span>
+        <span class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-sky-400">🔄 đang làm</span>
       </div>
-      <p class="mt-3 text-sm text-slate-400">S1–S3. Fine-tune reranker trên Kaggle T4 (R3), theo quy tắc chống rò rỉ ở ADR-0009. <span class="text-amber-300">Nếu trễ thì cắt phần fine-tune trước tiên.</span></p>
-      <p class="mt-2 text-xs text-emerald-400">Cổng qua: có số RQ1 và RQ2.</p>
+      <p class="mt-3 text-sm text-slate-400">S1–S3b (ADR-0018, ADR-0019). Fine-tune reranker trên Kaggle T4 (R3), theo quy tắc chống rò rỉ ở ADR-0009. <span class="text-amber-300">Nếu trễ thì cắt theo thứ tự: R3, rồi S3b, rồi S2.</span></p>
+      <p class="mt-2 text-xs text-emerald-400">Cổng qua: có số RQ1 và RQ2. Thiết kế đã chốt 08/10/2026: spec và 18 ticket ở <code>.scratch/p3-retrieval-seam/</code>.</p>
     </div>
     <!-- P4 -->
     <div class="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
@@ -762,17 +768,18 @@
   <div class="mt-6 rounded-xl border border-slate-800 bg-slate-900/40 p-5">
     <p class="text-xs font-semibold uppercase tracking-widest text-slate-500">Chỉ chủ dự án làm được</p>
     <ul class="mt-3 space-y-1 text-sm text-slate-300">
-      <li>• Kiểm chứng và tải văn bản (P1)</li>
-      <li>• Duyệt gold set (P2, khoảng 4–5 giờ)</li>
+      <li>• Kiểm chứng và tải văn bản (P1, đã xong)</li>
+      <li>• Duyệt gold set (P2, khoảng 4–5 giờ; đang chờ)</li>
+      <li>• Lấy trọng số checkpoint-4500 cho R2 (đang chờ)</li>
     </ul>
-    <p class="mt-4 text-xs text-slate-500">Các job GPU nặng (fine-tune, full ablation) chạy trên Kaggle. Python chạy qua <code>uv run</code>.</p>
+    <p class="mt-4 text-xs text-slate-500">Fine-tune (R3) chạy trên Kaggle; nhúng, rerank và đo hybrid chạy trên máy Arch (GTX 1660S). Python chạy qua <code>uv run</code>.</p>
   </div>
 </section>
 
 <!-- ============ ADR ============ -->
 <section id="adr" class="mt-20 border-t border-slate-800 pt-12">
   <h2 class="text-2xl font-bold text-white">Quyết định kiến trúc</h2>
-  <p class="mt-3 text-sm text-slate-400">9 ADR, tất cả <span class="text-emerald-400">accepted</span>, ngày 05/10/2026.</p>
+  <p class="mt-3 text-sm text-slate-400">19 ADR, từ 05/10 đến 08/10/2026: 18 <span class="text-emerald-400">accepted</span>, ADR-0006 đã bị ADR-0014 thay thế.</p>
 
   <div class="mt-6 grid gap-3">
     <a href="../docs/adr/0001-corpus-scope-road-traffic-core.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
@@ -803,7 +810,7 @@
     <a href="../docs/adr/0006-bm25x-lexical-engine.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
       <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0006</span>
       <span><span class="font-medium text-slate-100">Dùng BM25X làm engine truy hồi theo từ khóa, có cổng spike</span>
-      <span class="mt-1 block text-sm text-slate-400">Spike P0 phải đạt 3 điều kiện: input đã tách sẵn, có bigram, có wheel cho Python 3.11.</span></span>
+      <span class="mt-1 block text-sm text-slate-400">Bị thay thế bởi ADR-0014: BM25X trượt cả 3 cổng spike P0-02 (input đã tách sẵn, bigram, wheel cho Python 3.11).</span></span>
     </a>
     <a href="../docs/adr/0007-litellm-sdk-pinned.md" class="group flex gap-4 rounded-xl border border-amber-900/50 bg-slate-900/40 p-4 hover:border-amber-700 hover:bg-slate-900/70">
       <span class="font-mono text-xs text-slate-500 group-hover:text-amber-400">0007</span>
@@ -820,6 +827,56 @@
       <span><span class="font-medium text-slate-100">Giao thức đánh giá: gold set khóa, dev set tổng hợp, chống rò rỉ khi fine-tune</span>
       <span class="mt-1 block text-sm text-slate-400">Paired bootstrap; không kết luận từ chênh lệch dưới ~5 điểm.</span></span>
     </a>
+    <a href="../docs/adr/0010-commit-all-legal-source-files.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0010</span>
+      <span><span class="font-medium text-slate-100">Commit toàn bộ file nguồn văn bản pháp luật vào git, kể cả PDF</span>
+      <span class="mt-1 block text-sm text-slate-400">Ai clone repo cũng parse và kiểm chứng lại được đúng bản đã dùng.</span></span>
+    </a>
+    <a href="../docs/adr/0011-answer-sent-after-citation-check.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0011</span>
+      <span><span class="font-medium text-slate-100">Câu trả lời chỉ gửi sau khi qua kiểm tra trích dẫn; SSE chỉ đẩy tiến trình và bằng chứng</span>
+      <span class="mt-1 block text-sm text-slate-400">Không stream từng token, để người dùng không đọc con số pháp lý sai trước khi bị kiểm.</span></span>
+    </a>
+    <a href="../docs/adr/0012-provision-id-from-legal-address.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0012</span>
+      <span><span class="font-medium text-slate-100">ID của provision suy ra tất định từ địa chỉ pháp lý</span>
+      <span class="mt-1 block text-sm text-slate-400">ID giữ nguyên qua mỗi lần parse lại; gold set lưu bằng ID.</span></span>
+    </a>
+    <a href="../docs/adr/0013-gold-hit-same-branch.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0013</span>
+      <span><span class="font-medium text-slate-100">Một chunk trúng gold provision khi cùng nhánh trong cây cấu trúc</span>
+      <span class="mt-1 block text-sm text-slate-400">Chunk là chính gold, tổ tiên hoặc con cháu của gold thì tính là trúng.</span></span>
+    </a>
+    <a href="../docs/adr/0014-self-written-bm25-replaces-bm25x.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0014</span>
+      <span><span class="font-medium text-slate-100">Tự viết BM25 thuần stdlib thay BM25X</span>
+      <span class="mt-1 block text-sm text-slate-400">BM25X trượt cả 3 cổng spike P0-02; thay thế ADR-0006.</span></span>
+    </a>
+    <a href="../docs/adr/0015-index-annex-extracted.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0015</span>
+      <span><span class="font-medium text-slate-100">Bảng trích bằng model vision (annex_extracted) được index nhưng không trích dẫn như nguyên văn</span>
+      <span class="mt-1 block text-sm text-slate-400">Chỉ index bản trích qua kiểm tự động; gắn nhãn annex_extracted.</span></span>
+    </a>
+    <a href="../docs/adr/0016-chunk-partition-with-carried-lead-in.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0016</span>
+      <span><span class="font-medium text-slate-100">Chunk là phân hoạch theo cây provision, mang lời dẫn của provision cha; header không có tiêu đề Chương/Mục</span>
+      <span class="mt-1 block text-sm text-slate-400">Trần 512 / 768 / 1024 token đóng băng trên 19 đơn vị (3.199 chunk).</span></span>
+    </a>
+    <a href="../docs/adr/0017-clean-corpus-at-parser-boundary.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0017</span>
+      <span><span class="font-medium text-slate-100">Làm sạch corpus ở biên parser; provisions.jsonl có cấu trúc là bản chuẩn, markdown chỉ là bản xem</span>
+      <span class="mt-1 block text-sm text-slate-400">Luật làm sạch cấp node có test và nhật ký; cổng "không mất chữ".</span></span>
+    </a>
+    <a href="../docs/adr/0018-fixed-evidence-budget-across-variants.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0018</span>
+      <span><span class="font-medium text-slate-100">Mọi biến thể được so ở cùng ngân sách bằng chứng N chunk; bước cấu trúc thay chỗ, không cộng thêm</span>
+      <span class="mt-1 block text-sm text-slate-400">N = 10 chunk khởi đầu; các bước cấu trúc chiếm tối đa nửa ngân sách.</span></span>
+    </a>
+    <a href="../docs/adr/0019-stage-ship-rule-burden-of-proof.md" class="group flex gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800 hover:bg-slate-900/70">
+      <span class="font-mono text-xs text-slate-500 group-hover:text-sky-400">0019</span>
+      <span><span class="font-medium text-slate-100">Một bước truy hồi chỉ được bật trong sản phẩm khi có bằng chứng tăng, đăng ký trước; bước vì đúng đắn đo bằng test tất định</span>
+      <span class="mt-1 block text-sm text-slate-400">Cận dưới khoảng tin cậy 95% trên tầng câu hỏi mà bước nhắm tới phải lớn hơn 0.</span></span>
+    </a>
   </div>
 </section>
 
@@ -832,12 +889,14 @@
         <tr><th class="px-4 py-3">Rủi ro</th><th class="px-4 py-3">Ứng phó</th></tr>
       </thead>
       <tbody class="divide-y divide-slate-800">
-        <tr><td class="px-4 py-3 text-slate-300">BM25X không hỗ trợ input đã tách sẵn hoặc bigram</td><td class="px-4 py-3 text-slate-400">Fallback sang BM25Retriever (ADR-0006)</td></tr>
+        <tr><td class="px-4 py-3 text-slate-300">BM25X không hỗ trợ input đã tách sẵn hoặc bigram <span class="text-amber-300">(đã xảy ra ở spike P0-02)</span></td><td class="px-4 py-3 text-slate-400">Dùng BM25 tự viết thuần stdlib (ADR-0014)</td></tr>
         <tr><td class="px-4 py-3 text-slate-300">QCVN báo hiệu đường bộ nhiều hình và bảng</td><td class="px-4 py-3 text-slate-400">v1 chỉ lấy phần text</td></tr>
         <tr><td class="px-4 py-3 text-slate-300">Embedding + reranker vượt 6GB VRAM</td><td class="px-4 py-3 text-slate-400">fp16 hoặc giảm số ứng viên rerank; đo ngay ở P0</td></tr>
         <tr><td class="px-4 py-3 text-slate-300">Fine-tune quá lâu trên Kaggle</td><td class="px-4 py-3 text-slate-400">Cắt R3, giữ R1 và R2</td></tr>
         <tr><td class="px-4 py-3 text-slate-300">Duyệt gold set chậm, kéo trễ P2</td><td class="px-4 py-3 text-slate-400">LLM viết nháp sớm; duyệt theo đợt 25 câu</td></tr>
         <tr><td class="px-4 py-3 text-slate-300">100 câu không đủ để thấy khác biệt</td><td class="px-4 py-3 text-slate-400">Paired bootstrap; báo cáo khoảng tin cậy</td></tr>
+        <tr><td class="px-4 py-3 text-slate-300">Phép đo lệch khỏi thứ sản phẩm chạy (harness ghép retrieval riêng)</td><td class="px-4 py-3 text-slate-400">Một điểm vào truy hồi dùng chung; mọi biến thể so ở cùng N chunk (ADR-0018)</td></tr>
+        <tr><td class="px-4 py-3 text-slate-300">Ship một bước truy hồi chưa có bằng chứng tăng</td><td class="px-4 py-3 text-slate-400">Mặc định tắt; chỉ bật khi qua quy tắc đăng ký trước (ADR-0019)</td></tr>
       </tbody>
     </table>
   </div>
@@ -849,6 +908,8 @@
       <li>• LLM hay bịa số hiệu văn bản → chỉ ghi số hiệu đã kiểm chứng trên vbpl.vn.</li>
       <li>• "Còn hiệu lực" ≠ "chưa bị sửa đổi" → tra văn bản sửa đổi riêng cho từng văn bản.</li>
       <li>• Ở repo tham khảo, query rewrite làm giảm Recall và reranker không làm tăng Recall → đo trước khi bật.</li>
+      <li>• Kết quả đo chỉ đáng tin khi harness đo đúng thứ sẽ ship → một điểm vào truy hồi dùng chung, kiểm đơn vị xếp hạng và chuỗi đưa cho reranker.</li>
+      <li>• Khẳng định về code trong spec và ticket phải kiểm bằng lệnh trước khi ghi.</li>
     </ul>
   </div>
 </section>
@@ -863,6 +924,10 @@
     <a href="adr/0001-corpus-scope-road-traffic-core.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">docs/adr/</span><span class="mt-1 block text-slate-400">Quyết định đã chốt</span></a>
     <a href="../MEMORY.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">MEMORY.md</span><span class="mt-1 block text-slate-400">Bài học và quy ước</span></a>
     <a href="../README.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">README.md</span><span class="mt-1 block text-slate-400">Điểm vào repo</span></a>
+    <a href="../HANDOFF.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">HANDOFF.md</span><span class="mt-1 block text-slate-400">Trạng thái phiên gần nhất, việc tiếp theo</span></a>
+    <a href="gold/gold-100-draft.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">docs/gold/</span><span class="mt-1 block text-slate-400">Gold set nháp và dev set</span></a>
+    <a href="../.scratch/p3-retrieval-seam/spec.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">.scratch/</span><span class="mt-1 block text-slate-400">Spec và ticket (P3: bộ truy hồi dùng chung)</span></a>
+    <a href="research/aitracuuluat.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">docs/research/</span><span class="mt-1 block text-slate-400">Tài liệu tham khảo (có tài liệu lịch sử từ dự án cũ)</span></a>
   </div>
 </section>
 
@@ -870,7 +935,7 @@
 
 <footer class="border-t border-slate-800 py-8">
   <div class="mx-auto max-w-6xl px-5 text-xs text-slate-500">
-    <p>Tổng hợp từ <code>README.md</code>, <code>CONTEXT.md</code>, <code>PLAN.md</code>, <code>MEMORY.md</code>, <code>docs/adr/*</code>, <code>docs/corpus/candidates.md</code> — trạng thái 05/10/2026.</p>
+    <p>Tổng hợp từ <code>README.md</code>, <code>CONTEXT.md</code>, <code>PLAN.md</code>, <code>MEMORY.md</code>, <code>HANDOFF.md</code>, <code>docs/adr/*</code>, <code>docs/corpus/candidates.md</code> — cập nhật 08/10/2026.</p>
     <p class="mt-2 text-amber-500/80">Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.</p>
   </div>
 </footer>
