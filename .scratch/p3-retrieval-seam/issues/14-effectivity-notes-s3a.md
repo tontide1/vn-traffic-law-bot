@@ -9,7 +9,7 @@
 
 **Ghi chú hiệu lực** là dữ liệu có cấu trúc do **code** sinh (loại ghi chú, provision liên quan, provision hoặc văn bản nguồn, ngày), không do LLM; đi kèm Bằng chứng; **không chiếm ô** trong N. S3a được kiểm bằng test tất định chứ không bằng Recall (ADR-0019).
 
-**Đọc trước:** [spec](../spec.md) (mục Hiệu lực và Ghi chú hiệu lực; Testing Decisions), ADR-0002, ADR-0018, ADR-0019, `CONTEXT.md` (Ghi chú hiệu lực, Trạng thái hiệu lực, Provision sửa đổi), kết luận của ticket 03.
+**Đọc trước:** [spec](../spec.md) (mục Hiệu lực và Ghi chú hiệu lực; Testing Decisions), ADR-0002, ADR-0018, ADR-0019, `CONTEXT.md` (Ghi chú hiệu lực, Trạng thái hiệu lực, Provision sửa đổi), kết luận của ticket 03 (nhóm G1 giữ "chỉ Ghi chú"; đề xuất phân biệt sửa đổi trực tiếp và gián tiếp, stub "(Được bãi bỏ)", và danh sách dò hiệu lực tương lai ở mục D2 làm điểm xuất phát cho bảng).
 
 **Chạy trên:** Ubuntu (fixture và Bản corpus chốt đều nhẹ); chỉ chạy test nhắm đích.
 
@@ -20,6 +20,7 @@
 - [ ] Mở rộng fixture dùng chung (không dựng riêng) với: provision bãi bỏ, provision bị sửa đổi có văn bản sửa đổi riêng, provision có `via` nằm trong bản hợp nhất, chunk thuộc bảng hiệu lực tương lai.
 - [ ] Chunk bị sửa đổi mà văn bản sửa đổi riêng nằm trong index: chunk sửa đổi nằm ngay trước + Ghi chú; tổng ô S3a ≤ 2; thay chỗ ứng viên thấp nhất; Bằng chứng vẫn đúng N.
 - [ ] Chunk có `via` nằm trong bản hợp nhất: chỉ có Ghi chú, không thêm chunk.
+- [ ] Ghi chú phân biệt sửa đổi **trực tiếp** (provision hoặc provision con trong thân chunk có `via` riêng) và **gián tiếp** (chỉ thừa hưởng `bi_sua_doi` từ cha; khoảng 70/418 chunk, ví dụ `41/VBHN-BCA@2025-09-11:Điều3.Khoản1`); ghi gián tiếp không khẳng định chính chunk bị sửa và không làm chunk sửa đổi được đặt lên trước (kết luận ticket 03).
 - [ ] Địa chỉ trỏ provision bị bãi bỏ: không chunk, có Ghi chú nêu provision hoặc văn bản bãi bỏ. Trên Bản corpus chốt cả 38 provision bãi bỏ đều sinh Ghi chú khi được tra.
 - [ ] Bảng hiệu lực tương lai nằm trong git, mỗi dòng có nguồn (ID provision và câu nêu ngày); test kiểm ID tồn tại và câu nêu ngày có trong chữ nguồn; chunk thuộc bảng có Ghi chú ngày khi ngày > "hôm nay", và **không** có khi ngày đã qua.
 - [ ] Ghi chú là dữ liệu có cấu trúc, không chiếm ô N, đi kèm Bằng chứng (test).
