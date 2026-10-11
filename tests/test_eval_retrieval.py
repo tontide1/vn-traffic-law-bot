@@ -6,8 +6,10 @@ Một smoke-test chạy CLI trên Bản corpus chốt với gold nhỏ + `--limi
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import math
+import sys
 
 import pytest
 
@@ -23,6 +25,27 @@ from traffic_law_chatbot.retrieval.eval import (
     reciprocal_rank,
     rrf_fuse,
 )
+
+from traffic_law_chatbot.retrieval.embed_index import COLLECTION
+
+QDRANT_URL = "http://127.0.0.1:6333"
+
+_HAS_EMBED_LIBS = all(
+    importlib.util.find_spec(name) is not None
+    for name in ("sentence_transformers", "qdrant_client")
+)
+
+
+def _qdrant_alive() -> bool:
+    if not _HAS_EMBED_LIBS:
+        return False
+    try:
+        from qdrant_client import QdrantClient
+
+        QdrantClient(url=QDRANT_URL).get_collection(COLLECTION)
+    except Exception:  # noqa: BLE001 - thiếu service là điều kiện skip, không phải lỗi test
+        return False
+    return True
 
 # Cây 3 tầng: Điều 1 > Khoản 1 > Điểm a, Điểm b; Điều 2 > Khoản 1
 PARENT = {
@@ -299,3 +322,81 @@ def test_load_gold_nhieu_tep_cho_hop(tmp_path):
     questions = load_gold(f"{one},{two}")
     assert len(questions) == 2
     assert [q.qid for q in questions] == ["a:1", "b:1"]
+
+
+def test_load_gold_nhan_cau_ghep_nhieu_gold_va_tier_l4(tmp_path):
+    """Dòng câu ghép L4/compound: gold là hợp hai gold, tier giữ để --tier lọc."""
+    gold = tmp_path / "compound.jsonl"
+    gold.write_text(
+        json.dumps(
+            {
+                "question": "Theo Điều 5 Thông tư A là gì; đồng thời, "
+                "khoản 2 điều 7 thông tư B nói gì?",
+                "tier": "L4/compound",
+                "gold_provision_ids": ["A:Điều5", "B:Điều7.Khoản2"],
+                "gold_doc_ids": ["A", "B"],
+                "parts": ["Theo Điều 5 Thông tư A là gì?",
+                "Khoản 2 Điều 7 Thông tư B nói gì?"],
+                "stratum": "A+B",
+                "seed": 20261012,
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    questions = load_gold(gold)
+    assert len(questions) == 1
+    assert questions[0].golds == ("A:Điều5", "B:Điều7.Khoản2")
+    assert "l4" in questions[0].tier.lower()
+    assert "compound" in questions[0].tier.lower()
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(
+    not (_HAS_EMBED_LIBS and _qdrant_alive()),
+    reason=f"cần extra embed + Qdrant sống và collection {COLLECTION} tồn tại",
+)
+def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
+    # Test tạm thời: ticket 09 thay bằng baseline mới theo đơn vị N chunk.
+    # Gold 08/10/2026 (devset-v1+devset-v1-llm = 127 câu); đổi gold đo lại pin.
+    out = tmp_path / "out.json"
+    spec = importlib.util.spec_from_file_location(
+        "eval_retrieval_parity", "scripts/eval_retrieval.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["eval_retrieval_parity"] = module
+    spec.loader.exec_module(module)
+    assert (
+        module.main(
+            [
+                "--gold",
+                "docs/gold/devset-v1.jsonl,docs/gold/devset-v1-llm.jsonl",
+                "--variant",
+                "b2,b2s1",
+                "--k",
+                "5,10",
+                "--baseline",
+                "b2",
+                "--out",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert written["questions"] == 127
+    assert written["corpus"] == "2026-10-08@bfc575b04422"
+
+    res_b2 = written["results"]["b2"]
+    assert res_b2["recall@5"] == pytest.approx(0.2992, abs=1e-4)
+    assert res_b2["recall@10"] == pytest.approx(0.3858, abs=1e-4)
+    assert res_b2["mrr"] == pytest.approx(0.1994, abs=1e-4)
+    assert res_b2["ndcg@10"] == pytest.approx(0.2430, abs=1e-4)
+
+    res_b2s1 = written["results"]["b2s1"]
+    assert res_b2s1["recall@5"] == pytest.approx(0.6220, abs=1e-4)
+    assert res_b2s1["recall@10"] == pytest.approx(0.6693, abs=1e-4)
+    assert res_b2s1["mrr"] == pytest.approx(0.5780, abs=1e-4)
+    assert res_b2s1["ndcg@10"] == pytest.approx(0.5995, abs=1e-4)
+

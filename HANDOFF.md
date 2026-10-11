@@ -105,6 +105,12 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
    không có trên Hub. `.env` **CÓ `KAGGLE_API_TOKEN`** nhưng máy không có `~/.kaggle/kaggle.json` ⇒ nếu checkpoint được
    publish trên Kaggle, cần **tên dataset/model**; nếu không thì cần chủ dự án đưa trọng số. Harness nổ rõ ràng
    (`ModelUnavailable`) chứ không bịa số.
+   **Đã gỡ (09/10/2026, Arch):** trọng số nằm ở dataset Kaggle `tntiphan/uit-dsc-2026-artifacts`
+   (`reranker/checkpoint-4500/model.safetensors`, 2.271.071.804 byte); đã tải 1 file này về
+   `artifacts/reranker/checkpoint-4500/` trong project (cả thư mục checkpoint dạng `from_pretrained`;
+   `/artifacts/` đã gitignore nên không phình repo; xác thực bằng `KAGGLE_USERNAME=tntiphan` +
+   `KAGGLE_API_TOKEN` trong `.env`, không ghi file credential nào; header safetensors hợp lệ: 393 tensor).
+   Ticket 12 đo lại R2 được mở khóa (`--r2-weights artifacts/reranker/checkpoint-4500`).
 2. **Duyệt gold set** (đường găng P2): `docs/gold/gold-100-draft.md`. 4 điểm cần quyết: (a) câu 11 "phạt nguội" —
    gold `73/2024 Điều 16` hay `168/2024`; (b) câu 95 bỏ để nhóm S3 đúng 8 câu bãi bỏ thuần; (c) **5 gold "không thể
    trúng"** (bãi bỏ toàn bộ/annex/`index=false`) — đề nghị **giữ làm nhóm đo "tỷ lệ từ chối đúng"**; (d) **2 câu S1

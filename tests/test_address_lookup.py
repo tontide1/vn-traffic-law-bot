@@ -14,8 +14,31 @@ import pytest
 
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
+from traffic_law_chatbot.retrieval.embed_index import COLLECTION
 
 CORPUS_CODE = "2026-10-08@bfc575b04422"
+
+QDRANT_URL = "http://127.0.0.1:6333"
+
+# `--variant s1` đi qua dense (Qdrant + model nhúng): thiếu extra `embed`
+# hoặc Qdrant là đỏ giả, không phải lỗi sản phẩm — tự skip như các test
+# `integration` ở tests/test_embed_index.py.
+_HAS_EMBED_LIBS = all(
+    importlib.util.find_spec(name) is not None
+    for name in ("sentence_transformers", "qdrant_client")
+)
+
+
+def _qdrant_alive() -> bool:
+    if not _HAS_EMBED_LIBS:
+        return False
+    try:
+        from qdrant_client import QdrantClient
+
+        QdrantClient(url=QDRANT_URL).get_collection(COLLECTION)
+    except Exception:  # noqa: BLE001 - thiếu service là điều kiện skip, không phải lỗi test
+        return False
+    return True
 
 # 13 câu S1 của gold nháp v2 (11 S1/L1 + 2 S1/S3) + gold tương ứng.
 S1_QUESTIONS = (
@@ -168,6 +191,11 @@ def test_dia_chi_bi_loc_khoi_corpus_tra_null_trung_thuc(index):
     )
 
 
+@pytest.mark.integration
+@pytest.mark.skipif(
+    not (_HAS_EMBED_LIBS and _qdrant_alive()),
+    reason=f"cần extra embed + Qdrant sống và collection {COLLECTION} tồn tại",
+)
 def test_cli_variant_s1_chay_tren_corpus_chot(capsys):
     """`--variant s1` chạy được trên Bản corpus chốt và in mã Bản corpus."""
     spec = importlib.util.spec_from_file_location(

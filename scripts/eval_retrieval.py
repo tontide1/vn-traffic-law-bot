@@ -45,6 +45,7 @@ from traffic_law_chatbot.retrieval.compose import (
     reranked_rankings,
     s1_rankings,
 )
+from traffic_law_chatbot.retrieval.embed_index import COLLECTION
 
 # Phép ghép nằm ở `retrieval.compose` (ticket P3-01); script giữ các tên cũ để các
 # test nạp script theo đường dẫn không phải sửa.
@@ -218,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
         help="hằng số RRF cho b2/b2s1 (mặc định 60)",
     )
     parser.add_argument("--artifacts", type=Path, default=build.COMMITTED)
-    parser.add_argument("--collection", default="traffic_law_chunks")
+    parser.add_argument("--collection", default=COLLECTION)
     parser.add_argument("--url", default="http://127.0.0.1:6333")
     parser.add_argument("--limit", type=int, default=0, help="chỉ chạy N câu đầu")
     parser.add_argument(

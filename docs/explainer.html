@@ -267,55 +267,55 @@
 
             <!-- SVG Funnel / Bar Chart -->
             <div class="mt-4">
-              <svg viewBox="0 0 600 290" class="w-full h-auto font-sans" xmlns="http://www.w3.org/2000/svg">
+              <svg viewBox="0 0 600 380" class="w-full h-auto font-sans" xmlns="http://www.w3.org/2000/svg">
                 <!-- Background grid lines -->
-                <line x1="180" y1="20" x2="180" y2="250" stroke="#334155" stroke-dasharray="3,3" />
-                <line x1="380" y1="20" x2="380" y2="250" stroke="#334155" stroke-dasharray="3,3" />
+                <line x1="180" y1="10" x2="180" y2="360" stroke="#334155" stroke-dasharray="3,3" />
+                <line x1="380" y1="10" x2="380" y2="360" stroke="#334155" stroke-dasharray="3,3" />
 
                 <!-- Stage 1: File nguồn & đơn vị index -->
-                <rect x="20" y="25" width="560" height="38" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
-                <text x="35" y="49" fill="#f8fafc" font-size="12" font-weight="bold">19 Đơn vị index</text>
-                <text x="180" y="49" fill="#94a3b8" font-size="11">28 văn bản index=true (50 bản ghi trong documents.jsonl)</text>
-                <text x="560" y="49" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="end">100% commit git</text>
+                <rect x="20" y="10" width="560" height="54" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+                <text x="35" y="32" fill="#f8fafc" font-size="12" font-weight="bold">19 Đơn vị index</text>
+                <text x="565" y="32" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="end">100% commit git</text>
+                <text x="35" y="52" fill="#94a3b8" font-size="11">28 văn bản index=true · 50 bản ghi trong documents.jsonl</text>
 
                 <!-- Connector -->
-                <line x1="300" y1="63" x2="300" y2="78" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+                <line x1="300" y1="64" x2="300" y2="78" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
 
                 <!-- Stage 2: Provisions -->
-                <rect x="50" y="78" width="500" height="42" rx="6" fill="#1e293b" stroke="#818cf8" stroke-width="1.5" />
-                <text x="65" y="103" fill="#f8fafc" font-size="12" font-weight="bold">32.040 Provision</text>
-                <text x="210" y="96" fill="#cbd5e1" font-size="11">11.879 ID duy nhất · 0 trùng lặp</text>
-                <text x="210" y="112" fill="#94a3b8" font-size="10">31.181 còn hiệu lực · 821 bị sửa đổi · 38 bị bãi bỏ</text>
-                <text x="535" y="103" fill="#818cf8" font-size="11" font-weight="bold" text-anchor="end">Parser sạch biên</text>
+                <rect x="50" y="78" width="500" height="66" rx="6" fill="#1e293b" stroke="#818cf8" stroke-width="1.5" />
+                <text x="65" y="100" fill="#f8fafc" font-size="12" font-weight="bold">32.040 Provision</text>
+                <text x="535" y="100" fill="#818cf8" font-size="11" font-weight="bold" text-anchor="end">Parser sạch biên</text>
+                <text x="65" y="120" fill="#cbd5e1" font-size="11">11.879 ID duy nhất · 0 trùng lặp</text>
+                <text x="65" y="136" fill="#94a3b8" font-size="10">31.181 còn hiệu lực · 821 bị sửa đổi · 38 bị bãi bỏ</text>
 
                 <!-- Connector -->
-                <line x1="300" y1="120" x2="300" y2="135" stroke="#64748b" stroke-width="2" />
+                <line x1="300" y1="144" x2="300" y2="156" stroke="#64748b" stroke-width="2" />
 
                 <!-- Stage 3: Quan hệ -->
-                <rect x="80" y="135" width="440" height="40" rx="6" fill="#1e293b" stroke="#c084fc" stroke-width="1.5" />
-                <text x="95" y="159" fill="#f8fafc" font-size="12" font-weight="bold">4.947 Quan hệ</text>
-                <text x="220" y="154" fill="#cbd5e1" font-size="11">3.835 tham chiếu chéo · 1.059 sửa đổi · 53 cấp VB</text>
-                <text x="220" y="169" fill="#94a3b8" font-size="10">Chấm chéo mẫu 99/99 đúng (100%)</text>
-                <text x="505" y="159" fill="#c084fc" font-size="11" font-weight="bold" text-anchor="end">relations_both</text>
+                <rect x="80" y="156" width="440" height="66" rx="6" fill="#1e293b" stroke="#c084fc" stroke-width="1.5" />
+                <text x="95" y="178" fill="#f8fafc" font-size="12" font-weight="bold">4.947 Quan hệ</text>
+                <text x="505" y="178" fill="#c084fc" font-size="11" font-weight="bold" text-anchor="end">relations_both</text>
+                <text x="95" y="198" fill="#cbd5e1" font-size="11">3.835 tham chiếu chéo · 1.059 sửa đổi · 53 cấp VB</text>
+                <text x="95" y="214" fill="#94a3b8" font-size="10">Chấm chéo mẫu 99/99 đúng (100%)</text>
 
                 <!-- Connector -->
-                <line x1="300" y1="175" x2="300" y2="190" stroke="#64748b" stroke-width="2" />
+                <line x1="300" y1="222" x2="300" y2="234" stroke="#64748b" stroke-width="2" />
 
                 <!-- Stage 4: Chunks -->
-                <rect x="110" y="190" width="380" height="42" rx="6" fill="#0f172a" stroke="#34d399" stroke-width="1.5" />
-                <text x="125" y="211" fill="#f8fafc" font-size="12" font-weight="bold">3.199 Chunk</text>
-                <text x="235" y="207" fill="#cbd5e1" font-size="11">Token: trung vị 164 · p90 377 · max 763</text>
-                <text x="235" y="223" fill="#94a3b8" font-size="10">Mang Lời dẫn cha · Trần đóng băng 512/768</text>
-                <text x="475" y="211" fill="#34d399" font-size="11" font-weight="bold" text-anchor="end">ADR-0016</text>
+                <rect x="110" y="234" width="380" height="66" rx="6" fill="#0f172a" stroke="#34d399" stroke-width="1.5" />
+                <text x="125" y="256" fill="#f8fafc" font-size="12" font-weight="bold">3.199 Chunk</text>
+                <text x="475" y="256" fill="#34d399" font-size="11" font-weight="bold" text-anchor="end">ADR-0016</text>
+                <text x="125" y="276" fill="#cbd5e1" font-size="11">Token: trung vị 164 · p90 377 · max 763</text>
+                <text x="125" y="292" fill="#94a3b8" font-size="10">Mang Lời dẫn cha · Trần đóng băng 512/768</text>
 
                 <!-- Connector -->
-                <line x1="300" y1="232" x2="300" y2="247" stroke="#64748b" stroke-width="2" />
+                <line x1="300" y1="300" x2="300" y2="312" stroke="#64748b" stroke-width="2" />
 
                 <!-- Stage 5: Vào Index -->
-                <rect x="140" y="247" width="320" height="36" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.5" />
-                <text x="155" y="270" fill="#ecfdf5" font-size="12" font-weight="bold">3.190 Chunk vào Index</text>
-                <text x="315" y="270" fill="#a7f3d0" font-size="11">(Loại bỏ 9 chunk thuộc provision bãi bỏ)</text>
-                <text x="445" y="270" fill="#ecfdf5" font-size="11" font-weight="bold" text-anchor="end">BM25 + Qdrant</text>
+                <rect x="140" y="312" width="320" height="52" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.5" />
+                <text x="155" y="334" fill="#ecfdf5" font-size="12" font-weight="bold">3.190 Chunk vào Index</text>
+                <text x="445" y="334" fill="#ecfdf5" font-size="11" font-weight="bold" text-anchor="end">BM25 + Qdrant</text>
+                <text x="155" y="352" fill="#a7f3d0" font-size="10">(Loại 9 chunk thuộc provision bãi bỏ)</text>
               </svg>
             </div>
 
