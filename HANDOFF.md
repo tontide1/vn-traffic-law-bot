@@ -1,6 +1,6 @@
-# HANDOFF — 08/10/2026 (Ubuntu → **Arch**, sau phiên thiết kế chủ đề 1 của P3)
+# HANDOFF — 12/10/2026 (Ubuntu → **Arch**, sau phiên chốt gold set)
 
-**Việc đầu tiên trên Arch:** đọc `.scratch/p3-retrieval-seam/spec.md`, rồi làm ticket trong `.scratch/p3-retrieval-seam/issues/` (01–06 không có blocker; đồ thị blocking nằm ở dòng `Blocked by` của từng ticket). Phiên Ubuntu này chỉ thiết kế và viết tài liệu, **chưa viết dòng code nào của bộ truy hồi**.
+**Việc đầu tiên trên Arch:** (1) `git pull`; (2) chạy hai test integration bị skip trên Ubuntu: `uv run --extra embed pytest tests/test_address_lookup.py::test_cli_variant_s1_chay_tren_corpus_chot tests/test_eval_retrieval.py::test_cli_parity_union_b2_b2s1_tren_devset` (kiểm harness đổi ở `3897730` trên Qdrant thật; devset có 0 gold không thể trúng nên số ghim phải giữ nguyên); (3) làm ticket P3 theo §9, đọc `.scratch/p3-retrieval-seam/spec.md` trước khi viết code bộ truy hồi.
 
 Phiên Arch trước (07–08/10) chạy ở `vn-traffic-law-bot`, workspace Herdr `w6`. Kiến trúc sư: pi `w6:p1`;
 agent viết code: pi `w6:p5`, opencode `w6:p7`, pi thứ hai `w6:pA` (worktree `.worktrees/t13`); QA/vision: omp `w6:p3`.
@@ -10,7 +10,7 @@ agent viết code: pi `w6:p5`, opencode `w6:p7`, pi thứ hai `w6:pA` (worktree 
 
 **P1 Corpus đã ĐÓNG và đã kiểm độc lập** (đủ 19 đơn vị, Bản corpus chốt đã commit, quan hệ + trạng thái chấm chéo
 99/99, trần chunk đóng băng, BM25 + Qdrant + PostgreSQL đã chạy thật). **P2 đã có đủ đầu vào** (harness đo metric +
-paired bootstrap, dev set 127+14 câu, gold nháp 100 câu chờ chủ dự án duyệt). **P3 đã mở màn**: S1 tra theo địa chỉ
+paired bootstrap, dev set 127+14 câu, gold-100 đã chốt 12/10/2026, tệp còn tên `draft`). **P3 đã mở màn**: S1 tra theo địa chỉ
 pháp lý đã có và vừa được sửa một kết quả âm quan trọng; reranker R1 đo được, **R2 chưa vì thiếu trọng số checkpoint-4500**. Thiết kế truy hồi hiểu cấu trúc đã **chốt ngày 08/10/2026** (20 quyết định: ADR-0018 ngân sách bằng chứng N chunk cố định, ADR-0019 quy tắc bật bước, addendum ADR-0004 và ADR-0008); spec và 18 ticket ở `.scratch/p3-retrieval-seam/`.
 
 ## 2. Số chốt của Bản corpus (dùng cho báo cáo — ĐỪNG đổi nếu không mint bản mới)
@@ -45,7 +45,7 @@ mức dòng cho PDF (**22 part / 59.908 dòng → 0 vi phạm**), chấm chéo q
 | 20 PostgreSQL | ✅ | `db/` (psycopg 3, SQL migration, view `relations_both`); đã nạp thật |
 | 21 cổng block PDF | ✅ | `seam_gate.pdf_block_violations` |
 | 22 lỗ parser PDF | ⏸️ backlog | 5 ca, 3/5 sửa được nhưng **bản vá làm mất 1.054 ID** ⇒ để vòng sau; bằng chứng ở `reports/pi-ticket22-parser-fixes.patch` |
-| P3: spec + 18 ticket | ✅ thiết kế (08/10) | `.scratch/p3-retrieval-seam/spec.md` và `issues/01…18`; chưa ticket nào bắt đầu |
+| P3: spec + 18 ticket | ✅ thiết kế (08/10) | `.scratch/p3-retrieval-seam/spec.md` và `issues/01…18`; 01, 03, 04 done; 02 còn 1 ô chờ Arch; còn lại chưa làm |
 
 **P2/P3 đã làm thêm (ngoài ticket):**
 - `retrieval/eval.py` + `scripts/eval_retrieval.py`: Recall@5/10, MRR, nDCG@10 **mức provision** (ADR-0003), `branch_hit`
@@ -55,7 +55,7 @@ mức dòng cho PDF (**22 part / 59.908 dòng → 0 vi phạm**), chấm chéo q
 - Dev set: `docs/gold/devset-v1.jsonl` (89 câu template, tất định theo seed) + `docs/gold/devset-v1-llm.jsonl` (38 câu
   LLM, không nêu địa chỉ) + `docs/gold/devset-v1-llm-addr.jsonl` (14 câu LLM **có** địa chỉ) + 2 tệp `-raw` giữ bằng
   chứng sinh. Union 127 câu (template + LLM).
-- `docs/gold/gold-100-draft.md`: **gold nháp 100 câu** (chờ chủ dự án duyệt) + mục "Kiểm máy của kiến trúc sư".
+- `docs/gold/gold-100-draft.md`: **gold 100 câu, đã chốt 12/10/2026** (6 vòng rà độc lập; tệp còn tên `draft`, harness còn in banner NHÁP vì nhận theo tên tệp) + mục "Kiểm máy của kiến trúc sư".
 - `retrieval/address_lookup.py` (**S1**) + `retrieval/rerank.py` (**R1/R2**).
 
 ## 4. Số đo đã có (đều là **số thăm dò**, chỉ báo cáo sau khi gold chốt)
@@ -181,7 +181,7 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
 
 ## 9. Việc tiếp theo (thứ tự đề xuất)
 
-1. **Mốc đăng ký trước (ADR-0019):** commit chứa ADR-0018, ADR-0019 và spec P3 (`git log -- docs/adr/0019-*`) phải có **trước** khi chạy bất kỳ phép đo hybrid nào của ticket P3 12, 15, 16.
-2. **Arch, ticket P3** (`.scratch/p3-retrieval-seam/issues/`): bắt đầu 01 đến 06 song song (không blocker). 01 và 02 mở khoá nhiều nhất (07, 08 → 09 → 10–12 → 13 → 14–17 → 18). Xếp ticket 12 sớm vì cả chuỗi 13–17 chờ nó. Ticket 06 cần `.env` có khoá LLM (không cần GPU); ticket 03, 04, 05 làm được trên Ubuntu.
-3. **Chủ dự án:** duyệt gold set (§6.2; chưa chạy gold chính thức); lấy trọng số R2 (§6.1); duyệt từng dòng bảng chuẩn hoá truy vấn khi ticket 04 xong.
+1. **Mốc đăng ký trước (ADR-0019):** commit chứa ADR-0018, ADR-0019 và spec P3 (`git log -- docs/adr/0019-*`) phải có **trước** khi chạy bất kỳ phép đo hybrid nào của ticket P3 12, 15, 16. Đã có: `05424f4`.
+2. **Arch, ticket P3** (`.scratch/p3-retrieval-seam/issues/`): 01, 03, 04 đã xong; 02 còn 1 ô chờ Arch (đối chiếu Qdrant chỉ-đọc). Làm tiếp 05, 06, 07 và 08 (08 chờ ô còn lại của 02); sau đó 09 → 10–12 → 13 → 14–17 → 18. Xếp ticket 12 sớm vì cả chuỗi 13–17 chờ nó. Ticket 06 cần `.env` có khoá LLM (không cần GPU).
+3. **Chủ dự án:** gold set đã chốt (12/10/2026); **không chạy gold để tinh chỉnh** (ADR-0009), chỉ chạy chính thức ở ticket 18, khi đó đổi tên `gold-100-draft.md` → `gold-100.md`, bỏ banner NHÁP và sửa đường dẫn ở `tests/test_address_lookup.py`. Trọng số R2 đã lấy (§6.1); duyệt từng dòng bảng chuẩn hoá truy vấn khi ticket 04 xong.
 4. **Sau P3:** P4 (answer + kiểm tra trích dẫn, RQ3) cần grill và spec riêng cho chủ đề 2 (analyzer, generator, kiểm tra trích dẫn) và chủ đề 3 (DB ứng dụng, API/SSE, UI, trace); các điểm bàn giao đã liệt kê ở Further Notes của spec P3. Rồi P5 (đóng gói, freeze 31/10).
