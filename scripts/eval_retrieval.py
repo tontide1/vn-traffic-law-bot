@@ -18,6 +18,10 @@ theo ADR-0009.
 
 Gold nháp (`*draft*`) **không** phải số báo cáo: harness tự ghi rõ
 "số thăm dò trên nháp". Mọi kết quả in kèm **mã Bản corpus** (ADR-0009).
+
+Gold **không thể trúng** (không chunk nào cùng nhánh trong index: bãi bỏ/annex/
+`index = false`) bị loại khỏi mẫu số Recall/MRR/nDCG (ADR-0013, addendum
+12/10/2026); danh sách in ra và ghi ở `excluded_unretrievable` trong `--out`.
 """
 
 from __future__ import annotations
@@ -32,16 +36,34 @@ from pathlib import Path
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval import eval as E
 from traffic_law_chatbot.retrieval import rerank as R
-from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
-from traffic_law_chatbot.retrieval.chunk_index import ChunkIndex
+from traffic_law_chatbot.retrieval.compose import (
+    S1_MODES,
+    bm25_rankings,
+    combine_s1,
+    combine_s1_auto,
+    combine_s1_first,
+    dense_rankings,
+    doc_of,
+    fuse_hybrid,
+    reranked_rankings,
+    s1_rankings,
+)
+from traffic_law_chatbot.retrieval.embed_index import COLLECTION
 
+# Phép ghép nằm ở `retrieval.compose` (ticket P3-01); script giữ các tên cũ để các
+# test nạp script theo đường dẫn không phải sửa.
 __all__ = [
     "bm25_rankings",
+    "combine_s1_auto",
+    "combine_s1_first",
     "corpus_meta",
     "dense_rankings",
+    "doc_of",
+    "main",
     "rerank_base",
     "reranked_rankings",
+    "s1_rankings",
 ]
 
 
@@ -62,82 +84,6 @@ def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
         doc_rows = build.read_jsonl(documents)
         code = doc_rows[0].get("corpus", "") if doc_rows else ""
     return rows, code
-
-
-def s1_rankings(
-    questions: list[E.GoldQuestion], rows: list[dict]
-) -> tuple[dict[str, list[str]], dict[str, str]]:
-    """S1: tra theo **địa chỉ pháp lý** trong câu hỏi → ID provision thật.
-
-    Trả `(rankings, resolutions)`; câu không có địa chỉ nhận danh sách rỗng.
-    """
-    index = AddressIndex.from_corpus(rows)
-    rankings: dict[str, list[str]] = {}
-    resolutions: dict[str, str] = {}
-    docs: dict[str, list[str]] = {}
-    for question in questions:
-        result = index.lookup(question.question)
-        rankings[question.qid] = list(result.provision_ids)
-        resolutions[question.qid] = result.resolution
-        docs[question.qid] = sorted(
-            {m.doc_id for m in result.mentions if m.doc_id}
-        )
-    return rankings, resolutions, docs
-
-
-def doc_of(provision_id: str) -> str:
-    """Văn bản của một provision (bỏ hậu tố part `#pN`)."""
-    return provision_id.split(":", 1)[0].split("#", 1)[0]
-
-
-def combine_s1_auto(
-    s1: dict[str, list[str]],
-    other: dict[str, list[str]],
-    docs: dict[str, list[str]],
-    *,
-    depth: int,
-    boost: bool,
-) -> dict[str, list[str]]:
-    """`s1-mode auto`: prepend **chỉ khi** địa chỉ tới provision cụ thể.
-
-    `boost=False` (auto): câu chỉ nêu văn bản ⇒ **lùi về base** (S1 không có kết
-    quả). `boost=True` (auto-boost): vẫn ưu tiên chunk thuộc văn bản được nêu
-    nhưng **giữ nguyên thứ tự của retriever nội dung** (phân hoạch ổn định) —
-    không nhồi danh sách Điều như `first` cũ.
-    """
-    out: dict[str, list[str]] = {}
-    for qid in set(s1) | set(other):
-        base = list(other.get(qid, ()))
-        specific = list(s1.get(qid, ()))
-        if specific:
-            merged: list[str] = []
-            for pid in specific + base:
-                if pid not in merged:
-                    merged.append(pid)
-            out[qid] = merged[:depth]
-            continue
-        if boost and docs.get(qid):
-            wanted = set(docs[qid])
-            preferred = [pid for pid in base if doc_of(pid) in wanted]
-            rest = [pid for pid in base if doc_of(pid) not in wanted]
-            out[qid] = (preferred + rest)[:depth]
-            continue
-        out[qid] = base[:depth]
-    return out
-
-
-def combine_s1_first(
-    s1: dict[str, list[str]], other: dict[str, list[str]], *, depth: int
-) -> dict[str, list[str]]:
-    """`s1-mode first`: ứng viên S1 trước, rồi phần còn lại của retriever nội dung."""
-    out: dict[str, list[str]] = {}
-    for qid in set(s1) | set(other):
-        merged: list[str] = []
-        for pid in list(s1.get(qid, ())) + list(other.get(qid, ())):
-            if pid not in merged:
-                merged.append(pid)
-        out[qid] = merged[:depth]
-    return out
 
 
 def indexed_provisions(artifacts: Path) -> set[str]:
@@ -168,32 +114,16 @@ def unretrievable_golds(
     return out
 
 
-def bm25_rankings(
-    questions: list[E.GoldQuestion], artifacts: Path, *, depth: int
+def scored_golds(
+    questions: list[E.GoldQuestion], missing: dict[str, list[str]]
 ) -> dict[str, list[str]]:
-    """b0: BM25 trên tệp chunk của artifact, trả `provision_id` theo thứ tự điểm."""
-    chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
-    index = ChunkIndex.build(chunks)
-    return {
-        q.qid: [chunk["provision_id"] for chunk, _ in index.search(q.question, k=depth)]
-        for q in questions
-    }
-
-
-def dense_rankings(
-    questions: list[E.GoldQuestion], *, depth: int, collection: str, url: str
-) -> dict[str, list[str]]:
-    """b1: dense (Qdrant + model nhúng). Cần GPU/Qdrant — ném lỗi nếu thiếu."""
-    from traffic_law_chatbot.retrieval import embed_index as EI
-
-    client = EI._client(url)
-    model = EI.load_model()
+    """Gold vào mẫu số Recall/MRR/nDCG (ADR-0013, addendum 12/10/2026): bỏ gold
+    không thể trúng khỏi từng câu; câu hết gold bị loại hẳn."""
     out: dict[str, list[str]] = {}
     for q in questions:
-        hits = EI.search_dense(
-            client, model, q.question, k=depth, collection=collection
-        )
-        out[q.qid] = [hit["payload"]["provision_id"] for hit in hits]
+        kept = [g for g in q.golds if g not in missing.get(q.qid, ())]
+        if kept:
+            out[q.qid] = kept
     return out
 
 
@@ -214,10 +144,11 @@ def _ensure_b2(rankings, questions, rows, args) -> None:
                     collection=args.collection,
                     url=args.url,
                 )
-    rankings["b2"] = E.rrf_fuse(
-        {"b0": rankings["b0"], "b1": rankings["b1"]},
-        k=args.rrf_k,
-        top=max(int(x) for x in args.k.split(",")),
+    rankings["b2"] = fuse_hybrid(
+        rankings["b0"],
+        rankings["b1"],
+        rrf_k=args.rrf_k,
+        depth=max(int(x) for x in args.k.split(",")),
     )
 
 
@@ -231,68 +162,14 @@ def _ensure_b2s1(rankings, questions, rows, args) -> None:
         print(f"  S1 phân giải: {dict(counts)}")
     if "b2" not in rankings:
         _ensure_b2(rankings, questions, rows, args)
-    depth = max(int(x) for x in args.k.split(","))
-    if args.s1_mode == "first":
-        rankings["b2s1"] = combine_s1_first(
-            rankings["s1"], rankings["b2"], depth=depth
-        )
-    elif args.s1_mode == "fuse":
-        rankings["b2s1"] = E.rrf_fuse(
-            {"s1": rankings["s1"], "b2": rankings["b2"]},
-            k=args.rrf_k,
-            top=depth,
-        )
-    else:  # auto | auto-boost
-        rankings["b2s1"] = combine_s1_auto(
-            rankings["s1"],
-            rankings["b2"],
-            rankings.get("s1_docs") or {},  # type: ignore[arg-type]
-            depth=depth,
-            boost=args.s1_mode == "auto-boost",
-        )
-
-
-def reranked_rankings(
-    questions: list[E.GoldQuestion],
-    base: dict[str, list[str]],
-    rows: list[dict],
-    *,
-    model_key: str,
-    candidates: int,
-    r2_weights: str | None = None,
-) -> dict[str, list[str]]:
-    """Rerank top-N ứng viên (provision ID phân biệt) bằng text provision.
-
-    `model_key`: "r1" (AITeamVN gốc) hoặc "r2" (checkpoint UIT-DSC — cần
-    `--r2-weights`, thiếu thì nổ rõ ràng chứ không bịa điểm). Chấm ở mức
-    provision (cùng không gian với gold); số độ trễ đo riêng trên chunk thật.
-    """
-    if model_key == "r1":
-        bundle = R.load_reranker(R.R1_MODEL, revision=R.R1_REVISION)
-    elif model_key == "r2":
-        if not r2_weights:
-            raise SystemExit(
-                "r2 cần trọng số checkpoint-4500 (--r2-weights): chưa có trên "
-                "máy này (thư mục UIT-DSC chỉ còn config/tokenizer, chưa "
-                "publish Hub, không có Kaggle creds)"
-            )
-        bundle = R.load_reranker(r2_weights)
-    else:
-        raise SystemExit(f"model rerank lạ: {model_key!r} (chỉ r1/r2)")
-    texts = {row["id"]: row["text"] for row in rows if row.get("id")}
-    out: dict[str, list[str]] = {}
-    for question in questions:
-        unique = list(dict.fromkeys(base.get(question.qid, ())))[:candidates]
-        present = [pid for pid in unique if pid in texts]
-        scores = (
-            R.score_pairs(bundle, question.question, [texts[pid] for pid in present])
-            if present
-            else []
-        )
-        ordered = R.reranked_order(present, scores)
-        ordered += [pid for pid in unique if pid not in texts]
-        out[question.qid] = ordered
-    return out
+    rankings["b2s1"] = combine_s1(
+        args.s1_mode,
+        rankings["s1"],
+        rankings["b2"],
+        rankings.get("s1_docs") or {},  # type: ignore[arg-type]
+        rrf_k=args.rrf_k,
+        depth=max(int(x) for x in args.k.split(",")),
+    )
 
 
 def _print_metrics(
@@ -340,8 +217,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--s1-mode",
         default="auto-boost",
-        choices=("auto", "auto-boost", "first", "fuse"),
-        help="cách ghép S1 với retriever nội dung (mặc định first: S1 lên trước)",
+        choices=S1_MODES,
+        help=(
+            "cách ghép S1 với retriever nội dung (mặc định auto-boost): "
+            "auto-boost = prepend khi địa chỉ tới provision cụ thể, câu chỉ nêu "
+            "văn bản thì ưu tiên chunk của văn bản đó; auto = như auto-boost "
+            "nhưng không ưu tiên theo văn bản; first = S1 lên trước; "
+            "fuse = RRF của S1 với b2"
+        ),
     )
     parser.add_argument("--k", default="5,10")
     parser.add_argument("--baseline", default="b0")
@@ -353,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
         help="hằng số RRF cho b2/b2s1 (mặc định 60)",
     )
     parser.add_argument("--artifacts", type=Path, default=build.COMMITTED)
-    parser.add_argument("--collection", default="traffic_law_chunks")
+    parser.add_argument("--collection", default=COLLECTION)
     parser.add_argument("--url", default="http://127.0.0.1:6333")
     parser.add_argument("--limit", type=int, default=0, help="chỉ chạy N câu đầu")
     parser.add_argument(
@@ -387,14 +270,26 @@ def main(argv: list[str] | None = None) -> int:
 
     rows, code = corpus_meta(args.artifacts)
     parent_of = {row["id"]: row.get("parent") for row in rows if row.get("id")}
-    golds = {q.qid: q.golds for q in questions}
+    missing = unretrievable_golds(
+        questions, indexed_provisions(args.artifacts), parent_of
+    )
+    golds = scored_golds(questions, missing)
+    if not golds:
+        raise SystemExit(
+            f"không còn câu nào để đo: mọi gold của {args.gold} đều không thể trúng"
+        )
+    n_loaded = len(questions)
+    questions = [q for q in questions if q.qid in golds]
     draft = "draft" in args.gold.name.lower()
     subset = "+".join(
         Path(part).stem for part in str(args.gold).split(",") if part.strip()
     )
 
     scope = f" | tầng chứa {args.tier!r}" if args.tier else ""
-    print(f"gold: {subset} ({len(questions)} câu){scope} | Bản corpus: {code or '?'}")
+    print(
+        f"gold: {subset} ({n_loaded} câu, tính điểm {len(questions)}){scope}"
+        f" | Bản corpus: {code or '?'}"
+    )
     if draft:
         print(
             "!! gold NHÁP chưa duyệt — số dưới đây là SỐ THĂM DÒ TRÊN NHÁP, "
@@ -442,12 +337,11 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"biến thể lạ: {name!r} (chỉ b0/b1/b2)")
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
 
-    indexed = indexed_provisions(args.artifacts)
-    missing = unretrievable_golds(questions, indexed, parent_of)
     n_missing = sum(len(v) for v in missing.values())
     print(
         f"gold KHÔNG THỂ trúng (không chunk nào cùng nhánh trong index: bãi bỏ/annex/"
-        f"index=false): {n_missing} provision thuộc {len(missing)} câu"
+        f"index=false): {n_missing} provision thuộc {len(missing)} câu — đã loại khỏi "
+        f"mẫu số Recall/MRR/nDCG (ADR-0013 addendum)"
     )
     if missing:
         sample = list(missing.items())[:3]
@@ -472,7 +366,9 @@ def main(argv: list[str] | None = None) -> int:
                     "gold": str(args.gold),
                     "subset": subset,
                     "gold_is_draft": draft,
-                    "questions": len(questions),
+                    "questions": n_loaded,
+                    "questions_scored": len(questions),
+                    "excluded_unretrievable": missing,
                     "k": ks,
                     "bootstrap": args.bootstrap,
                     "results": {n: r["mean"] for n, r in results.items()},

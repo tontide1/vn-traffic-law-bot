@@ -286,6 +286,223 @@ def build_rows(
     return rows
 
 
+COMPOUND_SEED = 20261012
+N_COMPOUND = 40
+COMPOUND_TIER = "L4/compound"
+COMPOUND_NAME = "devset-v1-compound.jsonl"
+COMPOUND_SOURCE_TIERS = ("L1", "L2")
+
+_COMPOUND_JOINS = ("; đồng thời, ", "; ngoài ra, ")
+
+
+def article_key(provision_id: str) -> tuple[str, str]:
+    """Khoá (văn bản, Điều) của provision ("…:Điều6.Khoản5" → ("…", "Điều6"))
+    để ghép hai câu ở hai Điều khác nhau (kể cả trùng số Điều khác văn bản)."""
+    doc, _, addr = provision_id.partition(":")
+    first = addr.split(".", 1)[0].split("#", 1)[0]
+    return (doc, first)
+
+
+def join_compound(question_a: str, question_b: str, slot: int) -> str:
+    """Nối hai câu thành một câu ghép (một dấu "?" cuối; câu sau viết thường
+    chữ đầu). Tất định theo slot."""
+    head = question_a[:-1] if question_a.endswith("?") else question_a
+    tail = question_b[:1].lower() + question_b[1:] if question_b else question_b
+    return head + _COMPOUND_JOINS[slot % len(_COMPOUND_JOINS)] + tail
+
+
+def build_compound_rows(source_rows: list[dict], *, seed: int) -> list[dict]:
+    """Mọi cặp câu L1/L2 có gold ở hai Điều khác nhau (xáo theo seed). Mỗi dòng
+    mang gold hợp + hai câu thành phần (`parts`) cho ticket 17; không dùng gold
+    set để chọn cặp (chỉ lọc sau)."""
+    pool = [
+        row
+        for row in source_rows
+        if row.get("tier") in COMPOUND_SOURCE_TIERS
+        and row.get("gold_provision_id")
+    ]
+    candidates = []
+    for i in range(len(pool)):
+        for j in range(i + 1, len(pool)):
+            left, right = pool[i], pool[j]
+            if left["gold_provision_id"] == right["gold_provision_id"]:
+                continue
+            if article_key(left["gold_provision_id"]) == article_key(
+                right["gold_provision_id"]
+            ):
+                continue
+            if left["question"] == right["question"]:
+                continue
+            candidates.append((i, j))
+    rng = random.Random(seed)
+    rng.shuffle(candidates)
+    rows = []
+    for slot, (i, j) in enumerate(candidates):
+        left, right = pool[i], pool[j]
+        docs = sorted({left["gold_doc_id"], right["gold_doc_id"]})
+        rows.append(
+            {
+                "question": join_compound(
+                    left["question"], right["question"], slot
+                ),
+                "tier": COMPOUND_TIER,
+                "gold_provision_ids": [
+                    left["gold_provision_id"],
+                    right["gold_provision_id"],
+                ],
+                "gold_doc_ids": docs,
+                "parts": [left["question"], right["question"]],
+                "stratum": "+".join(docs),
+                "seed": seed,
+            }
+        )
+    return rows
+
+
+def filter_compound_rows(
+    candidates: list[dict], template_rows: list[dict], threshold: float
+) -> tuple[list[dict], dict[str, int | None]]:
+    """Lọc theo thứ tự: tự trùng → trùng template → trùng gold nháp."""
+    counts: dict[str, int | None] = {
+        "candidates": len(candidates),
+        "self": 0,
+        "template": 0,
+        "gold": None,
+    }
+    rows, dropped = dedup(candidates, threshold)
+    counts["self"] = len(dropped)
+    template_questions = [row["question"] for row in template_rows]
+    rows, dropped = filter_against_gold(rows, template_questions, threshold)
+    counts["template"] = len(dropped)
+    gold = extract_gold_questions(GOLD_DRAFT)
+    if gold is not None:
+        rows, dropped = filter_against_gold(rows, gold, threshold)
+        counts["gold"] = len(dropped)
+    return rows, counts
+
+
+def append_compound_report(
+    path: Path,
+    kept: list[dict],
+    *,
+    seed: int,
+    count: int,
+    counts: dict,
+    corpus: str,
+    template_name: str,
+    out_name: str,
+) -> None:
+    """Thêm/cập nhật mục câu ghép trong báo cáo devset (giữ các phần trước)."""
+    docs = {doc for row in kept for doc in row["gold_doc_ids"]}
+    title = "Bổ sung câu ghép (L4/compound)"
+    body = [
+        "",
+        f"## {title}",
+        "",
+        f"- Seed xáo cặp: `{seed}` (riêng với seed template; chạy lại cùng seed "
+        "ra cùng file)",
+        f"- Bản corpus: `{corpus}`",
+        f"- Nguồn: `{template_name}` (câu L1/L2) → {counts['candidates']} cặp "
+        "khác Điều (khác khoá văn bản+Điều; không dùng gold set để chọn cặp)",
+        f"- Số câu: giữ {len(kept)} (tham số {count}; gold mỗi câu là HỢP hai "
+        "gold, cả hai bắt buộc)",
+    ]
+    if len(kept) < count:
+        body.append(
+            f"- LÝ DO THIẾU: lọc loại {counts['self']} tự trùng + "
+            f"{counts['template']} trùng template + {counts['gold']} trùng gold, "
+            "không đủ cặp cho tham số"
+        )
+    body += [
+        f"- Bỏ tự trùng trong tầng: {counts['self']}",
+        f"- Bỏ trùng bộ template: {counts['template']}",
+        "- Bỏ trùng gold set: "
+        + (
+            "CHƯA LỌC (thiếu file)"
+            if counts["gold"] is None
+            else str(counts["gold"])
+        ),
+        f"- Số đơn vị (doc_id) phủ (hợp hai gold): {len(docs)}",
+        "- Mỗi dòng giữ hai câu thành phần ở `parts` cho ticket 17 (harness "
+        "truyền làm Câu hỏi con); câu ghép chưa tách (một phần) là baseline.",
+        "- Chạy harness (hợp nhiều tệp, in số theo tầng):",
+        "```bash",
+        "uv run python scripts/eval_retrieval.py \\",
+        "  --gold docs/gold/devset-v1.jsonl,"
+        f"docs/gold/{out_name} --tier L4 --variant b0",
+        "```",
+        "",
+    ]
+    previous = path.read_text(encoding="utf-8") if path.exists() else "# Dev set v1\n"
+    head = "\n## " + title
+    if head in ("\n" + previous):
+        previous = previous.split(head)[0]
+    path.write_text(previous.rstrip("\n") + "\n" + "\n".join(body), encoding="utf-8")
+
+
+def main_compound_subset(args, corpus: str) -> dict:
+    """Sinh tầng câu ghép từ tệp template: cặp khác Điều → lọc → ghi tệp."""
+    if not args.out.exists():
+        raise SystemExit(f"thiếu nguồn template: {args.out} (chạy bộ template trước)")
+    template_rows = [
+        json.loads(line)
+        for line in args.out.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    candidates = build_compound_rows(template_rows, seed=args.compound_seed)
+    rows, counts = filter_compound_rows(
+        candidates, template_rows, args.threshold
+    )
+    kept = rows[: args.compound_count]
+    args.compound_out.parent.mkdir(parents=True, exist_ok=True)
+    args.compound_out.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept),
+        encoding="utf-8",
+    )
+    append_compound_report(
+        args.report_path,
+        kept,
+        seed=args.compound_seed,
+        count=args.compound_count,
+        counts=counts,
+        corpus=corpus,
+        template_name=args.out.name,
+        out_name=args.compound_out.name,
+    )
+    result = {
+        "rows": len(kept),
+        "candidates": counts["candidates"],
+        "self_dropped": counts["self"],
+        "template_dropped": counts["template"],
+        "gold_dropped": counts["gold"],
+        "out": str(args.compound_out),
+    }
+    print(json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def verify_compound_subset(args) -> dict:
+    """Tính lại tầng câu ghép từ tệp đã commit, so byte (đỏ khi đổi logic)."""
+    template_rows = [
+        json.loads(line)
+        for line in args.out.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    candidates = build_compound_rows(template_rows, seed=args.compound_seed)
+    rows, _counts = filter_compound_rows(
+        candidates, template_rows, args.threshold
+    )
+    kept = rows[: args.compound_count]
+    expected = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept)
+    actual = args.compound_out.read_text(encoding="utf-8")
+    assert actual == expected, (
+        f"file đã lọc khác với tính lại ({len(actual)} != {len(expected)} byte)"
+    )
+    result = {"rows": len(kept), "verified": True, "out": str(args.compound_out)}
+    print(json.dumps(result, ensure_ascii=False))
+    return result
+
+
 LLM_SEED = 20261010
 N_LLM = 40
 
@@ -536,6 +753,23 @@ def main(argv: list[str] | None = None) -> dict:
     parser.add_argument("--llm-addr-seed", type=int, default=LLM_ADDR_SEED)
     parser.add_argument("--llm-addr-count", type=int, default=N_LLM_ADDR)
     parser.add_argument(
+        "--compound-subset",
+        action="store_true",
+        help="sinh tầng câu ghép L4/compound từ tệp template (không LLM)",
+    )
+    parser.add_argument("--compound-seed", type=int, default=COMPOUND_SEED)
+    parser.add_argument("--compound-count", type=int, default=N_COMPOUND)
+    parser.add_argument(
+        "--compound-out",
+        type=Path,
+        default=REPO / "docs" / "gold" / COMPOUND_NAME,
+    )
+    parser.add_argument(
+        "--verify-compound",
+        action="store_true",
+        help="kiểm lại tầng câu ghép từ file đã commit (không sinh mới)",
+    )
+    parser.add_argument(
         "--verify-llm-addr",
         action="store_true",
         help="kiểm lại bộ LLM có địa chỉ từ file đã commit (không gọi model)",
@@ -571,6 +805,10 @@ def main(argv: list[str] | None = None) -> dict:
             tier_fn=llm_addr_tier,
             addr_rule="require",
         )
+    if args.verify_compound:
+        return verify_compound_subset(args)
+    if args.compound_subset:
+        return main_compound_subset(args, corpus)
     if args.llm_addr_subset:
         return main_llm_subset(
             args,

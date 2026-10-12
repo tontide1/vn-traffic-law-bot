@@ -254,3 +254,140 @@ def test_verify_llm_addr_subset_matches_committed_files():
     result = make_devset.main(["--verify-llm-addr"])
     assert result["verified"] is True
     assert result["rows"] > 0
+
+
+def _compound_source():
+    return [
+        {
+            "question": "Theo Điều 5 Thông tư A, nội dung là gì?",
+            "tier": "L1",
+            "gold_doc_id": "A",
+            "gold_provision_id": "A:Điều5",
+            "stratum": "A",
+            "seed": 1,
+        },
+        {
+            "question": "Khoản 1 Điều 6 Thông tư A nói gì?",
+            "tier": "L1",
+            "gold_doc_id": "A",
+            "gold_provision_id": "A:Điều6.Khoản1",
+            "stratum": "A",
+            "seed": 1,
+        },
+        {
+            "question": "Khoản 2 Điều 6 Thông tư A nói gì?",
+            "tier": "L1",
+            "gold_doc_id": "A",
+            "gold_provision_id": "A:Điều6.Khoản2",
+            "stratum": "A",
+            "seed": 1,
+        },
+        {
+            "question": "Theo Điều 5 Thông tư B, nội dung là gì?",
+            "tier": "L1",
+            "gold_doc_id": "B",
+            "gold_provision_id": "B:Điều5",
+            "stratum": "B",
+            "seed": 1,
+        },
+        {
+            "question": "Thông tư B quy định thế nào về an toàn?",
+            "tier": "L2",
+            "gold_doc_id": "B",
+            "gold_provision_id": "B:Điều7.Khoản2",
+            "stratum": "B",
+            "seed": 1,
+        },
+    ]
+
+
+def test_compound_chi_ghep_hai_dieu_khac_nhau_va_giu_thanh_phan():
+    """Gold ghép ở hai Điều khác nhau (kể cả trùng số Điều khác văn bản),
+    giữ hai câu thành phần, câu ghép một dấu ? — cùng seed ra cùng danh sách."""
+    rows = make_devset.build_compound_rows(_compound_source(), seed=7)
+    assert rows, "nguồn 5 câu phải cho cặp"
+    for row in rows:
+        assert row["tier"] == "L4/compound"
+        gold_a, gold_b = row["gold_provision_ids"]
+        assert make_devset.article_key(gold_a) != make_devset.article_key(gold_b)
+        assert row["parts"] == [p for p in row["parts"]] and len(row["parts"]) == 2
+        assert row["question"].endswith("?")
+        assert row["question"].count("?") == 1
+        head, tail = row["parts"]
+        assert head.endswith("?") and tail.endswith("?")
+        assert row["question"].startswith(head[:-1])
+        assert row["question"].endswith(tail[0].lower() + tail[1:])
+    pair_golds = {tuple(r["gold_provision_ids"]) for r in rows}
+    assert ("A:Điều6.Khoản1", "A:Điều6.Khoản2") not in pair_golds
+    assert ("A:Điều5", "B:Điều5") in pair_golds or tuple(
+        reversed(("A:Điều5", "B:Điều5"))
+    ) in pair_golds
+    again = make_devset.build_compound_rows(_compound_source(), seed=7)
+    assert again == rows
+    other = make_devset.build_compound_rows(_compound_source(), seed=8)
+    assert {tuple(r["gold_provision_ids"]) for r in other} == pair_golds
+
+
+def test_compound_main_ghi_tep_tai_chay_giong_nhau_va_loc_dang_hoang():
+    """End-to-end trên nguồn nhỏ: đủ số câu, đúng schema, byte-identical khi
+    chạy lại, báo cáo có mục tầng."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        src = tmp_path / "template.jsonl"
+        src.write_text(
+            "".join(
+                json.dumps(r, ensure_ascii=False) + "\n"
+                for r in _compound_source()
+            ),
+            encoding="utf-8",
+        )
+        out_a = tmp_path / "a.jsonl"
+        out_b = tmp_path / "b.jsonl"
+        rep = tmp_path / "report.md"
+
+        def _run(out: Path) -> dict:
+            return make_devset.main(
+                [
+                    "--out", str(src),
+                    "--compound-subset",
+                    "--compound-count", "4",
+                    "--compound-out", str(out),
+                    "--report-path", str(rep),
+                ]
+            )
+
+        first = _run(out_a)
+        second = _run(out_b)
+        assert first["rows"] == second["rows"] == 4
+        assert out_a.read_bytes() == out_b.read_bytes()
+        rows = [
+            json.loads(line)
+            for line in out_a.read_text(encoding="utf-8").splitlines()
+        ]
+        assert all(
+            set(r)
+            == {
+                "question",
+                "tier",
+                "gold_provision_ids",
+                "gold_doc_ids",
+                "parts",
+                "stratum",
+                "seed",
+            }
+            for r in rows
+        )
+        assert all(len(r["gold_provision_ids"]) == 2 for r in rows)
+        report = rep.read_text(encoding="utf-8")
+        assert "L4/compound" in report and "--tier L4" in report
+
+
+def test_verify_compound_subset_matches_committed_files():
+    compound = REPO / "docs" / "gold" / "devset-v1-compound.jsonl"
+    if not compound.exists():
+        pytest.skip("chưa sinh tầng câu ghép")
+    result = make_devset.main(["--verify-compound"])
+    assert result["verified"] is True
+    assert result["rows"] > 0

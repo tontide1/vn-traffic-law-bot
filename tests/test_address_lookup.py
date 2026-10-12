@@ -1,7 +1,8 @@
 """Test S1 — tra theo địa chỉ pháp lý (ticket S1, trục lõi RQ1).
 
-Dùng **chuỗi thật** của 13 câu S1 trong gold nháp v2 (`docs/gold/gold-100-draft.md`)
-trên **Bản corpus chốt**; kèm ca viết tắt, ca VBHN thay mặt văn bản gốc (ADR-0002),
+Dùng **chuỗi thật** của các câu S1 đọc thẳng từ gold nháp
+(`docs/gold/gold-100-draft.md`, không chép lại) trên **Bản corpus chốt**; kèm ca viết
+tắt, ca VBHN thay mặt văn bản gốc (ADR-0002),
 ca địa chỉ không tồn tại (phải rỗng, không bịa) và ca câu không có địa chỉ.
 """
 
@@ -9,51 +10,50 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from pathlib import Path
 
 import pytest
 
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
+from traffic_law_chatbot.retrieval.embed_index import COLLECTION
+from traffic_law_chatbot.retrieval.eval import load_gold
 
 CORPUS_CODE = "2026-10-08@bfc575b04422"
 
-# 13 câu S1 của gold nháp v2 (11 S1/L1 + 2 S1/S3) + gold tương ứng.
-S1_QUESTIONS = (
-    ("Điều 48 Nghị định 168/2024 nói về việc gì?", "168/2024/NĐ-CP:Điều48"),
-    (
-        "Điểm đ khoản 17 Điều 32 Nghị định 168 còn hiệu lực không?",
-        "168/2024/NĐ-CP:Điều32.Khoản17.Điểmđ",
-    ),
-    (
-        "Điều 4 VBHN 74/2026 nói về nguyên tắc gì?",
-        "74/2026/VBHN-TT-BXD@2026-09-15:Điều4",
-    ),
-    (
-        "Điều 57 Luật Trật tự an toàn giao thông đường bộ quy định về gì?",
-        "55/VBHN-VPQH@2026-03-23:Điều57",
-    ),
-    ("Điều 20 VBHN 65/2026 quy định về việc gì?", "65/2026/VBHN-BXD@2026-08-27:Điều20"),
-    ("Điều 10 VBHN 29/2026 quy định về gì?", "29/VBHN-BXD@2026-06-12:Điều10"),
-    ("Điều 18 Nghị định 151/2024 còn hiệu lực không?", "151/2024/NĐ-CP:Điều18"),
-    ("Điều 20 Thông tư 12/2025 quy định về việc gì?", "12/2025/TT-BCA:Điều20"),
-    (
-        "Điều 60 Luật Trật tự an toàn giao thông đường bộ nói về gì?",
-        "55/VBHN-VPQH@2026-03-23:Điều60.Khoản4",
-    ),
-    (
-        "Điều 30 VBHN 41 quy định gì về biển số đấu giá?",
-        "41/VBHN-BCA@2025-09-11:Điều30",
-    ),
-    ("Điều 5 Thông tư 47/2024 gồm những giấy tờ gì?", "47/2024/TT-BGTVT:Điều5"),
-    (
-        "Khoản 2 Điều 64 Luật Trật tự an toàn giao thông đường bộ nói về ai?",
-        "55/VBHN-VPQH@2026-03-23:Điều64.Khoản2",
-    ),
-    (
-        "Điều 15 Luật Đường bộ quy định nguyên tắc gì?",
-        "49/VBHN-VPQH@2026-03-17:Điều15.Khoản2",
-    ),
+QDRANT_URL = "http://127.0.0.1:6333"
+
+# `--variant s1` đi qua dense (Qdrant + model nhúng): thiếu extra `embed`
+# hoặc Qdrant là đỏ giả, không phải lỗi sản phẩm — tự skip như các test
+# `integration` ở tests/test_embed_index.py.
+_HAS_EMBED_LIBS = all(
+    importlib.util.find_spec(name) is not None
+    for name in ("sentence_transformers", "qdrant_client")
 )
+
+
+def _qdrant_alive() -> bool:
+    if not _HAS_EMBED_LIBS:
+        return False
+    try:
+        from qdrant_client import QdrantClient
+
+        QdrantClient(url=QDRANT_URL).get_collection(COLLECTION)
+    except Exception:  # noqa: BLE001 - thiếu service là điều kiện skip, không phải lỗi test
+        return False
+    return True
+
+# Câu S1 (tầng chứa "S1") của gold nháp + gold tương ứng, đọc từ tệp gold để không
+# lệch khi gold được sửa. Ngưỡng S1 ≥ 10: thiếu thì lỗi ngay lúc nạp, không để
+# parametrize rỗng.
+GOLD_DRAFT = Path("docs/gold/gold-100-draft.md")
+S1_QUESTIONS = tuple(
+    (q.question, gold)
+    for q in load_gold(GOLD_DRAFT)
+    if "S1" in q.tier
+    for gold in q.golds
+)
+assert len(S1_QUESTIONS) >= 10, f"gold nháp có {len(S1_QUESTIONS)} gold S1 (< 10)"
 
 
 @pytest.fixture(scope="module")
@@ -168,6 +168,11 @@ def test_dia_chi_bi_loc_khoi_corpus_tra_null_trung_thuc(index):
     )
 
 
+@pytest.mark.integration
+@pytest.mark.skipif(
+    not (_HAS_EMBED_LIBS and _qdrant_alive()),
+    reason=f"cần extra embed + Qdrant sống và collection {COLLECTION} tồn tại",
+)
 def test_cli_variant_s1_chay_tren_corpus_chot(capsys):
     """`--variant s1` chạy được trên Bản corpus chốt và in mã Bản corpus."""
     spec = importlib.util.spec_from_file_location(

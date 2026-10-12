@@ -43,3 +43,20 @@ uv run python scripts/make_devset.py --seed 20261009
 - Số đơn vị (doc_id) có câu: 14
 Tier theo địa chỉ: L1/llm-addr (số Điều/Khoản/Điểm), L2/llm-addr (chỉ số hiệu văn bản).
 - Tune dùng UNION (template + LLM) ở ngân sách bằng chứng cố định (ADR-0016); báo cáo thêm breakdown theo từng bộ con để phát hiện lệch.
+
+## Bổ sung câu ghép (L4/compound)
+
+- Seed xáo cặp: `20261012` (riêng với seed template; chạy lại cùng seed ra cùng file)
+- Bản corpus: `2026-10-08@bfc575b04422`
+- Nguồn: `devset-v1.jsonl` (câu L1/L2) → 2406 cặp khác Điều (khác khoá văn bản+Điều; không dùng gold set để chọn cặp)
+- Số câu: giữ 40 (tham số 40; gold mỗi câu là HỢP hai gold, cả hai bắt buộc)
+- Bỏ tự trùng trong tầng: 1153
+- Bỏ trùng bộ template: 55
+- Bỏ trùng gold set: 0
+- Số đơn vị (doc_id) phủ (hợp hai gold): 25
+- Mỗi dòng giữ hai câu thành phần ở `parts` cho ticket 17 (harness truyền làm Câu hỏi con); câu ghép chưa tách (một phần) là baseline.
+- Chạy harness (hợp nhiều tệp, in số theo tầng):
+```bash
+uv run python scripts/eval_retrieval.py \
+  --gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-compound.jsonl --tier L4 --variant b0
+```
