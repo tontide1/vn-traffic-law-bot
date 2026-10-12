@@ -111,11 +111,24 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
    `/artifacts/` đã gitignore nên không phình repo; xác thực bằng `KAGGLE_USERNAME=tntiphan` +
    `KAGGLE_API_TOKEN` trong `.env`, không ghi file credential nào; header safetensors hợp lệ: 393 tensor).
    Ticket 12 đo lại R2 được mở khóa (`--r2-weights artifacts/reranker/checkpoint-4500`).
-2. **Duyệt gold set** (đường găng P2): `docs/gold/gold-100-draft.md`. 4 điểm cần quyết: (a) câu 11 "phạt nguội" —
-   gold `73/2024 Điều 16` hay `168/2024`; (b) câu 95 bỏ để nhóm S3 đúng 8 câu bãi bỏ thuần; (c) **5 gold "không thể
-   trúng"** (bãi bỏ toàn bộ/annex/`index=false`) — đề nghị **giữ làm nhóm đo "tỷ lệ từ chối đúng"**; (d) **2 câu S1
-   lệch độ sâu gold** (câu 76 hỏi cả Điều 60 nhưng gold `Điều60.Khoản4`; câu 94 tương tự) — sửa gold hay chấp nhận
-   luật nhánh ADR-0013.
+2. **Gold set** (đường găng P2): `docs/gold/gold-100-draft.md`. **Đã rà độc lập 12/10/2026** (pi `wA:p2` kiểm cơ học,
+   pi `wA:p3` kiểm ngữ nghĩa cả 100 câu; kiến trúc sư tra lại chữ provision): đã sửa 12 câu gold sai (3, 10, 24, 39, 47,
+   77, 79, 80, 82, 86, 90, 96). **Bốn điểm treo đã chốt 12/10/2026:** (a) câu 11 "phạt nguội" trỏ `168/2024 Điều47.Khoản8`
+   (câu 85 sửa theo); (b) câu 95 bỏ nhãn S3 (→ `L2`, giữ cho S3a), nhóm S3 đúng 8 câu thuần `bi_bai_bo`; (d) câu 76 và 94
+   đưa gold về cấp Điều; chấp nhận `168/2024` chiếm 16% (vượt trần 15% tự đặt trong tệp nháp). **Đợt 2 (chủ dự án
+   đồng ý 12/10/2026):** 14 câu NGHI còn lại đã xử lý: thêm gold phụ → L3 (31, 44, 63, 99, 100); cắt vế không có đáp án (21,
+   81, 83); sửa gold/câu hỏi lệch (16, 69, 74, 84, 87, 88); L3 = 25. **Đợt 3 (rà lần 2 bởi 3 pi `wA:p2/p3/p4`, chủ dự án đồng ý
+   12/10/2026):** sửa thêm 17 câu (10 chuyển sang ô tô, 25, 27, 42, 51, 53, 60, 72, 77, 78, 83, 87, 88, 89, 90, 94, 98); L3 = 29. **Đợt 4 (rà lần 3 bởi 3 pi + omp `wA:p5`, chủ dự án đồng ý
+   12/10/2026):** sửa 13 câu (7, 8, 12, 13, 24, 58, 61, 83, 84, 86, 88, 89, 100); phát hiện chính: câu 61 và 86 trỏ nhầm
+   `12/2025/TT-BCA:Điều23` (đổi GPLX trong Công an nhân dân) thay vì `Điều21`; L3 = 28. **Đợt 5 (rà lần 4 bởi 3 pi + omp, chủ dự án đồng ý 12/10/2026):** 0 LỖI ở cả 4 báo cáo; sửa 9 câu (9, 12, 28, 36, 42, 61, 63, 86, 88),
+   không đổi gold chính nào; phát hiện chính: câu 12 thiếu `168 Điều6.Khoản16` (trừ điểm cho nồng độ cồn thấp); L3 = 29. **Đợt 6 (rà lần 5 bởi 3 pi + omp, chủ dự án đồng ý 12/10/2026):** 0 LỖI ở cả 4 báo cáo; sửa 1 câu (5: thêm `168 Điều32.Khoản6`, mức phạt chủ xe
+   tuyến >300 km, L3 = 30). **Quy tắc đo đã chốt:** (c) 5 gold "không thể trúng"
+   (55, 56, 96, 97, 98; bãi bỏ toàn bộ, không chunk nào cùng nhánh) giữ trong tập nhưng **loại khỏi mẫu số Recall** (tính trên
+   95 câu), đo riêng bằng Ghi chú S3a; ghi ở ADR-0013 (addendum 12/10/2026). 8 câu gold `bi_sua_doi` (13, 32, 46, 51, 65, 66,
+   82, 95) giữ nguyên gold, báo riêng một nhóm, không đổi gold sau khi có kết quả (ADR-0009). **Còn lại:** harness
+   `scripts/eval_retrieval.py` mới chỉ cảnh báo gold không thể trúng, chưa loại khỏi mẫu số (làm ở lần chạy gold chính thức);
+   gold vẫn là bản nháp, chưa chạy gold chính thức.
+   Chi tiết ở mục "Rà soát độc lập và sửa gold" cuối tệp gold.
 3. **PostgreSQL dev lệch `.env`**: container tạo 06/10 với mật khẩu mặc định, `.env` dùng user `traffic-law-chatbot`.
    Cách gỡ: `docker compose down -v postgres && docker compose up -d postgres` rồi nạp lại (4 giây; volume chỉ có
    corpus vừa nạp + dữ liệu thử) — hoặc sửa `.env` cho khớp container. Kiến trúc sư **không tự làm vì nó xoá volume**.
