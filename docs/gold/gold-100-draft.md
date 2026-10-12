@@ -7,7 +7,7 @@ gold = địa chỉ provision đã sinh ra câu hỏi. Không dùng lại câu t
 Chủ dự án duyệt + viết lại theo đợt 25 câu (PLAN).
 
 Cột: STT | câu hỏi | tầng | gold `doc_id` + `provision_id` | rủi ro kiểm | ghi chú.
-Tầng: L1 (một provision), L2 (ghép lời dẫn Khoản↔Điểm / cần biết loại phương tiện), L3 (≥2 provision).
+Tầng (định nghĩa chuẩn: `CONTEXT.md`, mục "Lớp câu hỏi"): L1 (một provision), L2 (ghép lời dẫn Khoản↔Điểm / cần biết loại phương tiện), L3 (≥2 provision); L4 chưa dùng.
 Loại đặc biệt trong cột tầng: S1 (hỏi theo địa chỉ pháp lý), S3 (gold đã bị sửa/bãi bỏ), 0HIT (chứa cụm đời thường
 mà corpus 0 hit hoặc viết tắt), SỐ (đáp án là con số pháp lý).
 

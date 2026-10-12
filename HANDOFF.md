@@ -127,8 +127,8 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
    95 câu), đo riêng bằng Ghi chú S3a; ghi ở ADR-0013 (addendum 12/10/2026). 8 câu gold `bi_sua_doi` (13, 32, 46, 51, 65, 66,
    82, 95) giữ nguyên gold, báo riêng một nhóm, không đổi gold sau khi có kết quả (ADR-0009). Harness
    `scripts/eval_retrieval.py` đã loại 5 gold này khỏi mẫu số (12/10/2026; `--out` ghi `questions_scored` và
-   `excluded_unretrievable`). **Còn lại:** gold vẫn là bản nháp, chưa chạy gold chính thức; định nghĩa L1 ở `CONTEXT.md:122`
-   còn lệch header tệp gold.
+   `excluded_unretrievable`). Định nghĩa "Lớp câu hỏi" ở `CONTEXT.md` đã đồng bộ với header tệp gold (L1/L2/L3 theo số provision, địa chỉ pháp lý là nhãn S1).
+   **Còn lại:** gold vẫn là bản nháp, chưa chạy gold chính thức.
    Chi tiết ở mục "Rà soát độc lập và sửa gold" cuối tệp gold.
 3. **PostgreSQL dev lệch `.env`**: container tạo 06/10 với mật khẩu mặc định, `.env` dùng user `traffic-law-chatbot`.
    Cách gỡ: `docker compose down -v postgres && docker compose up -d postgres` rồi nạp lại (4 giây; volume chỉ có
