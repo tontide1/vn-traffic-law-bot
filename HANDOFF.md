@@ -125,9 +125,10 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
    tuyến >300 km, L3 = 30). **Quy tắc đo đã chốt:** (c) 5 gold "không thể trúng"
    (55, 56, 96, 97, 98; bãi bỏ toàn bộ, không chunk nào cùng nhánh) giữ trong tập nhưng **loại khỏi mẫu số Recall** (tính trên
    95 câu), đo riêng bằng Ghi chú S3a; ghi ở ADR-0013 (addendum 12/10/2026). 8 câu gold `bi_sua_doi` (13, 32, 46, 51, 65, 66,
-   82, 95) giữ nguyên gold, báo riêng một nhóm, không đổi gold sau khi có kết quả (ADR-0009). **Còn lại:** harness
-   `scripts/eval_retrieval.py` mới chỉ cảnh báo gold không thể trúng, chưa loại khỏi mẫu số (làm ở lần chạy gold chính thức);
-   gold vẫn là bản nháp, chưa chạy gold chính thức.
+   82, 95) giữ nguyên gold, báo riêng một nhóm, không đổi gold sau khi có kết quả (ADR-0009). Harness
+   `scripts/eval_retrieval.py` đã loại 5 gold này khỏi mẫu số (12/10/2026; `--out` ghi `questions_scored` và
+   `excluded_unretrievable`). **Còn lại:** gold vẫn là bản nháp, chưa chạy gold chính thức; định nghĩa L1 ở `CONTEXT.md:122`
+   còn lệch header tệp gold.
    Chi tiết ở mục "Rà soát độc lập và sửa gold" cuối tệp gold.
 3. **PostgreSQL dev lệch `.env`**: container tạo 06/10 với mật khẩu mặc định, `.env` dùng user `traffic-law-chatbot`.
    Cách gỡ: `docker compose down -v postgres && docker compose up -d postgres` rồi nạp lại (4 giây; volume chỉ có

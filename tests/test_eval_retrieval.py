@@ -273,6 +273,74 @@ def test_cli_b0_tren_corpus_chot(tmp_path, capsys):
     assert written["corpus"] == "2026-10-08@bfc575b04422"
     assert written["questions"] == 2
 
+
+def _cli_module():
+    spec = importlib.util.spec_from_file_location(
+        "eval_retrieval_excl", "scripts/eval_retrieval.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["eval_retrieval_excl"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _write_gold(path, rows):
+    path.write_text(
+        "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n",
+        encoding="utf-8",
+    )
+
+
+# `151/2024/NĐ-CP:Điều18` bị bãi bỏ toàn bộ nên không chunk nào cùng nhánh trong
+# index của Bản corpus chốt (gold nháp câu 55): gold không thể trúng.
+UNREACHABLE = "151/2024/NĐ-CP:Điều18"
+REACHABLE = "168/2024/NĐ-CP:Điều6"
+# BM25 (b0) trên Bản corpus chốt xếp chunk dưới Điều 6 ở hạng 1 cho cả hai câu.
+Q_DEN_DO = "ô tô không chấp hành hiệu lệnh của đèn tín hiệu giao thông bị phạt tiền"
+Q_DIEN_THOAI = "người điều khiển xe ô tô sử dụng điện thoại khi xe đang chạy bị phạt"
+
+
+def test_cli_loai_gold_khong_the_trung_khoi_mau_so(tmp_path):
+    """ADR-0013 addendum: gold không thể trúng không kéo Recall xuống — loại cả câu
+    (câu 2) lẫn từng gold trong câu nhiều gold (câu 3), và ghi lại danh sách loại."""
+    gold = tmp_path / "gold-excl.jsonl"
+    _write_gold(
+        gold,
+        [
+            {"qid": "1", "question": Q_DEN_DO, "gold": [REACHABLE]},
+            {"qid": "2", "question": "điều 18 nghị định 151", "gold": [UNREACHABLE]},
+            {"qid": "3", "question": Q_DIEN_THOAI, "gold": [REACHABLE, UNREACHABLE]},
+        ],
+    )
+    out = tmp_path / "out.json"
+    assert (
+        _cli_module().main(
+            ["--gold", str(gold), "--variant", "b0", "--k", "10", "--out", str(out)]
+        )
+        == 0
+    )
+    written = json.loads(out.read_text(encoding="utf-8"))
+    # Mẫu số chỉ có gold đạt được: 2 câu còn lại đều trúng REACHABLE ⇒ recall 1.0
+    # (nếu giữ gold không thể trúng, câu 2 = 0 và câu 3 = 0.5 ⇒ 0.5).
+    assert written["results"]["b0"]["recall@10"] == pytest.approx(1.0)
+    assert written["questions"] == 3
+    assert written["questions_scored"] == 2
+    assert written["excluded_unretrievable"] == {
+        "2": [UNREACHABLE],
+        "3": [UNREACHABLE],
+    }
+
+
+def test_cli_tu_choi_khi_moi_gold_khong_the_trung(tmp_path):
+    gold = tmp_path / "gold-all-excl.jsonl"
+    _write_gold(
+        gold,
+        [{"qid": "1", "question": "điều 18 nghị định 151", "gold": [UNREACHABLE]}],
+    )
+    with pytest.raises(SystemExit, match="không còn câu nào để đo"):
+        _cli_module().main(["--gold", str(gold), "--variant", "b0"])
+
+
 def test_ndcg_khong_vuot_1_khi_nhieu_muc_cung_nhanh_gold():
     """Hồi quy: nDCG phải ≤ 1 — nhiều mục cùng trúng *một* gold (Điểm, Khoản, Điều
     của cùng nhánh — ADR-0013) không được cộng dồn thành điểm > 1."""

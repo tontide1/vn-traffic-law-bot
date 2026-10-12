@@ -241,5 +241,5 @@ Câu yếu/chưa chắc (ưu tiên viết lại): 11 (CHỦ DỰ ÁN QUYẾT GOL
     cũ và đặt chunk sửa đổi ngay trước nên gold cũ không mất. **Không đổi gold sau khi có kết quả** (ADR-0009).
 - **Còn treo:** câu 85 vẫn mơ hồ ở vế "tiền phạt có giống phạt trực tiếp không" (không provision nào nói thẳng), gold phủ phần thủ
   tục phạt nguội; câu 63 và 99 dùng chung `41/VBHN Điều17`; câu 65 và 66 gần trùng chủ đề (giữ cả hai, cả hai thuộc nhóm `bi_sua_doi`); câu 21 giữ nguyên
-  (gold trả lời "có được cấp lại không", điều kiện chi tiết ở thông tư); harness `scripts/eval_retrieval.py` mới chỉ **cảnh báo**
-  gold không thể trúng, chưa loại khỏi mẫu số (việc của lần chạy gold chính thức); gold vẫn là bản nháp, chưa chạy gold chính thức.
+  (gold trả lời "có được cấp lại không", điều kiện chi tiết ở thông tư); harness `scripts/eval_retrieval.py` đã **loại** gold
+  không thể trúng khỏi mẫu số (12/10/2026; bản nháp tính điểm 95/100 câu); gold vẫn là bản nháp, chưa chạy gold chính thức.

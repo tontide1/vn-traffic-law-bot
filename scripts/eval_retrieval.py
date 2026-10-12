@@ -18,6 +18,10 @@ theo ADR-0009.
 
 Gold nháp (`*draft*`) **không** phải số báo cáo: harness tự ghi rõ
 "số thăm dò trên nháp". Mọi kết quả in kèm **mã Bản corpus** (ADR-0009).
+
+Gold **không thể trúng** (không chunk nào cùng nhánh trong index: bãi bỏ/annex/
+`index = false`) bị loại khỏi mẫu số Recall/MRR/nDCG (ADR-0013, addendum
+12/10/2026); danh sách in ra và ghi ở `excluded_unretrievable` trong `--out`.
 """
 
 from __future__ import annotations
@@ -107,6 +111,19 @@ def unretrievable_golds(
         ]
         if missing:
             out[q.qid] = missing
+    return out
+
+
+def scored_golds(
+    questions: list[E.GoldQuestion], missing: dict[str, list[str]]
+) -> dict[str, list[str]]:
+    """Gold vào mẫu số Recall/MRR/nDCG (ADR-0013, addendum 12/10/2026): bỏ gold
+    không thể trúng khỏi từng câu; câu hết gold bị loại hẳn."""
+    out: dict[str, list[str]] = {}
+    for q in questions:
+        kept = [g for g in q.golds if g not in missing.get(q.qid, ())]
+        if kept:
+            out[q.qid] = kept
     return out
 
 
@@ -253,14 +270,26 @@ def main(argv: list[str] | None = None) -> int:
 
     rows, code = corpus_meta(args.artifacts)
     parent_of = {row["id"]: row.get("parent") for row in rows if row.get("id")}
-    golds = {q.qid: q.golds for q in questions}
+    missing = unretrievable_golds(
+        questions, indexed_provisions(args.artifacts), parent_of
+    )
+    golds = scored_golds(questions, missing)
+    if not golds:
+        raise SystemExit(
+            f"không còn câu nào để đo: mọi gold của {args.gold} đều không thể trúng"
+        )
+    n_loaded = len(questions)
+    questions = [q for q in questions if q.qid in golds]
     draft = "draft" in args.gold.name.lower()
     subset = "+".join(
         Path(part).stem for part in str(args.gold).split(",") if part.strip()
     )
 
     scope = f" | tầng chứa {args.tier!r}" if args.tier else ""
-    print(f"gold: {subset} ({len(questions)} câu){scope} | Bản corpus: {code or '?'}")
+    print(
+        f"gold: {subset} ({n_loaded} câu, tính điểm {len(questions)}){scope}"
+        f" | Bản corpus: {code or '?'}"
+    )
     if draft:
         print(
             "!! gold NHÁP chưa duyệt — số dưới đây là SỐ THĂM DÒ TRÊN NHÁP, "
@@ -308,12 +337,11 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"biến thể lạ: {name!r} (chỉ b0/b1/b2)")
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
 
-    indexed = indexed_provisions(args.artifacts)
-    missing = unretrievable_golds(questions, indexed, parent_of)
     n_missing = sum(len(v) for v in missing.values())
     print(
         f"gold KHÔNG THỂ trúng (không chunk nào cùng nhánh trong index: bãi bỏ/annex/"
-        f"index=false): {n_missing} provision thuộc {len(missing)} câu"
+        f"index=false): {n_missing} provision thuộc {len(missing)} câu — đã loại khỏi "
+        f"mẫu số Recall/MRR/nDCG (ADR-0013 addendum)"
     )
     if missing:
         sample = list(missing.items())[:3]
@@ -338,7 +366,9 @@ def main(argv: list[str] | None = None) -> int:
                     "gold": str(args.gold),
                     "subset": subset,
                     "gold_is_draft": draft,
-                    "questions": len(questions),
+                    "questions": n_loaded,
+                    "questions_scored": len(questions),
+                    "excluded_unretrievable": missing,
                     "k": ks,
                     "bootstrap": args.bootstrap,
                     "results": {n: r["mean"] for n, r in results.items()},
