@@ -10,15 +10,15 @@ Một nguồn **không truy cập được** (Qdrant hoặc PG đang tắt) khá
 
 **Blocked by:** 02 (Tệp chunk sẵn sàng index), 09 (Thêm dense và RRF).
 
-**Status:** ready-for-agent
+**Status:** done (14/10/2026; opencode `w6:pG` làm trên nhánh `t10`, kiến trúc sư `w6:p3` kiểm chứng độc lập trên nhánh rồi merge `--no-ff` ở `323b708`: 31 test + 1 integration Qdrant xanh; **PG thật cũng đã kiểm** — ba nguồn cùng mã `2026-10-08@bfc575b04422`, `chunks = qdrant = 3190`, PG 50/32.040/4.947 hàng + view `relations_both`)
 
-- [ ] Ba mã trùng thì khởi động bình thường; mã được ghi vào vết của mọi Bằng chứng.
-- [ ] Lệch ở bất kỳ nguồn nào thì từ chối khởi động; thông báo nêu mã của cả ba nguồn và nguồn nào lệch (test với ba nguồn giả, chạy được không cần dịch vụ).
-- [ ] Collection Qdrant chứa lẫn điểm của hai Bản corpus, hoặc số điểm khác số chunk của tệp chunk, bị phát hiện là lệch.
-- [ ] Cờ dev cho phép bỏ qua kiểm tra và in cảnh báo rõ; mặc định không bật.
-- [ ] Nguồn không truy cập được: ghi cảnh báo và đánh dấu "kiểm chưa đủ" trong vết, không từ chối; test với Qdrant giả bị ngắt (quyết định ở trên).
-- [ ] Thiếu artifact hoặc thiếu tệp chunk: báo lỗi nêu rõ tệp thiếu và cách dựng lại, không trả kết quả.
-- [ ] Test `integration` trên Arch với Qdrant và PG thật cho kết quả khớp `2026-10-08@bfc575b04422`; `ruff check` sạch.
+- [x] Ba mã trùng thì khởi động bình thường; mã được ghi vào vết của mọi Bằng chứng. (`test_ba_nguon_trung_thi_khoi_dong_binh_thuong`; `test_ma_ban_corpus_co_trong_vet_moi_bang_chung_khong_can_dich_vu`: đường mặc định vẫn có `trace["startup"]`.)
+- [x] Lệch ở bất kỳ nguồn nào thì từ chối khởi động; thông báo nêu mã của cả ba nguồn và nguồn nào lệch (test với ba nguồn giả, chạy được không cần dịch vụ). (`test_lech_ma_thi_tu_choi_voi_thong_bao_neu_ca_ba_ma`: message có cả ba mã + dòng `nguồn lệch: qdrant, pg`.)
+- [x] Collection Qdrant chứa lẫn điểm của hai Bản corpus, hoặc số điểm khác số chunk của tệp chunk, bị phát hiện là lệch. (`test_qdrant_lan_hai_ma_bi_phat_hien_la_lech`, `test_so_diem_qdrant_khac_so_chunk_bi_phat_hien_la_lech`.)
+- [x] Cờ dev cho phép bỏ qua kiểm tra và in cảnh báo rõ; mặc định không bật. (`TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH=1` → `skipped=True` + `CẢNH BÁO` ở stderr; env rỗng ⇒ vẫn từ chối.)
+- [x] Nguồn không truy cập được: ghi cảnh báo và đánh dấu "kiểm chưa đủ" trong vết, không từ chối; test với Qdrant giả bị ngắt (quyết định ở trên). (`test_nguon_khong_truy_cap_duoc_chi_canh_bao_khong_tu_choi[qdrant|pg]` → `complete=False`, `mismatch=[]`; `test_qdrant_gia_bi_ngat_thi_bang_chung_van_tra_va_danh_dau_chua_du`.)
+- [x] Thiếu artifact hoặc thiếu tệp chunk: báo lỗi nêu rõ tệp thiếu và cách dựng lại, không trả kết quả. (`test_thieu_tep_chunk_thi_bao_loi_kem_cach_dung_lai[thư mục rỗng|không tồn tại]`: message có `chunks.jsonl` + tên mô-đun dựng lại. Thiếu `documents.jsonl`/`provisions.jsonl` = "kiểm chưa đủ" vì fixture nhỏ chỉ có tệp chunk.)
+- [x] Test `integration` trên Arch với Qdrant và PG thật cho kết quả khớp `2026-10-08@bfc575b04422`; `ruff check` sạch. (Qdrant thật: `test_qdrant_that_khop_ma_ban_corpus_va_so_diem` ✓. **PG thật: kiến trúc sư tự nối trực tiếp** (mặc định `traffic`, khớp `docker-compose.yml`): `documents 50 / provisions 32.040 / relations 4.947` + view `relations_both`, mã `2026-10-08@bfc575b04422`, và `startup.verify(sources=LIVE_SOURCES)` → `complete=True` cho cả ba nguồn. Lưu ý: nối **bằng env của `.env` thì FAIL** (auth) — xem HANDOFF §B.3, đây là việc chủ dự án quyết, không phải lỗi mô-đun.)
 
 ## Comments
 

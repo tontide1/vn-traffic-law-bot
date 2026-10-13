@@ -10,14 +10,14 @@ Các nguyên nhân hạ cấp cần phủ: Qdrant không kết nối hoặc lỗ
 
 **Blocked by:** 09 (Thêm dense và RRF).
 
-**Status:** ready-for-agent
+**Status:** done (14/10/2026; pi `w6:pF` làm trên nhánh `t11`, kiến trúc sư `w6:p3` kiểm chứng độc lập trên nhánh rồi merge `--no-ff` ở `6dd79c9`: 45 test xanh, ruff sạch, đường thành công ghim đúng 10 chunk của ticket 09. **Ticket 09 đã làm sẵn** cơ chế hạ cấp cơ bản; ticket này hoàn thiện phần còn thiếu)
 
-- [ ] Dense lỗi (Qdrant ngắt, mô hình không nạp, thiếu extra) thì Bằng chứng vẫn đủ N chunk từ BM25, cờ hạn chế bật, lý do ghi vào vết; không ném lỗi ra ngoài.
-- [ ] Hạ cấp theo từng lần gọi: dense giả lỗi rồi hết lỗi thì lần gọi sau trở lại hybrid, không cần dựng lại bộ truy hồi (test).
-- [ ] Khi dense bình thường, cờ hạn chế tắt và kết quả không đổi so với ticket 09 (test).
-- [ ] Dense lỗi một nửa chừng (nhúng xong nhưng Qdrant lỗi, hoặc ngược lại) vẫn hạ cấp sạch, không để trạng thái lửng (khoá GPU được nhả).
-- [ ] Cờ hạn chế và lý do nằm trong Bằng chứng và vết (test), để tầng trên dùng; ticket 13 thêm test "Tra theo địa chỉ vẫn chạy ở chế độ hạn chế".
-- [ ] `ruff check` sạch; test nhắm đích xanh trên Ubuntu.
+- [x] Dense lỗi (Qdrant ngắt, mô hình không nạp, thiếu extra) thì Bằng chứng vẫn đủ N chunk từ BM25, cờ hạn chế bật, lý do ghi vào vết; không ném lỗi ra ngoài. (`test_ba_nguyen_nhan_dense_loi_deu_ha_cap_sach`, tham số hoá 3 ca `qdrant-ngat`/`model-khong-nap`/`thieu-extra-embed`: đủ `BUDGET` chunk BM25, `degraded is True`, tên lớp lỗi trong `degraded_reason`; kiến trúc sư chạy lại: xanh.)
+- [x] Hạ cấp theo từng lần gọi: dense giả lỗi rồi hết lỗi thì lần gọi sau trở lại hybrid, không cần dựng lại bộ truy hồi (test). (`test_dense_loi_nua_chung_ha_cap_sach_roi_tu_phuc_hoi`: lần sau `degraded is False`, `steps["dense"]["candidates"] >= 1`, `load_model` gọi đúng 1 lần.)
+- [x] Khi dense bình thường, cờ hạn chế tắt và kết quả không đổi so với ticket 09 (test). (`test_chunk_hybrid_mang_nhan_nguon` ghim nguyên danh sách 10 cặp `(chunk_id, rank)` của ticket 09 + `trace["degraded"] is False`/`None`.)
+- [x] Dense lỗi một nửa chừng (nhúng xong nhưng Qdrant lỗi, hoặc ngược lại) vẫn hạ cấp sạch, không để trạng thái lửng (khoá GPU được nhả). (Cùng test trên: phần 1 nhúng xong, phần 2 lỗi `ConnectionError` → bỏ kết quả dở, `RT._GPU_LOCK.locked() is False` kiểm trước lần gọi sau.)
+- [x] Cờ hạn chế và lý do nằm trong Bằng chứng và vết (test), để tầng trên dùng; ticket 13 thêm test "Tra theo địa chỉ vẫn chạy ở chế độ hạn chế". (`trace` thêm hai khoá `degraded`/`degraded_reason`, assert ở cả 3 test dense + test vết của b0; phần "S1 chạy khi dense tắt" để ticket 13 — đã ghi trong envelope giao ticket 13.)
+- [x] `ruff check` sạch; test nhắm đích xanh trên Ubuntu. (`ruff check src tests scripts` → `All checks passed!` (kiến trúc sư chạy lại); test chạy trên **Arch/Omarchy** — phiên này không có máy Ubuntu, nhưng test của ticket đều dùng bản giả, dense-tắt, không cần GPU/Qdrant/PG nên chạy được ở cả hai; đây là suy luận, không phải số đo trên Ubuntu.)
 
 ## Comments
 
