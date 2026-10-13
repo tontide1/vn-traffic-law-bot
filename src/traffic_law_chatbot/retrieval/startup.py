@@ -268,6 +268,15 @@ def verify(
 
     report["mismatch"] = mismatched
     report["complete"] = bool(configured) and not mismatched and unavailable == 0
+    if not configured and not report["warnings"]:
+        # `complete=False` phải luôn kèm lý do trong vết (ticket P3-10): chưa cấu hình
+        # nguồn ngoài thì artifact vẫn khớp nhưng CHƯA đối chiếu Qdrant/PG.
+        note = (
+            "kiểm chưa đủ: chưa có nguồn ngoài (Qdrant/PG) để đối chiếu, chỉ kiểm "
+            "artifact — sản phẩm truyền `sources=startup.LIVE_SOURCES` khi khởi động"
+        )
+        report["warnings"].append(note)
+        print(f"[startup] CẢNH BÁO: {note}", file=sys.stderr)
     if mismatched:
         raise CorpusMismatchError(_mismatch_message(shown, mismatched, report))
     return report
