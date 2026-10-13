@@ -662,7 +662,10 @@ def _s2_target_chunk(
         branch = _s1_branch_chunks(state, base, question)
         if branch:
             return branch[0], base, ""
-        base = base.rpartition(".")[0]
+        head, sep, _tail = base.rpartition(".")
+        if not sep:  # hết mức provision: không leo xuống cả văn bản
+            break
+        base = head
     return None, "", "khong_co_chunk"
 
 
