@@ -30,10 +30,18 @@ integration bị skip trên Ubuntu đã chạy xanh trên Qdrant thật, và xá
 
 | Ticket | Trạng thái | Ghi chú |
 |---|---|---|
-| 01–05, 07, 08 | done | 02 + 05 đóng ở `55cde2e`; 07 ở `0770602` (S1 cho ID `#pN`: quét 947/947); 08 ở `f5772ad` (bộ truy hồi dùng chung, biến thể B0, fixture `tests/fixtures/p3-artifacts/`) |
-| 06 | **đang chạy** | opencode `w6:pE`: hai tầng dev set do LLM sinh (L3 liên quan + đời thường/0-hit) |
-| 09 | **đang chạy** | omp `w6:p5`: dense + RRF, khoá GPU một chỗ, thống nhất đơn vị đo (baseline mới) |
-| 10–18 | chờ | chuỗi phụ thuộc: **09 → {11, 12} → 13 → {14, 15, 17} → 18**; 16 chờ 09 + bảng chuẩn hoá được duyệt |
+| 01–09 | done | 02+05 `55cde2e`; 06 `f86e255` (2 tầng devset LLM: L3 39 câu, đời thường 36 câu, đều có tệp `-raw` và cổng verify); 07 `0770602` (S1 cho ID `#pN`: quét 947/947); 08 `f5772ad` (bộ truy hồi dùng chung + fixture); 09 `626390e` (**đơn vị đo mới**: k chunk đầu → khử trùng provision; dense+RRF+khóa GPU) |
+| 12 | **đang chạy** | omp `w6:p5`, cây chính: rerank trong bộ truy hồi (chấm text chunk, pool tách khỏi N/k, nạp model một lần) + đo lại R1 |
+| 11 | **đang chạy** | pi `t11` pane `w6:pF`, worktree `.worktrees/t11` nhánh `t11`: chế độ hạn chế đầy đủ (ba nguyên nhân, tự phục hồi, lý do trong vết) |
+| 10 | **đang chạy** | opencode `t10` pane `w6:pG`, worktree `.worktrees/t10` nhánh `t10`: so mã Bản corpus giữa artifact/Qdrant/PG |
+| 13–18 | chờ | **13** chờ 12 → **14/15/17** chờ 13 → **18** chờ tất cả; **16** chờ 09 (xong) + bảng chuẩn hoá được duyệt |
+
+**Baseline mới sau ticket 09** (đơn vị k chunk đầu → khử trùng; dev hợp nhất 127 câu,
+k=5,10; dùng số này thay cho số cũ ở §4 khi trích dẫn): b0 `.3150/.4173/.2142/.2621`
+(không đổi), b1 `.1811/.2598/.1345/.1638`, b2 `.2677/.3937/.1961/.2415`,
+b2s1 `.6457/.7008/.6023/.6254` (S1 còn đơn vị cũ tới ticket 13). Số `gold nháp` cũ ở §4
+(b0 .375 v.v.) là **trước addendum ADR-0013** (mẫu 100 câu) — đo lại trên mẫu 95 câu:
+b0 `.4544/.5614/.3806/.3978`, b1 `.6298/.7000/.5338/.5464`, b2 `.6000/.7000/.5362/.5488`.
 
 ## B. CẦN CHỦ DỰ ÁN QUYẾT
 
@@ -72,11 +80,10 @@ integration bị skip trên Ubuntu đã chạy xanh trên Qdrant thật, và xá
 
 ## C. Việc tiếp theo (không cần bạn quyết)
 
-1. Chờ 06 và 09 báo cáo → kiểm chứng độc lập (cây `.worktrees/verify` + chạy lại số) rồi commit.
-2. Sau 09: giao **11** (chế độ hạn chế) và **12** (rerank: chấm text chunk, tách pool, nạp model
-   một lần) — hai việc độc lập nhau nhưng cùng đụng `retriever.py`, nên chạy nối tiếp hoặc tách
-   worktree. **12** xong mới giao **13** (S1 mức chunk + phân bổ ô) → **14/15/17** → **18**.
+1. Chờ **12, 11, 10** báo cáo → kiểm chứng độc lập (đo lại số trên hai phía, chạy test trên cây sạch) → commit; riêng 11 và 10 nằm ở nhánh `t11`/`t10` nên kiến trúc sư merge `--no-ff` sau khi duyệt.
+2. **12** xong mới giao **13** (S1 mức chunk + phân bổ ô — đường găng của 14/15/17) → **14/15/17** → **18**.
 3. Ticket **18** xong thì chạy gold chính thức một lần (cần mục B.2).
+4. Quy ước worktree phiên này: agent làm ở `.worktrees/t11`/`t10` bằng **nhánh riêng**, được commit trên nhánh đó; chạy test bằng `PYTHONPATH=$PWD/src <repo-chính>/.venv/bin/python -m pytest …` (worktree không có `.venv`, `uv run` sẽ dựng môi trường thứ hai).
 
 ## D. Quy ước đang dùng trong phiên này
 
