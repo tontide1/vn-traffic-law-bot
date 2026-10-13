@@ -129,6 +129,16 @@ class AddressIndex:
         self.parents = parents
         self.articles_by_doc = articles_by_doc
         self.index_map = index_map
+        # Hậu tố `#pN` nằm giữa `doc_id` và địa chỉ (P3-07: VBHN 58 có 943 ID,
+        # 51/2024/TT-BGTVT có 4 ID dạng `{doc}#p1:Điều…`). Dựng một lần để
+        # `emit` thử cả base trần lẫn base mang hậu tố mà không quét `ids`.
+        tmp: dict[str, set[str]] = {}
+        for pid in ids:
+            head, sep, _ = pid.partition(":")
+            if sep and "#" in head:
+                doc, _, suffix = head.partition("#")
+                tmp.setdefault(doc, set()).add("#" + suffix)
+        self._suffixes = {doc: tuple(sorted(s)) for doc, s in tmp.items()}
         self._by_number = {}
         self._by_prefix: dict[str, list] = {}
         for document in documents:
@@ -279,24 +289,32 @@ class AddressIndex:
                 # này có liên quan" vẫn được ghi ở `mentions` để tầng trên boost
                 # theo `doc_id` mà không chiếm chỗ trong xếp hạng.
                 return False
-            base = f"{doc}:Điều{article}"
-            if item is not None:
-                pid = (
-                f"{base}.Khoản{clause}.Điểm{item}"
-                if clause
-                else f"{base}.Điểm{item}"
+            base0 = f"{doc}:Điều{article}"
+            # Base trần và mọi base mang hậu tố `#pN` của văn bản này (P3-07:
+            # ID thật là `{doc}#p1:Điều…`, còn địa chỉ trong câu hỏi không nêu
+            # `#p1`). Địa chỉ phân giải về đúng một ID nên không trùng giữa
+            # các phần; thứ tự cụ thể giảm dần giữ nguyên qua `add`.
+            bases = (base0,) + tuple(
+                f"{doc}{s}:Điều{article}" for s in self._suffixes.get(doc, ())
             )
-                if pid in self.ids:
-                    add(pid, "diem")
+            for base in bases:
+                if item is not None:
+                    pid = (
+                    f"{base}.Khoản{clause}.Điểm{item}"
+                    if clause
+                    else f"{base}.Điểm{item}"
+                )
+                    if pid in self.ids:
+                        add(pid, "diem")
+                        hit = True
+                if clause is not None:
+                    pid = f"{base}.Khoản{clause}"
+                    if pid in self.ids:
+                        add(pid, "khoan")
+                        hit = True
+                if base in self.ids:
+                    add(base, "dieu")
                     hit = True
-            if clause is not None:
-                pid = f"{base}.Khoản{clause}"
-                if pid in self.ids:
-                    add(pid, "khoan")
-                    hit = True
-            if base in self.ids:
-                add(base, "dieu")
-                hit = True
             return hit
 
         resolved_any = False
