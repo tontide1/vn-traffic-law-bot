@@ -65,11 +65,18 @@ b0 `.4544/.5614/.3806/.3978`, b1 `.6298/.7000/.5338/.5464`, b2 `.6000/.7000/.536
 2. **Gold chính thức (ticket 18)**: cần bạn duyệt để đổi `docs/gold/gold-100-draft.md` →
    `gold-100.md`, bỏ banner NHÁP và sửa đường dẫn trong `tests/test_address_lookup.py`.
    ADR-0009: không chạy gold để tinh chỉnh, chỉ chạy một lần chính thức sau khi duyệt.
-3. **PostgreSQL dev lệch `.env`** (§6.3): container tạo 06/10 bằng mật khẩu mặc định, `.env`
-   dùng user `traffic-law-chatbot`. Cần bạn cho phép `docker compose down -v postgres &&
-   docker compose up -d postgres` (xoá volume) **hoặc** sửa `.env` cho khớp container.
-   Không có quyết định thì ticket 10 sẽ test bằng nguồn giả + Qdrant thật và ghi rõ phần PG
-   chưa kiểm.
+3. **PostgreSQL dev lệch `.env`** (§6.3) — **bằng chứng mới 14/10/2026 (kiến trúc sư):**
+   PG thật nối được bằng **mặc định** `traffic`/`traffic` (đúng `docker-compose.yml`):
+   `documents 50 / provisions 32.040 / relations 4.947` + view `relations_both`, mã
+   `2026-10-08@bfc575b04422` — khớp §2. Nhưng nối **bằng env của `.env` thì FAIL**
+   (`OperationalError`, `classify_connect_error = "fail"`; biến `POSTGRES_USER` trong `.env`
+   khác `traffic`). Nghĩa là app đọc `.env` sẽ không nối được PG. Hai cách gỡ, bạn chọn:
+   (a) `docker compose down -v postgres && docker compose up -d postgres` rồi nạp lại (4 giây,
+   volume chỉ có corpus vừa nạp) → container khớp `.env`; hoặc (b) sửa `.env` về
+   `traffic`/`traffic`.
+   **Lưu ý:** kiểm mã Bản corpus của ticket 10 (artifact/Qdrant/PG) đã chạy thật và **khớp cả
+   ba nguồn** khi dùng mặc định — phần PG của ticket 10 vì vậy đã có bằng chứng thật, chỉ
+   còn cấu hình `.env` là việc của bạn.
 4. **3 errata nguồn vbpl** (§6.7) và **3 ca null của 218/2026** (§6.5): hiện tôi **giữ nguyên**
    dữ liệu đóng băng; muốn áp `_ERRATA` thì báo.
 5. **`reference/` (91 MB, có chuỗi giống API key)** (§6.8): cần bạn chọn thời điểm purge
@@ -93,6 +100,11 @@ b0 `.4544/.5614/.3806/.3978`, b1 `.6298/.7000/.5338/.5464`, b2 `.6000/.7000/.536
   sẽ **đo nhầm collection mặc định mà không có cảnh báo**. Kế hoạch vá: `Retriever.build()`
   nhận `dense_url`/`dense_collection` (mặc định lười như hiện tại), `_Pipeline` mang cặp đó,
   harness truyền `args.url`/`args.collection` vào; không đổi số đo hiện có.
+
+- **Bàn giao chủ đề 3 (ghi để không quên):** ticket 10 làm `sources` tường minh — sản phẩm
+  **phải** gọi `Retriever.build(..., sources=startup.LIVE_SOURCES)` lúc khởi động, nếu không
+  `trace["startup"]["complete"] == False` (vẫn thấy trong vết, nhưng không từ chối chạy).
+  Bootstrap P4 cần truyền tham số này và ghi trace tương ứng.
 
 ## D. Quy ước đang dùng trong phiên này
 
