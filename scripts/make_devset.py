@@ -96,6 +96,33 @@ def load_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
+def read_jsonl_if_exists(path: Path) -> list[dict]:
+    """JSONL hoặc rỗng khi tệp chưa có (bộ dev sinh dần theo ticket)."""
+    if not path.exists():
+        return []
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+        encoding="utf-8",
+    )
+
+
+def _write_report_section(path: Path, title: str, body: list[str]) -> None:
+    """Thay/thêm mục `## {title}` ở cuối báo cáo devset (giữ các phần trước)."""
+    previous = path.read_text(encoding="utf-8") if path.exists() else "# Dev set v1\n"
+    head = "\n## " + title
+    if head in ("\n" + previous):
+        previous = previous.split(head)[0]
+    path.write_text(previous.rstrip("\n") + "\n" + "\n".join(body), encoding="utf-8")
+
+
 def sample_provisions(
     provisions: list[dict], count: int, rng: random.Random
 ) -> list[dict]:
@@ -132,18 +159,31 @@ def sample_provisions(
 
 
 def sample_pairs(
-    relations: list[dict], provisions: list[dict], count: int, rng: random.Random
+    relations: list[dict],
+    provisions: list[dict],
+    count: int,
+    rng: random.Random,
+    *,
+    kinds: tuple[str, ...] = L3_KINDS,
+    allow_same_doc: bool = False,
+    require_indexed_target: bool = False,
+    skip_self_loops: bool = False,
 ) -> list[tuple[dict, dict, dict]]:
-    """`count` cặp (source, target, relation) loại tham_chieu/sua_doi giữa hai
-    provision KHÁC văn bản, đích có ID thật trong corpus."""
+    """`count` cặp (source, target, relation) loại `kinds` giữa hai provision
+    (mặc định như bộ template L3: tham_chieu/sua_doi, KHÁC văn bản, chỉ nguồn
+    phải còn index). Các cờ keyword giữ nguyên hành vi cũ khi để mặc định; tầng
+    L3 liên quan (ticket P3-06) bật cùng văn bản, đích phải index, bỏ self-loop
+    vì gold của nó gồm CẢ HAI provision."""
     by_id = {row["id"]: row for row in provisions if row["id"]}
     candidates = []
     for relation in relations:
         if relation["level"] != "provision":
             continue
-        if relation["kind"] not in L3_KINDS:
+        if relation["kind"] not in kinds:
             continue
         if not relation["source_id"] or not relation["target_id"]:
+            continue
+        if skip_self_loops and relation["source_id"] == relation["target_id"]:
             continue
         source, target = (
             by_id.get(relation["source_id"]),
@@ -151,9 +191,11 @@ def sample_pairs(
         )
         if source is None or target is None:
             continue
-        if source["doc_id"] == target["doc_id"]:
+        if not allow_same_doc and source["doc_id"] == target["doc_id"]:
             continue
         if not source["index"]:
+            continue
+        if require_indexed_target and not target["index"]:
             continue
         candidates.append((source, target, relation))
     candidates.sort(key=lambda triple: (triple[0]["id"], triple[2]["kind"]))
@@ -318,8 +360,7 @@ def build_compound_rows(source_rows: list[dict], *, seed: int) -> list[dict]:
     pool = [
         row
         for row in source_rows
-        if row.get("tier") in COMPOUND_SOURCE_TIERS
-        and row.get("gold_provision_id")
+        if row.get("tier") in COMPOUND_SOURCE_TIERS and row.get("gold_provision_id")
     ]
     candidates = []
     for i in range(len(pool)):
@@ -342,9 +383,7 @@ def build_compound_rows(source_rows: list[dict], *, seed: int) -> list[dict]:
         docs = sorted({left["gold_doc_id"], right["gold_doc_id"]})
         rows.append(
             {
-                "question": join_compound(
-                    left["question"], right["question"], slot
-                ),
+                "question": join_compound(left["question"], right["question"], slot),
                 "tier": COMPOUND_TIER,
                 "gold_provision_ids": [
                     left["gold_provision_id"],
@@ -417,11 +456,7 @@ def append_compound_report(
         f"- Bỏ tự trùng trong tầng: {counts['self']}",
         f"- Bỏ trùng bộ template: {counts['template']}",
         "- Bỏ trùng gold set: "
-        + (
-            "CHƯA LỌC (thiếu file)"
-            if counts["gold"] is None
-            else str(counts["gold"])
-        ),
+        + ("CHƯA LỌC (thiếu file)" if counts["gold"] is None else str(counts["gold"])),
         f"- Số đơn vị (doc_id) phủ (hợp hai gold): {len(docs)}",
         "- Mỗi dòng giữ hai câu thành phần ở `parts` cho ticket 17 (harness "
         "truyền làm Câu hỏi con); câu ghép chưa tách (một phần) là baseline.",
@@ -433,11 +468,7 @@ def append_compound_report(
         "```",
         "",
     ]
-    previous = path.read_text(encoding="utf-8") if path.exists() else "# Dev set v1\n"
-    head = "\n## " + title
-    if head in ("\n" + previous):
-        previous = previous.split(head)[0]
-    path.write_text(previous.rstrip("\n") + "\n" + "\n".join(body), encoding="utf-8")
+    _write_report_section(path, title, body)
 
 
 def main_compound_subset(args, corpus: str) -> dict:
@@ -450,9 +481,7 @@ def main_compound_subset(args, corpus: str) -> dict:
         if line.strip()
     ]
     candidates = build_compound_rows(template_rows, seed=args.compound_seed)
-    rows, counts = filter_compound_rows(
-        candidates, template_rows, args.threshold
-    )
+    rows, counts = filter_compound_rows(candidates, template_rows, args.threshold)
     kept = rows[: args.compound_count]
     args.compound_out.parent.mkdir(parents=True, exist_ok=True)
     args.compound_out.write_text(
@@ -489,9 +518,7 @@ def verify_compound_subset(args) -> dict:
         if line.strip()
     ]
     candidates = build_compound_rows(template_rows, seed=args.compound_seed)
-    rows, _counts = filter_compound_rows(
-        candidates, template_rows, args.threshold
-    )
+    rows, _counts = filter_compound_rows(candidates, template_rows, args.threshold)
     kept = rows[: args.compound_count]
     expected = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept)
     actual = args.compound_out.read_text(encoding="utf-8")
@@ -505,6 +532,8 @@ def verify_compound_subset(args) -> dict:
 
 LLM_SEED = 20261010
 N_LLM = 40
+LLM_TEMPERATURE = 0
+LLM_DELAY = 2  # giây nghỉ giữa hai lần gọi (như bộ LLM hiện có)
 
 PROMPT_USER = (
     "Dựa vào provision pháp luật sau, đặt MỘT câu hỏi ngắn gọn bằng ngôn ngữ "
@@ -647,7 +676,7 @@ def build_llm_subset(
                 "seed": seed,
             }
         )
-        time.sleep(2)
+        time.sleep(LLM_DELAY)
     return rows, raws
 
 
@@ -657,11 +686,15 @@ def filter_llm_rows(
     gold: list[str] | None,
     threshold: float,
     addr_rule: str = "forbid",
+    near_dup_questions: list[str] | None = None,
 ) -> tuple[list[dict], dict[str, int]]:
-    """Lọc theo thứ tự: địa chỉ → trùng template → trùng gold → tự trùng.
-    `addr_rule`: "forbid" bỏ câu có địa chỉ provision; "require" bỏ câu KHÔNG
-    có địa chỉ nào. Trả (giữ lại, đếm từng loại)."""
+    """Lọc theo thứ tự: địa chỉ → trùng template → trùng các bộ dev khác
+    (`near_dup_questions`) → trùng gold → tự trùng. `addr_rule`: "forbid" bỏ câu
+    có địa chỉ provision; "require" bỏ câu KHÔNG có địa chỉ nào. Trả (giữ lại,
+    đếm từng loại)."""
     counts = {"address": 0, "template": 0, "gold": 0, "self": 0}
+    if near_dup_questions:
+        counts["near_dup"] = 0
     if addr_rule == "require":
         kept = [r for r in rows if llm_has_any_address(r["question"])]
     else:
@@ -671,11 +704,17 @@ def filter_llm_rows(
     if gold is not None:
         kept, dropped = filter_against_gold(kept, template_questions, threshold)
         counts["template"] = len(dropped)
+        if near_dup_questions:
+            kept, dropped = filter_against_gold(kept, near_dup_questions, threshold)
+            counts["near_dup"] = len(dropped)
         kept, dropped = filter_against_gold(kept, gold, threshold)
         counts["gold"] = len(dropped)
     else:
         kept, dropped = filter_against_gold(kept, template_questions, threshold)
         counts["template"] = len(dropped)
+        if near_dup_questions:
+            kept, dropped = filter_against_gold(kept, near_dup_questions, threshold)
+            counts["near_dup"] = len(dropped)
     kept, dropped = dedup(kept, threshold)
     counts["self"] = len(dropped)
     return kept, counts
@@ -774,6 +813,30 @@ def main(argv: list[str] | None = None) -> dict:
         action="store_true",
         help="kiểm lại bộ LLM có địa chỉ từ file đã commit (không gọi model)",
     )
+    parser.add_argument(
+        "--llm-ref-subset",
+        action="store_true",
+        help="sinh tầng L3 liên quan (cặp Tham chiếu chéo, gold hai provision)",
+    )
+    parser.add_argument("--llm-ref-seed", type=int, default=LLM_REF_SEED)
+    parser.add_argument("--llm-ref-count", type=int, default=N_LLM_REF)
+    parser.add_argument(
+        "--verify-llm-ref",
+        action="store_true",
+        help="kiểm lại tầng L3 liên quan từ file đã commit (không gọi model)",
+    )
+    parser.add_argument(
+        "--llm-colloquial-subset",
+        action="store_true",
+        help="sinh tầng đời thường/0-hit (nhóm zero_hit của bảng chuẩn hoá)",
+    )
+    parser.add_argument("--llm-colloquial-seed", type=int, default=LLM_COLLOQUIAL_SEED)
+    parser.add_argument("--llm-colloquial-count", type=int, default=N_LLM_COLLOQUIAL)
+    parser.add_argument(
+        "--verify-llm-colloquial",
+        action="store_true",
+        help="kiểm lại tầng đời thường/0-hit từ file đã commit (không gọi model)",
+    )
     parser.add_argument("--model", default=os.environ.get("LLM_MODEL", ""))
     parser.add_argument("--api-base", default=os.environ.get("LLM_API_BASE") or None)
     parser.add_argument(
@@ -807,8 +870,18 @@ def main(argv: list[str] | None = None) -> dict:
         )
     if args.verify_compound:
         return verify_compound_subset(args)
+    if args.verify_llm_ref:
+        return verify_llm_ref_subset(args)
+    if args.verify_llm_colloquial:
+        return verify_llm_colloquial_subset(args)
     if args.compound_subset:
         return main_compound_subset(args, corpus)
+    if args.llm_ref_subset:
+        return main_llm_ref_subset(args, corpus, provisions, documents, relations)
+    if args.llm_colloquial_subset:
+        return main_llm_colloquial_subset(
+            args, corpus, provisions, documents, load_colloquial_rows()
+        )
     if args.llm_addr_subset:
         return main_llm_subset(
             args,
@@ -906,11 +979,6 @@ def main_llm_subset(
 
     if not args.model:
         raise SystemExit("thiếu model: đặt LLM_MODEL hoặc --model")
-    template_rows = [
-        json.loads(line)
-        for line in args.out.read_text(encoding="utf-8").splitlines()
-        if args.out.exists()
-    ]
     rows, raws = build_llm_subset(
         provisions,
         documents,
@@ -922,22 +990,13 @@ def main_llm_subset(
         prompt_template=prompt,
         tier_fn=tier_fn,
     )
-    gold = extract_gold_questions(GOLD_DRAFT)
-    kept, counts = filter_llm_rows(
+    kept, counts = _filter_and_write(
+        args,
         rows,
-        template_rows,
-        gold,
-        args.threshold,
+        raws,
+        raw_name=raw_name,
+        llm_name=llm_name,
         addr_rule=addr_rule,
-    )
-    raw_path, llm_path = _llm_paths(args.out, raw_name, llm_name)
-    raw_path.write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in raws),
-        encoding="utf-8",
-    )
-    llm_path.write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept),
-        encoding="utf-8",
     )
     append_llm_report(
         args.report_path,
@@ -951,7 +1010,11 @@ def main_llm_subset(
         addr_line=addr_line,
         tier_line=tier_line,
     )
-    result = {"rows": len(kept), **counts, "out": str(llm_path)}
+    result = {
+        "rows": len(kept),
+        **counts,
+        "out": str(_llm_paths(args.out, raw_name, llm_name)[1]),
+    }
     print(json.dumps(result, ensure_ascii=False))
     return result
 
@@ -999,11 +1062,7 @@ def append_llm_report(
         "(ADR-0016); báo cáo thêm breakdown theo từng bộ con để phát hiện lệch.",
         "",
     ]
-    previous = path.read_text(encoding="utf-8") if path.exists() else "# Dev set v1\n"
-    head = "\n## " + title
-    if head in ("\n" + previous):
-        previous = previous.split(head)[0]
-    path.write_text(previous.rstrip("\n") + "\n" + "\n".join(body), encoding="utf-8")
+    _write_report_section(path, title, body)
 
 
 def verify_llm_subset(
@@ -1045,6 +1104,537 @@ def verify_llm_subset(
     result = {"rows": len(kept), "verified": True, "out": str(llm_path)}
     print(json.dumps(result, ensure_ascii=False))
     return result
+
+
+# --- Tầng dev set do LLM sinh: L3 liên quan và đời thường/0-hit (ticket P3-06) ---
+# Tái dùng pipeline LLM hiện có (generate_llm / parse_llm_question /
+# filter_llm_rows / tệp -raw / cờ verify). Không dùng gold set để chọn provision
+# hay chỉnh prompt (ADR-0009): mẫu lấy từ `relations.jsonl` và bảng chuẩn hoá.
+
+LLM_REF_SEED = 20261013
+N_LLM_REF = 40
+LLM_REF_RAW_NAME = "devset-v1-llm-ref-raw.jsonl"
+LLM_REF_NAME = "devset-v1-llm-ref.jsonl"
+LLM_REF_TIER = "L3/llm-ref"
+LLM_REF_KINDS = ("tham_chieu",)
+
+LLM_COLLOQUIAL_SEED = 20261014
+N_LLM_COLLOQUIAL = 40
+LLM_COLLOQUIAL_RAW_NAME = "devset-v1-colloquial-raw.jsonl"
+LLM_COLLOQUIAL_NAME = "devset-v1-colloquial.jsonl"
+LLM_COLLOQUIAL_TIER = "L2/colloquial"
+
+# Nhóm cụm 0-hit của bảng chuẩn hoá truy vấn (ticket P3-04); mỗi dòng lấy
+# `surface` (chữ người dùng gõ) → `legal` (cụm luật nguyên văn trong provision).
+COLLOQUIAL_TABLE = REPO / "docs" / "corpus" / "query_normalization.toml"
+COLLOQUIAL_GROUP = "zero_hit"
+
+# Các bộ dev đã có lúc sinh hai tầng mới: danh sách CỐ ĐỊNH để lọc lại từ tệp
+# -raw tái lập được (không phụ thuộc thứ tự hay việc tầng nào sinh trước).
+NEAR_DUP_NAMES = (
+    "devset-v1-llm.jsonl",
+    "devset-v1-llm-addr.jsonl",
+    "devset-v1-compound.jsonl",
+)
+
+PROMPT_REF = (
+    "Dưới đây là HAI provision pháp luật liên hệ với nhau bằng một tham chiếu "
+    "chéo ({label_a} và {label_b}). Đặt MỘT câu hỏi ngắn gọn bằng ngôn ngữ người "
+    "dùng thật mà muốn trả lời đầy đủ PHẢI dùng CẢ HAI provision (một provision "
+    "nêu hành vi hoặc điều kiện, provision kia nêu hình thức xử lý hoặc hệ quả đi "
+    "kèm). KHÔNG nêu số Điều, Khoản hay Điểm nào. KHÔNG chép nguyên câu chữ luật "
+    'dài.\nTrả về đúng một dòng JSON: {{"question": "<câu hỏi>"}}.\n'
+    "Provision A ({label_a}): {text_a}\n"
+    "Provision B ({label_b}): {text_b}"
+)
+
+PROMPT_COLLOQUIAL = (
+    "Đặt MỘT câu hỏi ngắn gọn bằng ngôn ngữ người dùng thật cho tình huống sau, "
+    'dùng đúng cách nói đời thường "{surface}". KHÔNG dùng cụm từ pháp lý '
+    '"{legal}". KHÔNG nêu số Điều, Khoản hay Điểm nào. KHÔNG chép nguyên câu chữ '
+    'luật dài.\nTrả về đúng một dòng JSON: {{"question": "<câu hỏi>"}}.\n'
+    "Provision: {text}"
+)
+
+
+def load_near_dup_questions(directory: Path) -> list[str]:
+    """Câu hỏi của các bộ dev khác đã có (danh sách cố định `NEAR_DUP_NAMES`)."""
+    questions: list[str] = []
+    for name in NEAR_DUP_NAMES:
+        questions.extend(
+            row["question"] for row in read_jsonl_if_exists(directory / name)
+        )
+    return questions
+
+
+def load_colloquial_rows(path: Path = COLLOQUIAL_TABLE) -> list[tuple[str, str]]:
+    """(surface, legal) của nhóm 0-hit trong bảng chuẩn hoá truy vấn (ticket P3-04)."""
+    import tomllib
+
+    if not path.exists():
+        raise SystemExit(f"thiếu bảng chuẩn hoá truy vấn: {path} (ticket P3-04)")
+    rows = [
+        (row["surface"], row["legal"])
+        for row in tomllib.loads(path.read_text(encoding="utf-8")).get("rows", [])
+        if row.get("group") == COLLOQUIAL_GROUP
+    ]
+    if not rows:
+        raise SystemExit(f"bảng {path} không có dòng nhóm {COLLOQUIAL_GROUP!r}")
+    return rows
+
+
+def sample_colloquial(
+    provisions: list[dict],
+    terms: list[tuple[str, str]],
+    count: int,
+    rng: random.Random,
+) -> list[tuple[str, str, dict]]:
+    """`count` provision chứa cụm luật nguyên văn, chia đều theo cụm (số dư cho
+    cụm đầu); chỉ provision còn index, có ID và kind vào index."""
+    pools: list[list[dict]] = []
+    for _, legal in terms:
+        needle = legal.lower()
+        pools.append(
+            sorted(
+                (
+                    row
+                    for row in provisions
+                    if row["index"]
+                    and row["id"]
+                    and row["kind"] in INDEXABLE_KINDS
+                    and needle in row["text"].lower()
+                ),
+                key=lambda r: r["id"],
+            )
+        )
+    base, extra = divmod(count, len(terms))
+    jobs: list[tuple[str, str, dict]] = []
+    remaining: list[tuple[str, str, list[dict]]] = []
+    for position, (surface, legal) in enumerate(terms):
+        quota = base + (1 if position < extra else 0)
+        pool = pools[position]
+        picked = rng.sample(pool, min(quota, len(pool)))
+        jobs.extend((surface, legal, row) for row in picked)
+        leftover = [row for row in pool if row not in picked]
+        if leftover:
+            remaining.append((surface, legal, leftover))
+    # Cụm ít provision hơn quota: bù round-robin theo thứ tự cụm (cùng một RNG).
+    while len(jobs) < count and remaining:
+        for entry in list(remaining):
+            if len(jobs) >= count:
+                break
+            surface, legal, leftover = entry
+            jobs.append((surface, legal, leftover.pop(rng.randrange(len(leftover)))))
+            if not leftover:
+                remaining.remove(entry)
+    return jobs
+
+
+def ref_row(
+    question: str,
+    gold_provision_ids: list[str],
+    gold_doc_ids: list[str],
+    seed: int,
+) -> dict:
+    """Dòng tầng L3 liên quan (gold gồm cả hai provision). Dùng chung cho sinh và
+    verify để giữ nguyên thứ tự khoá (so byte)."""
+    return {
+        "question": question,
+        "tier": LLM_REF_TIER,
+        "gold_provision_ids": list(gold_provision_ids),
+        "gold_doc_ids": list(gold_doc_ids),
+        "stratum": "+".join(gold_doc_ids),
+        "seed": seed,
+    }
+
+
+def colloquial_row(
+    question: str,
+    surface: str,
+    legal: str,
+    gold_doc_id: str,
+    gold_provision_id: str,
+    seed: int,
+) -> dict:
+    """Dòng tầng đời thường/0-hit. Dùng chung cho sinh và verify (so byte)."""
+    return {
+        "question": question,
+        "tier": LLM_COLLOQUIAL_TIER,
+        "surface": surface,
+        "legal": legal,
+        "gold_doc_id": gold_doc_id,
+        "gold_provision_id": gold_provision_id,
+        "stratum": surface,
+        "seed": seed,
+    }
+
+
+def build_llm_ref_subset(
+    provisions, documents, relations, *, count, seed, model, api_base, today
+) -> tuple[list[dict], list[dict]]:
+    """Tầng L3 liên quan: cặp provision có Tham chiếu chéo (gold hai provision)."""
+    rng = random.Random(seed)
+    labels = labels_by_doc(documents)
+    pairs = sample_pairs(
+        relations,
+        provisions,
+        count,
+        rng,
+        kinds=LLM_REF_KINDS,
+        allow_same_doc=True,
+        require_indexed_target=True,
+        skip_self_loops=True,
+    )
+    rows: list[dict] = []
+    raws: list[dict] = []
+    for source, target, relation in pairs:
+        docs = sorted({source["doc_id"], target["doc_id"]})
+        prompt = PROMPT_REF.format(
+            label_a=labels[source["doc_id"]],
+            label_b=labels[target["doc_id"]],
+            text_a=source["text"],
+            text_b=target["text"],
+        )
+        raw = generate_llm(prompt, model, api_base)
+        golds = [source["id"], target["id"]]
+        raws.append(
+            {
+                "seed": seed,
+                "model": model,
+                "temperature": LLM_TEMPERATURE,
+                "date": today,
+                "relation_kind": relation["kind"],
+                "gold_provision_ids": golds,
+                "gold_doc_ids": docs,
+                "prompt": prompt,
+                "raw": raw,
+            }
+        )
+        rows.append(ref_row(parse_llm_question(raw), golds, docs, seed))
+        time.sleep(LLM_DELAY)
+    return rows, raws
+
+
+def build_llm_colloquial_subset(
+    provisions, documents, *, count, seed, model, api_base, today, terms
+) -> tuple[list[dict], list[dict]]:
+    """Tầng đời thường/0-hit: provision chứa cụm luật, câu dùng từ đời thường."""
+    rng = random.Random(seed)
+    jobs = sample_colloquial(provisions, terms, count, rng)
+    rows: list[dict] = []
+    raws: list[dict] = []
+    for surface, legal, row in jobs:
+        prompt = PROMPT_COLLOQUIAL.format(
+            surface=surface, legal=legal, text=row["text"]
+        )
+        raw = generate_llm(prompt, model, api_base)
+        raws.append(
+            {
+                "seed": seed,
+                "model": model,
+                "temperature": LLM_TEMPERATURE,
+                "date": today,
+                "surface": surface,
+                "legal": legal,
+                "gold_doc_id": row["doc_id"],
+                "gold_provision_id": row["id"],
+                "prompt": prompt,
+                "raw": raw,
+            }
+        )
+        rows.append(
+            colloquial_row(
+                parse_llm_question(raw),
+                surface,
+                legal,
+                row["doc_id"],
+                row["id"],
+                seed,
+            )
+        )
+        time.sleep(LLM_DELAY)
+    return rows, raws
+
+
+def filter_colloquial_phrase(rows: list[dict]) -> tuple[list[dict], dict]:
+    """Bỏ câu chứa nguyên cụm luật của gold (câu còn lại mới là 0-hit)."""
+    kept = [r for r in rows if r["legal"].lower() not in r["question"].lower()]
+    return kept, {"phrase": len(rows) - len(kept)}
+
+
+def _filter_llm_tier(
+    args,
+    rows: list[dict],
+    *,
+    addr_rule: str = "forbid",
+    near_dup_questions: list[str] | None = None,
+    pre_filter=None,
+) -> tuple[list[dict], dict]:
+    """Hàm thuần: lọc hàng LLM (địa chỉ → template → bộ dev khác → gold → tự
+    trùng); `pre_filter` chạy trước và trả (hàng, dict đếm). Dùng cho cả sinh và
+    tính lại từ tệp -raw."""
+    template_rows = read_jsonl_if_exists(args.out)
+    gold = extract_gold_questions(GOLD_DRAFT)
+    counts: dict = {}
+    if pre_filter is not None:
+        rows, pre_counts = pre_filter(rows)
+        counts.update(pre_counts)
+    kept, filter_counts = filter_llm_rows(
+        rows,
+        template_rows,
+        gold,
+        args.threshold,
+        addr_rule=addr_rule,
+        near_dup_questions=near_dup_questions,
+    )
+    counts.update(filter_counts)
+    return kept, counts
+
+
+def _filter_and_write(
+    args,
+    rows: list[dict],
+    raws: list[dict],
+    *,
+    raw_name: str,
+    llm_name: str,
+    addr_rule: str = "forbid",
+    near_dup_questions: list[str] | None = None,
+    pre_filter=None,
+) -> tuple[list[dict], dict]:
+    """Lọc hàng LLM rồi ghi tệp -raw và tệp đã lọc; trả (giữ lại, đếm)."""
+    kept, counts = _filter_llm_tier(
+        args,
+        rows,
+        addr_rule=addr_rule,
+        near_dup_questions=near_dup_questions,
+        pre_filter=pre_filter,
+    )
+    raw_path, llm_path = _llm_paths(args.out, raw_name, llm_name)
+    write_jsonl(raw_path, raws)
+    write_jsonl(llm_path, kept)
+    return kept, counts
+
+
+def _gold_drop_line(counts: dict) -> str:
+    return "- Bỏ gần trùng gold set: " + (
+        "CHƯA LỌC (thiếu file)" if counts.get("gold") is None else str(counts["gold"])
+    )
+
+
+def append_ref_report(path: Path, kept: list[dict], counts: dict, args, corpus) -> None:
+    """Mục "L3 liên quan (L3/llm-ref)" trong báo cáo devset."""
+    docs = {doc for row in kept for doc in row["gold_doc_ids"]}
+    title = "L3 liên quan (L3/llm-ref)"
+    body = [
+        "",
+        f"## {title}",
+        "",
+        f"- Seed lấy mẫu: `{args.llm_ref_seed}` (riêng với seed template; cùng "
+        "seed ra cùng tệp -raw, nhưng LLM temperature 0 vẫn diễn đạt lại khác "
+        "giữa hai lần gọi nên tệp -raw là bằng chứng sinh)",
+        f"- Model: `{args.model}` (temperature 0, ghi trong tệp -raw)",
+        f"- Bản corpus: `{corpus}`",
+        "- Nguồn: cặp provision nối nhau bằng một **Tham chiếu chéo** "
+        '(`kind = "tham_chieu"`, `level = "provision"`) trong `relations.jsonl`, '
+        f"cả hai provision còn index; lấy mẫu {counts.get('sampled', 0)} cặp "
+        "(không dùng gold set để chọn cặp, ADR-0009)",
+        f"- Số câu: giữ {len(kept)} (tham số {args.llm_ref_count}; gold mỗi câu "
+        "gồm HAI provision, cả hai bắt buộc)",
+        f"- Bỏ câu nêu địa chỉ pháp lý: {counts['address']}",
+        f"- Bỏ gần trùng bộ template: {counts['template']}",
+        f"- Bỏ gần trùng các bộ dev khác: {counts.get('near_dup', 0)}",
+        _gold_drop_line(counts),
+        f"- Bỏ tự trùng: {counts['self']}",
+        f"- Số đơn vị (doc_id) phủ (hợp hai gold): {len(docs)}",
+        "- Cỡ mẫu vẫn nhỏ: đây là mở rộng tầng L3 cho S2, KHÔNG nới quy tắc "
+        "ADR-0019 (cần cỡ ~800 câu mới thấy +3 điểm có ý nghĩa).",
+        "- Chạy harness (in số theo tầng):",
+        "```bash",
+        "uv run python scripts/eval_retrieval.py \\",
+        "  --gold docs/gold/devset-v1.jsonl,"
+        f"docs/gold/{LLM_REF_NAME} --tier L3/llm-ref --variant b0",
+        "```",
+        "",
+    ]
+    _write_report_section(path, title, body)
+
+
+def append_colloquial_report(
+    path: Path, kept: list[dict], counts: dict, args, corpus, terms
+) -> None:
+    """Mục "Đời thường / 0-hit (L2/colloquial)" trong báo cáo devset."""
+    docs = {row["gold_doc_id"] for row in kept}
+    title = "Đời thường / 0-hit (L2/colloquial)"
+    terms_line = ", ".join(f'"{surface}" → "{legal}"' for surface, legal in terms)
+    body = [
+        "",
+        f"## {title}",
+        "",
+        f"- Seed lấy mẫu: `{args.llm_colloquial_seed}` (riêng với seed template; "
+        "xem ghi chú temperature 0 ở mục L3 liên quan)",
+        f"- Model: `{args.model}` (temperature 0, ghi trong tệp -raw)",
+        f"- Bản corpus: `{corpus}`",
+        f"- Nguồn: {terms_line} (nhóm `zero_hit` của bảng chuẩn hoá truy vấn, "
+        "ticket P3-04, trạng thái `đề xuất`); provision lấy mẫu chọn vì chứa "
+        "cụm luật nguyên văn",
+        f"- Số câu: giữ {len(kept)} (tham số {args.llm_colloquial_count}; gold là "
+        "provision chứa cụm luật tương ứng, câu dùng từ đời thường)",
+        f"- Bỏ câu chứa nguyên cụm luật (hết 0-hit): {counts.get('phrase', 0)}",
+        f"- Bỏ câu nêu địa chỉ pháp lý: {counts['address']}",
+        f"- Bỏ gần trùng bộ template: {counts['template']}",
+        f"- Bỏ gần trùng các bộ dev khác: {counts.get('near_dup', 0)}",
+        _gold_drop_line(counts),
+        f"- Bỏ tự trùng: {counts['self']}",
+        f"- Số đơn vị (doc_id) phủ: {len(docs)}",
+        "- Cỡ mẫu vẫn nhỏ: đây là mở rộng nhóm 0-hit cho bước chuẩn hoá truy vấn "
+        "(S3b), KHÔNG nới quy tắc ADR-0019.",
+        "- Chạy harness (in số theo tầng):",
+        "```bash",
+        "uv run python scripts/eval_retrieval.py \\",
+        "  --gold docs/gold/devset-v1.jsonl,"
+        f"docs/gold/{LLM_COLLOQUIAL_NAME} --tier L2/colloquial --variant b0",
+        "```",
+        "",
+    ]
+    _write_report_section(path, title, body)
+
+
+def main_llm_ref_subset(args, corpus: str, provisions, documents, relations) -> dict:
+    """Sinh tầng L3 liên quan: cặp Tham chiếu chéo → câu hỏi → lọc → ghi tệp."""
+    import datetime as _dt
+
+    if not args.model:
+        raise SystemExit("thiếu model: đặt LLM_MODEL hoặc --model")
+    rows, raws = build_llm_ref_subset(
+        provisions,
+        documents,
+        relations,
+        count=args.llm_ref_count,
+        seed=args.llm_ref_seed,
+        model=args.model,
+        api_base=args.api_base,
+        today=_dt.date.today().isoformat(),
+    )
+    kept, counts = _filter_and_write(
+        args,
+        rows,
+        raws,
+        raw_name=LLM_REF_RAW_NAME,
+        llm_name=LLM_REF_NAME,
+        near_dup_questions=load_near_dup_questions(args.out.parent),
+    )
+    counts["sampled"] = len(rows)
+    append_ref_report(args.report_path, kept, counts, args, corpus)
+    result = {
+        "rows": len(kept),
+        **counts,
+        "out": str(_llm_paths(args.out, LLM_REF_RAW_NAME, LLM_REF_NAME)[1]),
+    }
+    print(json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def main_llm_colloquial_subset(args, corpus: str, provisions, documents, terms) -> dict:
+    """Sinh tầng đời thường/0-hit: provision theo cụm luật → câu → lọc → ghi tệp."""
+    import datetime as _dt
+
+    if not args.model:
+        raise SystemExit("thiếu model: đặt LLM_MODEL hoặc --model")
+    rows, raws = build_llm_colloquial_subset(
+        provisions,
+        documents,
+        count=args.llm_colloquial_count,
+        seed=args.llm_colloquial_seed,
+        model=args.model,
+        api_base=args.api_base,
+        today=_dt.date.today().isoformat(),
+        terms=terms,
+    )
+    kept, counts = _filter_and_write(
+        args,
+        rows,
+        raws,
+        raw_name=LLM_COLLOQUIAL_RAW_NAME,
+        llm_name=LLM_COLLOQUIAL_NAME,
+        near_dup_questions=load_near_dup_questions(args.out.parent),
+        pre_filter=filter_colloquial_phrase,
+    )
+    counts["sampled"] = len(rows)
+    append_colloquial_report(args.report_path, kept, counts, args, corpus, terms)
+    result = {
+        "rows": len(kept),
+        **counts,
+        "out": str(
+            _llm_paths(args.out, LLM_COLLOQUIAL_RAW_NAME, LLM_COLLOQUIAL_NAME)[1]
+        ),
+    }
+    print(json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def _verify_llm_tier(
+    args,
+    *,
+    raw_name: str,
+    llm_name: str,
+    build_rows,
+    near_dup_questions: list[str] | None = None,
+    pre_filter=None,
+) -> dict:
+    """Tính lại một tầng từ tệp -raw đã commit rồi so byte với tệp đã lọc."""
+    raw_path, llm_path = _llm_paths(args.out, raw_name, llm_name)
+    raws = read_jsonl_if_exists(raw_path)
+    rows = [build_rows(r) for r in raws]
+    kept, _counts = _filter_llm_tier(
+        args,
+        rows,
+        near_dup_questions=near_dup_questions,
+        pre_filter=pre_filter,
+    )
+    expected = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept)
+    actual = llm_path.read_text(encoding="utf-8")
+    assert actual == expected, (
+        f"file đã lọc khác với tính lại ({len(actual)} != {len(expected)} byte)"
+    )
+    result = {"rows": len(kept), "verified": True, "out": str(llm_path)}
+    print(json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def verify_llm_ref_subset(args) -> dict:
+    """Tính lại tầng L3 liên quan từ tệp -raw (đỏ khi đổi logic/lọc)."""
+    return _verify_llm_tier(
+        args,
+        raw_name=LLM_REF_RAW_NAME,
+        llm_name=LLM_REF_NAME,
+        build_rows=lambda r: ref_row(
+            parse_llm_question(r["raw"]),
+            r["gold_provision_ids"],
+            r["gold_doc_ids"],
+            r["seed"],
+        ),
+        near_dup_questions=load_near_dup_questions(args.out.parent),
+    )
+
+
+def verify_llm_colloquial_subset(args) -> dict:
+    """Tính lại tầng đời thường/0-hit từ tệp -raw (đỏ khi đổi logic/lọc)."""
+    return _verify_llm_tier(
+        args,
+        raw_name=LLM_COLLOQUIAL_RAW_NAME,
+        llm_name=LLM_COLLOQUIAL_NAME,
+        build_rows=lambda r: colloquial_row(
+            parse_llm_question(r["raw"]),
+            r["surface"],
+            r["legal"],
+            r["gold_doc_id"],
+            r["gold_provision_id"],
+            r["seed"],
+        ),
+        near_dup_questions=load_near_dup_questions(args.out.parent),
+        pre_filter=filter_colloquial_phrase,
+    )
 
 
 if __name__ == "__main__":

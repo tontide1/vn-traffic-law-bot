@@ -60,3 +60,44 @@ Tier theo địa chỉ: L1/llm-addr (số Điều/Khoản/Điểm), L2/llm-addr 
 uv run python scripts/eval_retrieval.py \
   --gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-compound.jsonl --tier L4 --variant b0
 ```
+
+## L3 liên quan (L3/llm-ref)
+
+- Seed lấy mẫu: `20261013` (riêng với seed template; cùng seed ra cùng tệp -raw, nhưng LLM temperature 0 vẫn diễn đạt lại khác giữa hai lần gọi nên tệp -raw là bằng chứng sinh)
+- Model: `gemini/gemini-3.5-flash-lite` (temperature 0, ghi trong tệp -raw)
+- Bản corpus: `2026-10-08@bfc575b04422`
+- Nguồn: cặp provision nối nhau bằng một **Tham chiếu chéo** (`kind = "tham_chieu"`, `level = "provision"`) trong `relations.jsonl`, cả hai provision còn index; lấy mẫu 40 cặp (không dùng gold set để chọn cặp, ADR-0009)
+- Số câu: giữ 39 (tham số 40; gold mỗi câu gồm HAI provision, cả hai bắt buộc)
+- Bỏ câu nêu địa chỉ pháp lý: 1
+- Bỏ gần trùng bộ template: 0
+- Bỏ gần trùng các bộ dev khác: 0
+- Bỏ gần trùng gold set: 0
+- Bỏ tự trùng: 0
+- Số đơn vị (doc_id) phủ (hợp hai gold): 13
+- Cỡ mẫu vẫn nhỏ: đây là mở rộng tầng L3 cho S2, KHÔNG nới quy tắc ADR-0019 (cần cỡ ~800 câu mới thấy +3 điểm có ý nghĩa).
+- Chạy harness (in số theo tầng):
+```bash
+uv run python scripts/eval_retrieval.py \
+  --gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-llm-ref.jsonl --tier L3/llm-ref --variant b0
+```
+
+## Đời thường / 0-hit (L2/colloquial)
+
+- Seed lấy mẫu: `20261014` (riêng với seed template; xem ghi chú temperature 0 ở mục L3 liên quan)
+- Model: `gemini/gemini-3.5-flash-lite` (temperature 0, ghi trong tệp -raw)
+- Bản corpus: `2026-10-08@bfc575b04422`
+- Nguồn: "vượt đèn đỏ" → "đèn tín hiệu giao thông", "phạt nguội" → "thiết bị kỹ thuật nghiệp vụ", "cà vẹt" → "giấy chứng nhận đăng ký xe", "bấm còi" → "sử dụng còi" (nhóm `zero_hit` của bảng chuẩn hoá truy vấn, ticket P3-04, trạng thái `đề xuất`); provision lấy mẫu chọn vì chứa cụm luật nguyên văn
+- Số câu: giữ 36 (tham số 40; gold là provision chứa cụm luật tương ứng, câu dùng từ đời thường)
+- Bỏ câu chứa nguyên cụm luật (hết 0-hit): 0
+- Bỏ câu nêu địa chỉ pháp lý: 0
+- Bỏ gần trùng bộ template: 0
+- Bỏ gần trùng các bộ dev khác: 0
+- Bỏ gần trùng gold set: 0
+- Bỏ tự trùng: 4
+- Số đơn vị (doc_id) phủ: 10
+- Cỡ mẫu vẫn nhỏ: đây là mở rộng nhóm 0-hit cho bước chuẩn hoá truy vấn (S3b), KHÔNG nới quy tắc ADR-0019.
+- Chạy harness (in số theo tầng):
+```bash
+uv run python scripts/eval_retrieval.py \
+  --gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-colloquial.jsonl --tier L2/colloquial --variant b0
+```
