@@ -37,9 +37,23 @@ integration bị skip trên Ubuntu đã chạy xanh trên Qdrant thật, và xá
 
 ## B. CẦN CHỦ DỰ ÁN QUYẾT
 
-1. **Bảng chuẩn hoá truy vấn (ticket 04)** đang ở trạng thái `đề xuất`: cần duyệt **từng dòng**
-   (nguồn + cụm luật nằm nguyên văn trong Bản corpus). Chưa duyệt thì **ticket 16** không chạy
-   được và bước S3b không thể bật.
+1. **Bảng chuẩn hoá truy vấn (ticket 04)** — `docs/corpus/query_normalization.toml`, 11 dòng, tất cả
+   `status = "đề xuất"`: cần duyệt **từng dòng** (nguồn + cụm luật nằm nguyên văn trong Bản
+   corpus). Chưa duyệt thì **ticket 16** không chạy được. Bảng chỉ **nối cụm luật vào cuối câu**
+   và bước này **mặc định TẮT**; duyệt ở đây **không** ship gì — ticket 16/18 vẫn phải đo trên
+   nhóm 0HIT và nhóm loại xe theo ADR-0019 rồi mới quyết bật.
+   - 6 dòng rõ (khuyến nghị duyệt luôn): `gplx` → “giấy phép lái xe”; `csgt` → “cảnh sát giao
+     thông”; `cà vẹt` → “giấy chứng nhận đăng ký xe”; `xe máy` → “xe mô tô, xe gắn máy”;
+     `xe hơi` → “xe ô tô”; `xe tải` → “xe ô tô tải”.
+   - 5 dòng **MƠ HỒ** cần bạn chọn (A = khuyến nghị của tôi):
+
+     | Dòng | Phương án A (khuyến nghị) | Phương án khác |
+     |---|---|---|
+     | “vượt đèn đỏ” | “đèn tín hiệu giao thông” (26 provision) | B: “không chấp hành hiệu lệnh” (17, rộng hơn, gồm biển/vạch); C: cụm đầy đủ 9 từ (chính xác nhất nhưng dài — MEMORY: câu dài làm idf loãng) |
+     | “phạt nguội” | “thiết bị kỹ thuật nghiệp vụ” (51) | B: “phát hiện thông qua phương tiện” (2, bỏ sót Điều 47.8); C: “chủ phương tiện” (74, quá rộng) |
+     | “bấm còi” | “sử dụng còi” (8) | B: bỏ dòng (câu “bấm còi” không có cụm luật nào) |
+     | “xe con” | “xe ô tô con” (2) | B: “xe ô tô” (rộng, kéo cả quy định ô tô tải/khách) |
+     | “xe đạp điện” | “xe đạp máy” (17) | B: bỏ dòng. **Lưu ý luật:** 55/VBHN-VPQH Điều 34.2.b coi xe đạp điện là xe thô sơ khi ≤ 25 km/h; xe mạnh hơn thuộc xe gắn máy/xe mô tô nên cụm A có thể dẫn tới mức phạt sai loại xe |
 2. **Gold chính thức (ticket 18)**: cần bạn duyệt để đổi `docs/gold/gold-100-draft.md` →
    `gold-100.md`, bỏ banner NHÁP và sửa đường dẫn trong `tests/test_address_lookup.py`.
    ADR-0009: không chạy gold để tinh chỉnh, chỉ chạy một lần chính thức sau khi duyệt.
