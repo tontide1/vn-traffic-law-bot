@@ -13,7 +13,65 @@
 > đừng tin `json_object`.
 > **Ticket P3-06 hết chặn** (đã có khoá LLM trên Ubuntu), nhưng vẫn đi Arch theo §9.
 
-**Việc đầu tiên trên Arch:** (1) `git pull`; (2) chạy hai test integration bị skip trên Ubuntu: `uv run --extra embed pytest tests/test_address_lookup.py::test_cli_variant_s1_chay_tren_corpus_chot tests/test_eval_retrieval.py::test_cli_parity_union_b2_b2s1_tren_devset` (kiểm harness đổi ở `3897730` trên Qdrant thật; devset có 0 gold không thể trúng nên số ghim phải giữ nguyên); (3) làm ticket P3 theo §9, đọc `.scratch/p3-retrieval-seam/spec.md` trước khi viết code bộ truy hồi.
+---
+
+# PHIÊN ARCH 14/10/2026 — điều phối P3
+
+Kiến trúc sư: pi `w6:p3`. Worker: omp `w6:p5`, opencode `w6:pE`. Phần §1–§9 **bên dưới** là
+bản ghi phiên Arch trước, vẫn được ticket trích dẫn (§2 số Bản corpus, §4 số đo, §6 chặn).
+
+**Đã xong việc "đầu tiên trên Arch":** `git pull` (HEAD `856b90b` → nay hơn), hai test
+integration bị skip trên Ubuntu đã chạy xanh trên Qdrant thật, và xác nhận harness đổi ở
+`3897730` không làm đổi số ghim. **Lưu ý:** pin `b2s1` của test parity đã phải cập nhật
+`.6220/.6693/.5780/.5995` → `.6457/.6929/.6016/.6231` vì **P3-07** làm câu 49
+(địa chỉ trên ID `#pN`) phân giải được — đã đo lại cả hai phía để xác nhận nhân quả.
+
+## A. Trạng thái P3 (14/10/2026)
+
+| Ticket | Trạng thái | Ghi chú |
+|---|---|---|
+| 01–05, 07, 08 | done | 02 + 05 đóng ở `55cde2e`; 07 ở `0770602` (S1 cho ID `#pN`: quét 947/947); 08 ở `f5772ad` (bộ truy hồi dùng chung, biến thể B0, fixture `tests/fixtures/p3-artifacts/`) |
+| 06 | **đang chạy** | opencode `w6:pE`: hai tầng dev set do LLM sinh (L3 liên quan + đời thường/0-hit) |
+| 09 | **đang chạy** | omp `w6:p5`: dense + RRF, khoá GPU một chỗ, thống nhất đơn vị đo (baseline mới) |
+| 10–18 | chờ | chuỗi phụ thuộc: **09 → {11, 12} → 13 → {14, 15, 17} → 18**; 16 chờ 09 + bảng chuẩn hoá được duyệt |
+
+## B. CẦN CHỦ DỰ ÁN QUYẾT
+
+1. **Bảng chuẩn hoá truy vấn (ticket 04)** đang ở trạng thái `đề xuất`: cần duyệt **từng dòng**
+   (nguồn + cụm luật nằm nguyên văn trong Bản corpus). Chưa duyệt thì **ticket 16** không chạy
+   được và bước S3b không thể bật.
+2. **Gold chính thức (ticket 18)**: cần bạn duyệt để đổi `docs/gold/gold-100-draft.md` →
+   `gold-100.md`, bỏ banner NHÁP và sửa đường dẫn trong `tests/test_address_lookup.py`.
+   ADR-0009: không chạy gold để tinh chỉnh, chỉ chạy một lần chính thức sau khi duyệt.
+3. **PostgreSQL dev lệch `.env`** (§6.3): container tạo 06/10 bằng mật khẩu mặc định, `.env`
+   dùng user `traffic-law-chatbot`. Cần bạn cho phép `docker compose down -v postgres &&
+   docker compose up -d postgres` (xoá volume) **hoặc** sửa `.env` cho khớp container.
+   Không có quyết định thì ticket 10 sẽ test bằng nguồn giả + Qdrant thật và ghi rõ phần PG
+   chưa kiểm.
+4. **3 errata nguồn vbpl** (§6.7) và **3 ca null của 218/2026** (§6.5): hiện tôi **giữ nguyên**
+   dữ liệu đóng băng; muốn áp `_ERRATA` thì báo.
+5. **`reference/` (91 MB, có chuỗi giống API key)** (§6.8): cần bạn chọn thời điểm purge
+   trước khi public repo.
+6. **Định dạng "địa chỉ pháp lý hiển thị" trong Bằng chứng** (ticket 08 tự quyết): hiện là
+   `Điều 6 Khoản 5 Điểm b — 168/2024/NĐ-CP` (bỏ tiền tố part `#pN`), giữ `provision_id` làm ID
+   máy. Nếu UI (chủ đề 3) muốn định dạng khác thì nói trước khi freeze.
+
+## C. Việc tiếp theo (không cần bạn quyết)
+
+1. Chờ 06 và 09 báo cáo → kiểm chứng độc lập (cây `.worktrees/verify` + chạy lại số) rồi commit.
+2. Sau 09: giao **11** (chế độ hạn chế) và **12** (rerank: chấm text chunk, tách pool, nạp model
+   một lần) — hai việc độc lập nhau nhưng cùng đụng `retriever.py`, nên chạy nối tiếp hoặc tách
+   worktree. **12** xong mới giao **13** (S1 mức chunk + phân bổ ô) → **14/15/17** → **18**.
+3. Ticket **18** xong thì chạy gold chính thức một lần (cần mục B.2).
+
+## D. Quy ước đang dùng trong phiên này
+
+- Agent **không commit**; kiến trúc sư commit bằng **pathspec** (§8). Agent không sửa `HANDOFF.md`.
+- Mọi báo cáo của agent đều được **kiểm chứng lại** trước khi duyệt: báo cáo ticket 07 có **1 số
+  sai** (hàng `b2`: `.3071/.1751/.2071` — đo lại được `.2992/.3858/.1994/.2430`), đã đính chính
+  trong ticket. Ticket 08 do kiến trúc sư tự làm.
+- **Herdr**: pane worker có thể đổi địa chỉ khi tab dựng lại (opencode từng ở `w6:p1`, nay là
+  `w6:pE`) — luôn `herdr agent list` trước khi gửi.
 
 Phiên Arch trước (07–08/10) chạy ở `vn-traffic-law-bot`, workspace Herdr `w6`. Kiến trúc sư: pi `w6:p1`;
 agent viết code: pi `w6:p5`, opencode `w6:p7`, pi thứ hai `w6:pA` (worktree `.worktrees/t13`); QA/vision: omp `w6:p3`.
