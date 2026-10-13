@@ -193,6 +193,10 @@ class _Pipeline:
     config: VariantConfig
     index: ChunkIndex
     address: AddressIndex | None = None
+    # Dữ liệu Bản corpus đọc từ artifact (ticket 14/15 dùng): dòng provision (trạng
+    # thái hiệu lực, `status_via`) và dòng quan hệ (tham chiếu chéo).
+    provisions: tuple[dict, ...] = ()
+    relations: tuple[dict, ...] = ()
     dense_url: str = ""
     dense_collection: str = ""
     candidates: list[tuple[dict, str]] = field(default_factory=list)
@@ -609,6 +613,17 @@ STEPS["rrf"] = _step_rrf
 STEPS["rerank"] = _step_rerank
 
 
+def _read_rows(path: Path) -> tuple[dict, ...]:
+    """Dòng của một tệp jsonl artifact; thiếu tệp ⇒ rỗng (fixture cũ không có).
+
+    Bước S3a (ticket 14) và S2 (ticket 15) đọc `provisions.jsonl`/`relations.jsonl`
+    từ đây, nên hai ticket đó không phải sửa `Retriever.build`.
+    """
+    if not path.exists():
+        return ()
+    return tuple(build.read_jsonl(path))
+
+
 class Retriever:
     """Bộ truy hồi của một Bản corpus: dựng một lần, gọi đồng bộ, không phụ thuộc PG."""
 
@@ -621,12 +636,16 @@ class Retriever:
         address: AddressIndex | None = None,
         dense_url: str = "",
         dense_collection: str = "",
+        provisions: tuple[dict, ...] = (),
+        relations: tuple[dict, ...] = (),
     ) -> None:
         self.corpus_code = corpus_code
         self.startup = startup or {}
         self.address = address
         self.dense_url = dense_url
         self.dense_collection = dense_collection
+        self.provisions = provisions
+        self.relations = relations
         self._index = ChunkIndex.build(chunks)
 
     @classmethod
@@ -662,6 +681,8 @@ class Retriever:
             address=AddressIndex.from_artifact(directory),
             dense_url=dense_url,
             dense_collection=dense_collection,
+            provisions=_read_rows(directory / "provisions.jsonl"),
+            relations=_read_rows(directory / "relations.jsonl"),
         )
 
     def search(self, query: Query, config: VariantConfig | None = None) -> Evidence:
@@ -672,6 +693,8 @@ class Retriever:
             config=cfg,
             index=self._index,
             address=self.address,
+            provisions=self.provisions,
+            relations=self.relations,
             dense_url=self.dense_url,
             dense_collection=self.dense_collection,
         )
