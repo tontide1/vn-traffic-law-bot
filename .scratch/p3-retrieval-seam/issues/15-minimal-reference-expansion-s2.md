@@ -18,13 +18,13 @@ Nếu trễ có thể **cắt** ticket này theo thứ tự cắt của PLAN (R3
 
 **Blocked by:** 13 (Tra theo địa chỉ mức chunk và phân bổ ô).
 
-**Status:** ready-for-agent
+**Status:** done (14/10/2026; pi `w6:pJ` làm trên nhánh `t15`, kiến trúc sư pi `w6:p3` kiểm chứng trên nhánh rồi merge ở `4d98496`; sau merge **3 test S2 đỏ vì ghim thứ hạng fixture** — chủ sở hữu đã viết lại theo **khẳng định tính chất** (oracle BM25 độc lập, hạt giống suy từ vết bước `bm25`, đích suy từ `relations`, câu hỏi có từ khoá riêng) và merge ở `1a91e04`: 194 test dense-tắt xanh, ruff sạch)
 
-- [ ] Mặc định tắt: cấu hình có tên chỉ bật S2 khi được chọn; cấu hình không chọn cho kết quả y hệt trước (test).
-- [ ] Mở rộng fixture dùng chung với tham chiếu chéo hai chiều và một đích bị bãi bỏ (không dựng riêng). Test fixture: đúng m hạt giống, đúng hướng cạnh (ra và vào), top-1 chunk mỗi đích theo BM25, tối đa e ô, bỏ đích bị bãi bỏ, Bằng chứng luôn đủ N.
-- [ ] Ưu tiên thấp nhất: khi S1 và S3a đã dùng hết trần cấu trúc ⌊N/2⌋ thì S2 không lấy thêm ô (test); trần cấu trúc không bao giờ bị vượt.
-- [ ] Kịch bản "phạt kèm trừ điểm" trên Bản corpus chốt (`integration`, Arch, dense bật): câu hỏi do agent soạn từ Khoản 5 điểm a và Khoản 16 điểm a của Điều 6 Nghị định 168/2024/NĐ-CP; với S2 bật, Bằng chứng chứa cả hai provision đó, hoặc nêu rõ vì sao không (chunk nào, cạnh nào thiếu). Ghi vào `## Comments`.
-- [ ] `ruff check` sạch.
+- [x] Mặc định tắt: cấu hình có tên chỉ bật S2 khi được chọn; cấu hình không chọn cho kết quả y hệt trước (test). (**ĐÃ KIỂM:** `test_s2_mac_dinh_tat_va_chi_bat_khi_duoc_chon` — `DEFAULT_VARIANT == "b0"`, `s2` không có trong `b0.steps`; cấu hình không chọn S2 cho từng chunk/hạng/nhãn **giống hệt** (slots = 0); biến thể duy nhất có S2 là `b2s1s2 = (bm25,dense,rrf,s1,s2)`.)
+- [x] Mở rộng fixture dùng chung với tham chiếu chéo hai chiều và một đích bị bãi bỏ (không dựng riêng). Test fixture: đúng m hạt giống, đúng hướng cạnh (ra và vào), top-1 chunk mỗi đích theo BM25, tối đa e ô, bỏ đích bị bãi bỏ, Bằng chứng luôn đủ N. (**ĐÃ KIỂM:** fixture chỉ **thêm dòng ở cuối** (`provisions` +2, `relations` +6 rồi +3 — kiến trúc sư xác nhận không sửa dòng cũ); test kiểm m hạt giống **suy từ vết bước `bm25`**, hai hướng cạnh, top-1 chunk trong nhánh so với **oracle BM25 tính lại trong test**, trần `e`, bỏ đích bãi bỏ, đích đã có trong N.)
+- [x] Ưu tiên thấp nhất: khi S1 và S3a đã dùng hết trần cấu trúc ⌊N/2⌋ thì S2 không lấy thêm ô (test); trần cấu trúc không bao giờ bị vượt. (**ĐÃ KIỂM:** `test_s2_uu_tien_thap_nhat_nhuong_o_cho_s1_va_khong_vuot_tran` — `cap_s1` chiếm hết ⌊N/2⌋ ⇒ `s2.slots == 0` dù `s2.ranked` không rỗng; cùng câu với `cap_s1=0` ⇒ S2 lấy được ô (chứng minh 0 ô là do **ưu tiên**, không phải rỗng tay); trần cấu trúc không bị vượt.)
+- [x] Kịch bản "phạt kèm trừ điểm" trên Bản corpus chốt (`integration`, Arch, dense bật): câu hỏi do agent soạn từ Khoản 5 điểm a và Khoản 16 điểm a của Điều 6 Nghị định 168/2024/NĐ-CP; với S2 bật, Bằng chứng chứa cả hai provision đó, hoặc nêu rõ vì sao không (chunk nào, cạnh nào thiếu). Ghi vào `## Comments`. (**ĐÃ KIỂM:** **KẾT QUẢ ÂM** (ghi đủ trong `## Comments`): chỉ khi câu **nêu địa chỉ Điều 6** thì cả Khoản 5 (phạt tiền) và Khoản 16 (trừ điểm) cùng có mặt — và đó là công của **S1**, không phải S2; không nêu địa chỉ thì hạt giống top-2 sau gộp (`Điều6.Khoản9`, `Điều7.Khoản7`) không phải hai provision đích nên S2 **không cứu được**. Không tune `m`/`e`, không quyết định bật/tắt sản phẩm (ticket 18).)
+- [x] `ruff check` sạch. (**ĐÃ KIỂM:** `ruff check src tests scripts` → `All checks passed!`; `pytest tests/test_retriever.py -q -m "not integration"` → 63 passed (kiến trúc sư chạy lại sau merge: 194 passed toàn tập liên quan).)
 
 ## Comments
 
