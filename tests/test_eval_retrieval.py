@@ -27,6 +27,7 @@ from traffic_law_chatbot.retrieval.eval import (
 )
 
 from traffic_law_chatbot.retrieval.embed_index import COLLECTION
+from traffic_law_chatbot.retrieval.retriever import VARIANTS
 
 QDRANT_URL = "http://127.0.0.1:6333"
 
@@ -269,9 +270,12 @@ def test_cli_b0_tren_corpus_chot(tmp_path, capsys):
     printed = capsys.readouterr().out
     assert "Bản corpus: 2026-10-08@bfc575b04422" in printed
     assert "recall@5" in printed and "ndcg@10" in printed
+    # B0 đi qua bộ truy hồi dùng chung: in tên Biến thể + mã băm cấu hình (P3-08).
+    assert "cấu hình b0: " in printed
     written = json.loads(out.read_text(encoding="utf-8"))
     assert written["corpus"] == "2026-10-08@bfc575b04422"
     assert written["questions"] == 2
+    assert written["configs"]["b0"] == f"N=10 hash={VARIANTS['b0'].config_hash}"
 
 
 def _cli_module():
@@ -428,6 +432,9 @@ def test_load_gold_nhan_cau_ghep_nhieu_gold_va_tier_l4(tmp_path):
 def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
     # Test tạm thời: ticket 09 thay bằng baseline mới theo đơn vị N chunk.
     # Gold 08/10/2026 (devset-v1+devset-v1-llm = 127 câu); đổi gold đo lại pin.
+    # Pin b2s1 cập nhật 14/10/2026 sau P3-07 (địa chỉ trên ID `#pN` phân giải được:
+    # câu 49 của devset-v1 được ghim lên đầu) — số cũ .6220/.6693/.5780/.5995 đo lại
+    # được trên cây trước sửa; b2 không đổi (không đi qua Tra theo địa chỉ).
     out = tmp_path / "out.json"
     spec = importlib.util.spec_from_file_location(
         "eval_retrieval_parity", "scripts/eval_retrieval.py"
@@ -463,8 +470,8 @@ def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
     assert res_b2["ndcg@10"] == pytest.approx(0.2430, abs=1e-4)
 
     res_b2s1 = written["results"]["b2s1"]
-    assert res_b2s1["recall@5"] == pytest.approx(0.6220, abs=1e-4)
-    assert res_b2s1["recall@10"] == pytest.approx(0.6693, abs=1e-4)
-    assert res_b2s1["mrr"] == pytest.approx(0.5780, abs=1e-4)
-    assert res_b2s1["ndcg@10"] == pytest.approx(0.5995, abs=1e-4)
+    assert res_b2s1["recall@5"] == pytest.approx(0.6457, abs=1e-4)
+    assert res_b2s1["recall@10"] == pytest.approx(0.6929, abs=1e-4)
+    assert res_b2s1["mrr"] == pytest.approx(0.6016, abs=1e-4)
+    assert res_b2s1["ndcg@10"] == pytest.approx(0.6231, abs=1e-4)
 

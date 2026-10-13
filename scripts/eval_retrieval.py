@@ -31,6 +31,7 @@ import json
 import os
 import sys
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build
@@ -50,6 +51,7 @@ from traffic_law_chatbot.retrieval.compose import (
     s1_rankings,
 )
 from traffic_law_chatbot.retrieval.embed_index import COLLECTION
+from traffic_law_chatbot.retrieval.retriever import Query, Retriever, VARIANTS
 
 # Phép ghép nằm ở `retrieval.compose` (ticket P3-01); script giữ các tên cũ để các
 # test nạp script theo đường dẫn không phải sửa.
@@ -74,6 +76,27 @@ def rerank_base(variant: str) -> tuple[str, str]:
     if variant in ("r1", "r2"):
         return "b2s1", variant[-2:]
     raise SystemExit(f"biến thể lạ: {variant!r} (rerank: r1/r2/b2r1/b2r2)")
+
+
+def b0_via_retriever(
+    questions: list[E.GoldQuestion], artifacts: Path, *, budget: int
+) -> tuple[dict[str, list[str]], str]:
+    """B0 (BM25) qua **bộ truy hồi dùng chung** (ticket P3-08).
+
+    Trả `(xếp hạng provision theo thứ tự chunk, mô tả cấu hình)`. Trước ticket 09
+    metric vẫn tính ở **đơn vị cũ** (độ sâu = max(k) của metric, không khử trùng
+    provision) nên ngân sách N đặt bằng độ sâu đó; ticket 09 thống nhất đơn vị.
+    """
+    retriever = Retriever.build(artifacts)
+    config = replace(VARIANTS["b0"], budget=budget)
+    rankings = {
+        q.qid: [
+            chunk.provision_id
+            for chunk in retriever.search(Query.from_text(q.question), config).chunks
+        ]
+        for q in questions
+    }
+    return rankings, f"N={budget} hash={config.config_hash}"
 
 
 def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
@@ -301,10 +324,14 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     rankings: dict[str, dict[str, list[str]]] = {}
+    configs: dict[str, str] = {}
     results: dict[str, dict] = {}
     for name in [v.strip() for v in args.variant.split(",") if v.strip()]:
         if name == "b0":
-            rankings[name] = bm25_rankings(questions, args.artifacts, depth=depth)
+            # B0 đi qua bộ truy hồi dùng chung (P3-08); độ sâu metric cũ = ngân sách N.
+            rankings[name], configs[name] = b0_via_retriever(
+                questions, args.artifacts, budget=depth
+            )
         elif name == "b1":
             rankings[name] = dense_rankings(
                 questions, depth=depth, collection=args.collection, url=args.url
@@ -338,6 +365,8 @@ def main(argv: list[str] | None = None) -> int:
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
 
     n_missing = sum(len(v) for v in missing.values())
+    for name, info in configs.items():
+        print(f"cấu hình {name}: {info}")
     print(
         f"gold KHÔNG THỂ trúng (không chunk nào cùng nhánh trong index: bãi bỏ/annex/"
         f"index=false): {n_missing} provision thuộc {len(missing)} câu — đã loại khỏi "
@@ -371,6 +400,7 @@ def main(argv: list[str] | None = None) -> int:
                     "excluded_unretrievable": missing,
                     "k": ks,
                     "bootstrap": args.bootstrap,
+                    "configs": configs,
                     "results": {n: r["mean"] for n, r in results.items()},
                 },
                 ensure_ascii=False,
