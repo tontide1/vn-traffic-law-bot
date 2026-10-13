@@ -135,9 +135,7 @@ def test_rerun_same_seed_gives_identical_file(tmp_path):
     first = _run("a")
     second = _run("b")
     assert first["rows"] == second["rows"] > 0
-    assert (tmp_path / "a.jsonl").read_bytes() == (
-        tmp_path / "b.jsonl"
-    ).read_bytes()
+    assert (tmp_path / "a.jsonl").read_bytes() == (tmp_path / "b.jsonl").read_bytes()
     rows = [
         json.loads(line)
         for line in (tmp_path / "a.jsonl").read_text(encoding="utf-8").splitlines()
@@ -159,9 +157,7 @@ def test_rerun_same_seed_gives_identical_file(tmp_path):
 
 def test_full_address_expands_clause_and_item():
     assert make_devset.full_address("168/2024/NĐ-CP:Điều6") == "Điều 6"
-    assert (
-        make_devset.full_address("168/2024/NĐ-CP:Điều6.Khoản1") == "Khoản 1 Điều 6"
-    )
+    assert make_devset.full_address("168/2024/NĐ-CP:Điều6.Khoản1") == "Khoản 1 Điều 6"
     assert (
         make_devset.full_address("58/VBHN-BXD@2026-07-02#p1:Điều23.Khoản5")
         == "Khoản 5 Điều 23"
@@ -209,12 +205,7 @@ def test_verify_llm_subset_matches_committed_files():
 
 
 def test_parse_llm_question_strips_code_fence():
-    assert (
-        make_devset.parse_llm_question(
-            '```json\n{"question": "X?"}\n```'
-        )
-        == "X?"
-    )
+    assert make_devset.parse_llm_question('```json\n{"question": "X?"}\n```') == "X?"
 
 
 def test_llm_addr_tier_split_and_require():
@@ -338,8 +329,7 @@ def test_compound_main_ghi_tep_tai_chay_giong_nhau_va_loc_dang_hoang():
         src = tmp_path / "template.jsonl"
         src.write_text(
             "".join(
-                json.dumps(r, ensure_ascii=False) + "\n"
-                for r in _compound_source()
+                json.dumps(r, ensure_ascii=False) + "\n" for r in _compound_source()
             ),
             encoding="utf-8",
         )
@@ -350,11 +340,15 @@ def test_compound_main_ghi_tep_tai_chay_giong_nhau_va_loc_dang_hoang():
         def _run(out: Path) -> dict:
             return make_devset.main(
                 [
-                    "--out", str(src),
+                    "--out",
+                    str(src),
                     "--compound-subset",
-                    "--compound-count", "4",
-                    "--compound-out", str(out),
-                    "--report-path", str(rep),
+                    "--compound-count",
+                    "4",
+                    "--compound-out",
+                    str(out),
+                    "--report-path",
+                    str(rep),
                 ]
             )
 
@@ -363,8 +357,7 @@ def test_compound_main_ghi_tep_tai_chay_giong_nhau_va_loc_dang_hoang():
         assert first["rows"] == second["rows"] == 4
         assert out_a.read_bytes() == out_b.read_bytes()
         rows = [
-            json.loads(line)
-            for line in out_a.read_text(encoding="utf-8").splitlines()
+            json.loads(line) for line in out_a.read_text(encoding="utf-8").splitlines()
         ]
         assert all(
             set(r)
@@ -389,5 +382,100 @@ def test_verify_compound_subset_matches_committed_files():
     if not compound.exists():
         pytest.skip("chưa sinh tầng câu ghép")
     result = make_devset.main(["--verify-compound"])
+    assert result["verified"] is True
+    assert result["rows"] > 0
+
+
+# --- Ticket P3-06: tầng L3 liên quan (L3/llm-ref) và đời thường (L2/colloquial) ---
+
+NEW_TIER_NAMES = ("devset-v1-llm-ref.jsonl", "devset-v1-colloquial.jsonl")
+EXISTING_DEV_NAMES = (
+    "devset-v1.jsonl",
+    "devset-v1-llm.jsonl",
+    "devset-v1-llm-addr.jsonl",
+    "devset-v1-compound.jsonl",
+)
+
+
+def _gold_rows(name: str) -> list[dict]:
+    path = REPO / "docs" / "gold" / name
+    if not path.exists():
+        pytest.skip(f"chưa sinh {name}")
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
+def _questions(name: str) -> list[str]:
+    return [
+        row["question"]
+        for row in make_devset.read_jsonl_if_exists(REPO / "docs" / "gold" / name)
+    ]
+
+
+def test_llm_ref_rows_have_two_gold_and_real_cross_reference():
+    """Mỗi dòng L3/llm-ref: gold gồm hai provision, và cặp đó nối nhau bằng một
+    Tham chiếu chéo có thật trong Bản corpus (kiểm trên `relations.jsonl`, không
+    tin trường trong tệp dev)."""
+    rows = _gold_rows("devset-v1-llm-ref.jsonl")
+    links = {
+        (rel["source_id"], rel["target_id"])
+        for rel in _load()[1]
+        if rel["kind"] == "tham_chieu" and rel["level"] == "provision"
+    }
+    assert rows, "tầng L3 liên quan phải có câu"
+    for row in rows:
+        assert row["tier"] == "L3/llm-ref"
+        golds = row["gold_provision_ids"]
+        assert len(golds) == 2 and golds[0] != golds[1]
+        assert (golds[0], golds[1]) in links or (golds[1], golds[0]) in links
+        assert row["question"].strip()
+
+
+def test_colloquial_rows_are_zero_hit_and_gold_contains_legal():
+    """Mỗi câu L2/colloquial: KHÔNG chứa nguyên cụm luật của gold (còn 0-hit) và
+    gold là provision chứa cụm luật đó nguyên văn."""
+    rows = _gold_rows("devset-v1-colloquial.jsonl")
+    provisions = {row["id"]: row for row in _load()[0] if row["id"]}
+    assert rows, "tầng đời thường phải có câu"
+    for row in rows:
+        assert row["tier"] == "L2/colloquial"
+        legal = row["legal"]
+        assert row["surface"] and legal
+        assert legal.lower() not in row["question"].lower()
+        gold = provisions.get(row["gold_provision_id"])
+        assert gold is not None, row["gold_provision_id"]
+        assert legal.lower() in gold["text"].lower()
+
+
+def test_new_tiers_khong_gan_trung_cac_bo_dev_hien_co():
+    """Hai tầng mới đã qua lọc gần trùng Jaccard 0,8 với các bộ dev cũ và gold
+    nháp (ADR-0009): không câu nào vượt ngưỡng."""
+    others = [q for name in EXISTING_DEV_NAMES for q in _questions(name)]
+    gold = extract_gold_questions(REPO / "docs" / "gold" / "gold-100-draft.md")
+    if gold:
+        others.extend(gold)
+    assert others, "phải có các bộ dev cũ để so"
+    for name in NEW_TIER_NAMES:
+        for row in _gold_rows(name):
+            assert not any(
+                jaccard(row["question"], other) >= 0.8 for other in others
+            ), row["question"]
+
+
+def test_verify_llm_ref_subset_matches_committed_files():
+    if not (REPO / "docs" / "gold" / "devset-v1-llm-ref.jsonl").exists():
+        pytest.skip("chưa sinh tầng L3 liên quan")
+    result = make_devset.main(["--verify-llm-ref"])
+    assert result["verified"] is True
+    assert result["rows"] > 0
+
+
+def test_verify_llm_colloquial_subset_matches_committed_files():
+    if not (REPO / "docs" / "gold" / "devset-v1-colloquial.jsonl").exists():
+        pytest.skip("chưa sinh tầng đời thường")
+    result = make_devset.main(["--verify-llm-colloquial"])
     assert result["verified"] is True
     assert result["rows"] > 0

@@ -234,3 +234,21 @@ def test_auto_prepend_khi_dia_chi_cu_the():
         "A:Điều1",
         "B:Điều2",
     ]
+
+
+def test_dia_chi_tren_van_ban_co_id_hau_to_pN(index):
+    """P3-07: provision `{doc}#p1:…` phân giải được từ địa chỉ pháp lý.
+
+    ID trên VBHN 58 và 51/2024/TT-BGTVT mang hậu tố `#p1` ngay sau `doc_id`
+    (ví dụ `58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản4.Điểmc` — ca hồi quy devset-v1
+    dòng 49). Mọi đường gọi `lookup` đều đi qua seam này.
+    """
+    doc = "58/VBHN-BXD@2026-07-02"
+    gold = f"{doc}#p1:Điều4.Khoản4.Điểmc"
+    assert gold in index.ids
+    result = index.lookup(
+        "Theo Điểm c Khoản 4 Điều 4 Nghị định 158/2024/NĐ-CP "
+        "(VBHN 58/VBHN-BXD, 02/07/2026), nội dung quy định là gì?"
+    )
+    assert result.resolution == "phan_giai_duoc"
+    assert gold in result.provision_ids

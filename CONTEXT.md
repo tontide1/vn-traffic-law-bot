@@ -119,7 +119,7 @@ _Avoid_: fallback, "không biết"
 ### Đánh giá
 
 **Lớp câu hỏi**:
-Phân loại câu hỏi theo độ khó truy hồi: L1 nêu thẳng địa chỉ pháp lý; L2 hỏi một hành vi; L3 cần nhiều provision (ví dụ phạt tiền kèm trừ điểm); L4 tình huống hoặc câu hỏi ghép.
+Phân loại câu hỏi theo số provision cần dùng và ngữ cảnh phải ghép: L1 một provision đủ trả lời; L2 một provision nhưng phải ghép lời dẫn Khoản↔Điểm hoặc biết loại phương tiện; L3 cần nhiều provision (ví dụ phạt tiền kèm trừ điểm); L4 tình huống hoặc câu hỏi ghép. Câu hỏi nêu thẳng địa chỉ pháp lý không phải một lớp mà mang nhãn **S1** (đúng tên bước truy hồi S1), cắt ngang các lớp. Dev set có nhãn tầng riêng (L1 nêu địa chỉ, L2 hỏi theo chủ đề), không so trực tiếp với lớp của gold set.
 
 **Gold set**:
 100 câu hỏi do người duyệt, mỗi câu có lớp câu hỏi, gold provision và đáp án ngắn; chỉ dùng để báo cáo kết quả, không dùng để tinh chỉnh.

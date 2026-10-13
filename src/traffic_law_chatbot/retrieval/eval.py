@@ -27,6 +27,7 @@ from pathlib import Path
 __all__ = [
     "GoldQuestion",
     "branch_hit",
+    "dedupe_provisions",
     "evaluate",
     "load_gold",
     "ndcg_at_k",
@@ -184,21 +185,28 @@ def hits_of(
 # --- metric -----------------------------------------------------------------
 
 
+def dedupe_provisions(ranked: Sequence[str]) -> list[str]:
+    """Khử trùng provision giữ thứ tự (đơn vị chunk, ticket P3-09)."""
+    return list(dict.fromkeys(ranked))
+
+
 def recall_at_k(
     ranked: Sequence[str],
     golds: Sequence[str],
     parent_of: dict[str, str | None],
     k: int,
 ) -> float:
+    """Recall@k trên **k chunk đầu** rồi khử trùng provision (đơn vị P3-09)."""
     if not golds:
         return 0.0
-    return len(hits_of(ranked[:k], golds, parent_of)) / len(golds)
+    window = dedupe_provisions(ranked[:k])
+    return len(hits_of(window, golds, parent_of)) / len(golds)
 
 
 def reciprocal_rank(
     ranked: Sequence[str], golds: Sequence[str], parent_of: dict[str, str | None]
 ) -> float:
-    for rank, pid in enumerate(ranked, start=1):
+    for rank, pid in enumerate(dedupe_provisions(ranked), start=1):
         if any(branch_hit(pid, gold, parent_of) for gold in golds):
             return 1.0 / rank
     return 0.0
@@ -218,7 +226,7 @@ def ndcg_at_k(
     """
     gains: list[float] = []
     seen: set[str] = set()
-    for pid in ranked[:k]:
+    for pid in dedupe_provisions(ranked[:k]):
         new_golds = {
             gold
             for gold in golds
