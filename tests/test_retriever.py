@@ -409,17 +409,20 @@ def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
     assert "hop_nhat" in {c.step for c in evidence.chunks}
 
     # Thứ tự chunk hybrid giữ nguyên như ticket 09 (ticket 11 chỉ thêm cờ + lý do).
+    # Ticket 14 mở rộng fixture dùng chung (+4 chunk S3a) nên N/IDF đổi ⇒ pin cập nhật
+    # (cùng tập chunk, chỉ đổi thứ tự giữa hai chunk cùng hạng cũ: Điều5 lên trước
+    # 35/Điều11). Ticket 15/17 mở rộng tiếp sẽ cập nhật lại pin này.
     assert [(c.chunk_id, c.rank) for c in evidence.chunks] == [
         ("168/2024/NĐ-CP:Điều1", 1),
         ("168/2024/NĐ-CP:Điều20", 2),
-        ("35/2024/QH15:Điều11", 3),
-        ("168/2024/NĐ-CP:Điều5", 4),
+        ("168/2024/NĐ-CP:Điều5", 3),
+        ("35/2024/QH15:Điều11", 4),
         ("35/2024/QH15:Điều10", 5),
         ("35/2024/QH15:Điều1", 6),
         ("168/2024/NĐ-CP:Điều17", 7),
         ("35/2024/QH15:Điều12", 8),
-        ("168/2024/NĐ-CP:Điều5.Khoản5.Điểma", 9),
-        ("58/VBHN-BXD@2026-07-02#p1:Điều1", 10),
+        ("58/VBHN-BXD@2026-07-02#p1:Điều1", 9),
+        ("58/VBHN-BXD@2026-07-02#p1:Điều21", 10),
     ]
 
 
@@ -905,3 +908,184 @@ def test_b2s3b_tren_bang_that_y_het_b2(retriever, monkeypatch):
     assert plain.degraded is True and with_s3b.degraded is True
     assert [c.chunk_id for c in with_s3b.chunks] == [c.chunk_id for c in plain.chunks]
     assert with_s3b.trace["steps"]["s3b"]["approved_rows"] == 0
+
+
+# --- Ticket P3-14: S3a (Hiệu lực) và Ghi chú hiệu lực ------------------------
+
+# Fixture dùng chung: Điều 2 Khoản 1 NĐ 301/2025 bị sửa đổi **trực tiếp** bởi
+# Điều 1 Khoản 1 NĐ 300/2026 (văn bản sửa đổi **được index** — nhóm G2); Điều 20
+# NĐ 168/2024 bị sửa đổi **trực tiếp** nhưng văn bản sửa đổi (236/2026) **không**
+# nằm trong index (nhóm G1); Điều 4 Khoản 1 NĐ 301 **gián tiếp** (thừa hưởng từ
+# Điều 4); Điều 3 Khoản 2 NĐ 301 **bị bãi bỏ** (bãi bỏ nêu ở `relations.jsonl`);
+# Điều 5 Khoản 1 NĐ 301 thuộc **bảng hiệu lực tương lai**.
+EFFECTIVITY = FIXTURE / "effectivity_future.toml"
+S3A_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s3a"))  # dense tắt
+S3A_S1_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s1", "s3a"))
+AMENDED_G2 = "301/2025/NĐ-CP:Điều2.Khoản1"
+AMENDING_G2 = "300/2026/NĐ-CP:Điều1.Khoản1"
+AMENDED_G1 = "168/2024/NĐ-CP:Điều20"
+AMENDED_INDIRECT = "301/2025/NĐ-CP:Điều4.Khoản1"
+REPEALED = "301/2025/NĐ-CP:Điều3.Khoản2"
+FUTURE = "301/2025/NĐ-CP:Điều5.Khoản1"
+
+NOTE_KEYS = {
+    "kind",
+    "provision_id",
+    "direct",
+    "via",
+    "source_doc",
+    "effective_from",
+    "chunk_id",
+    "message",
+}
+
+
+@pytest.fixture
+def effectivity(monkeypatch):
+    """Trỏ S3a vào bảng hiệu lực tương lai của fixture (tất định, đã reset cache)."""
+    monkeypatch.setattr(RT, "EFFECTIVITY_PATH", EFFECTIVITY)
+    monkeypatch.setattr(RT, "_EFFECTIVITY", None)
+    return EFFECTIVITY
+
+
+def _note(evidence, provision_id, kind):
+    return next(
+        (
+            note
+            for note in evidence.notes
+            if note["provision_id"] == provision_id and note["kind"] == kind
+        ),
+        None,
+    )
+
+
+def test_s3a_chunk_sua_doi_dat_ngay_truoc_kem_ghi_chu_va_dung_o(effectivity, retriever):
+    """Box 1+2: văn bản sửa đổi riêng nằm trong index ⇒ chunk sửa đổi **ngay trước**
+    chunk cũ + Ghi chú; tổng ô S3a ≤ `cap_s3a`; Bằng chứng vẫn đủ N."""
+    evidence = retriever.search(
+        RT.Query.from_text("nghị định lệ phí bảo trì kết cấu hạ tầng"), S3A_CFG
+    )
+    ids = [chunk.chunk_id for chunk in evidence.chunks]
+    assert len(ids) == RT.BUDGET  # Ghi chú không chiếm ô
+    assert ids.index(AMENDING_G2) + 1 == ids.index(AMENDED_G2)  # ngay trước
+    slots = [chunk for chunk in evidence.chunks if chunk.step == "s3a"]
+    assert [chunk.chunk_id for chunk in slots] == [AMENDING_G2]
+    assert len(slots) <= S3A_CFG.cap_s3a <= S3A_CFG.cap_structural
+    amended = evidence.chunks[ids.index(AMENDED_G2)]
+    assert amended.step == "bm25"  # chunk cũ giữ nhãn bước đã đề xuất
+    note = _note(evidence, AMENDED_G2, RT.NOTE_AMENDED)
+    assert note is not None
+    assert note["direct"] is True
+    assert note["via"] == [AMENDING_G2]
+    assert note["source_doc"] == "300/2026/NĐ-CP"
+    assert note["chunk_id"] == AMENDED_G2
+    assert set(note) == NOTE_KEYS
+    assert evidence.trace["steps"]["s3a"]["slots"] == len(slots)
+
+
+def test_s3a_via_trong_ban_hop_nhat_chi_ghi_chu_khong_them_chunk(
+    effectivity, retriever
+):
+    """Box 3: `via` nằm trong bản hợp nhất (văn bản sửa đổi không index) ⇒ chỉ Ghi
+    chú, không thêm chunk (danh sách y hệt biến thể không S3a)."""
+    question = "hành vi đua xe trái phép"
+    without = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b0"])
+    evidence = retriever.search(RT.Query.from_text(question), S3A_CFG)
+    assert [c.chunk_id for c in evidence.chunks] == [c.chunk_id for c in without.chunks]
+    assert all(chunk.step == "bm25" for chunk in evidence.chunks)
+    note = _note(evidence, AMENDED_G1, RT.NOTE_AMENDED)
+    assert note is not None and note["direct"] is True
+    assert note["via"] == ["236/2026/NĐ-CP:Điều16.Khoản1"]
+    assert evidence.trace["steps"]["s3a"]["slots"] == 0
+
+
+def test_s3a_sua_doi_gian_tiep_khong_khang_dinh_cung_khong_dat_chunk(
+    effectivity, retriever
+):
+    """Box 4: provision chỉ thừa hưởng `bi_sua_doi` từ cha ⇒ Ghi chú **gián tiếp**,
+    không khẳng định chính chunk bị sửa và không đặt chunk sửa đổi lên trước."""
+    evidence = retriever.search(
+        RT.Query.from_text("thời hạn cấp phù hiệu cho tổ chức"), S3A_CFG
+    )
+    assert AMENDED_INDIRECT in [chunk.chunk_id for chunk in evidence.chunks]
+    assert not [chunk for chunk in evidence.chunks if chunk.step == "s3a"]
+    note = _note(evidence, AMENDED_INDIRECT, RT.NOTE_AMENDED)
+    assert note is not None and note["direct"] is False
+    assert "nội dung này nằm trong điều đã bị sửa đổi" in note["message"]
+    assert evidence.trace["steps"]["s3a"]["slots"] == 0
+
+
+def test_s3a_dia_chi_tro_provision_bi_bai_bo_chi_ghi_chu(effectivity, retriever):
+    """Box 5: địa chỉ trỏ provision bị bãi bỏ ⇒ không chunk, Ghi chú nêu provision
+    bãi bỏ (nguồn lấy từ Quan hệ `bai_bo` khi `status_via` trống)."""
+    evidence = retriever.search(
+        RT.Query.from_text("Khoản 2 Điều 3 Nghị định 301/2025/NĐ-CP"), S3A_S1_CFG
+    )
+    assert REPEALED not in {chunk.provision_id for chunk in evidence.chunks}
+    note = _note(evidence, REPEALED, RT.NOTE_REPEALED)
+    assert note is not None
+    assert note["via"] == ["300/2026/NĐ-CP:Điều2"]
+    assert note["source_doc"] == "300/2026/NĐ-CP"
+    assert note["chunk_id"] is None  # không chunk nào đi kèm
+    assert REPEALED in note["message"] or "301/2025/NĐ-CP" in note["message"]
+
+
+def test_s3a_hieu_luc_tuong_lai_ghi_chu_theo_tham_so_hom_nay(effectivity, retriever):
+    """Box 6: chunk thuộc bảng hiệu lực tương lai có Ghi chú ngày **chỉ khi** ngày
+    đó sau "hôm nay" (`VariantConfig.today` là tham số, test tất định)."""
+    after = retriever.search(
+        RT.Query.from_text("phù hiệu điện tử"),
+        replace(S3A_CFG, today="2026-10-14"),
+    )
+    note = _note(after, FUTURE, RT.NOTE_EFFECTIVE_FROM)
+    assert note is not None
+    assert note["effective_from"] == "2030-01-01"
+    assert note["chunk_id"] == FUTURE
+
+    # Ngày hiệu lực đã qua (hoặc đúng hôm nay) ⇒ không Ghi chú.
+    for today in ("2031-01-01", "2030-01-01"):
+        passed = retriever.search(
+            RT.Query.from_text("phù hiệu điện tử"), replace(S3A_CFG, today=today)
+        )
+        assert _note(passed, FUTURE, RT.NOTE_EFFECTIVE_FROM) is None, today
+
+
+def test_s3a_ghi_chu_khong_chiem_o_va_bang_chung_du_N(effectivity, retriever):
+    """Box 7: Ghi chú là dữ liệu có cấu trúc, đi kèm Bằng chứng, không chiếm ô N."""
+    evidence = retriever.search(
+        RT.Query.from_text("nghị định lệ phí bảo trì kết cấu hạ tầng"), S3A_CFG
+    )
+    assert evidence.chunks and len(evidence.chunks) == RT.BUDGET
+    assert evidence.notes
+    for note in evidence.notes:
+        assert set(note) == NOTE_KEYS
+        assert note["message"].strip()
+        assert note["kind"] in {
+            RT.NOTE_AMENDED,
+            RT.NOTE_REPEALED,
+            RT.NOTE_EFFECTIVE_FROM,
+        }
+
+
+def test_s3a_va_s1_o_chung_bo_phan_bo_uu_tien_s1(effectivity, retriever):
+    """Box 8: S1 > S3a dùng chung phân bổ ô; tổng ô cấu trúc ≤ ⌊N/2⌋; chunk sửa
+    đổi vẫn ngay trước chunk cũ khi S1 đã ghim chunk cũ."""
+    evidence = retriever.search(
+        RT.Query.from_text("Khoản 1 Điều 2 Nghị định 301/2025/NĐ-CP"), S3A_S1_CFG
+    )
+    structural = [c for c in evidence.chunks if c.step in RT.STRUCTURAL_STEPS]
+    assert len(evidence.chunks) == RT.BUDGET
+    assert 0 < len(structural) <= S3A_S1_CFG.cap_structural
+    assert {chunk.step for chunk in structural} == {"s1", "s3a"}
+    ids = [chunk.chunk_id for chunk in evidence.chunks]
+    assert ids.index(AMENDING_G2) + 1 == ids.index(AMENDED_G2)
+    assert evidence.chunks[ids.index(AMENDED_G2)].step == "s1"
+
+
+def test_bien_the_b2s3a_bat_s3a_trong_cau_hinh_co_ten():
+    """Box 9: S3a bật trong cấu hình **có tên** (`b2s3a`); mặc định sản phẩm ở
+    ticket 18. Trần S3a lấy từ cấu hình, không hard-code."""
+    assert RT.VARIANTS["b2s3a"].steps[-1] == "s3a"
+    assert RT.VARIANTS["b2s3a"].cap_s3a == 2
+    assert "s3a" in RT.STEPS
+    assert "s3a" not in RT.VARIANTS[RT.DEFAULT_VARIANT].steps

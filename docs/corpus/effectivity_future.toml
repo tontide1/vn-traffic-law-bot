@@ -1,0 +1,60 @@
+# Bảng hiệu lực tương lai (ticket P3-14, mục "Hiệu lực (S3a) và Ghi chú hiệu lực").
+# Người duy trì tay, có nguồn trong git; bước S3a đọc bảng và gắn Ghi chú
+# "có hiệu lực từ <ngày>" cho chunk thuộc bảng **chỉ khi** ngày đó sau "hôm nay"
+# (tham số `VariantConfig.today`; để trống thì lấy ngày hệ thống).
+#
+# Vì sao cần bảng: một provision có thể còn `con_hieu_luc` trong corpus nhưng chữ
+# của nó lại nêu hiệu lực **sau** ngày ban hành (ví dụ "có hiệu lực thi hành từ
+# ngày 01 tháng 7 năm 2027"). Đây là danh sách ticket 03 dò từ dữ liệu (mục D2),
+# không phải đọc từ trường `status` (trường này không mang mốc hiệu lực tương lai).
+#
+# Trường của một dòng:
+#   provision_id    — ID provision mang mốc hiệu lực tương lai (phải có trong
+#                     `docs/corpus/artifacts/provisions.jsonl`, không bị bãi bỏ)
+#   effective_from  — ngày hiệu lực ISO `YYYY-MM-DD` (ngày **đầu tiên** nêu trong chữ)
+#   source_doc      — văn bản chứa câu nêu ngày (để truy nguồn)
+#   source_quote    — câu nêu ngày, **nguyên văn** trong chữ của `provision_id`
+#                     (test `tests/test_effectivity_future_table.py` đối chiếu lại)
+#   note            — ghi chú người đọc được (bối cảnh dò ra dòng này)
+
+[[rows]]
+provision_id = "236/2026/NĐ-CP:Điều18.Khoản2"
+effective_from = "2027-07-01"
+source_doc = "236/2026/NĐ-CP"
+source_quote = "có hiệu lực thi hành từ ngày 01 tháng 7 năm 2027."
+note = "Cơ sở dữ liệu xe cơ giới nước ngoài + đơn vị kinh doanh vận tải: hiệu lực 01/07/2027."
+
+[[rows]]
+provision_id = "236/2026/NĐ-CP:Điều18.Khoản3"
+effective_from = "2027-07-01"
+source_doc = "236/2026/NĐ-CP"
+source_quote = "có hiệu lực thi hành từ ngày 01 tháng 7 năm 2027."
+note = "Nộp hồ sơ trực tuyến (Cổng DVC quốc gia): hiệu lực 01/07/2027."
+
+[[rows]]
+provision_id = "105/2026/TT-BCA:Điều6.Khoản6"
+effective_from = "2027-07-01"
+source_doc = "105/2026/TT-BCA"
+source_quote = "có hiệu lực thi hành từ ngày 01 tháng 7 năm 2027."
+note = "Nội dung/phương pháp kiểm tra kiến thức pháp luật (Khoản 1–3 Điều 6): hiệu lực 01/07/2027."
+
+[[rows]]
+provision_id = "238/2026/NĐ-CP:Điều18.Khoản4"
+effective_from = "2029-01-01"
+source_doc = "238/2026/NĐ-CP"
+source_quote = "có hiệu lực thi hành từ ngày 01 tháng 01 năm 2029"
+note = "Xử phạt liên quan thiết bị ghi nhận hình ảnh khoang chở khách: hiệu lực 01/01/2029."
+
+[[rows]]
+provision_id = "55/VBHN-VPQH@2026-03-23:Điều88.Khoản2a"
+effective_from = "2028-01-01"
+source_doc = "55/VBHN-VPQH@2026-03-23"
+source_quote = "có hiệu lực thi hành từ ngày 01 tháng 01 năm 2028."
+note = "Lắp thiết bị ghi nhận hình ảnh người lái: hiệu lực 01/01/2028 (phần khoang chở khách 01/01/2029)."
+
+[[rows]]
+provision_id = "58/VBHN-BXD@2026-07-02#p1:Điều7.Khoản11"
+effective_from = "2028-01-01"
+source_doc = "218/2026/NĐ-CP"
+source_quote = "Từ ngày 01 tháng 01 năm 2028,"
+note = "Vận tải hành khách theo hợp đồng phải kết nối/chia sẻ dữ liệu; do 218/2026 Điều 3 Khoản 2 bổ sung, không có `via` (ca rủi ro nhất, ticket 03 mục D2)."
