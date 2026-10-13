@@ -8,13 +8,13 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent (08/10/2026: code, test và số đo xong trên Ubuntu; còn 1 ô chờ Arch: đối chiếu Qdrant chỉ-đọc)
+**Status:** done (08/10/2026: code, test và số đo xong trên Ubuntu; 14/10/2026: đóng ô chờ Arch — đối chiếu Qdrant chỉ-đọc ĐẠT `3190 3190 True True`, 2 test ghim trên Qdrant thật xanh `2 passed in 37.03s`)
 
 - [x] Bước dựng artifact sinh tệp chunk; dựng hai lần cho tệp byte-identical (như `provisions.jsonl` ở P1).
 - [x] Số lượng khớp Bản corpus chốt: 3.199 chunk thô → 3.190 chunk sau áp trạng thái, trong đó 418 chunk `bi_sua_doi`; mọi dòng mang mã `2026-10-08@bfc575b04422`.
 - [x] Tương đương với đường cũ (chunk hoá lại rồi áp trạng thái): cùng tập ID chunk, cùng văn bản, cùng trạng thái và `via` (test trên Bản corpus chốt).
 - [x] BM25 dựng từ tệp chunk, không chunk hoá lại và không cần tokenizer của model nhúng; b0 cho số **y hệt** trước: union dev R@5 .3150 / R@10 .4173 / MRR .2142 / nDCG@10 .2621 (lệnh ở ticket 01). Thời gian dựng và RAM đỉnh được đo và ghi lại (ADR-0008 ước tính khoảng 2 s).
-- [ ] Bộ nạp Qdrant đọc từ tệp chunk. Đối chiếu chỉ-đọc trên Arch với collection `traffic_law_chunks`: 3.190 điểm, cùng tập ID điểm (uuid5 theo ID chunk), cùng payload ⇒ **không phải nhúng lại**.
+- [x] Bộ nạp Qdrant đọc từ tệp chunk. Đối chiếu chỉ-đọc trên Arch với collection `traffic_law_chunks`: 3.190 điểm, cùng tập ID điểm (uuid5 theo ID chunk), cùng payload ⇒ **không phải nhúng lại** (14/10/2026: `3190 3190 True True`, 0,98 s — opencode `w6:pE` chạy và pi `w6:p3` chạy lại, khớp nhau).
 - [x] Tệp chunk nằm trong danh sách artifact của Bản corpus, cạnh `provisions.jsonl`; `ruff check` sạch, test nhắm đích xanh.
 
 ## Comments
@@ -48,7 +48,7 @@ sha256 lần 1 = lần 2 = 612e86a1dcb7428a870f204f00bde7ff2a901e2a0b43d02c755c7
 
 `ruff check src tests scripts` sạch. Test nhắm đích (chưa chạy full suite): `test_chunk_file`, `test_embed_index` (không `integration`), `test_eval_retrieval`, `test_rerank`, `test_address_lookup` trừ smoke `s1` (ticket 01) → 54 passed.
 
-### Còn lại cho Arch (ô 5, chỉ đọc)
+### Ô chờ Arch (đã đóng 14/10/2026)
 
 Bộ nạp đã đọc từ tệp; chưa đối chiếu với collection thật. Chạy trên Arch, kỳ vọng `3190 3190 True True`:
 
@@ -63,3 +63,5 @@ want = {E.point_id(c["chunk_id"]): E.payload_of(c, code) for c in chunks}
 print(len(live), len(want), live.keys() == want.keys(), live == want)
 PY
 ```
+
+**Kết quả (Arch, 14/10/2026):** `3190 3190 True True` — cùng tập ID điểm (uuid5 theo ID chunk) và payload bằng nhau từng phần tử ⇒ collection hiện có đúng là kết quả nhúng từ `chunks.jsonl`, **không phải nhúng lại**. Hai test ghim cũng chạy lại trên Qdrant thật: `uv run --extra embed pytest tests/test_address_lookup.py::test_cli_variant_s1_chay_tren_corpus_chot tests/test_eval_retrieval.py::test_cli_parity_union_b2_b2s1_tren_devset` → `2 passed` (37–43 s); dev set có 0 gold "không thể trúng" nên số ghim giữ nguyên như dự đoán ở HANDOFF §5.
