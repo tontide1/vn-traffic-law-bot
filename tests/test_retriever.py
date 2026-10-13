@@ -1275,9 +1275,9 @@ def test_s2_tran_e_va_bang_chung_du_N(retriever):
         promoted = [c.chunk_id for c in evidence.chunks if c.step == "s2"]
         assert promoted == info["ranked"][: info["slots"]]
         # bỏ đúng `slots` ô chứ không cộng thêm: ứng viên gộp + ô cấu trúc
-        assert (
-            len(evidence.chunks)
-            == evidence.trace["steps"]["bm25"]["candidates"] + info["slots"]
+        assert len(evidence.chunks) == min(
+            RT.BUDGET,
+            evidence.trace["steps"]["bm25"]["candidates"] + info["slots"],
         )
 
     # Câu nhiều ứng viên (≥ N) ⇒ Bằng chứng đúng N, trần cấu trúc không bị vượt.

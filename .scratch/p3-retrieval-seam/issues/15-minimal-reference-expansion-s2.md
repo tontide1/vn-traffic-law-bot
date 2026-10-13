@@ -107,3 +107,9 @@ chunk/seed:
   (`58/VBHN-BXD…#p1:Điều23 → Điều20` là cạnh vào; `…#p1:Điều21 → …#p1:Điều4.Khoản1` là ca neo tổ tiên;
   `…#p1:Điều21 → 168/2024/NĐ-CP:Điều13` là nhánh nhiều chunk). Không thêm chunk.
 - `src/**` **không đổi** trong bản vá này (không phát hiện lỗi thật của S2).
+- Hai lưu ý cho người đọc test: `zip(info["ranked"], info["anchor"])` dựa vào **thứ tự chèn** của dict trong vết
+  (tất định từ Python 3.7, nhưng đổi schema vết thì test đỏ lộ liễu — chấp nhận); và
+  `test_s2_uu_tien_thap_nhat_nhuong_o_cho_s1_va_khong_vuot_tran` vẫn phụ thuộc nhẹ vào bm25 top-2 của câu hỏi
+  dài có địa chỉ (cần hạt giống có cạnh) — nếu sau này đỏ thì đổi câu hỏi thành
+  `"đua ngồi theo Điều 5, Điều 6 và Điều 17 Nghị định 168/2024/NĐ-CP"` (từ khoá riêng + địa chỉ ⇒ hạt giống
+  tất định), **đo lại trước khi sửa**.
