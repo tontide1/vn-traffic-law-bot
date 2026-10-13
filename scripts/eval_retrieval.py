@@ -73,17 +73,26 @@ def rerank_base(variant: str) -> tuple[str, str]:
 
 
 def via_retriever(
-    questions: list[E.GoldQuestion], artifacts: Path, variant: str, *, budget: int
+    questions: list[E.GoldQuestion],
+    artifacts: Path,
+    variant: str,
+    *,
+    budget: int,
+    rerank_pool: int | None = None,
+    r2_weights: str = "",
 ) -> tuple[dict[str, list[str]], str]:
-    """B0/B1/B2 qua **bộ truy hồi dùng chung** (ticket P3-09).
+    """B0/B1/B2 và b2r1/b2r2 qua **bộ truy hồi dùng chung** (P3-09, P3-12).
 
     Đơn vị đo thống nhất: **k chunk đầu của Bằng chứng**, đổi sang provision rồi
-    khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). Bảng dưới giữ provision
-    theo đúng thứ tự chunk (kể cả trùng); `evaluate` cắt k chunk đầu rồi mới khử
-    trùng nên hai chunk cùng provision chỉ đếm một lần.
+    khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). `rerank_pool` ghi đè
+    pool rerank của cấu hình (tách khỏi N/k); `r2_weights` ghi đè trọng số R2.
     """
     retriever = Retriever.build(artifacts)
     config = replace(VARIANTS[variant], budget=budget)
+    if rerank_pool is not None:
+        config = replace(config, rerank_pool=rerank_pool)
+    if r2_weights:
+        config = replace(config, r2_weights=r2_weights)
     chunks_of = {
         q.qid: retriever.search(Query.from_text(q.question), config).chunks
         for q in questions
@@ -319,13 +328,21 @@ def main(argv: list[str] | None = None) -> int:
             _ensure_b2s1(rankings, questions, rows, args)
             if name == "s1":
                 rankings[name] = rankings["s1"]
-        elif name in ("r1", "r2", "b2r1", "b2r2"):
+        elif name in ("b2r1", "b2r2"):
+            # Rerank trong bộ truy hồi (P3-12): chấm text chunk, pool tách khỏi
+            # N/k qua --rerank-candidates, model nạp một lần mỗi tiến trình.
+            rankings[name], configs[name] = via_retriever(
+                questions,
+                args.artifacts,
+                name,
+                budget=depth,
+                rerank_pool=args.rerank_candidates,
+                r2_weights=args.r2_weights or "",
+            )
+        elif name in ("r1", "r2"):
             base_name, model_key = rerank_base(name)
             if base_name not in rankings:
-                if base_name == "b2s1":
-                    _ensure_b2s1(rankings, questions, rows, args)
-                else:
-                    _ensure_b2(rankings, questions, rows, args)
+                _ensure_b2s1(rankings, questions, rows, args)
             try:
                 rankings[name] = reranked_rankings(
                     questions,
@@ -337,8 +354,6 @@ def main(argv: list[str] | None = None) -> int:
                 )
             except R.ModelUnavailable as exc:
                 raise SystemExit(f"{name}: {exc}")
-        else:
-            raise SystemExit(f"biến thể lạ: {name!r} (chỉ b0/b1/b2)")
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
 
     n_missing = sum(len(v) for v in missing.values())
@@ -353,8 +368,8 @@ def main(argv: list[str] | None = None) -> int:
         sample = list(missing.items())[:3]
         print(f"  ví dụ: {sample}")
 
-    print("== mức provision, đơn vị k chunk đầu → khử trùng (b0/b1/b2, P3-09);")
-    print("   s1/b2s1/r1/r2 vẫn đơn vị cũ provision (ticket 12/13 thay) ==")
+    print("== mức provision, đơn vị k chunk đầu → khử trùng (b0/b1/b2/b2r1/b2r2);")
+    print("   s1/b2s1/r1/r2 vẫn đơn vị cũ provision (ticket 13 thay) ==")
     for name, result in results.items():
         _print_metrics(
             name,

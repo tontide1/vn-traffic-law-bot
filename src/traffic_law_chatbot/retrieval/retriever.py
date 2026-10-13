@@ -56,6 +56,7 @@ _KINDS = ("Điều", "Khoản", "Điểm")
 # không kéo `torch`/`qdrant_client` (test fixture chạy không cần extra `embed`).
 _GPU_LOCK = threading.Lock()
 _DENSE_BACKEND: dict = {}
+_RERANK_BACKEND: dict = {}
 
 
 def display_address(provision_id: str) -> str:
@@ -136,8 +137,9 @@ class VariantConfig:
     """Cấu hình có tên của một Biến thể.
 
     Giá trị khởi đầu theo ADR-0018 và spec P3: N = 10, pool hybrid 20 mỗi nguồn,
-    RRF k = 60, trần S1 = 4 / S3a = 2 / S2 = 3. Trần tổng của các bước cấu trúc là
-    ⌊N/2⌋, tính từ `budget` nên không lệch N.
+    RRF k = 60, pool rerank tách khỏi N (R1 20, R2 10), trần S1 = 4 / S3a = 2 /
+    S2 = 3. Trần tổng của các bước cấu trúc là ⌊N/2⌋, tính từ `budget` nên không
+    lệch N.
     """
 
     name: str
@@ -145,6 +147,9 @@ class VariantConfig:
     budget: int = BUDGET
     pool: int = 20
     rrf_k: int = 60
+    rerank: str = ""
+    rerank_pool: int = 20
+    r2_weights: str = ""
     cap_s1: int = 4
     cap_s3a: int = 2
     cap_s2: int = 3
@@ -312,10 +317,80 @@ def _step_rrf(state: _Pipeline) -> None:
     state.steps["rrf"] = {"candidates": len(merged), "sources": sorted(order)}
 
 
+def _rerank_backend(model_key: str, r2_weights: str):
+    """Bundle reranker dùng chung, nạp lười một lần mỗi tiến trình trong khoá GPU.
+
+    `model_key`: "r1" (HF public, revision ghim) hoặc "r2" (checkpoint-4500).
+    R2 thiếu trọng số thì `ModelUnavailable` rõ ràng khi được **chọn** (giữ hành vi
+    harness cũ); thiếu extra thì `ModelUnavailable` để bước hạ cấp, không lỗi.
+    Monkeypatch `_RERANK_BACKEND` là seam thay bộ chấm giả (test không cần GPU).
+    """
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    key = (model_key, r2_weights)
+    if key not in _RERANK_BACKEND:
+        with _GPU_LOCK:
+            if key not in _RERANK_BACKEND:
+                if model_key == "r1":
+                    bundle = R.load_reranker(R.R1_MODEL, revision=R.R1_REVISION)
+                elif model_key == "r2":
+                    if not r2_weights:
+                        raise R.ModelUnavailable(
+                            "cần trọng số checkpoint-4500 (--r2-weights): chưa có trên "
+                            "máy này (thư mục UIT-DSC chỉ còn config/tokenizer, chưa "
+                            "publish Hub, không có Kaggle creds)"
+                        )
+                    bundle = R.load_reranker(r2_weights)
+                else:
+                    raise ValueError(f"model rerank lạ: {model_key!r} (chỉ r1/r2)")
+                _RERANK_BACKEND[key] = bundle
+    return _RERANK_BACKEND[key]
+
+
+def _step_rerank(state: _Pipeline) -> None:
+    """Bước chấm lại của `b2r1`/`b2r2`: rerank pool ứng viên hybrid bằng text chunk.
+
+    Chấm đúng `chunk["text"]` (chuỗi trong tệp chunk), KHÔNG chấm text dòng
+    provision. Pool = `config.rerank_pool`, tách khỏi N (`budget`) và k metric;
+    chunk ngoài pool giữ nguyên phía sau, Bằng chứng vẫn đúng N. Chỉ sắp xếp lại
+    ứng viên hybrid hiện có — chunk do bước cấu trúc chọn (S1/S3a/S2, ticket
+    13–17) không bị chấm lại. Mọi lần chấm đi qua `_GPU_LOCK` chung với nhúng.
+    Thiếu extra thì hạ cấp (`degraded`), không lỗi.
+    """
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    model_key = state.config.rerank or "r1"
+    pool = state.candidates[: state.config.rerank_pool]
+    if not pool:
+        state.steps["rerank"] = {"candidates": 0}
+        return
+    try:
+        bundle = _rerank_backend(model_key, state.config.r2_weights)
+        with _GPU_LOCK:
+            scores = R.score_pairs(
+                bundle,
+                state.query.parts[0],
+                [chunk["text"] for chunk, _ in pool],
+            )
+    except R.ModelUnavailable as exc:
+        if model_key == "r2":
+            # R2 được chọn mà thiếu trọng số: lỗi rõ ràng, không bịa số.
+            raise
+        state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
+        state.steps["rerank"] = {"candidates": 0, "degraded": True}
+        return
+    order = R.reranked_order([c["chunk_id"] for c, _ in pool], scores)
+    by_id = {c["chunk_id"]: (c, tag) for c, tag in pool}
+    ranked = [by_id[cid] for cid in order]
+    rest = [item for item in state.candidates if item[0]["chunk_id"] not in by_id]
+    state.candidates = ranked + rest
+    state.steps["rerank"] = {"candidates": len(ranked), "model": model_key}
+
+
 STEPS["bm25"] = _step_bm25
 STEPS["dense"] = _step_dense
 STEPS["rrf"] = _step_rrf
-
+STEPS["rerank"] = _step_rerank
 
 class Retriever:
     """Bộ truy hồi của một Bản corpus: dựng một lần, gọi đồng bộ, không phụ thuộc PG."""
@@ -380,6 +455,16 @@ VARIANTS: dict[str, VariantConfig] = {
     "b0": VariantConfig(name="b0", steps=("bm25",)),
     "b1": VariantConfig(name="b1", steps=("dense",)),
     "b2": VariantConfig(name="b2", steps=("bm25", "dense", "rrf")),
+    "b2r1": VariantConfig(
+        name="b2r1", steps=("bm25", "dense", "rrf", "rerank"), rerank="r1"
+    ),
+    "b2r2": VariantConfig(
+        name="b2r2",
+        steps=("bm25", "dense", "rrf", "rerank"),
+        rerank="r2",
+        rerank_pool=10,
+        r2_weights="artifacts/reranker/checkpoint-4500",
+    ),
 }
 
 # Biến thể mặc định của sản phẩm: ticket 18 chốt theo quy tắc ADR-0019.

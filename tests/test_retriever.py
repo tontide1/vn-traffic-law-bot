@@ -120,7 +120,7 @@ def test_buoc_chua_dang_ky_thi_loi(retriever):
     with pytest.raises(ValueError, match="chưa đăng ký"):
         retriever.search(
             RT.Query.from_text(QUERY_MANY),
-            replace(RT.VARIANTS["b0"], steps=("rerank",)),
+            replace(RT.VARIANTS["b0"], steps=("s1",)),
         )
 
 
@@ -236,3 +236,115 @@ def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
     assert evidence.degraded is False
     assert {c.step for c in evidence.chunks} <= {"bm25", "dense", "hop_nhat"}
     assert "hop_nhat" in {c.step for c in evidence.chunks}
+
+
+def _fake_scorer(monkeypatch, seen, scores=None):
+    """Bộ chấm giả: ghi chuỗi nhận được, trả điểm đảo thứ tự vào."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    def fake_score(bundle, query, texts, *, batch_size=8):
+        seen.append(list(texts))
+        if scores is not None:
+            return list(scores[: len(texts)])
+        return [i for i in range(len(texts))]
+
+    monkeypatch.setitem(RT._RERANK_BACKEND, ("r1", ""), object())
+    monkeypatch.setattr(R, "score_pairs", fake_score)
+
+
+def test_rerank_cham_dung_text_chunk_khong_phai_text_provision(
+    retriever, monkeypatch
+):
+    """P3-12: bộ chấm nhận đúng chuỗi chunk (kể cả chunk có Lời dẫn)."""
+    seen: list[list[str]] = []
+    _fake_scorer(monkeypatch, seen)
+    config = replace(RT.VARIANTS["b0"], steps=("bm25", "rerank"), rerank="r1")
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+    assert evidence.degraded is False
+    assert len(evidence.chunks) == RT.BUDGET
+    full = retriever.search(
+        RT.Query.from_text(QUERY_MANY), replace(RT.VARIANTS["b0"], budget=20)
+    )
+    expected = [c.text for c in full.chunks]
+    assert seen and seen[0] == expected
+    assert all(text.strip() for text in seen[0])
+
+
+def test_rerank_pool_tach_khoi_N_va_k(retriever, monkeypatch):
+    """P3-12: pool = cấu hình (R1 20), độc lập với N (`budget`) và k metric."""
+    seen: list[list[str]] = []
+    _fake_scorer(monkeypatch, seen)
+    config = replace(
+        RT.VARIANTS["b0"], steps=("bm25", "rerank"), rerank="r1", budget=5
+    )
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+    assert len(evidence.chunks) == 5  # N vẫn đúng
+    assert len(seen[0]) == 20  # pool vẫn 20, không bị chặn ở N hay k
+
+
+def test_rerank_giu_dung_N_va_chunk_ngoai_pool(retriever, monkeypatch):
+    """P3-12: sau rerank vẫn đúng N; thứ tự theo điểm; ngoài pool còn phía sau."""
+    seen: list[list[str]] = []
+    _fake_scorer(monkeypatch, seen)
+    config = replace(
+        RT.VARIANTS["b0"],
+        steps=("bm25", "rerank"),
+        rerank="r1",
+        rerank_pool=3,
+        budget=5,
+    )
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+    assert [c.rank for c in evidence.chunks] == [1, 2, 3, 4, 5]
+    # Điểm giả đảo thứ tự vào: 3 chunk đầu là đảo của 3 chunk pool vào.
+    bm25 = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
+    assert [c.chunk_id for c in evidence.chunks[:3]] == [
+        c.chunk_id for c in reversed(bm25.chunks[:3])
+    ]
+    assert [c.chunk_id for c in evidence.chunks[3:]] == [
+        c.chunk_id for c in bm25.chunks[3:5]
+    ]
+
+
+def test_thieu_extra_thi_bo_qua_rerank_chon_r2_thieu_trong_so_thi_loi(
+    retriever, monkeypatch
+):
+    """P3-12: không extra → hạ cấp không lỗi; R2 thiếu trọng số → lỗi rõ ràng."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    def no_extra(source, **kwargs):
+        raise R.ModelUnavailable("thiếu torch/transformers")
+
+    monkeypatch.setattr(R, "load_reranker", no_extra)
+    config = replace(RT.VARIANTS["b2r1"], budget=5)
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+    assert evidence.degraded is True
+    assert len(evidence.chunks) == 5
+    with pytest.raises(R.ModelUnavailable, match="checkpoint-4500"):
+        retriever.search(
+            RT.Query.from_text(QUERY_MANY),
+            replace(RT.VARIANTS["b2r2"], r2_weights=""),
+        )
+
+
+def test_reranker_chi_nap_mot_lan_va_dung_khoa_gpu_chung(retriever, monkeypatch):
+    """P3-12: model nạp 1 lần/tiến trình; chấm đi qua cùng `_GPU_LOCK`."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    calls: list[str] = []
+    held: list[bool] = []
+
+    def fake_load(source, **kwargs):
+        calls.append(source)
+        return object()
+
+    def fake_score(bundle, query, texts, *, batch_size=8):
+        held.append(RT._GPU_LOCK.locked())
+        return [0.0] * len(texts)
+
+    monkeypatch.setattr(R, "load_reranker", fake_load)
+    monkeypatch.setattr(R, "score_pairs", fake_score)
+    config = replace(RT.VARIANTS["b2r1"], budget=5)
+    retriever.search(RT.Query.from_text(QUERY_MANY), config)
+    retriever.search(RT.Query.from_text(QUERY_FEW), config)
+    assert calls == [R.R1_MODEL]  # nạp đúng một lần cho cả hai lượt
+    assert held and all(held)  # chấm trong khoá GPU

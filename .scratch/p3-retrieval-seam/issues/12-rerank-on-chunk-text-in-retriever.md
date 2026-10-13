@@ -24,3 +24,72 @@ Rerank chỉ chấm **ứng viên hybrid** (chunk do bước cấu trúc chọn 
 - [ ] Đo lại R1 trên Arch (union dev, `--variant b2,b2r1`, so với b2 cùng N, paired bootstrap): bảng trước (b2 .2992 / .1994, b2r1 .2520 / .1492 với R@10 không đổi, tính trên text dòng provision và pool bị chặn ở 10) và sau; kèm độ trễ p50/p95 và peak VRAM.
 - [ ] Kết luận trong `## Comments` nêu kết quả **dù vẫn âm**; câu "R1 làm hại" ở HANDOFF chỉ được giữ nếu số mới xác nhận. R2 vẫn chưa đo cho tới khi có trọng số.
 - [ ] `ruff check` sạch; test nhắm đích xanh trên Ubuntu.
+
+## Comments
+
+### Kết quả (w6:p5, 14–15/10/2026, Arch/Omarchy, Bản corpus `2026-10-08@bfc575b04422`)
+
+- Rerank là bước `rerank` trong bộ truy hồi; `VARIANTS` thêm `b2r1` (steps
+  bm25→dense→rrf→rerank, `rerank = "r1"`, pool 20) và `b2r2` (`rerank = "r2"`,
+  pool 10, weights mặc định `artifacts/reranker/checkpoint-4500`) — không nhánh
+  `if` trong `Retriever`. Pool từ `config.rerank_pool`, tách khỏi N và k.
+- Ba lỗi đã sửa, mỗi lỗi một thay đổi riêng trong `_step_rerank`:
+  (1) chấm `chunk["text"]` (chuỗi tệp chunk) thay vì text dòng provision;
+  (2) pool = `rerank_pool` trên `state.candidates` (trước ticket này candidates đã
+  dài `max(N, pool-hybrid)` = 20 — pool rerank 20 không còn bị chặn ở `max(k)`);
+  (3) bundle cache trong `_RERANK_BACKEND`, nạp đúng một lần/tiến trình.
+- Chỉ sắp xếp lại ứng viên hybrid hiện có; chunk cấu trúc (S1/S3a/S2, ticket
+  13–17) chưa tồn tại ở ticket này nên "không chấm lại" đúng theo cấu trúc —
+  docstring bước ghi rõ bất biến này cho ticket sau.
+- Thiếu extra → hạ cấp `degraded`, không lỗi; R2 thiếu trọng số → raise
+  `ModelUnavailable` rõ ràng khi được chọn (test khóa cả hai).
+- Mọi lần chấm đi qua `_GPU_LOCK` chung với nhúng (test assert `locked()`).
+- Harness: `b2r1`/`b2r2` qua `via_retriever` (ghi đè pool bằng
+  `--rerank-candidates`, weights bằng `--r2-weights`); `r1`/`r2` (nền b2s1)
+  giữ `compose.reranked_rankings` đơn vị cũ tới ticket 13; harness in rõ đơn vị.
+- `compose.bm25/dense/fuse_hybrid` đã xoá ở P3-09; `compose.reranked_rankings`
+  giữ lại cho r1/r2 (sẽ dọn ở ticket 13 cùng S1).
+
+### Đo lại R1 — dev hợp nhất 127 câu, N=10, k=5,10, pool 20
+
+Trước (HANDOFF §4, text dòng provision + pool chặn ở 10):
+  b2 .2992/.1994 (R@5/MRR), b2r1 .2520/.1492, R@10 không đổi.
+Sau (`--variant b2,b2r1`, đơn vị mới; `/tmp/p312-dev.json`):
+  b2 .2677/.3937/.1961/.2415 → b2r1 **.3858/.4409/.2698/.3110** (R@5/R@10/MRR/nDCG)
+  chênh so b2: R@5 **+.1181** [+.0551,+.1811] p=.000; R@10 +.0472 p=.126;
+  MRR +.0736 p=.004; nDCG@10 +.0695 p=.000; không-trúng 77 → 71 câu.
+Ablation pool (`--rerank-candidates 10`, `/tmp/p312-pool10.json`):
+  b2r1-pool10 .3543/.3937/.2606/.2930 — pool 20 hơn pool 10 +.0315 R@5,
+  xác nhận lỗi "pool bị chặn" từng che hiệu ứng thật.
+Độ trễ (`R.benchmark`, 20 text chunk thật, repeat 10): p50 **8.925 s**,
+  p95 **8.930 s**; peak VRAM **1177.4 MB** (khớp ead1dca 9,5 s / 1.177 MB).
+Config: b2r1 `N=10 hash=34590c74f8008be2`; pool10 `hash=c21f3194ccd78d59`.
+
+### Kết luận: câu "R1 làm hại" BỊ BÁC
+
+Số mới đảo ngược kết luận cũ: R1 **có lợi có ý nghĩa** trên dev hợp nhất
+(R@5 +.1181, p=.000; MRR +.0736, p=.004). Kết quả âm cũ là giả — do chấm sai text
+(tiêu đề/Lời dẫn thay vì chunk) và pool bị chặn ở 10. Câu "R1 làm hại" ở HANDOFF
+§4 KHÔNG giữ. R2 chưa đo (ngoài phạm vi ticket này) dù trọng số checkpoint-4500
+(2,2 GB) đã có trên máy từ 09/10 — để ticket RQ2 sau quyết định.
+
+### Kiểm chứng
+
+- Fixture (bộ chấm giả, không GPU): `pytest tests/test_retriever.py
+  tests/test_eval_retrieval.py tests/test_rerank.py -q -k "not integration"` →
+  **50 passed**; `ruff check src tests scripts` → **All checks passed!**
+- Integration Arch: parity b2/b2s1 P3-09 vẫn xanh (không đụng); b2r1 đo thật ở trên.
+- Test fixture trên Ubuntu chưa chạy (máy này là Arch).
+
+### Quyết định tự đưa (lý do)
+
+1. `b2r2` mặc định trỏ `artifacts/reranker/checkpoint-4500` (đã có 2,2 GB) thay vì
+   rỗng — R2 chạy được ngay, thiếu mới lỗi; harness `--r2-weights` ghi đè.
+2. `_step_rerank` chấm `parts[0]` (một phần = câu thô hiện tại) — đa phần (ticket
+   17) sẽ quyết cách chấm từng phần sau; ghi nhận trong docstring là chưa xử lý.
+3. Không đo R2 dù có trọng số: ticket chốt phạm vi R1; R2 để RQ2.
+
+### Chưa làm
+
+- Ô fixture-Ubuntu chờ máy Ubuntu. Ô checkbox và `Status:` giữ nguyên cho kiến
+  trúc sư duyệt. Không commit/push.
