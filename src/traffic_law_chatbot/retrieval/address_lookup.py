@@ -27,8 +27,10 @@ parser**; mô-đun này chỉ lo phần câu hỏi còn thiếu so với provisi
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from traffic_law_chatbot.corpus import legal_address as LA
 from traffic_law_chatbot.corpus import registry
@@ -41,6 +43,7 @@ __all__ = [
     "LookupResult",
     "REASONS",
     "RESOLUTIONS",
+    "missed_address_strings",
 ]
 
 # Thứ tự cụ thể giảm dần — dùng cả cho `rank` và cho báo cáo.
@@ -79,6 +82,84 @@ _KIND_TYPE = {
 
 def _compact(text: str) -> str:
     return re.sub(r"\s+", "", text)
+
+
+def _read_jsonl(path: Path) -> list[dict]:
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
+def _read_jsonl_optional(path: Path) -> list[dict]:
+    return _read_jsonl(path) if path.exists() else []
+
+
+@dataclass(frozen=True)
+class _DocView:
+    """Văn bản tối thiểu mà `AddressIndex` cần, dựng từ `documents.jsonl`."""
+
+    doc_id: str
+    number: str = ""
+    type: str = ""
+    index: bool = True
+
+
+@dataclass(frozen=True)
+class _RelView:
+    """Quan hệ cấp văn bản tối thiểu cho `build_index_map` (ADR-0002)."""
+
+    kind: str = ""
+    source: str = ""
+    target: str = ""
+
+
+# Chuỗi **giống địa chỉ** để đo nhu cầu thật (spec P3, mục *Vết*): chỉ ghi vết
+# những chuỗi parser không bắt, KHÔNG sinh ứng viên từ chúng. Phần mức văn bản
+# không nằm ở đây: `legal_address` phân giải số hiệu ở đường riêng
+# (`find_doc_mentions`) và không lộ span, nên chỉ đo được mức Điều/Khoản/Điểm —
+# đúng các ca trong ticket (ví dụ danh sách điểm "điểm b c" chỉ lấy Điểm b).
+_MISSED_PATTERNS = (
+    ("article", re.compile(r"điều\s+(\d+[a-z]?)", re.IGNORECASE)),
+    ("clause", re.compile(r"khoản\s+(\d+[a-z]?)", re.IGNORECASE)),
+    ("item", re.compile(r"điểm\s+([a-zđ])(?![a-zà-ỹ])", re.IGNORECASE)),
+)
+
+# Danh sách điểm ("điểm b c"): parser chỉ lấy Điểm đầu (HANDOFF §6.8) — ghi vết cả
+# cụm khi còn mục không được bắt, để đếm số câu bị ảnh hưởng.
+_ITEM_LIST_RE = re.compile(r"điểm\s+([a-zđ](?:\s+[a-zđ])+)(?![a-zà-ỹ])", re.IGNORECASE)
+
+
+def missed_address_strings(question: str, result: LookupResult) -> list[str]:
+    """Chuỗi giống địa chỉ mức Điều/Khoản/Điểm mà parser **không** bắt.
+
+    Một lần khớp được coi là "bắt được" khi giá trị của nó có trong `mentions` cùng
+    mức (ví dụ "điểm c" bị bỏ khi mention chỉ có Điểm b — HANDOFF §6.8). Ghi vào vết
+    để đếm nhu cầu thật (ADR-0004, addendum); không dùng để sinh ứng viên.
+    """
+    mentions = result.mentions
+    known = {
+        "article": {m.article for m in mentions if m.article},
+        "clause": {m.clause for m in mentions if m.clause},
+        "item": {m.item.lower() for m in mentions if m.item},
+    }
+    out: list[str] = []
+    for level, pattern in _MISSED_PATTERNS:
+        for match in pattern.finditer(question or ""):
+            value = match.group(1)
+            if (value.lower() if level == "item" else value) in known[level]:
+                continue
+            text = match.group(0)
+            if text not in out:
+                out.append(text)
+    for match in _ITEM_LIST_RE.finditer(question or ""):
+        letters = [part.lower() for part in match.group(1).split()]
+        if any(letter not in known["item"] for letter in letters):
+            text = match.group(0)
+            if text not in out:
+                out.append(text)
+    return out
 
 
 @dataclass(frozen=True)
@@ -167,9 +248,7 @@ class AddressIndex:
         bộ" trỏ vào 35/2024/QH15 (không có trong corpus) và bị coi là ngoài corpus.
         """
         documents = documents if documents is not None else registry.load_documents()
-        relations = (
-            relations if relations is not None else registry.load_relations()
-        )
+        relations = relations if relations is not None else registry.load_relations()
         ids = {row["id"] for row in rows if row.get("id")}
         parents = {row["id"]: row.get("parent") for row in rows if row.get("id")}
         articles_by_doc: dict[str, list[str]] = {}
@@ -184,6 +263,39 @@ class AddressIndex:
             documents=documents,
             index_map=index_map,
         )
+
+    @classmethod
+    def from_artifact(cls, directory: Path) -> AddressIndex | None:
+        """Dựng chỉ mục địa chỉ từ thư mục artifact của Bản corpus (ticket P3-13).
+
+        Đọc `provisions.jsonl` (bắt buộc), `documents.jsonl` và `relations.jsonl`
+        (nếu có) — cùng bộ tệp mà bộ dựng đã ghi, nên chỉ mục khớp artifact đang
+        phục vụ thay vì registry hiện hành. Trả `None` khi thiếu `provisions.jsonl`
+        (artifact kiểu fixture cũ); caller tự quyết định bỏ S1 hay báo lỗi.
+        """
+        provisions = directory / "provisions.jsonl"
+        if not provisions.exists():
+            return None
+        rows = _read_jsonl(provisions)
+        documents = tuple(
+            _DocView(
+                doc_id=row["doc_id"],
+                number=row.get("number") or "",
+                type=row.get("type") or "",
+                index=bool(row.get("index", True)),
+            )
+            for row in _read_jsonl_optional(directory / "documents.jsonl")
+            if row.get("doc_id")
+        )
+        relations = tuple(
+            _RelView(
+                kind=row.get("kind") or "",
+                source=row.get("source_doc") or "",
+                target=row.get("target_doc") or "",
+            )
+            for row in _read_jsonl_optional(directory / "relations.jsonl")
+        )
+        return cls.from_corpus(rows, documents=documents, relations=relations)
 
     # --- phân giải văn bản ---------------------------------------------------
 
@@ -300,10 +412,10 @@ class AddressIndex:
             for base in bases:
                 if item is not None:
                     pid = (
-                    f"{base}.Khoản{clause}.Điểm{item}"
-                    if clause
-                    else f"{base}.Điểm{item}"
-                )
+                        f"{base}.Khoản{clause}.Điểm{item}"
+                        if clause
+                        else f"{base}.Điểm{item}"
+                    )
                     if pid in self.ids:
                         add(pid, "diem")
                         hit = True
@@ -385,9 +497,7 @@ class AddressIndex:
             # Chỉ nêu văn bản: văn bản có trong corpus nhưng không có địa chỉ cấu
             # trúc để trả ứng viên (null trung thực, không bịa).
             resolution = "van_ban"
-        elif any(
-            m.article or m.clause or m.item for m in mentions
-        ):
+        elif any(m.article or m.clause or m.item for m in mentions):
             # Văn bản có trong corpus nhưng provision được hỏi KHÔNG có trong
             # corpus (ví dụ bị bộ lọc theo Điều loại: 13/2025 Điều 24).
             resolution = "provision_khong_co"

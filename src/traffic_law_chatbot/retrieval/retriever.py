@@ -17,7 +17,8 @@ ngân sách của chúng nằm trong `VariantConfig`, không hard-code trong t�
 Tầng trên (chủ đề 2/3) đọc: `Evidence.chunks` (đủ trường để làm Kiểm tra trích dẫn),
 `Evidence.notes` (Ghi chú hiệu lực — dữ liệu có cấu trúc do code sinh, ticket 14 điền),
 `Evidence.degraded` (cờ chế độ hạn chế, ticket 11 điền), `Evidence.trace` (mã Bản
-corpus, tên Biến thể, mã băm cấu hình, kết quả từng bước) để ghi trace.
+corpus, tên Biến thể, mã băm cấu hình, kết quả kiểm mã Bản corpus lúc khởi động —
+`startup`, ticket 10 — và kết quả từng bước) để ghi trace.
 """
 
 from __future__ import annotations
@@ -26,17 +27,24 @@ import hashlib
 import json
 import threading
 import time
-from collections.abc import Callable
-from dataclasses import dataclass, field, fields
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build
+from traffic_law_chatbot.retrieval import startup
+from traffic_law_chatbot.retrieval.address_lookup import (
+    AddressIndex,
+    missed_address_strings,
+)
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
 from traffic_law_chatbot.retrieval.chunk_index import STATUS_LIVE, ChunkIndex
+from traffic_law_chatbot.retrieval.tokenizer import tokenize
 
 __all__ = [
     "DEFAULT_VARIANT",
     "STEPS",
+    "STRUCTURAL_STEPS",
     "VARIANTS",
     "Evidence",
     "EvidenceChunk",
@@ -44,6 +52,8 @@ __all__ = [
     "Retriever",
     "VariantConfig",
     "display_address",
+    "load_query_normalization",
+    "promote_structural",
 ]
 
 # Giá trị khởi đầu của ngân sách bằng chứng (ADR-0018, spec P3): N = 10 chunk.
@@ -85,11 +95,15 @@ class Query:
 
     Không có trường địa chỉ pháp lý — địa chỉ do code nhận diện từ câu thô
     (ADR-0004, addendum). `has_history` cho biết lượt này nối tiếp hội thoại
-    (bước Tra theo địa chỉ dùng khi câu thô không cho ứng viên, ticket 13).
+    (bước Tra theo địa chỉ dùng khi câu thô không cho ứng viên, ticket 13):
+    `parts` là các câu độc lập (câu viết lại của analyzer, hoặc chính câu thô khi
+    chưa có analyzer), `raw` là câu thô người dùng gõ — S1 parse câu thô trước,
+    chỉ khi nó **không** cho ứng viên và `has_history` bật mới thử `parts`.
     """
 
     parts: tuple[str, ...]
     has_history: bool = False
+    raw: str = ""
 
     def __post_init__(self) -> None:
         if not self.parts or any(not part.strip() for part in self.parts):
@@ -98,7 +112,7 @@ class Query:
     @classmethod
     def from_text(cls, text: str) -> "Query":
         """Truy vấn một phần (chưa có analyzer: chính câu thô của người dùng)."""
-        return cls(parts=(text,))
+        return cls(parts=(text,), raw=text)
 
 
 @dataclass(frozen=True)
@@ -154,6 +168,12 @@ class VariantConfig:
     cap_s3a: int = 2
     cap_s2: int = 3
     s1_branch: int = 3
+    # Hạn mức mỗi Câu hỏi con khi gộp (ticket P3-17): 0 = chia đều N cho các phần
+    # (`ceil(budget / số phần)`); khác 0 thì mỗi phần lấy từng đó chunk mỗi lượt.
+    part_quota: int = 0
+    # Bảng chuẩn hoá truy vấn cho bước S3b (ticket P3-16): rỗng = bảng thật
+    # `docs/corpus/query_normalization.toml`. Test dùng bảng tạm qua trường này.
+    s3b_table: str = ""
 
     @property
     def cap_structural(self) -> int:
@@ -179,44 +199,132 @@ class _Pipeline:
     query: Query
     config: VariantConfig
     index: ChunkIndex
+    address: AddressIndex | None = None
+    # Dữ liệu Bản corpus đọc từ artifact (ticket 14/15 dùng): dòng provision (trạng
+    # thái hiệu lực, `status_via`) và dòng quan hệ (tham chiếu chéo).
+    provisions: tuple[dict, ...] = ()
+    relations: tuple[dict, ...] = ()
+    dense_url: str = ""
+    dense_collection: str = ""
     candidates: list[tuple[dict, str]] = field(default_factory=list)
     notes: list[dict] = field(default_factory=list)
     steps: dict[str, dict] = field(default_factory=dict)
     pool: dict[str, tuple[dict, str]] = field(default_factory=dict)
     degraded_reason: str | None = None
+    # Chunk đã được bước cấu trúc đưa lên đầu (giữ thứ tự ưu tiên S1 > S3a > S2).
+    structural_ids: list[str] = field(default_factory=list)
 
 
 # Bước của pipeline: đăng ký thêm ở ticket 09–17, không sửa `Retriever`.
 Step = Callable[[_Pipeline], None]
 STEPS: dict[str, Step] = {}
 
+# Nhãn của các bước **cấu trúc** (S1/S3a/S2): chúng thay chỗ ứng viên điểm thấp
+# nhất theo phân bổ ô dùng chung (ADR-0018) và không bị rerank chấm lại.
+STRUCTURAL_STEPS = ("s1", "s3a", "s2")
+
+
+def promote_structural(
+    state: _Pipeline, entries: list[tuple[dict, str]], cap: int, label: str
+) -> int:
+    """Phân bổ ô dùng chung cho một bước cấu trúc (ADR-0018) — trả số ô đã dùng.
+
+    `entries`: [(chunk, nhãn)] theo **thứ tự ưu tiên của bước**; `cap`: trần riêng
+    của bước; `label`: nhãn ghi vào Bằng chứng. Quy tắc:
+
+    - tổng ô của mọi bước cấu trúc ≤ `config.cap_structural` (⌊N/2⌋);
+    - chunk đưa lên **đầu** danh sách ứng viên (`search` cắt đúng N nên ô mới thay
+      chỗ ứng viên điểm thấp nhất, không cộng thêm);
+    - chunk đã nằm ở khối cấu trúc không tính thêm ô;
+    - ô không lấp được để trống, ứng viên kế tiếp giữ nguyên ⇒ danh sách vẫn đủ N
+      khi còn ứng viên, hybrid giữ ≥ N − ⌊N/2⌋ ô.
+
+    Đây là seam để ticket 14 (S3a) và 15 (S2) cắm vào cùng cơ chế, không dựng
+    thêm đường phân bổ riêng.
+    """
+    limit = min(cap, state.config.cap_structural - len(state.structural_ids))
+    if limit <= 0:
+        return 0
+    taken: list[tuple[dict, str]] = []
+    for chunk, _tag in entries:
+        if len(taken) >= limit:
+            break
+        chunk_id = chunk["chunk_id"]
+        if chunk_id in state.structural_ids:
+            continue
+        if any(chunk_id == c["chunk_id"] for c, _ in taken):
+            continue
+        taken.append((chunk, label))
+    if not taken:
+        return 0
+    promoted = {chunk["chunk_id"] for chunk, _ in taken}
+    state.candidates = taken + [
+        item for item in state.candidates if item[0]["chunk_id"] not in promoted
+    ]
+    state.structural_ids.extend(chunk["chunk_id"] for chunk, _ in taken)
+    return len(taken)
+
+
+def _part_quota(config: VariantConfig, n_parts: int) -> int:
+    """Hạn mức mỗi phần: cấu hình, hoặc chia đều N (ticket P3-17)."""
+    import math
+
+    if config.part_quota > 0:
+        return config.part_quota
+    return max(1, math.ceil(config.budget / max(1, n_parts)))
+
+
+def _merge_by_quota(
+    per_part: list[list[tuple[dict, str]]], quota: int
+) -> list[tuple[dict, str]]:
+    """Gộp các danh sách theo từng phần theo hạn mức (ticket P3-17).
+
+    Mỗi lượt lấy tới `quota` chunk của từng phần theo thứ tự; khử trùng theo
+    `chunk_id` (chunk trùng không tốn ô); phần hết trước thì phần khác lấp tiếp
+    nên danh sách vẫn dài khi còn ứng viên. Một phần ⇒ y hệt danh sách gốc.
+    """
+    merged: list[tuple[dict, str]] = []
+    seen: set[str] = set()
+    indices = [0] * len(per_part)
+    more = True
+    while more:
+        more = False
+        for i, hits in enumerate(per_part):
+            n = 0
+            while n < quota and indices[i] < len(hits):
+                chunk, label = hits[indices[i]]
+                indices[i] += 1
+                if chunk["chunk_id"] in seen:
+                    continue
+                seen.add(chunk["chunk_id"])
+                merged.append((chunk, label))
+                n += 1
+            if indices[i] < len(hits):
+                more = True
+    return merged
+
 
 def _step_bm25(state: _Pipeline) -> None:
     """Bước nội dung của `b0`: BM25 trên tệp chunk.
 
-    Mỗi phần (Câu hỏi con) lấy `pool` ứng viên rồi gộp **round-robin theo hạng** để
-    vế nào cũng có mặt; hạn mức riêng cho từng phần là việc của ticket 17. Khử trùng
-    theo `chunk_id` (một chunk một ô).
+    Mỗi phần (Câu hỏi con) lấy `pool` ứng viên rồi gộp theo **hạn mức mỗi phần**
+    (`_merge_by_quota`, ticket P3-17) để vế nào cũng có mặt; khử trùng theo
+    `chunk_id` (một chunk một ô).
     """
     depth = max(state.config.budget, state.config.pool)
-    per_part = [state.index.search(part, k=depth) for part in state.query.parts]
-    merged: list[tuple[dict, str]] = []
-    seen: set[str] = set()
-    for rank in range(max((len(hits) for hits in per_part), default=0)):
-        for hits in per_part:
-            if rank >= len(hits):
-                continue
-            chunk = hits[rank][0]
-            if chunk["chunk_id"] in seen:
-                continue
-            seen.add(chunk["chunk_id"])
-            merged.append((chunk, "bm25"))
+    per_part = [
+        [(chunk, "bm25") for chunk, _ in state.index.search(part, k=depth)]
+        for part in state.query.parts
+    ]
+    merged = _merge_by_quota(per_part, _part_quota(state.config, len(per_part)))
     state.candidates = merged
     for chunk, _ in merged:
         state.pool.setdefault(chunk["chunk_id"], (chunk, "bm25"))
     state.steps["bm25"]["candidates"] = len(merged)
     state.steps["bm25"]["ranked"] = [c["chunk_id"] for c, _ in merged]
-
+    state.steps["bm25"]["per_part"] = [
+        [c["chunk_id"] for c, _ in hits] for hits in per_part
+    ]
 
 
 def _dense_backend(url: str, collection: str) -> dict:
@@ -246,48 +354,62 @@ def _dense_url_collection() -> tuple[str, str]:
     return "http://127.0.0.1:6333", EI.COLLECTION
 
 
+def _dense_endpoint(state: _Pipeline) -> tuple[str, str]:
+    """Cặp (URL, collection) của lượt hỏi.
+
+    `Retriever.build(dense_url=…, dense_collection=…)` truyền cặp của harness đo
+    (ticket P3-13, sửa lỗi `--url`/`--collection` bị bỏ qua im lặng); để trống thì
+    lấy mặc định **lười** như trước, nên số đo cũ không đổi.
+    """
+    default_url, default_collection = _dense_url_collection()
+    return (
+        state.dense_url or default_url,
+        state.dense_collection or default_collection,
+    )
+
+
 def _step_dense(state: _Pipeline) -> None:
     """Bước nội dung của `b1`: nhúng truy vấn (qua khoá GPU) + tìm trong Qdrant.
 
-    Mỗi phần lấy `pool` ứng viên rồi gộp round-robin như `bm25`; chunk mang nhãn
-    `dense`. Dense tắt (thiếu model/Qdrant) thì hạ cấp: không ứng viên nào, ghi
-    `degraded_reason` để `search` bật cờ hạn chế thay vì ném lỗi (spec P3).
+    Mỗi phần lấy `pool` ứng viên rồi gộp theo hạn mức như `bm25`; chunk mang nhãn
+    `dense`. Dense tắt (thiếu extra, model/Qdrant lỗi) thì hạ cấp: không ứng viên
+    nào, ghi `degraded_reason` để `search` bật cờ hạn chế thay vì ném lỗi (spec P3,
+    mục *Chế độ hạn chế*). Hạ cấp **theo từng lần gọi**: không nhớ kết quả hỏng,
+    lần sau vẫn thử lại dense (bộ đệm chỉ giữ model/client, không giữ ứng viên).
     """
-    from traffic_law_chatbot.retrieval import embed_index as EI
-
-    url, collection = _dense_url_collection()
     depth = max(state.config.budget, state.config.pool)
     try:
+        # Trong `try`: máy thiếu extra `embed` thì chính lệnh nhập này cũng lỗi.
+        from traffic_law_chatbot.retrieval import embed_index as EI
+
+        url, collection = _dense_endpoint(state)
         backend = _dense_backend(url, collection)
         by_point = {EI.point_id(c["chunk_id"]): c for c in state.index.chunks}
-        per_part: list[list[dict]] = []
+        per_part: list[list[tuple[dict, str]]] = []
         for part in state.query.parts:
             with _GPU_LOCK:
                 hits = EI.search_dense(
-                    backend["client"], backend["model"], part,
-                    k=depth, collection=collection,
+                    backend["client"],
+                    backend["model"],
+                    part,
+                    k=depth,
+                    collection=collection,
                 )
-            per_part.append([by_point[h["id"]] for h in hits if h["id"] in by_point])
+            per_part.append(
+                [(by_point[h["id"]], "dense") for h in hits if h["id"] in by_point]
+            )
     except Exception as exc:  # noqa: BLE001 - mọi lỗi dense đều hạ cấp, không ném
         state.degraded_reason = f"dense tắt ({type(exc).__name__}): dùng BM25"
         state.steps["dense"] = {"candidates": 0, "degraded": True}
         return
-    merged: list[tuple[dict, str]] = []
-    seen: set[str] = set()
-    for rank in range(max((len(hits) for hits in per_part), default=0)):
-        for hits in per_part:
-            if rank >= len(hits):
-                continue
-            chunk = hits[rank]
-            if chunk["chunk_id"] in seen:
-                continue
-            seen.add(chunk["chunk_id"])
-            merged.append((chunk, "dense"))
-            state.pool[chunk["chunk_id"]] = (chunk, "dense")
+    merged = _merge_by_quota(per_part, _part_quota(state.config, len(per_part)))
+    for chunk, _ in merged:
+        state.pool[chunk["chunk_id"]] = (chunk, "dense")
     state.candidates = merged
     state.steps["dense"] = {
         "candidates": len(merged),
         "ranked": [c["chunk_id"] for c, _ in merged],
+        "per_part": [[c["chunk_id"] for c, _ in hits] for hits in per_part],
     }
 
 
@@ -295,26 +417,42 @@ STEPS["dense"] = _step_dense
 
 
 def _step_rrf(state: _Pipeline) -> None:
-    """Bước gộp của `b2`: RRF các bảng `ranked` của bước nguồn (k từ cấu hình).
+    """Bước gộp của `b2`: mỗi phần fuse RRF riêng rồi gộp theo hạn mức.
 
-    Chunk hợp nhất mang nhãn `hop_nhat`; pool mỗi nguồn lấy từ `VariantConfig`
-    (`pool`), không hard-code. Chạy sau các bước nguồn trong `config.steps`.
+    Mỗi phần chạy hybrid **riêng** (fuse các bảng `per_part` của bước nguồn với k
+    từ cấu hình, ticket P3-17); các bảng hybrid từng phần gộp bằng `_merge_by_quota`.
+    Chunk hợp nhất mang nhãn `hop_nhat`. Chạy sau các bước nguồn trong
+    `config.steps`. Một phần ⇒ y hệt fuse gộp cũ.
     """
     from traffic_law_chatbot.retrieval.eval import rrf_fuse
 
-    order = {
-        name: {"q": info["ranked"]}
+    sources = {
+        name: info["per_part"]
         for name, info in state.steps.items()
-        if isinstance(info, dict) and info.get("ranked")
+        if isinstance(info, dict) and info.get("per_part")
     }
-    fused = rrf_fuse(order, k=state.config.rrf_k)["q"]
-    merged = [
-        (state.pool[chunk_id][0], "hop_nhat")
-        for chunk_id in fused
-        if chunk_id in state.pool
-    ]
+    n_parts = max((len(lists) for lists in sources.values()), default=1)
+    fused_parts: list[list[tuple[dict, str]]] = []
+    for i in range(n_parts):
+        order = {
+            name: {"q": lists[i] if i < len(lists) else []}
+            for name, lists in sources.items()
+        }
+        fused = rrf_fuse(order, k=state.config.rrf_k)["q"]
+        fused_parts.append(
+            [
+                (state.pool[chunk_id][0], "hop_nhat")
+                for chunk_id in fused
+                if chunk_id in state.pool
+            ]
+        )
+    merged = _merge_by_quota(fused_parts, _part_quota(state.config, n_parts))
     state.candidates = merged
-    state.steps["rrf"] = {"candidates": len(merged), "sources": sorted(order)}
+    state.steps["rrf"] = {
+        "candidates": len(merged),
+        "sources": sorted(sources),
+        "per_part": [[c["chunk_id"] for c, _ in part] for part in fused_parts],
+    }
 
 
 def _rerank_backend(model_key: str, r2_weights: str):
@@ -348,30 +486,42 @@ def _rerank_backend(model_key: str, r2_weights: str):
 
 
 def _step_rerank(state: _Pipeline) -> None:
-    """Bước chấm lại của `b2r1`/`b2r2`: rerank pool ứng viên hybrid bằng text chunk.
+    """Bước chấm lại của `b2r1`/`b2r2`: mỗi phần chấm pool hybrid riêng bằng text chunk.
 
     Chấm đúng `chunk["text"]` (chuỗi trong tệp chunk), KHÔNG chấm text dòng
-    provision. Pool = `config.rerank_pool`, tách khỏi N (`budget`) và k metric;
-    chunk ngoài pool giữ nguyên phía sau, Bằng chứng vẫn đúng N. Chỉ sắp xếp lại
-    ứng viên hybrid hiện có — chunk do bước cấu trúc chọn (S1/S3a/S2, ticket
-    13–17) không bị chấm lại. Mọi lần chấm đi qua `_GPU_LOCK` chung với nhúng.
-    Thiếu extra thì hạ cấp (`degraded`), không lỗi.
+    provision. Mỗi phần chấm tới `config.rerank_pool` ứng viên của chính nó với
+    câu của phần đó (ticket P3-17), rồi gộp theo hạn mức; chunk ngoài pool giữ
+    nguyên phía sau, Bằng chứng vẫn đúng N. Chỉ sắp xếp lại ứng viên hybrid hiện
+    có — chunk do bước cấu trúc chọn (S1/S3a/S2, ticket 13–17) không bị chấm lại.
+    Mọi lần chấm đi qua `_GPU_LOCK` chung với nhúng. Thiếu extra thì hạ cấp
+    (`degraded`), không lỗi. Một phần ⇒ y hệt chấm gộp cũ.
     """
     from traffic_law_chatbot.retrieval import rerank as R
 
     model_key = state.config.rerank or "r1"
-    pool = state.candidates[: state.config.rerank_pool]
-    if not pool:
+    # Chỉ chấm lại ứng viên **nội dung**: chunk do bước cấu trúc (S1/S3a/S2) chọn
+    # giữ nguyên vị trí ở đầu danh sách (ADR-0018, ticket P3-13).
+    structural = [item for item in state.candidates if item[1] in STRUCTURAL_STEPS]
+    content = [item for item in state.candidates if item[1] not in STRUCTURAL_STEPS]
+    groups = _group_by_part(state, content)
+    pools = [group[: state.config.rerank_pool] for group in groups]
+    if not any(pools):
         state.steps["rerank"] = {"candidates": 0}
         return
     try:
         bundle = _rerank_backend(model_key, state.config.r2_weights)
-        with _GPU_LOCK:
-            scores = R.score_pairs(
-                bundle,
-                state.query.parts[0],
-                [chunk["text"] for chunk, _ in pool],
-            )
+        ordered_groups: list[list[tuple[dict, str]]] = []
+        for part, pool in zip(state.query.parts, pools):
+            if not pool:
+                ordered_groups.append([])
+                continue
+            with _GPU_LOCK:
+                scores = R.score_pairs(
+                    bundle, part, [chunk["text"] for chunk, _ in pool]
+                )
+            order = R.reranked_order([c["chunk_id"] for c, _ in pool], scores)
+            by_id = {c["chunk_id"]: (c, tag) for c, tag in pool}
+            ordered_groups.append([by_id[cid] for cid in order])
     except R.ModelUnavailable as exc:
         if model_key == "r2":
             # R2 được chọn mà thiếu trọng số: lỗi rõ ràng, không bịa số.
@@ -379,12 +529,276 @@ def _step_rerank(state: _Pipeline) -> None:
         state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
         state.steps["rerank"] = {"candidates": 0, "degraded": True}
         return
-    order = R.reranked_order([c["chunk_id"] for c, _ in pool], scores)
-    by_id = {c["chunk_id"]: (c, tag) for c, tag in pool}
-    ranked = [by_id[cid] for cid in order]
-    rest = [item for item in state.candidates if item[0]["chunk_id"] not in by_id]
-    state.candidates = ranked + rest
+    except Exception as exc:  # noqa: BLE001 - OOM/lỗi tải file cũng hạ cấp, không ném
+        state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
+        state.steps["rerank"] = {"candidates": 0, "degraded": True}
+        return
+    ranked = _merge_by_quota(
+        ordered_groups, _part_quota(state.config, len(ordered_groups))
+    )
+    in_pool = {c["chunk_id"] for c, _ in ranked}
+    rest = [item for item in content if item[0]["chunk_id"] not in in_pool]
+    state.candidates = structural + ranked + rest
     state.steps["rerank"] = {"candidates": len(ranked), "model": model_key}
+
+
+def _group_by_part(
+    state: _Pipeline, items: list[tuple[dict, str]]
+) -> list[list[tuple[dict, str]]]:
+    """Nhóm ứng viên theo Câu hỏi con (ticket P3-17).
+
+    Chunk thuộc phần đầu tiên có nó trong bảng `per_part` gần nhất (rrf, rồi tới
+    dense/bm25); chunk lạ (cấu hình không qua bước nội dung) vào phần 0. Thứ tự
+    trong nhóm giữ theo danh sách vào.
+    """
+    per_part: list[list[str]] = []
+    for name in ("rrf", "dense", "bm25"):
+        info = state.steps.get(name)
+        if isinstance(info, dict) and info.get("per_part"):
+            per_part = info["per_part"]
+            break
+    owner: dict[str, int] = {}
+    for i, ids in enumerate(per_part):
+        for cid in ids:
+            owner.setdefault(cid, i)
+    groups: list[list[tuple[dict, str]]] = [[] for _ in state.query.parts]
+    for item in items:
+        groups[owner.get(item[0]["chunk_id"], 0)].append(item)
+    return groups
+
+
+# --- S1: Tra theo địa chỉ pháp lý ở mức chunk (ticket P3-13) ------------------
+
+
+def _s1_lookup(state: _Pipeline) -> tuple[str, object, str]:
+    """Tra địa chỉ của lượt hỏi: `(câu thô, kết quả, câu viết lại đã dùng)`.
+
+    Câu **thô** trước (ADR-0004, addendum); chỉ khi câu thô KHÔNG cho ứng viên
+    **và** `has_history` bật mới thử các phần câu viết lại.
+    """
+    if state.address is None:
+        raise ValueError("bước s1 cần chỉ mục địa chỉ: artifact thiếu provisions.jsonl")
+    raw = state.query.raw or state.query.parts[0]
+    result = state.address.lookup(raw)
+    used_rewrite = ""
+    if not result.provision_ids and state.query.has_history:
+        for part in state.query.parts:
+            if part == raw:
+                continue
+            alternative = state.address.lookup(part)
+            if alternative.provision_ids:
+                result, used_rewrite = alternative, part
+                break
+    return raw, result, used_rewrite
+
+
+def _s1_branch_chunks(state: _Pipeline, base: str, question: str) -> list[dict]:
+    """Chunk của nhánh Điều `base` (kể cả Khoản/Điểm con), xếp theo điểm BM25 của
+    `question` — không theo thứ tự trong văn bản; hoà điểm thì theo thứ tự chunk."""
+    branch = [
+        chunk
+        for chunk in state.index.chunks
+        if chunk["provision_id"] == base or chunk["provision_id"].startswith(base + ".")
+    ]
+    if len(branch) <= 1:
+        return branch
+    hits = state.index.bm25.search(tokenize(question), k=len(state.index.chunks))
+    score = {state.index.chunks[index]["chunk_id"]: value for index, value in hits}
+    position = {
+        chunk["chunk_id"]: index for index, chunk in enumerate(state.index.chunks)
+    }
+    branch.sort(
+        key=lambda chunk: (
+            -score.get(chunk["chunk_id"], 0.0),
+            position[chunk["chunk_id"]],
+        )
+    )
+    return branch
+
+
+def _s1_chunks(state: _Pipeline, result, question: str) -> list[tuple[dict, str]]:
+    """Chunk cho từng ứng viên địa chỉ, theo thứ tự cụ thể giảm dần.
+
+    - mức **Điểm/Khoản**: mọi chunk của đúng provision đó (chunk `~n` của cùng
+      provision là nhiều ô khác nhau, `search` cắt theo N);
+    - mức **Điều**: top-`config.s1_branch` chunk của nhánh theo điểm BM25.
+    """
+    by_provision: dict[str, list[dict]] = {}
+    for chunk in state.index.chunks:
+        by_provision.setdefault(chunk["provision_id"], []).append(chunk)
+    picked: list[dict] = []
+    seen: set[str] = set()
+    for candidate in result.candidates:
+        if candidate.reason == "dieu":
+            chunks = _s1_branch_chunks(state, candidate.provision_id, question)[
+                : state.config.s1_branch
+            ]
+        else:
+            chunks = by_provision.get(candidate.provision_id, [])
+        for chunk in chunks:
+            if chunk["chunk_id"] in seen:
+                continue
+            seen.add(chunk["chunk_id"])
+            picked.append(chunk)
+    return [(chunk, "s1") for chunk in picked]
+
+
+def _stable_partition_by_doc(
+    candidates: list[tuple[dict, str]], docs: set[str]
+) -> list[tuple[dict, str]]:
+    """Chunk thuộc `docs` lên đầu, **giữ nguyên thứ tự tương đối** trong từng nhóm."""
+    preferred = [
+        item for item in candidates if item[0]["doc_id"].split("#", 1)[0] in docs
+    ]
+    rest = [
+        item for item in candidates if item[0]["doc_id"].split("#", 1)[0] not in docs
+    ]
+    return preferred + rest
+
+
+def _step_s1(state: _Pipeline) -> None:
+    """Bước cấu trúc S1: địa chỉ pháp lý → chunk, dưới ngân sách bằng chứng N.
+
+    Địa chỉ mức Điểm/Khoản → chunk chứa nó; mức Điều → top-`s1_branch` chunk của
+    nhánh theo điểm **BM25** (chạy được cả khi dense tắt). Câu **chỉ nêu văn bản**:
+    không thêm chunk, chỉ phân hoạch ổn định chunk thuộc văn bản đó lên đầu — S1 là
+    bước cuối của `config.steps` nên việc này xảy ra **sau rerank**. Chunk S1 mang
+    nhãn `s1` nên rerank không chấm lại (xem `_step_rerank`).
+    """
+    raw, result, used_rewrite = _s1_lookup(state)
+    question = used_rewrite or raw
+    entries = _s1_chunks(state, result, question)
+    used = promote_structural(state, entries, state.config.cap_s1, "s1")
+    docs = {mention.doc_id for mention in result.mentions if mention.doc_id}
+    info = state.steps.setdefault("s1", {})
+    info.update(
+        {
+            "resolution": result.resolution,
+            "mentions": [asdict(mention) for mention in result.mentions],
+            "missed": missed_address_strings(raw, result),
+            "used_rewrite": used_rewrite,
+            "provisions": list(result.provision_ids),
+            "candidates": len(entries),
+            "slots": used,
+            "ranked": [chunk["chunk_id"] for chunk, _ in entries],
+        }
+    )
+    if not result.provision_ids and docs:
+        state.candidates = _stable_partition_by_doc(
+            state.candidates, {doc.split("#", 1)[0] for doc in docs}
+        )
+        info["boost_docs"] = sorted(docs)
+
+
+# --- S3b: Chuẩn hoá truy vấn (ticket P3-16) ----------------------------------
+
+S3B_APPROVED = "đã duyệt"
+_S3B_TABLE = (
+    Path(__file__).resolve().parents[3] / "docs" / "corpus" / "query_normalization.toml"
+)
+
+
+def load_query_normalization(path: Path | None = None) -> list[dict]:
+    """Dòng **đã được duyệt** của bảng chuẩn hoá truy vấn (ticket P3-04).
+
+    Bảng thật (`docs/corpus/query_normalization.toml`) hôm nay toàn
+    `status = "đề xuất"` nên hàm trả danh sách rỗng và bước S3b là **no-op**; chủ
+    dự án duyệt từng dòng (đổi `status` sang `đã duyệt`) là bước tự có hiệu lực,
+    không phải sửa code (ADR-0004 addendum, ADR-0019).
+    """
+    import tomllib
+
+    table = Path(path) if path else _S3B_TABLE
+    if not table.exists():
+        raise ValueError(f"thiếu bảng chuẩn hoá truy vấn: {table}")
+    rows = tomllib.loads(table.read_text(encoding="utf-8")).get("rows", [])
+    return [
+        {"surface": row["surface"], "legal": row["legal"]}
+        for row in rows
+        if row.get("status") == S3B_APPROVED and row.get("surface") and row.get("legal")
+    ]
+
+
+def _s3b_matches(part: str, rows: list[dict]) -> list[dict]:
+    """Dòng khớp trong `part`: **cụm dài nhất trước**, không chồng lấn, mỗi cụm một lần.
+
+    Mọi lần xuất hiện (không phân biệt hoa thường) thành ứng viên `(dài, vị trí)`; xét
+    dài nhất trước rồi bỏ ứng viên chồng lấn, nên "xe máy chuyên dùng" chiếm chỗ và
+    dòng "xe máy" **không** áp tại vị trí đó. Trả theo thứ tự xuất hiện đầu tiên.
+    """
+    lowered = part.lower()
+    candidates: list[tuple[int, int, int]] = []
+    for index, row in enumerate(rows):
+        surface = row["surface"].lower()
+        start = lowered.find(surface)
+        while start != -1:
+            candidates.append((len(surface), start, index))
+            start = lowered.find(surface, start + 1)
+    candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+    taken: list[tuple[int, int]] = []
+    chosen: list[tuple[int, int]] = []
+    for length, start, index in candidates:
+        end = start + length
+        if any(
+            start < other_end and other_start < end for other_start, other_end in taken
+        ):
+            continue
+        taken.append((start, end))
+        chosen.append((start, index))
+    chosen.sort()
+    out: list[dict] = []
+    seen: set[int] = set()
+    for _start, index in chosen:
+        if index in seen:  # mỗi cụm tối đa một lần
+            continue
+        seen.add(index)
+        out.append(rows[index])
+    return out
+
+
+def _step_s3b(state: _Pipeline) -> None:
+    """Bước Chuẩn hoá truy vấn (S3b): **thêm** cụm luật đã duyệt vào cuối mỗi câu.
+
+    Chạy **trước** hybrid nên cùng chuỗi đi vào cả BM25 lẫn dense (hai bước đọc
+    `state.query.parts`). Chữ gốc giữ nguyên, chỉ nối thêm; mỗi cụm tối đa một lần;
+    khớp cụm dài nhất trước. Chỉ dòng `status = "đã duyệt"` có hiệu lực — bảng thật
+    chưa duyệt dòng nào nên bước không đổi câu nào. `raw` (câu thô) KHÔNG đổi để S1
+    vẫn đọc địa chỉ từ chữ người dùng. Không lọc theo nhãn loại phương tiện rút từ
+    cấu trúc (ADR-0004 addendum).
+    """
+    rows = load_query_normalization(state.config.s3b_table or None)
+    per_part: list[dict] = []
+    normalized_parts: list[str] = []
+    changed = False
+    for part in state.query.parts:
+        applied = _s3b_matches(part, rows)
+        normalized = part
+        if applied:
+            normalized = part + " " + " ".join(row["legal"] for row in applied)
+            changed = True
+        normalized_parts.append(normalized)
+        per_part.append(
+            {
+                "part": part,
+                "applied": [
+                    {"surface": row["surface"], "legal": row["legal"]}
+                    for row in applied
+                ],
+                "normalized": normalized,
+            }
+        )
+    if changed:
+        # Các bước sau (bm25/dense) đọc `state.query.parts` ⇒ cùng chuỗi đã nối đi
+        # vào cả hai nguồn mà không phải sửa bước cũ nào.
+        state.query = replace(state.query, parts=tuple(normalized_parts))
+    state.steps.setdefault("s3b", {}).update(
+        {"approved_rows": len(rows), "per_part": per_part}
+    )
+
+
+STEPS["s3b"] = _step_s3b
+
+STEPS["s1"] = _step_s1
 
 
 STEPS["bm25"] = _step_bm25
@@ -392,24 +806,92 @@ STEPS["dense"] = _step_dense
 STEPS["rrf"] = _step_rrf
 STEPS["rerank"] = _step_rerank
 
+
+def _read_rows(path: Path) -> tuple[dict, ...]:
+    """Dòng của một tệp jsonl artifact; thiếu tệp ⇒ rỗng (fixture cũ không có).
+
+    Bước S3a (ticket 14) và S2 (ticket 15) đọc `provisions.jsonl`/`relations.jsonl`
+    từ đây, nên hai ticket đó không phải sửa `Retriever.build`.
+    """
+    if not path.exists():
+        return ()
+    return tuple(build.read_jsonl(path))
+
+
 class Retriever:
     """Bộ truy hồi của một Bản corpus: dựng một lần, gọi đồng bộ, không phụ thuộc PG."""
 
-    def __init__(self, *, chunks: list[dict], corpus_code: str) -> None:
+    def __init__(
+        self,
+        *,
+        chunks: list[dict],
+        corpus_code: str,
+        startup: dict | None = None,
+        address: AddressIndex | None = None,
+        dense_url: str = "",
+        dense_collection: str = "",
+        provisions: tuple[dict, ...] = (),
+        relations: tuple[dict, ...] = (),
+    ) -> None:
         self.corpus_code = corpus_code
+        self.startup = startup or {}
+        self.address = address
+        self.dense_url = dense_url
+        self.dense_collection = dense_collection
+        self.provisions = provisions
+        self.relations = relations
         self._index = ChunkIndex.build(chunks)
 
     @classmethod
-    def build(cls, artifacts: Path | None = None) -> "Retriever":
-        """Dựng từ artifact của Bản corpus (tệp chunk sẵn sàng index, ADR-0008)."""
+    def build(
+        cls,
+        artifacts: Path | None = None,
+        *,
+        sources: Mapping[str, startup.Reader] | None = None,
+        dense_url: str = "",
+        dense_collection: str = "",
+    ) -> "Retriever":
+        """Dựng từ artifact của Bản corpus (tệp chunk sẵn sàng index, ADR-0008).
+
+        `sources` là các nguồn ngoài để kiểm mã Bản corpus lúc khởi động (ticket P3-10);
+        mặc định `{}` nên test/fixture không cần Qdrant hay PG (sản phẩm truyền
+        `sources=startup.LIVE_SOURCES`). `dense_url`/`dense_collection` là cặp Qdrant
+        của lượt đo (ticket P3-13): harness truyền cờ `--url`/`--collection`, để trống
+        thì bước `dense` lấy mặc định — số đo cũ không đổi.
+
+        Chỉ mục địa chỉ (S1) dựng từ `provisions.jsonl`/`documents.jsonl`/
+        `relations.jsonl` của cùng artifact; thiếu `provisions.jsonl` thì `address`
+        là `None` và bước `s1` báo lỗi rõ khi được chọn.
+        """
         directory = artifacts or build.COMMITTED
         chunks, code = read_chunks(directory / CHUNKS_FILENAME)
-        return cls(chunks=chunks, corpus_code=code)
+        report = startup.verify(
+            directory, corpus_code=code, chunk_count=len(chunks), sources=sources
+        )
+        return cls(
+            chunks=chunks,
+            corpus_code=code,
+            startup=report,
+            address=AddressIndex.from_artifact(directory),
+            dense_url=dense_url,
+            dense_collection=dense_collection,
+            provisions=_read_rows(directory / "provisions.jsonl"),
+            relations=_read_rows(directory / "relations.jsonl"),
+        )
 
     def search(self, query: Query, config: VariantConfig | None = None) -> Evidence:
         """Chạy các bước của `config` theo thứ tự, cắt đúng N chunk, trả Bằng chứng."""
         cfg = config or VARIANTS[DEFAULT_VARIANT]
-        state = _Pipeline(query=query, config=cfg, index=self._index)
+        state = _Pipeline(
+            query=query,
+            config=cfg,
+            index=self._index,
+            address=self.address,
+            provisions=self.provisions,
+            relations=self.relations,
+            dense_url=self.dense_url,
+            dense_collection=self.dense_collection,
+        )
         for name in cfg.steps:
             step = STEPS.get(name)
             if step is None:
@@ -446,6 +928,9 @@ class Retriever:
                 "corpus": self.corpus_code,
                 "variant": cfg.name,
                 "config_hash": cfg.config_hash,
+                "degraded": degraded,
+                "degraded_reason": state.degraded_reason,
+                "startup": self.startup,
                 "steps": state.steps,
             },
         )
@@ -455,6 +940,12 @@ VARIANTS: dict[str, VariantConfig] = {
     "b0": VariantConfig(name="b0", steps=("bm25",)),
     "b1": VariantConfig(name="b1", steps=("dense",)),
     "b2": VariantConfig(name="b2", steps=("bm25", "dense", "rrf")),
+    # S1 là **bước** của bộ truy hồi (ticket P3-13), không phải nhánh ghép riêng:
+    # `s1` = chỉ tra theo địa chỉ (mức chunk, trần `cap_s1`); `b2s1` = hybrid + S1.
+    # `r1`/`r2` = rerank ứng viên **nội dung** của hybrid rồi áp S1 (chunk S1 không
+    # bị chấm lại); `b2r1`/`b2r2` giữ nguyên là rerank trên hybrid, không S1.
+    "s1": VariantConfig(name="s1", steps=("s1",)),
+    "b2s1": VariantConfig(name="b2s1", steps=("bm25", "dense", "rrf", "s1")),
     "b2r1": VariantConfig(
         name="b2r1", steps=("bm25", "dense", "rrf", "rerank"), rerank="r1"
     ),
@@ -465,6 +956,19 @@ VARIANTS: dict[str, VariantConfig] = {
         rerank_pool=10,
         r2_weights="artifacts/reranker/checkpoint-4500",
     ),
+    "r1": VariantConfig(
+        name="r1", steps=("bm25", "dense", "rrf", "rerank", "s1"), rerank="r1"
+    ),
+    "r2": VariantConfig(
+        name="r2",
+        steps=("bm25", "dense", "rrf", "rerank", "s1"),
+        rerank="r2",
+        rerank_pool=10,
+        r2_weights="artifacts/reranker/checkpoint-4500",
+    ),
+    # S3b (ticket P3-16): hybrid + chuẩn hoá truy vấn, **mặc định tắt**. Hôm nay bảng
+    # chuẩn hoá chưa duyệt dòng nào nên `b2s3b` cho kết quả y hệt `b2`.
+    "b2s3b": VariantConfig(name="b2s3b", steps=("s3b", "bm25", "dense", "rrf")),
 }
 
 # Biến thể mặc định của sản phẩm: ticket 18 chốt theo quy tắc ADR-0019.

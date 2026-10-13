@@ -15,10 +15,13 @@ from pathlib import Path
 import pytest
 
 from traffic_law_chatbot.retrieval import chunk_index as CI
+from traffic_law_chatbot.retrieval import embed_index as EI
 from traffic_law_chatbot.retrieval import retriever as RT
 
 FIXTURE = Path(__file__).parent / "fixtures" / "p3-artifacts"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Ô của bộ đệm dense (url, collection) mà bước `dense` sẽ hỏi tới.
+DENSE_KEY = RT._dense_url_collection()
 # `QUERY_MANY` khớp hơn N chunk của fixture; `QUERY_FEW` khớp rất ít.
 QUERY_MANY = "xe ô tô đường giao thông"
 QUERY_FEW = "nồng độ cồn trong máu"
@@ -77,7 +80,75 @@ def test_mot_phan_giong_truy_van_don_va_nhieu_phan_phu_ca_hai_ve(retriever):
     top_few = retriever.search(RT.Query.from_text(QUERY_FEW)).chunks[0].chunk_id
     both = retriever.search(RT.Query(parts=(QUERY_MANY, QUERY_FEW), has_history=True))
     assert len(both.chunks) == RT.BUDGET
-    assert top_few in [chunk.chunk_id for chunk in both.chunks[:2]]
+    # Quota chia đều N (P3-17): vế ít ứng viên vẫn có mặt trong N, không cần ở 2 đầu.
+    assert top_few in [chunk.chunk_id for chunk in both.chunks]
+
+
+def test_mot_phan_y_het_truy_van_don_tung_chunk_va_hang(retriever):
+    """P3-17: một phần chính là pipeline đơn (so từng chunk và hạng)."""
+    for variant in ("b0", "b2s1"):
+        config = RT.VARIANTS[variant]
+        single = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+        one_part = retriever.search(RT.Query(parts=(QUERY_MANY,)), config)
+        assert [(c.chunk_id, c.step) for c in one_part.chunks] == [
+            (c.chunk_id, c.step) for c in single.chunks
+        ]
+        assert [c.rank for c in one_part.chunks] == [c.rank for c in single.chunks]
+
+
+def test_hai_phan_chia_deu_N_va_ve_yeu_khong_bi_lan(retriever):
+    """P3-17: quota chia đều N; vế lặp từ khoá mạnh không lấn vế kia.
+
+    Ca chứng minh: vế 1 lặp "đua xe trái phép phạt tiền" 6 lần — gộp một câu chỉ
+    còn 1 chunk VBHN-BXD trong top-10, còn hai phần giữ 3 chunk.
+    """
+    strong = " ".join(["đua xe trái phép phạt tiền"] * 6)
+    weak = "kiểm định xe ô tô"
+    merged = retriever.search(RT.Query.from_text(f"{strong} {weak}"), RT.VARIANTS["b0"])
+    quota = retriever.search(
+        RT.Query(parts=(strong, weak), raw=f"{strong} {weak}"), RT.VARIANTS["b0"]
+    )
+    assert len(quota.chunks) == RT.BUDGET
+    merged_vbhn = sum(1 for c in merged.chunks if c.chunk_id.startswith("58/"))
+    quota_vbhn = sum(1 for c in quota.chunks if c.chunk_id.startswith("58/"))
+    assert quota_vbhn == 3
+    assert quota_vbhn > merged_vbhn
+
+
+def test_o_thua_duoc_phan_khac_dung_va_khu_trung_trong_N(retriever):
+    """P3-17: phần ít ứng viên nhường ô; chunk trùng chỉ chiếm một ô."""
+    query = RT.Query(parts=("đua xe", "từ không tồn tại xyzzy"), raw="đua xe")
+    evidence = retriever.search(query, RT.VARIANTS["b0"])
+    assert len(evidence.chunks) == RT.BUDGET
+    assert len({c.chunk_id for c in evidence.chunks}) == len(evidence.chunks)
+    dup = retriever.search(
+        RT.Query(parts=(QUERY_MANY, QUERY_MANY), raw=QUERY_MANY),
+        RT.VARIANTS["b0"],
+    )
+    single = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
+    assert [c.chunk_id for c in dup.chunks] == [c.chunk_id for c in single.chunks]
+
+
+def test_buoc_cau_truc_ap_tren_danh_sach_da_gop(retriever):
+    """P3-17: S1 + hai phần — S1 lên đầu, vẫn tuân trần ⌊N/2⌋."""
+    raw = "Theo Điều 20 Nghị định 168, đua xe bị phạt thế nào và dây an toàn ở đâu?"
+    evidence = retriever.search(
+        RT.Query(
+            parts=(
+                "Theo Điều 20 Nghị định 168, đua xe bị phạt thế nào?",
+                "dây an toàn quy định ở đâu?",
+            ),
+            raw=raw,
+        ),
+        RT.VARIANTS["b2s1"],
+    )
+    assert len(evidence.chunks) == RT.BUDGET
+    assert evidence.chunks[0].step == "s1"
+    assert evidence.chunks[0].chunk_id == "168/2024/NĐ-CP:Điều20"
+    structural = [c for c in evidence.chunks if c.step == "s1"]
+    assert len(structural) <= RT.BUDGET // 2
+    docs = {c.doc_id for c in evidence.chunks}
+    assert "168/2024/NĐ-CP" in docs and "35/2024/QH15" in docs
 
 
 def test_vet_co_ma_ban_corpus_ten_bien_the_va_ma_bam(retriever):
@@ -87,6 +158,8 @@ def test_vet_co_ma_ban_corpus_ten_bien_the_va_ma_bam(retriever):
     assert evidence.trace["config_hash"] == RT.VARIANTS["b0"].config_hash
     assert evidence.trace["steps"]["bm25"]["candidates"] >= RT.BUDGET
     assert evidence.notes == () and evidence.degraded is False
+    assert evidence.trace["degraded"] is False
+    assert evidence.trace["degraded_reason"] is None
 
 
 def test_ma_bam_cau_hinh_on_dinh_giua_cac_tien_trinh():
@@ -120,7 +193,7 @@ def test_buoc_chua_dang_ky_thi_loi(retriever):
     with pytest.raises(ValueError, match="chưa đăng ký"):
         retriever.search(
             RT.Query.from_text(QUERY_MANY),
-            replace(RT.VARIANTS["b0"], steps=("s1",)),
+            replace(RT.VARIANTS["b0"], steps=("buoc-khong-ton-tai",)),
         )
 
 
@@ -185,7 +258,8 @@ def test_hai_luong_nhung_dong_thoi_khong_chong_nhau(retriever, monkeypatch):
         return [{"id": EI.point_id(chunk["chunk_id"]), "score": 1.0, "payload": {}}]
 
     monkeypatch.setitem(
-        RT._DENSE_BACKEND, ("http://127.0.0.1:6333", EI.COLLECTION),
+        RT._DENSE_BACKEND,
+        ("http://127.0.0.1:6333", EI.COLLECTION),
         {"model": object(), "client": object()},
     )
     monkeypatch.setattr(EI, "search_dense", fake_search)
@@ -207,7 +281,9 @@ def test_hai_luong_nhung_dong_thoi_khong_chong_nhau(retriever, monkeypatch):
 def test_dense_tat_thi_ha_cap_co_co_khong_nem(retriever, monkeypatch):
     """Chế độ hạn chế: dense lỗi thì Bằng chứng mang cờ, không ném (spec P3)."""
     monkeypatch.setattr(
-        RT, "_dense_backend", lambda url, collection: 1 / 0  # noqa: B018
+        RT,
+        "_dense_backend",
+        lambda url, collection: 1 / 0,  # noqa: B018
     )
     evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b1"])
     assert evidence.degraded is True and evidence.degraded_reason
@@ -218,24 +294,133 @@ def test_dense_tat_thi_ha_cap_co_co_khong_nem(retriever, monkeypatch):
     assert hybrid.chunks  # nhánh BM25 vẫn cho ứng viên
 
 
-def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
-    """Chunk hybrid mang nhãn BM25 / dense / hợp nhất (ticket 09)."""
-    from traffic_law_chatbot.retrieval import embed_index as EI
+def _nem(loi: Exception):
+    def boom(*args, **kwargs):
+        raise loi
 
+    return boom
+
+
+def _loi_qdrant(monkeypatch) -> None:
+    """(a) Qdrant tắt: nhúng đã xong nhưng `query_points` lỗi kết nối."""
+
+    class _Client:
+        def query_points(self, **kwargs):
+            raise ConnectionError("Qdrant tắt")
+
+    monkeypatch.setattr(
+        RT, "_DENSE_BACKEND", {DENSE_KEY: {"model": object(), "client": _Client()}}
+    )
+    monkeypatch.setattr(EI, "embed_texts", lambda model, texts, **kwargs: [[0.0] * 4])
+
+
+def _loi_nap_model(monkeypatch) -> None:
+    """(b) mô hình nhúng chưa nạp / lỗi nạp."""
+    monkeypatch.setattr(RT, "_DENSE_BACKEND", {})
+    monkeypatch.setattr(EI, "load_model", _nem(RuntimeError("không nạp được model")))
+
+
+def _thieu_extra_embed(monkeypatch) -> None:
+    """(c) máy không có extra `embed`: `import torch` lỗi, không kéo model thật."""
+    monkeypatch.setattr(RT, "_DENSE_BACKEND", {})
+    monkeypatch.setitem(sys.modules, "torch", None)
+
+
+@pytest.mark.parametrize(
+    ("gieo_loi", "ma_loi"),
+    [
+        (_loi_qdrant, "ConnectionError"),
+        (_loi_nap_model, "RuntimeError"),
+        (_thieu_extra_embed, "ModuleNotFoundError"),
+    ],
+    ids=["qdrant-ngat", "model-khong-nap", "thieu-extra-embed"],
+)
+def test_ba_nguyen_nhan_dense_loi_deu_ha_cap_sach(
+    retriever, monkeypatch, gieo_loi, ma_loi
+):
+    """Ba nguyên nhân hạ cấp (spec P3, mục *Chế độ hạn chế*): Bằng chứng vẫn đủ N
+    chunk từ BM25, cờ hạn chế bật, lý do có ở cả Bằng chứng lẫn vết, không ném."""
+    gieo_loi(monkeypatch)
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b2"])
+    assert len(evidence.chunks) == RT.BUDGET
+    assert evidence.degraded is True
+    assert ma_loi in (evidence.degraded_reason or "")
+    assert evidence.trace["degraded"] is True
+    assert evidence.trace["degraded_reason"] == evidence.degraded_reason
+    assert evidence.trace["steps"]["dense"]["degraded"] is True
+    assert {chunk.step for chunk in evidence.chunks} <= {"bm25", "hop_nhat"}
+
+
+def test_dense_loi_nua_chung_ha_cap_sach_roi_tu_phuc_hoi(retriever, monkeypatch):
+    """Lỗi giữa chừng (phần 1 nhúng xong, phần 2 Qdrant lỗi) không để lại trạng thái
+    lửng: khoá GPU nhả, kết quả dở dang bỏ; lần gọi sau dense trở lại thì hybrid
+    bình thường mà không nạp lại model hay dựng lại bộ truy hồi (spec P3)."""
+    chunk = retriever._index.chunks[0]
+    loads: list[int] = []
+    calls: list[str] = []
+
+    def dem_model(*args, **kwargs):
+        loads.append(1)
+        return object()
+
+    def loi_giua_chung(client, model, query, *, k=5, collection=None):
+        calls.append(query)
+        if len(calls) == 2:
+            raise ConnectionError("Qdrant ngắt giữa chừng")
+        return [{"id": EI.point_id(chunk["chunk_id"]), "score": 1.0, "payload": {}}]
+
+    monkeypatch.setattr(RT, "_DENSE_BACKEND", {})
+    monkeypatch.setattr(EI, "load_model", dem_model)
+    monkeypatch.setattr(EI, "_client", lambda url: object())
+    monkeypatch.setattr(EI, "search_dense", loi_giua_chung)
+    query = RT.Query(parts=(QUERY_MANY, QUERY_FEW))
+
+    first = retriever.search(query, RT.VARIANTS["b2"])
+    assert first.degraded is True
+    assert "ConnectionError" in (first.degraded_reason or "")
+    assert len(first.chunks) == RT.BUDGET  # BM25 vẫn đủ N, bỏ kết quả dở dang
+    assert RT._GPU_LOCK.locked() is False  # khoá GPU đã nhả, không kẹt
+    assert len(loads) == 1  # model nạp một lần, nằm trong bộ đệm
+
+    second = retriever.search(query, RT.VARIANTS["b2"])
+    assert second.degraded is False and second.degraded_reason is None
+    assert second.trace["degraded"] is False
+    assert second.trace["steps"]["dense"]["candidates"] >= 1
+    assert len(loads) == 1  # lần sau thử lại Qdrant với backend cũ
+
+
+def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
+    """Chunk hybrid mang nhãn BM25 / dense / hợp nhất (ticket 09); dense bình thường
+    thì cờ hạn chế tắt và kết quả không đổi (ticket 11)."""
     chunk = retriever._index.chunks[0]
 
     def fake_search(client, model, query, *, k=5, collection=None):
         return [{"id": EI.point_id(chunk["chunk_id"]), "score": 1.0, "payload": {}}]
 
     monkeypatch.setitem(
-        RT._DENSE_BACKEND, ("http://127.0.0.1:6333", EI.COLLECTION),
-        {"model": object(), "client": object()},
+        RT._DENSE_BACKEND, DENSE_KEY, {"model": object(), "client": object()}
     )
     monkeypatch.setattr(EI, "search_dense", fake_search)
     evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b2"])
-    assert evidence.degraded is False
+    assert evidence.degraded is False and evidence.degraded_reason is None
+    assert evidence.trace["degraded"] is False
+    assert evidence.trace["degraded_reason"] is None
     assert {c.step for c in evidence.chunks} <= {"bm25", "dense", "hop_nhat"}
     assert "hop_nhat" in {c.step for c in evidence.chunks}
+
+    # Thứ tự chunk hybrid giữ nguyên như ticket 09 (ticket 11 chỉ thêm cờ + lý do).
+    assert [(c.chunk_id, c.rank) for c in evidence.chunks] == [
+        ("168/2024/NĐ-CP:Điều1", 1),
+        ("168/2024/NĐ-CP:Điều20", 2),
+        ("35/2024/QH15:Điều11", 3),
+        ("168/2024/NĐ-CP:Điều5", 4),
+        ("35/2024/QH15:Điều10", 5),
+        ("35/2024/QH15:Điều1", 6),
+        ("168/2024/NĐ-CP:Điều17", 7),
+        ("35/2024/QH15:Điều12", 8),
+        ("168/2024/NĐ-CP:Điều5.Khoản5.Điểma", 9),
+        ("58/VBHN-BXD@2026-07-02#p1:Điều1", 10),
+    ]
 
 
 def _fake_scorer(monkeypatch, seen, scores=None):
@@ -252,9 +437,7 @@ def _fake_scorer(monkeypatch, seen, scores=None):
     monkeypatch.setattr(R, "score_pairs", fake_score)
 
 
-def test_rerank_cham_dung_text_chunk_khong_phai_text_provision(
-    retriever, monkeypatch
-):
+def test_rerank_cham_dung_text_chunk_khong_phai_text_provision(retriever, monkeypatch):
     """P3-12: bộ chấm nhận đúng chuỗi chunk (kể cả chunk có Lời dẫn)."""
     seen: list[list[str]] = []
     _fake_scorer(monkeypatch, seen)
@@ -274,9 +457,7 @@ def test_rerank_pool_tach_khoi_N_va_k(retriever, monkeypatch):
     """P3-12: pool = cấu hình (R1 20), độc lập với N (`budget`) và k metric."""
     seen: list[list[str]] = []
     _fake_scorer(monkeypatch, seen)
-    config = replace(
-        RT.VARIANTS["b0"], steps=("bm25", "rerank"), rerank="r1", budget=5
-    )
+    config = replace(RT.VARIANTS["b0"], steps=("bm25", "rerank"), rerank="r1", budget=5)
     evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
     assert len(evidence.chunks) == 5  # N vẫn đúng
     assert len(seen[0]) == 20  # pool vẫn 20, không bị chặn ở N hay k
@@ -326,6 +507,32 @@ def test_thieu_extra_thi_bo_qua_rerank_chon_r2_thieu_trong_so_thi_loi(
         )
 
 
+def test_rerank_loi_khac_model_unavailable_thi_ha_cap(retriever, monkeypatch):
+    """Sửa kèm P3-13: lỗi rerank KHÁC `ModelUnavailable` (OOM, lỗi tải file…) cũng
+    hạ cấp chứ không làm hỏng lượt hỏi; riêng R2 thiếu trọng số vẫn lỗi rõ ràng."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    def boom(bundle, query, texts, *, batch_size=8):
+        raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setitem(RT._RERANK_BACKEND, ("r1", ""), object())
+    monkeypatch.setitem(RT._RERANK_BACKEND, ("r2", "trong-so-gia"), object())
+    monkeypatch.setattr(R, "score_pairs", boom)
+    for config in (
+        replace(RT.VARIANTS["b2r1"], budget=5),
+        replace(RT.VARIANTS["b2r2"], budget=5, r2_weights="trong-so-gia"),
+    ):
+        evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+        assert evidence.degraded is True
+        assert "RuntimeError" in (evidence.degraded_reason or "")
+        assert len(evidence.chunks) == 5  # ứng viên hybrid giữ nguyên
+    with pytest.raises(R.ModelUnavailable, match="checkpoint-4500"):
+        retriever.search(
+            RT.Query.from_text(QUERY_MANY),
+            replace(RT.VARIANTS["b2r2"], r2_weights=""),
+        )
+
+
 def test_reranker_chi_nap_mot_lan_va_dung_khoa_gpu_chung(retriever, monkeypatch):
     """P3-12: model nạp 1 lần/tiến trình; chấm đi qua cùng `_GPU_LOCK`."""
     from traffic_law_chatbot.retrieval import rerank as R
@@ -348,3 +555,353 @@ def test_reranker_chi_nap_mot_lan_va_dung_khoa_gpu_chung(retriever, monkeypatch)
     retriever.search(RT.Query.from_text(QUERY_FEW), config)
     assert calls == [R.R1_MODEL]  # nạp đúng một lần cho cả hai lượt
     assert held and all(held)  # chấm trong khoá GPU
+
+
+# --- Ticket P3-13: S1 trong bộ truy hồi (mức chunk) và phân bổ ô --------------
+
+S1_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s1"))  # dense tắt
+S1_ONLY = RT.VARIANTS["s1"]
+DEVSET = REPO_ROOT / "docs" / "gold" / "devset-v1.jsonl"
+
+
+def test_fixture_co_ho_so_dia_chi_va_dieu_nhieu_hon_c_chunk(retriever):
+    """Box 1: fixture mở rộng có hồ sơ địa chỉ (provision/document) cho S1 và một
+    Điều tách thành nhiều hơn `s1_branch` chunk."""
+    assert retriever.address is not None
+    branch = [
+        chunk
+        for chunk in retriever._index.chunks
+        if chunk["provision_id"] == "168/2024/NĐ-CP:Điều13"
+    ]
+    assert len(branch) > RT.VARIANTS["b0"].s1_branch
+    assert any("#p1" in pid.split(":", 1)[0] for pid in retriever.address.ids)
+
+
+def test_s1_diem_khoan_dung_chunk_va_dieu_lay_top_c_theo_bm25(retriever):
+    """Box 2: Điểm/Khoản → chunk chứa nó; Điều → `s1_branch` chunk điểm BM25 cao
+    nhất (không theo thứ tự trong văn bản); tổng S1 ≤ `cap_s1`."""
+    khoan = retriever.search(
+        RT.Query.from_text("Khoản 5 Điều 5 Nghị định 168/2024/NĐ-CP"), S1_CFG
+    )
+    assert khoan.chunks[0].chunk_id == "168/2024/NĐ-CP:Điều5.Khoản5"
+    assert khoan.chunks[0].step == "s1"
+
+    question = (
+        "xe máy chuyên dùng vận chuyển hàng hoá quá tải thì phạt thế nào "
+        "theo Điều 13 Nghị định 168/2024/NĐ-CP?"
+    )
+    evidence = retriever.search(RT.Query.from_text(question), S1_CFG)
+    picked = [c.chunk_id for c in evidence.chunks if c.step == "s1"]
+    assert picked == [
+        "168/2024/NĐ-CP:Điều13~3",
+        "168/2024/NĐ-CP:Điều13~1",
+        "168/2024/NĐ-CP:Điều13~4",
+    ]
+    # Chunk hạng nhất KHÔNG phải chunk đầu trong văn bản (~1) và chunk hạng 4 bị loại.
+    assert picked[0] != "168/2024/NĐ-CP:Điều13~1"
+    assert "168/2024/NĐ-CP:Điều13~2" not in picked
+    assert len(picked) <= S1_CFG.s1_branch <= S1_CFG.cap_s1
+
+    many = retriever.search(
+        RT.Query.from_text("Điều 5, Điều 6 và Điều 17 Nghị định 168/2024/NĐ-CP"),
+        S1_CFG,
+    )
+    assert len([c for c in many.chunks if c.step == "s1"]) <= S1_CFG.cap_s1
+
+
+def test_bang_chung_du_N_o_khong_lap_duoc_tra_lai_ung_vien_ke_tiep(retriever):
+    """Box 3: Bằng chứng đúng N; ô S1 không lấp được trả cho ứng viên kế tiếp;
+    hybrid giữ ≥ N − ⌊N/2⌋; tổng ô cấu trúc ≤ ⌊N/2⌋ dù `cap_s1` lớn."""
+    question = f"{QUERY_MANY} theo Điều 21 VBHN 58/VBHN-BXD"
+    few = retriever.search(RT.Query.from_text(question), S1_CFG)
+    assert len(few.chunks) == RT.BUDGET
+    s1_used = [c for c in few.chunks if c.step == "s1"]
+    assert len(s1_used) == 1  # địa chỉ trỏ 1 chunk < trần S1
+    assert len(few.chunks) - len(s1_used) >= RT.BUDGET - S1_CFG.cap_structural
+
+    wide = replace(S1_CFG, cap_s1=10)
+    many = retriever.search(
+        RT.Query.from_text("Điều 5, Điều 6 và Điều 17 Nghị định 168/2024/NĐ-CP"),
+        wide,
+    )
+    assert len(many.chunks) == RT.BUDGET
+    structural = [c for c in many.chunks if c.step in RT.STRUCTURAL_STEPS]
+    assert 0 < len(structural) <= wide.cap_structural
+    assert len(many.chunks) - len(structural) >= RT.BUDGET - wide.cap_structural
+
+
+def test_chi_neu_van_ban_phan_hoach_on_dinh_sau_rerank(retriever, monkeypatch):
+    """Box 4: câu chỉ nêu văn bản không thêm chunk; chunk của văn bản đó lên đầu
+    bằng phân hoạch ổn định, xảy ra SAU rerank."""
+    seen: list[list[str]] = []
+    _fake_scorer(monkeypatch, seen)
+    question = "Nghị định 168/2024/NĐ-CP quy định gì về mũ bảo hiểm?"
+    rerank_only = replace(RT.VARIANTS["b0"], steps=("bm25", "rerank"), rerank="r1")
+    with_s1 = replace(RT.VARIANTS["b0"], steps=("bm25", "rerank", "s1"), rerank="r1")
+    # Toàn bộ pool sau rerank (budget lớn) là mốc so: phân hoạch chỉ đổi thứ tự.
+    full = retriever.search(
+        RT.Query.from_text(question), replace(rerank_only, budget=99)
+    )
+    evidence = retriever.search(RT.Query.from_text(question), with_s1)
+    assert len(evidence.chunks) == RT.BUDGET
+    assert not [c for c in evidence.chunks if c.step == "s1"]
+
+    preferred = [c.chunk_id for c in full.chunks if c.doc_id == "168/2024/NĐ-CP"]
+    rest = [c.chunk_id for c in full.chunks if c.doc_id != "168/2024/NĐ-CP"]
+    assert preferred and rest
+    # (a) cùng tập chunk (không thêm) và (b) thứ tự tương đối trong từng nhóm giữ
+    # nguyên — chỉ khác vị trí giữa hai nhóm, tức phân hoạch chạy SAU rerank.
+    assert sorted(c.chunk_id for c in evidence.chunks) == sorted(
+        (preferred + rest)[: RT.BUDGET]
+    )
+    assert [c.chunk_id for c in evidence.chunks] == (preferred + rest)[: RT.BUDGET]
+    # Không có S1 thì thứ tự khác (chunk ngoài văn bản lọt top N) ⇒ có tác dụng.
+    plain = retriever.search(RT.Query.from_text(question), rerank_only)
+    assert [c.chunk_id for c in plain.chunks] != [c.chunk_id for c in evidence.chunks]
+    assert evidence.trace["steps"]["s1"]["boost_docs"] == ["168/2024/NĐ-CP"]
+
+
+def test_cau_khong_dia_chi_giong_het_bien_the_khong_s1(retriever):
+    """Box 5: câu không nêu địa chỉ ⇒ kết quả y hệt biến thể không có S1."""
+    question = "xe ô tô đi sai làn bị phạt bao nhiêu tiền?"
+    without = retriever.search(
+        RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("bm25",))
+    )
+    with_s1 = retriever.search(RT.Query.from_text(question), S1_CFG)
+    assert [(c.chunk_id, c.step, c.rank) for c in with_s1.chunks] == [
+        (c.chunk_id, c.step, c.rank) for c in without.chunks
+    ]
+    assert with_s1.trace["steps"]["s1"]["slots"] == 0
+
+
+def test_dia_chi_khong_kem_so_hieu_va_chuoi_giong_dia_chi_bi_bo_sot(retriever):
+    """Box 6: địa chỉ không kèm số hiệu không sinh ứng viên; vết có `resolution`
+    và chuỗi giống địa chỉ mà parser bỏ sót (danh sách điểm, HANDOFF §6.8)."""
+    no_number = retriever.search(RT.Query.from_text("Khoản 2 Điều 64 nói gì?"), S1_ONLY)
+    assert no_number.chunks == ()
+    info = no_number.trace["steps"]["s1"]
+    assert info["resolution"] == "provision_khong_co" and info["slots"] == 0
+    assert info["missed"] == []  # parser bắt được, chỉ thiếu số hiệu văn bản
+
+    listed = retriever.search(
+        RT.Query.from_text("điểm b c khoản 1 điều 24 nghị định 168/2024/NĐ-CP"),
+        S1_ONLY,
+    )
+    assert listed.chunks == ()
+    assert listed.trace["steps"]["s1"]["missed"] == ["điểm b c"]
+
+
+def test_s1_dung_cau_tho_va_chi_thu_cau_viet_lai_khi_co_lich_su(retriever):
+    """Box 7: địa chỉ phân giải từ câu thô; câu viết lại chỉ được thử khi câu thô
+    không cho ứng viên VÀ cờ lịch sử bật."""
+    rewritten = "Khoản 5 Điều 5 Nghị định 168/2024/NĐ-CP"
+    raw = "còn khoản 5 thì sao?"
+    with_history = retriever.search(
+        RT.Query(parts=(rewritten,), raw=raw, has_history=True), S1_ONLY
+    )
+    without_history = retriever.search(
+        RT.Query(parts=(rewritten,), raw=raw, has_history=False), S1_ONLY
+    )
+    assert with_history.chunks
+    assert with_history.trace["steps"]["s1"]["used_rewrite"] == rewritten
+    assert without_history.chunks == ()
+    assert without_history.trace["steps"]["s1"]["used_rewrite"] == ""
+
+
+def test_chunk_s1_khong_bi_rerank_cham_lai_va_s1_chay_khi_dense_tat(
+    retriever, monkeypatch
+):
+    """Box 8: chunk S1 không bị rerank chấm lại; S1 vẫn chạy khi dense tắt."""
+    seen: list[list[str]] = []
+    _fake_scorer(monkeypatch, seen)
+    question = "Khoản 5 Điều 5 Nghị định 168/2024/NĐ-CP"
+    config = replace(RT.VARIANTS["b0"], steps=("bm25", "s1", "rerank"), rerank="r1")
+    evidence = retriever.search(RT.Query.from_text(question), config)
+    s1_chunks = [c for c in evidence.chunks if c.step == "s1"]
+    assert s1_chunks
+    assert [c.step for c in evidence.chunks[: len(s1_chunks)]] == ["s1"] * len(
+        s1_chunks
+    )
+    assert not ({c.text for c in s1_chunks} & set(seen[0]))  # không nằm trong pool chấm
+
+    monkeypatch.setattr(RT, "_dense_backend", lambda url, collection: 1 / 0)
+    hybrid = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2s1"])
+    assert hybrid.degraded is True
+    assert [c for c in hybrid.chunks if c.step == "s1"]
+
+
+def test_hoi_quy_dong_49_devset_van_ban_hau_to_pN(retriever):
+    """Box 9: dòng 49 dev set template (VBHN 58, ID `#pN`) cho chunk đúng ở cấp
+    bộ truy hồi (P3-07 hồi quy, không phải lỗi phân giải)."""
+    rows = [
+        json.loads(line)
+        for line in DEVSET.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    row = next(
+        r
+        for r in rows
+        if r["gold_doc_id"] == "58/VBHN-BXD@2026-07-02"
+        and r["tier"] == "L1"
+        and "#p1" in r["gold_provision_id"]
+    )
+    evidence = retriever.search(RT.Query.from_text(row["question"]), S1_ONLY)
+    assert evidence.trace["steps"]["s1"]["resolution"] == "phan_giai_duoc"
+    assert evidence.chunks[0].chunk_id == row["gold_provision_id"]
+    assert evidence.chunks[0].doc_id == "58/VBHN-BXD@2026-07-02"
+
+
+# --- Ticket P3-16: bước Chuẩn hoá truy vấn (S3b) ------------------------------
+
+
+def _s3b_table(tmp_path, rows: list[tuple[str, str, str]]) -> Path:
+    """Bảng chuẩn hoá **tạm** cho test: (surface, legal, status)."""
+    lines: list[str] = []
+    for surface, legal, status in rows:
+        lines += [
+            "[[rows]]",
+            f'surface = "{surface}"',
+            f'legal = "{legal}"',
+            'group = "zero_hit"',
+            f'status = "{status}"',
+            "ambiguous = false",
+            'note = "tạm cho test P3-16"',
+            "",
+        ]
+    path = tmp_path / "bang-tam.toml"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def test_s3b_mac_dinh_tat_va_bang_that_chua_duyet_dong_nao(retriever):
+    """Box 1+3: mặc định tắt; bảng thật toàn `đề xuất` ⇒ S3b không đổi câu nào."""
+    assert "s3b" not in RT.VARIANTS["b0"].steps
+    assert RT.load_query_normalization() == []
+    question = "Xe máy của tôi vượt đèn đỏ thì bị phạt bao nhiêu?"
+    without = retriever.search(
+        RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("bm25",))
+    )
+    with_s3b = retriever.search(
+        RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"))
+    )
+    assert [(c.chunk_id, c.step, c.rank) for c in with_s3b.chunks] == [
+        (c.chunk_id, c.step, c.rank) for c in without.chunks
+    ]
+    info = with_s3b.trace["steps"]["s3b"]
+    assert info["approved_rows"] == 0
+    assert info["per_part"][0]["applied"] == []
+    assert info["per_part"][0]["normalized"] == question
+
+
+def test_s3b_them_cum_luat_giu_chu_goc_va_bo_qua_dong_de_xuat(retriever, tmp_path):
+    """Box 2+3: thêm cụm luật vào cuối, giữ nguyên chữ gốc; dòng `đề xuất` vô hiệu."""
+    table = _s3b_table(
+        tmp_path,
+        [
+            ("gplx", "giấy phép lái xe", "đã duyệt"),
+            ("csgt", "cảnh sát giao thông", "đề xuất"),
+        ],
+    )
+    question = "CSGT có được giữ GPLX của tôi không?"
+    config = replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table))
+    info = retriever.search(RT.Query.from_text(question), config).trace["steps"]["s3b"]
+    assert info["approved_rows"] == 1
+    entry = info["per_part"][0]
+    assert entry["normalized"] == question + " giấy phép lái xe"
+    assert entry["normalized"].startswith(question)  # chữ gốc không bị sửa
+    assert [row["surface"] for row in entry["applied"]] == ["gplx"]
+    assert "cảnh sát giao thông" not in entry["normalized"]
+
+
+def test_s3b_khop_cum_dai_nhat_truoc(retriever, tmp_path):
+    """Box 3: "xe máy chuyên dùng" KHÔNG kích hoạt dòng "xe máy"; cụm dài thắng."""
+    table = _s3b_table(
+        tmp_path,
+        [
+            ("xe máy", "xe mô tô, xe gắn máy", "đã duyệt"),
+            ("xe máy chuyên dùng", "xe máy chuyên dùng", "đã duyệt"),
+        ],
+    )
+    config = replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table))
+    long_one = retriever.search(
+        RT.Query.from_text("xe máy chuyên dùng có phải kiểm định không?"), config
+    )
+    assert [
+        row["surface"]
+        for row in long_one.trace["steps"]["s3b"]["per_part"][0]["applied"]
+    ] == ["xe máy chuyên dùng"]
+    short_one = retriever.search(
+        RT.Query.from_text("xe máy của tôi bị phạt bao nhiêu?"), config
+    )
+    assert [
+        row["surface"]
+        for row in short_one.trace["steps"]["s3b"]["per_part"][0]["applied"]
+    ] == ["xe máy"]
+
+
+def test_s3b_moi_cum_toi_da_mot_lan_va_ap_cho_moi_cau_hoi_con(retriever, tmp_path):
+    """Box 2+4: mỗi cụm nối tối đa một lần; bước áp cho **từng** Câu hỏi con."""
+    table = _s3b_table(tmp_path, [("gplx", "giấy phép lái xe", "đã duyệt")])
+    config = replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table))
+    query = RT.Query(
+        parts=(
+            "GPLX bị mất thì làm sao?",
+            "GPLX của tôi bị giữ vì GPLX đã hết hạn",
+        )
+    )
+    info = retriever.search(query, config).trace["steps"]["s3b"]
+    assert len(info["per_part"]) == 2
+    assert (
+        info["per_part"][0]["normalized"] == "GPLX bị mất thì làm sao? giấy phép lái xe"
+    )
+    assert info["per_part"][1]["normalized"].count("giấy phép lái xe") == 1
+
+
+def test_s3b_chay_truoc_hybrid_cung_chuoi_vao_bm25_va_dense(
+    retriever, tmp_path, monkeypatch
+):
+    """Box 2+4: bước chạy trước hybrid; cùng chuỗi đã nối đi vào BM25 và dense."""
+    from traffic_law_chatbot.retrieval import embed_index as EI
+
+    table = _s3b_table(tmp_path, [("gplx", "giấy phép lái xe", "đã duyệt")])
+    question = "GPLX của tôi bị mất thì làm sao?"
+    normalized = question + " giấy phép lái xe"
+    config = replace(
+        RT.VARIANTS["b2"], steps=("s3b", "bm25", "dense", "rrf"), s3b_table=str(table)
+    )
+    seen: list[str] = []
+
+    def fake_search(client, model, query, *, k=5, collection=None):
+        seen.append(query)
+        return []
+
+    monkeypatch.setitem(
+        RT._DENSE_BACKEND,
+        RT._dense_url_collection(),
+        {"model": object(), "client": object()},
+    )
+    monkeypatch.setattr(EI, "search_dense", fake_search)
+    evidence = retriever.search(RT.Query.from_text(question), config)
+    assert seen == [normalized]  # dense nhận đúng chuỗi đã nối
+    same = retriever.search(RT.Query.from_text(normalized), RT.VARIANTS["b0"])
+    assert [c.chunk_id for c in evidence.chunks] == [c.chunk_id for c in same.chunks]
+
+
+def test_s3b_co_ten_bat_va_dat_truoc_hybrid():
+    """Box 1+4: biến thể có tên bật S3b và đặt bước TRƯỚC hybrid."""
+    assert RT.VARIANTS["b2s3b"].steps == ("s3b", "bm25", "dense", "rrf")
+    assert "s3b" in RT.STEPS
+    assert "s3b" not in RT.STRUCTURAL_STEPS
+    assert "s3b" not in RT.VARIANTS["b2"].steps
+    assert "s3b" not in RT.VARIANTS["b0"].steps
+
+
+def test_b2s3b_tren_bang_that_y_het_b2(retriever, monkeypatch):
+    """Box 1: cấu hình có S3b nhưng bảng thật chưa duyệt ⇒ y hệt biến thể không S3b."""
+    monkeypatch.setattr(RT, "_dense_backend", lambda url, collection: 1 / 0)
+    question = "xe ô tô đường giao thông"
+    plain = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2"])
+    with_s3b = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2s3b"])
+    assert plain.degraded is True and with_s3b.degraded is True
+    assert [c.chunk_id for c in with_s3b.chunks] == [c.chunk_id for c in plain.chunks]
+    assert with_s3b.trace["steps"]["s3b"]["approved_rows"] == 0
