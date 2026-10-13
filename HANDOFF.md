@@ -30,18 +30,21 @@ integration bị skip trên Ubuntu đã chạy xanh trên Qdrant thật, và xá
 
 | Ticket | Trạng thái | Ghi chú |
 |---|---|---|
-| 01–09 | done | 02+05 `55cde2e`; 06 `f86e255` (2 tầng devset LLM: L3 39 câu, đời thường 36 câu, đều có tệp `-raw` và cổng verify); 07 `0770602` (S1 cho ID `#pN`: quét 947/947); 08 `f5772ad` (bộ truy hồi dùng chung + fixture); 09 `626390e` (**đơn vị đo mới**: k chunk đầu → khử trùng provision; dense+RRF+khóa GPU) |
-| 12 | **đang chạy** | omp `w6:p5`, cây chính: rerank trong bộ truy hồi (chấm text chunk, pool tách khỏi N/k, nạp model một lần) + đo lại R1 |
-| 11 | **đang chạy** | pi `t11` pane `w6:pF`, worktree `.worktrees/t11` nhánh `t11`: chế độ hạn chế đầy đủ (ba nguyên nhân, tự phục hồi, lý do trong vết) |
-| 10 | **đang chạy** | opencode `t10` pane `w6:pG`, worktree `.worktrees/t10` nhánh `t10`: so mã Bản corpus giữa artifact/Qdrant/PG |
-| 13–18 | chờ | **13** chờ 12 → **14/15/17** chờ 13 → **18** chờ tất cả; **16** chờ 09 (xong) + bảng chuẩn hoá được duyệt |
+| 01–13 | done | 06 `f86e255`; 07 `0770602`; 08 `f5772ad`; 09 `626390e`; 12 `6df4bfa`; 11 `6dd79c9`; 10 `323b708`; 13 `b3430de` (S1 mức chunk + `promote_structural`); mảnh dùng chung `aab507d` (nạp `provisions`/`relations` vào pipeline) |
+| 14 | **đang chạy** | opencode `t14` pane `w6:pH`, worktree `.worktrees/t14` nhánh `t14`: Ghi chú hiệu lực S3a (sửa đổi/bãi bỏ/hiệu lực tương lai) |
+| 15 | **đang chạy** | pi `t15` pane `w6:pJ`, worktree `.worktrees/t15` nhánh `t15`: Mở rộng tham chiếu S2 (mặc định tắt) |
+| 17 | **đang chạy** | omp `w6:p5`, cây chính: Câu hỏi con + hạn mức mỗi phần |
+| 16 | chờ | chờ **bạn duyệt bảng chuẩn hoá** (mục B.1) |
+| 18 | chờ | chờ 14/15/16/17: chạy ablation + chốt cấu hình mặc định, rồi mới chạy gold chính thức |
 
-**Baseline mới sau ticket 09** (đơn vị k chunk đầu → khử trùng; dev hợp nhất 127 câu,
-k=5,10; dùng số này thay cho số cũ ở §4 khi trích dẫn): b0 `.3150/.4173/.2142/.2621`
-(không đổi), b1 `.1811/.2598/.1345/.1638`, b2 `.2677/.3937/.1961/.2415`,
-b2s1 `.6457/.7008/.6023/.6254` (S1 còn đơn vị cũ tới ticket 13). Số `gold nháp` cũ ở §4
-(b0 .375 v.v.) là **trước addendum ADR-0013** (mẫu 100 câu) — đo lại trên mẫu 95 câu:
-b0 `.4544/.5614/.3806/.3978`, b1 `.6298/.7000/.5338/.5464`, b2 `.6000/.7000/.5362/.5488`.
+**Baseline sau ticket 13** (đơn vị k chunk đầu → khử trùng; dev hợp nhất 127 câu, k=5,10;
+dùng số này khi trích dẫn — thay bảng ở trên): b0 `.3150/.4173/.2142/.2621` (không đổi),
+b1 `.1811/.2598/.1345/.1638` (không đổi), b2 `.2677/.3937/.1961/.2415` (không đổi),
+b2s1 `.6378/.7165/.5976/.6251`, **b2r1 `.3858/.4409/.2698/.3110`** (R1 có lợi:
+R@5 +.1181 p=.000 so b2, đo lại độc lập bởi kiến trúc sư — câu “R1 làm hại” ở §4 đã bị bác).
+Gold nháp (95 câu tính điểm, chỉ đối chiếu): b0 `.4544/.5614/.3806/.3978`.
+**Độ trễ rerank pool-20: p50 8,9 s/câu** — input cho quyết định cắt R3 ở ticket 18.
+Số “gold nháp” cũ ở §4 (b0 .375 v.v.) là **trước addendum ADR-0013** (mẫu 100 câu).
 
 ## B. CẦN CHỦ DỰ ÁN QUYẾT
 
@@ -100,6 +103,15 @@ b0 `.4544/.5614/.3806/.3978`, b1 `.6298/.7000/.5338/.5464`, b2 `.6000/.7000/.536
   sẽ **đo nhầm collection mặc định mà không có cảnh báo**. Kế hoạch vá: `Retriever.build()`
   nhận `dense_url`/`dense_collection` (mặc định lười như hiện tại), `_Pipeline` mang cặp đó,
   harness truyền `args.url`/`args.collection` vào; không đổi số đo hiện có.
+  → **ĐÃ VÁ 14/10/2026 trong ticket 13** (`Retriever.build(dense_url=, dense_collection=)`).
+
+- **Code chết cần dọn:** `src/.../retrieval/compose.py` giờ chỉ còn `combine_s1_auto`/
+  `combine_s1_first`/`combine_s1`/`doc_of`/`S1_MODES` và **không còn ai dùng trong sản phẩm** —
+  ticket 13 đã xoá `s1_rankings`/`reranked_rankings`, nhưng giữ ba hàm kia vì
+  `tests/test_address_lookup.py` ghim chúng (ô 9 của ticket 13 cấm sửa tệp test đó).
+  Kế hoạch: kiến trúc sư dọn sau khi 14/15/17 merge — xoá `compose.py` + các test ghim
+  “chính sách s1-mode” (cơ chế chúng kiểm đã bị thay bằng bước `s1`), theo skill
+  `test-audit`.
 
 - **Bàn giao chủ đề 3 (ghi để không quên):** ticket 10 làm `sources` tường minh — sản phẩm
   **phải** gọi `Retriever.build(..., sources=startup.LIVE_SOURCES)` lúc khởi động, nếu không
