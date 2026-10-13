@@ -25,3 +25,56 @@ Nếu trễ có thể **cắt** ticket này theo thứ tự cắt của PLAN (R3
 - [ ] Ưu tiên thấp nhất: khi S1 và S3a đã dùng hết trần cấu trúc ⌊N/2⌋ thì S2 không lấy thêm ô (test); trần cấu trúc không bao giờ bị vượt.
 - [ ] Kịch bản "phạt kèm trừ điểm" trên Bản corpus chốt (`integration`, Arch, dense bật): câu hỏi do agent soạn từ Khoản 5 điểm a và Khoản 16 điểm a của Điều 6 Nghị định 168/2024/NĐ-CP; với S2 bật, Bằng chứng chứa cả hai provision đó, hoặc nêu rõ vì sao không (chunk nào, cạnh nào thiếu). Ghi vào `## Comments`.
 - [ ] `ruff check` sạch.
+
+## Comments
+
+**Cài đặt.** Bước `_step_s2` + `STEPS["s2"]` cắm vào `promote_structural` (ưu tiên S1 > S3a > S2),
+`VariantConfig` thêm `s2_seeds = 2` **ở cuối**, một biến thể mới `b2s1s2` (`bm25,dense,rrf,s1,s2`) —
+không biến thể nào khác chứa `s2`, `DEFAULT_VARIANT` vẫn `b0`. `e = cap_s2 = 3` đã có sẵn. Thêm
+trường vào `VariantConfig` làm đổi `config_hash` của mọi biến thể; đã grep `config_hash` trong
+`tests/` + `scripts/`: không chỗ nào ghim giá trị băm (chỉ so trong cùng tiến trình).
+
+**Ba lệch so với spec, kèm lý do đo được** (số trên Bản corpus chốt `2026-10-08@bfc575b04422`):
+
+1. **Khớp cạnh = đúng ID + subtree của hạt giống** (cả hai chiều), không chỉ đúng ID. Chunk neo ở
+   mức provision còn cạnh nằm ở provision con: seed `168/2024/NĐ-CP:Điều6.Khoản16` (chunk thật)
+   **không có cạnh đúng-ID nào** — toàn bộ cạnh nằm ở `…:Điều6.Khoản16.Điểm a`. Khớp đúng ID thôi
+   thì cơ chế gần như không chạy trên corpus thật.
+2. **Nhánh rỗng ⇒ leo tổ tiên gần nhất có chunk** (dừng trước mức văn bản), **và bỏ đích bị bãi bỏ**
+   bằng `provisions.jsonl`. 32.040 provision / 3.190 chunk: đa số provision gộp vào chunk cha. Đo
+   trên 3.835 cạnh `tham_chieu` (3.517 cạnh có `target_id`, 1.907 đích khử trùng): **988 đích có
+   chunk riêng, 905 (47,5%) chỉ với tới được nhờ leo tổ tiên, 14 đích bị bãi bỏ**. Không có fallback
+   thì kịch bản "phạt kèm trừ điểm" thất bại vì **cấu trúc dữ liệu** chứ không vì cơ chế (Điểm a của
+   Khoản 16 không có chunk; chữ nằm trong chunk `…:Điều6.Khoản16`); có fallback thì buộc phải kiểm
+   trạng thái, nếu không đích Điểm bị bãi bỏ sẽ kéo chunk cha (chữ của provision khác còn sống) vào
+   Bằng chứng.
+3. **Hạt giống = top-m ứng viên nội dung** (bỏ nhãn `s1`/`s3a`/`s2`). "Sau gộp" là bước 4 của spec,
+   trước các bước cấu trúc (bước 5); nếu tính cả chunk S1 ghim thì S2 thành hệ quả của S1 và hàng
+   ablation ở ticket 18 không tách được đóng góp.
+
+**Số đo kịch bản "phạt kèm trừ điểm"** (Arch/Omarchy, Qdrant `traffic_law_chunks` 3.190 point, dense
+bật; `b2s1` = không S2, `b2s1s2` = S2 bật m=2/e=3; 15/10/2026). "Có mặt" tính theo cùng nhánh
+(ADR-0013): nhánh phạt tiền `…:Điều6.Khoản5*`, nhánh trừ điểm `…:Điều6.Khoản16*`.
+
+| câu hỏi (rút gọn) | `b2s1` | `b2s1s2` | hạt giống S2 |
+|---|---|---|---|
+| "…không chấp hành hiệu lệnh của đèn tín hiệu giao thông thì bị phạt bao nhiêu tiền và bị trừ mấy điểm GPLX?" | phạt tiền: `Điều6.Khoản5.Điểme` hạng 5; **trừ điểm: không** | y hệt phạt tiền (hạng 8); trừ điểm: không | `Điều6.Khoản9`, `Điều7.Khoản7` |
+| "Vượt đèn đỏ thì bị phạt bao nhiêu tiền và bị trừ mấy điểm GPLX?" | cả hai: không | cả hai: không (S2 thêm `Điều20.Khoản3`, `Điều20.Khoản5.Điểma`, `Điều20.Khoản5.Điểmb`) | `Điều20.Khoản10`, `Điều6.Khoản1` |
+| "…Điều 6 Nghị định 168/2024/NĐ-CP?" (nêu địa chỉ) | **cả hai có** — nhờ **S1**: `Điều6.Khoản16` hạng 2, `Điều6.Khoản5.Điểme` hạng 3 | cả hai có (hạng 4–5) + 2 ô S2 vô quan (`Điều41.Khoản3.Điểmb`, `Điều48.Khoản1.Điểmb`) | `Điều7.Khoản7`, `Điều7.Khoản1.Điểma` |
+
+⇒ **Hàng S2 là âm cho lớp L3**: khi câu **không** nêu địa chỉ, S2 không mang được provision trừ điểm
+(hạt giống top-2 sau gộp là `Điều6.Khoản9` / `Điều7.Khoản7`, không phải hai provision đích; provision
+trừ điểm còn không nằm trong rrf pool top-10); khi câu **có** nêu địa chỉ thì S1 đã mang đủ cả hai, S2
+chỉ tiêu 2–3 ô vào đích không liên quan và **đẩy một chunk S1 ra khỏi N**. Không tune (thuộc ticket
+18: lưới m ∈ {1,2,3}, e ∈ {2,3,5} và kết luận theo ADR-0019). Test `integration` ghim đúng thực tế
+này để lần mint Bản corpus sau còn thấy chênh lệch.
+
+**Bất thường dữ liệu gặp khi đo:** tham chiếu dạng danh sách điểm làm cạnh nở rộng —
+`168/2024/NĐ-CP:Điều6.Khoản1.Điểm a` có **30 cạnh ra** trải sang Khoản 2/3/4/5/6/9/10/11 (HANDOFF
+§6.6); hạt giống ở provision kiểu này làm 3 ô S2 rơi vào đích tuỳ ý theo thứ tự tệp, đúng hiện tượng
+ở bảng trên. Cạnh sai đã biết `65/2026/VBHN-BXD@2026-08-27:Điều67.Khoản1 → …:Điều1.Khoản2`
+(`resolution = tuong_doi`, `origin = noi_dung_sua_doi`) **vẫn qua** bộ lọc S2 vì có `target_id`; ba
+cạnh khác cùng nguồn có `target_id = null` nên bị bỏ.
+
+**Ngoài phạm vi:** `scripts/eval_retrieval.py` (help `--variant`) chưa có `b2s1s2` — ticket 18 bổ sung
+khi đo hàng S2; ticket này không quyết định bật/tắt trong sản phẩm.

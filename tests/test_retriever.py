@@ -1089,3 +1089,220 @@ def test_bien_the_b2s3a_bat_s3a_trong_cau_hinh_co_ten():
     assert RT.VARIANTS["b2s3a"].cap_s3a == 2
     assert "s3a" in RT.STEPS
     assert "s3a" not in RT.VARIANTS[RT.DEFAULT_VARIANT].steps
+
+
+# --- Ticket P3-15: S2 trong bộ truy hồi (mở rộng tham chiếu tối thiểu) --------
+
+# Dense tắt: fixture đủ để kiểm cơ chế; số đo hybrid để cho test `integration`.
+S2_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s2"))
+# Hạt giống của `QUERY_MANY` là Điều20 và 35/2024/QH15:Điều11 (top-2 sau gộp).
+S2_SEEDS = ["168/2024/NĐ-CP:Điều20", "35/2024/QH15:Điều11"]
+# Ba đích đầu theo thứ tự cạnh (ra của seed 1 → vào của seed 1 → ra của seed 2).
+S2_PROMOTED = [
+    "168/2024/NĐ-CP:Điều32",
+    "58/VBHN-BXD@2026-07-02#p1:Điều21",
+    "168/2024/NĐ-CP:Điều6.Khoản16.Điểma",
+]
+ARTIFACTS = REPO_ROOT / "docs" / "corpus" / "artifacts"
+FINE_BRANCH = "168/2024/NĐ-CP:Điều6.Khoản5"
+POINT_BRANCH = "168/2024/NĐ-CP:Điều6.Khoản16"
+
+
+def _cung_nhanh(provision_id: str, branch: str) -> bool:
+    return provision_id == branch or provision_id.startswith(branch + ".")
+
+
+def test_s2_mac_dinh_tat_va_chi_bat_khi_duoc_chon(retriever):
+    """Ô 1: biến thể có tên chỉ bật S2 khi chọn; không chọn ⇒ Bằng chứng y hệt.
+
+    Câu trả lời "y hệt" kiểm ở đây là: một cấu hình **có** `s2` nhưng không có quan
+    hệ nào để mở rộng cho kết quả từng chunk/hạng/nhãn giống hệt cấu hình không S2
+    (S2 không tự thêm gì). Các test ghim kết quả sẵn có của `b0`/`b2` vẫn là lưới
+    chặn cho "cấu hình không chọn S2 không đổi".
+    """
+    assert RT.DEFAULT_VARIANT == "b0" and "s2" not in RT.VARIANTS["b0"].steps
+    assert [name for name, cfg in RT.VARIANTS.items() if "s2" in cfg.steps] == [
+        "b2s1s2"
+    ]
+    assert RT.VARIANTS["b2s1s2"].steps[-1] == "s2"
+    assert RT.VARIANTS["b2s1s2"].s2_seeds == 2 and RT.VARIANTS["b2s1s2"].cap_s2 == 3
+
+    no_edges = RT.Retriever(chunks=retriever._index.chunks, corpus_code="fixture")
+    without = no_edges.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
+    with_s2 = no_edges.search(RT.Query.from_text(QUERY_MANY), S2_CFG)
+    assert [(c.chunk_id, c.step, c.rank) for c in with_s2.chunks] == [
+        (c.chunk_id, c.step, c.rank) for c in without.chunks
+    ]
+    assert with_s2.trace["steps"]["s2"]["slots"] == 0
+
+
+def test_s2_mo_rong_hai_huong_va_top1_chunk_trong_nhanh(retriever):
+    """Ô 2 (a): đúng m hạt giống, đúng hướng cạnh (ra và vào), top-1 chunk mỗi đích
+    theo điểm BM25, tối đa e ô, Bằng chứng vẫn đủ N."""
+    config = replace(S2_CFG, steps=("bm25", "s2"))
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+    info = evidence.trace["steps"]["s2"]
+    assert info["seeds"] == S2_SEEDS  # đúng m = 2 hạt giống, khử trùng theo provision
+    assert info["ranked"] == S2_PROMOTED + ["58/VBHN-BXD@2026-07-02#p1:Điều4"]
+    assert info["slots"] == config.cap_s2 == 3  # tối đa e ô
+    assert [c.chunk_id for c in evidence.chunks[:3]] == S2_PROMOTED
+    assert [c.step for c in evidence.chunks[:3]] == ["s2"] * 3
+    assert len(evidence.chunks) == RT.BUDGET  # thay chỗ, không cộng thêm
+    assert [c.rank for c in evidence.chunks] == list(range(1, RT.BUDGET + 1))
+    assert len({c.chunk_id for c in evidence.chunks}) == RT.BUDGET
+
+    # Cạnh **vào** (Điều21 → Điều20) cũng sinh đích, không chỉ cạnh ra.
+    assert "58/VBHN-BXD@2026-07-02#p1:Điều21" in info["ranked"]
+    # Top-1 theo **BM25** của nhánh: nhánh Điều6 có chunk đầu tệp là `…:Điều6`,
+    # nhưng điểm câu hỏi cao nhất thuộc `…:Điều6.Khoản16.Điểma`.
+    assert info["anchor"]["168/2024/NĐ-CP:Điều6"] == "168/2024/NĐ-CP:Điều6"
+    assert "168/2024/NĐ-CP:Điều6" not in info["ranked"]
+    assert "168/2024/NĐ-CP:Điều6.Khoản16.Điểma" in info["ranked"]
+    # Đích không nằm trong hạt giống ⇒ ô thay chỗ ứng viên điểm thấp nhất, hạt giống
+    # vẫn còn trong Bằng chứng nhưng tụt hạng.
+    assert [
+        c.rank for c in evidence.chunks if c.chunk_id == "168/2024/NĐ-CP:Điều20"
+    ] == [4]
+
+
+def test_s2_bo_dich_bi_bai_bo_va_dich_da_co_trong_N(retriever):
+    """Ô 2 (b): đích bị bãi bỏ không kéo chunk tổ tiên vào; đích đã nằm trong N không
+    chiếm ô vô ích."""
+    info = retriever.search(RT.Query.from_text(QUERY_MANY), S2_CFG).trace["steps"]["s2"]
+    # `Điều17.Khoản1` bị bãi bỏ và không có chunk; tổ tiên `Điều17` **có** chunk nên
+    # nếu thiếu kiểm trạng thái thì nó đã được kéo vào (lý do sẽ là "da_co_trong_N").
+    assert info["skipped"]["168/2024/NĐ-CP:Điều17.Khoản1"] == "bi_bai_bo"
+    assert "168/2024/NĐ-CP:Điều17" not in info["ranked"]
+    assert info["skipped"]["168/2024/NĐ-CP:Điều5"] == "da_co_trong_N"
+    assert "168/2024/NĐ-CP:Điều5" not in info["ranked"]
+
+
+def test_s2_tran_e_va_neo_to_tien(retriever):
+    """Ô 2 (c): trần e cắt đích cuối; nâng trần thì đích vào bằng **neo tổ tiên**
+    (provision gộp vào chunk của tổ tiên)."""
+    one = retriever.search(RT.Query.from_text(QUERY_MANY), replace(S2_CFG, cap_s2=1))
+    assert one.trace["steps"]["s2"]["slots"] == 1
+    assert [c.chunk_id for c in one.chunks if c.step == "s2"] == S2_PROMOTED[:1]
+
+    wide = retriever.search(RT.Query.from_text(QUERY_MANY), replace(S2_CFG, cap_s2=4))
+    info = wide.trace["steps"]["s2"]
+    assert info["ranked"][-1] == "58/VBHN-BXD@2026-07-02#p1:Điều4"
+    assert info["anchor"]["58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản1"] == (
+        "58/VBHN-BXD@2026-07-02#p1:Điều4"  # đích không có chunk riêng
+    )
+    assert [c.chunk_id for c in wide.chunks[:4]] == [
+        *S2_PROMOTED,
+        "58/VBHN-BXD@2026-07-02#p1:Điều4",
+    ]
+    assert len(wide.chunks) == RT.BUDGET
+
+
+def test_s2_dung_dung_m_hat_giong(retriever):
+    """Ô 2 (d): m là tham số cấu hình — m = 1 thì chỉ cạnh của hạt giống đầu."""
+    one = retriever.search(RT.Query.from_text(QUERY_MANY), replace(S2_CFG, s2_seeds=1))
+    info = one.trace["steps"]["s2"]
+    assert info["seeds"] == S2_SEEDS[:1]
+    assert info["ranked"] == S2_PROMOTED[:2]
+    assert len(one.chunks) == RT.BUDGET
+
+
+def test_s2_uu_tien_thap_nhat_nhuong_o_cho_s1_va_khong_vuot_tran(retriever):
+    """Ô 3: S1 đã dùng hết trần ⌊N/2⌋ thì S2 không lấy thêm ô; trần không bị vượt."""
+    question = (
+        "xe ô tô đường giao thông theo Điều 5, Điều 6 và Điều 17 "
+        "Nghị định 168/2024/NĐ-CP"
+    )
+    full = replace(RT.VARIANTS["b0"], steps=("bm25", "s1", "s2"), cap_s1=5)
+    evidence = retriever.search(RT.Query.from_text(question), full)
+    info = evidence.trace["steps"]["s2"]
+    assert evidence.trace["steps"]["s1"]["slots"] == 5 == full.cap_structural
+    assert info["ranked"] and info["slots"] == 0  # có đích nhưng hết trần cấu trúc
+    assert not [c for c in evidence.chunks if c.step == "s2"]
+
+    # Cùng câu, S1 nhường ô (cap_s1 = 0) thì S2 lấy được ⇒ 0 ô là do ưu tiên.
+    empty_s1 = replace(RT.VARIANTS["b0"], steps=("bm25", "s1", "s2"), cap_s1=0)
+    assert retriever.search(RT.Query.from_text(question), empty_s1).trace["steps"][
+        "s2"
+    ]["slots"] == len(info["ranked"])
+
+    structural = [c for c in evidence.chunks if c.step in RT.STRUCTURAL_STEPS]
+    assert len(structural) <= full.cap_structural
+    assert len(evidence.chunks) == RT.BUDGET
+    assert len(evidence.chunks) - len(structural) >= RT.BUDGET - full.cap_structural
+
+
+@pytest.mark.integration
+def test_s2_kich_ban_phat_kem_tru_diem_tren_ban_corpus_chot():
+    """Ô 4: kịch bản "phạt kèm trừ điểm" trên Bản corpus chốt (dense bật, máy Arch).
+
+    Câu hỏi soạn từ Khoản 5 điểm a (phạt tiền) và Khoản 16 điểm a (trừ điểm) của
+    Điều 6 Nghị định 168/2024/NĐ-CP. Số đo 15/10/2026 (ghi ở `## Comments` ticket
+    15): câu **nêu "Điều 6 Nghị định 168/2024/NĐ-CP"** thì S1 mang **cả hai**
+    provision vào Bằng chứng; câu **không nêu địa chỉ** thì hybrid chỉ mang Khoản 5
+    (Điểm e — cùng nhánh với Điểm a theo ADR-0013), còn provision trừ điểm thiếu và
+    **S2 không cứu được** vì hạt giống top-2 sau gộp không phải hai provision đó.
+    Test ghim đúng thực tế đó thay vì kỳ vọng sai.
+    """
+    import importlib.util
+
+    if not all(
+        importlib.util.find_spec(name) is not None
+        for name in ("torch", "sentence_transformers", "qdrant_client")
+    ):
+        pytest.skip("thiếu thư viện nhúng (extra `embed`)")
+    import torch
+
+    if not torch.cuda.is_available():
+        pytest.skip("cần GPU (máy Arch)")
+    try:
+        EI._client("http://127.0.0.1:6333").get_collections()
+    except Exception:  # noqa: BLE001 - thiếu service là điều kiện skip, không phải lỗi
+        pytest.skip("cần Qdrant sống (docker compose up -d qdrant)")
+    retriever = RT.Retriever.build(ARTIFACTS)
+    ban_co_dia_chi = (
+        "Người điều khiển xe ô tô không chấp hành hiệu lệnh của đèn tín hiệu giao "
+        "thông bị phạt bao nhiêu tiền và bị trừ mấy điểm giấy phép lái xe theo Điều 6 "
+        "Nghị định 168/2024/NĐ-CP?"
+    )
+    khong_dia_chi = (
+        "Người điều khiển xe ô tô không chấp hành hiệu lệnh của đèn tín hiệu giao "
+        "thông thì bị phạt bao nhiêu tiền và bị trừ mấy điểm giấy phép lái xe?"
+    )
+    off = retriever.search(RT.Query.from_text(ban_co_dia_chi), RT.VARIANTS["b2s1"])
+    on = retriever.search(
+        RT.Query.from_text(ban_co_dia_chi), RT.VARIANTS["b2s1s2"]
+    )
+    assert off.degraded is False and on.degraded is False  # dense chạy thật
+    for evidence in (off, on):
+        assert [c for c in evidence.chunks if _cung_nhanh(c.provision_id, FINE_BRANCH)]
+        assert [c for c in evidence.chunks if _cung_nhanh(c.provision_id, POINT_BRANCH)]
+    # S2 bật mà hai provision vẫn có mặt — nhưng KHÔNG phải nhờ S2: các đích S2 mở
+    # rộng nằm ngoài hai nhánh đó.
+    s2_chunks = [c for c in on.chunks if c.step == "s2"]
+    assert s2_chunks
+    assert not [
+        c
+        for c in s2_chunks
+        if _cung_nhanh(c.provision_id, FINE_BRANCH)
+        or _cung_nhanh(c.provision_id, POINT_BRANCH)
+    ]
+    kich_ban = RT.Query.from_text(khong_dia_chi)
+    off_plain = retriever.search(kich_ban, RT.VARIANTS["b2s1"])
+    on_plain = retriever.search(kich_ban, RT.VARIANTS["b2s1s2"])
+    for evidence in (off_plain, on_plain):
+        assert [
+            c
+            for c in evidence.chunks
+            if _cung_nhanh(c.provision_id, FINE_BRANCH)
+        ]  # hybrid đã mang Khoản5.Điểme (cùng nhánh với Điểm a của Khoản 5)
+        assert not [
+            c
+            for c in evidence.chunks
+            if _cung_nhanh(c.provision_id, POINT_BRANCH)
+        ]  # provision trừ điểm vẫn thiếu, S2 không cứu được
+    info = on_plain.trace["steps"]["s2"]
+    assert info["slots"] == 3 and info["ranked"]
+    seeds = info["seeds"]
+    assert seeds and not [
+        s for s in seeds if _cung_nhanh(s, FINE_BRANCH) or _cung_nhanh(s, POINT_BRANCH)
+    ]  # vì sao S2 không mang được: hạt giống top-2 không phải hai provision đó
