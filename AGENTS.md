@@ -1,7 +1,7 @@
 # traffic-law-chatbot — Agent Guide
 
 ## Working rules
-
+- Không đọc `.env` !
 - Sử dụng `uv` để quản lý dependencies, `ruff` để linter, `pytest` để test.
 - Khi chạy các scripts / command có workload nặng, luôn tự kiểm tra xem máy đang sử dụng là Ubuntu hay Arch (Omarchy). Nếu là Ubuntu thì không được chạy các scripts / command có workload nặng. Còn nếu là Arch thì có thể chạy.
 - Khi cần đọc, giao việc hoặc nhận/trả lời message giữa các agent ở pane Herdr khác, luôn dùng skill `herdr-orch` (`/herdr-orch`): mặc định chỉ đọc, chỉ giao việc khi người dùng yêu cầu, gửi theo phong bì `[herdr-orch]` có `TASK` + `REPORT BACK`, địa chỉ bằng pane ID, chỉ gửi khi peer `idle`/`done`.
