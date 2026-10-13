@@ -30,12 +30,11 @@ integration bị skip trên Ubuntu đã chạy xanh trên Qdrant thật, và xá
 
 | Ticket | Trạng thái | Ghi chú |
 |---|---|---|
-| 01–13 | done | 06 `f86e255`; 07 `0770602`; 08 `f5772ad`; 09 `626390e`; 12 `6df4bfa`; 11 `6dd79c9`; 10 `323b708`; 13 `b3430de` (S1 mức chunk + `promote_structural`); mảnh dùng chung `aab507d` (nạp `provisions`/`relations` vào pipeline) |
-| 14 | **đang chạy** | opencode `t14` pane `w6:pH`, worktree `.worktrees/t14` nhánh `t14`: Ghi chú hiệu lực S3a (sửa đổi/bãi bỏ/hiệu lực tương lai) |
+| 01–13, 17 | done | 06 `f86e255`; 07 `0770602`; 08 `f5772ad`; 09 `626390e`; 12 `6df4bfa`; 11 `6dd79c9`; 10 `323b708`; 13 `b3430de`; 17 `8d7173e` (Câu hỏi con + hạn mức); mảnh dùng chung `aab507d` |
+| 14 | **đang chạy** | opencode `t14` pane `w6:pH`, worktree `.worktrees/t14` nhánh `t14`: Ghi chú hiệu lực S3a |
 | 15 | **đang chạy** | pi `t15` pane `w6:pJ`, worktree `.worktrees/t15` nhánh `t15`: Mở rộng tham chiếu S2 (mặc định tắt) |
-| 17 | **đang chạy** | omp `w6:p5`, cây chính: Câu hỏi con + hạn mức mỗi phần |
-| 16 | chờ | chờ **bạn duyệt bảng chuẩn hoá** (mục B.1) |
-| 18 | chờ | chờ 14/15/16/17: chạy ablation + chốt cấu hình mặc định, rồi mới chạy gold chính thức |
+| 16 | **đang chạy** | opencode `w6:pE`, cây chính: bước chuẩn hoá truy vấn — **cài theo luật “chỉ áp dòng `đã duyệt`”**, nên hôm nay là **no-op** (mọi dòng còn `đề xuất`) và có test chứng minh điều đó |
+| 18 | chờ | chờ 14/15/16: chạy ablation + chốt cấu hình mặc định, rồi mới chạy gold chính thức |
 
 **Baseline sau ticket 13** (đơn vị k chunk đầu → khử trùng; dev hợp nhất 127 câu, k=5,10;
 dùng số này khi trích dẫn — thay bảng ở trên): b0 `.3150/.4173/.2142/.2621` (không đổi),
@@ -65,6 +64,8 @@ Số “gold nháp” cũ ở §4 (b0 .375 v.v.) là **trước addendum ADR-001
      | “bấm còi” | “sử dụng còi” (8) | B: bỏ dòng (câu “bấm còi” không có cụm luật nào) |
      | “xe con” | “xe ô tô con” (2) | B: “xe ô tô” (rộng, kéo cả quy định ô tô tải/khách) |
      | “xe đạp điện” | “xe đạp máy” (17) | B: bỏ dòng. **Lưu ý luật:** 55/VBHN-VPQH Điều 34.2.b coi xe đạp điện là xe thô sơ khi ≤ 25 km/h; xe mạnh hơn thuộc xe gắn máy/xe mô tô nên cụm A có thể dẫn tới mức phạt sai loại xe |
+
+   Khi bạn chốt: **duyệt = đổi `status = "đề xuất"` → `"đã duyệt"`** cho các dòng đã chốt trong `docs/corpus/query_normalization.toml` (kiến trúc sư giữ việc sửa tệp đó). Bước S3b ở ticket 16 đã cài đúng luật “chỉ áp dòng `đã duyệt`”, nên **không phải sửa code**: hàng S3b của ticket 18 chỉ đo được sau khi trạng thái đổi.
 2. **Gold chính thức (ticket 18)**: cần bạn duyệt để đổi `docs/gold/gold-100-draft.md` →
    `gold-100.md`, bỏ banner NHÁP và sửa đường dẫn trong `tests/test_address_lookup.py`.
    ADR-0009: không chạy gold để tinh chỉnh, chỉ chạy một lần chính thức sau khi duyệt.
@@ -90,10 +91,11 @@ Số “gold nháp” cũ ở §4 (b0 .375 v.v.) là **trước addendum ADR-001
 
 ## C. Việc tiếp theo (không cần bạn quyết)
 
-1. Chờ **12, 11, 10** báo cáo → kiểm chứng độc lập (đo lại số trên hai phía, chạy test trên cây sạch) → commit; riêng 11 và 10 nằm ở nhánh `t11`/`t10` nên kiến trúc sư merge `--no-ff` sau khi duyệt.
-2. **12** xong mới giao **13** (S1 mức chunk + phân bổ ô — đường găng của 14/15/17) → **14/15/17** → **18**.
+1. Chờ **14/15/16** báo cáo → kiểm chứng độc lập → merge `--no-ff` hai nhánh `t14`/`t15` (chỉ thêm trường/hàm nên xung đột dự kiến nhỏ).
+2. Sau đó giao **18**: bảng ablation RQ1/RQ2 trên dev set + chốt cấu hình mặc định theo ADR-0019 (cần cấu hình S2/S3b bật để đo; hàng S2/S3b chỉ đo được sau khi bạn duyệt bảng chuẩn hoá).
 3. Ticket **18** xong thì chạy gold chính thức một lần (cần mục B.2).
-4. Quy ước worktree phiên này: agent làm ở `.worktrees/t11`/`t10` bằng **nhánh riêng**, được commit trên nhánh đó; chạy test bằng `PYTHONPATH=$PWD/src <repo-chính>/.venv/bin/python -m pytest …` (worktree không có `.venv`, `uv run` sẽ dựng môi trường thứ hai).
+4. Dọn code chết sau khi merge xong: `compose.py` + các test “chính sách s1-mode” (xem §C2).
+5. Quy ước worktree phiên này: agent làm ở `.worktrees/t14`/`t15` bằng **nhánh riêng**, được commit trên nhánh đó; chạy test bằng `PYTHONPATH=$PWD/src <repo-chính>/.venv/bin/python -m pytest …` (worktree không có `.venv`, `uv run` sẽ dựng môi trường thứ hai).
 
 ## C2. Lỗi nhỏ đã phát hiện, chưa vá (kiến trúc sư tự làm sau khi merge 12/11/10)
 
