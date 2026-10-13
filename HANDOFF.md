@@ -85,6 +85,15 @@ b0 `.4544/.5614/.3806/.3978`, b1 `.6298/.7000/.5338/.5464`, b2 `.6000/.7000/.536
 3. Ticket **18** xong thì chạy gold chính thức một lần (cần mục B.2).
 4. Quy ước worktree phiên này: agent làm ở `.worktrees/t11`/`t10` bằng **nhánh riêng**, được commit trên nhánh đó; chạy test bằng `PYTHONPATH=$PWD/src <repo-chính>/.venv/bin/python -m pytest …` (worktree không có `.venv`, `uv run` sẽ dựng môi trường thứ hai).
 
+## C2. Lỗi nhỏ đã phát hiện, chưa vá (kiến trúc sư tự làm sau khi merge 12/11/10)
+
+- **`scripts/eval_retrieval.py`: `--url` và `--collection` bị bỏ qua im lặng từ ticket 09.**
+  Hai cờ vẫn được khai báo (dòng 252–253) nhưng không còn ai đọc (dense đi qua
+  `_dense_url_collection()` trả endpoint cứng), nên ai truyền `--url http://máy-khác:6333`
+  sẽ **đo nhầm collection mặc định mà không có cảnh báo**. Kế hoạch vá: `Retriever.build()`
+  nhận `dense_url`/`dense_collection` (mặc định lười như hiện tại), `_Pipeline` mang cặp đó,
+  harness truyền `args.url`/`args.collection` vào; không đổi số đo hiện có.
+
 ## D. Quy ước đang dùng trong phiên này
 
 - Agent **không commit**; kiến trúc sư commit bằng **pathspec** (§8). Agent không sửa `HANDOFF.md`.
