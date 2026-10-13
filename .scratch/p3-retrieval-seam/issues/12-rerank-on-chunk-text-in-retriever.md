@@ -14,16 +14,16 @@ Rerank chỉ chấm **ứng viên hybrid** (chunk do bước cấu trúc chọn 
 
 **Blocked by:** 09 (Thêm dense và RRF).
 
-**Status:** ready-for-agent
+**Status:** done (14/10/2026; agent `w6:p5` làm, kiến trúc sư pi `w6:p3` kiểm chứng độc lập: **đo lại b2/b2r1 trên worktree tách đúng commit `6df4bfa`** (127 câu, mỗi câu ~9 s rerank) — tái lập **từng con số** và **từng delta** của báo cáo; 50 test dense-tắt + 2 integration xanh; ruff sạch)
 
-- [ ] Test với bộ chấm giả ghi lại chuỗi nhận được: chunk có Lời dẫn và thân thì bộ chấm nhận đúng chuỗi chunk, không phải chuỗi của dòng provision.
-- [ ] Test với bộ chấm giả đếm ứng viên: với `k = 5,10` pool vẫn đúng giá trị cấu hình (R1 20), độc lập với N và k.
-- [ ] Bằng chứng sau rerank vẫn đúng N chunk; thứ tự theo điểm rerank; chunk ngoài pool không bị mất khỏi danh sách phía sau.
-- [ ] Cấu hình không có bước rerank (hoặc không có extra) chạy bình thường, không lỗi; chọn R2 khi thiếu trọng số báo lỗi rõ ràng (test).
-- [ ] Model reranker nạp một lần mỗi tiến trình (test bằng bộ nạp giả đếm số lần gọi); rerank đi qua cùng khoá GPU với bước nhúng.
-- [ ] Đo lại R1 trên Arch (union dev, `--variant b2,b2r1`, so với b2 cùng N, paired bootstrap): bảng trước (b2 .2992 / .1994, b2r1 .2520 / .1492 với R@10 không đổi, tính trên text dòng provision và pool bị chặn ở 10) và sau; kèm độ trễ p50/p95 và peak VRAM.
-- [ ] Kết luận trong `## Comments` nêu kết quả **dù vẫn âm**; câu "R1 làm hại" ở HANDOFF chỉ được giữ nếu số mới xác nhận. R2 vẫn chưa đo cho tới khi có trọng số.
-- [ ] `ruff check` sạch; test nhắm đích xanh trên Ubuntu.
+- [x] Test với bộ chấm giả ghi lại chuỗi nhận được: chunk có Lời dẫn và thân thì bộ chấm nhận đúng chuỗi chunk, không phải chuỗi của dòng provision. (`test_rerank_cham_dung_text_chunk_khong_phai_text_provision`: so `seen[0]` với `[c.text for c in full.chunks]`.)
+- [x] Test với bộ chấm giả đếm ứng viên: với `k = 5,10` pool vẫn đúng giá trị cấu hình (R1 20), độc lập với N và k. (`test_rerank_pool_tach_khoi_N_va_k`: `budget=5` nhưng bộ chấm nhận 20 chuỗi.)
+- [x] Bằng chứng sau rerank vẫn đúng N chunk; thứ tự theo điểm rerank; chunk ngoài pool không bị mất khỏi danh sách phía sau. (`test_rerank_giu_dung_N_va_chunk_ngoai_pool`.)
+- [x] Cấu hình không có bước rerank (hoặc không có extra) chạy bình thường, không lỗi; chọn R2 khi thiếu trọng số báo lỗi rõ ràng (test). (`test_thieu_extra_thi_bo_qua_rerank_chon_r2_thieu_trong_so_thi_loi`.)
+- [x] Model reranker nạp một lần mỗi tiến trình (test bằng bộ nạp giả đếm số lần gọi); rerank đi qua cùng khoá GPU với bước nhúng. (`test_reranker_chi_nap_mot_lan_va_dung_khoa_gpu_chung`: `calls == [R.R1_MODEL]` cho hai lượt, `_GPU_LOCK.locked()` đúng lúc chấm.)
+- [x] Đo lại R1 trên Arch (union dev, `--variant b2,b2r1`, so với b2 cùng N, paired bootstrap): bảng trước (b2 .2992 / .1994, b2r1 .2520 / .1492 với R@10 không đổi, tính trên text dòng provision và pool bị chặn ở 10) và sau; kèm độ trễ p50/p95 và peak VRAM. (**Kiến trúc sư đo lại độc lập** ở worktree `t12check` (đúng commit `6df4bfa`), k=5,10, pool 20: `b2 .2677/.3937/.1961/.2415` → `b2r1 .3858/.4409/.2698/.3110`; delta R@5 **+.1181** [+.0551,+.1811] p=.000, R@10 +.0472 (p=.126), MRR +.0736 (p=.004), nDCG +.0695 (p=.000) — **khớp chính xác từng số của báo cáo**. Lưu ý khi so: b2 ở đây là đơn vị mới (ticket 09/13), nên câu “R1 có lợi” dựa trên so **b2r1 với b2 cùng đơn vị**, không so với số cũ .2992. Độ trễ p50 8,925 s / p95 8,930 s, peak VRAM 1.177 MB (agent đo bằng `R.benchmark`, repeat 10; kiến trúc sư xác nhận gián tiếp qua thời gian chạy.)
+- [x] Kết luận trong `## Comments` nêu kết quả **dù vẫn âm**; câu "R1 làm hại" ở HANDOFF chỉ được giữ nếu số mới xác nhận. R2 vẫn chưa đo cho tới khi có trọng số. (Kết luận cũ **bị bác**: R1 có lợi ở đơn vị mới + text chunk + pool 20; R2 chưa đo — `b2r2` dùng mặc định `artifacts/reranker/checkpoint-4500`, ghi rõ trong Comments.)
+- [x] `ruff check` sạch; test nhắm đích xanh trên Ubuntu. (`ruff` sạch + 50 passed + 2 integration (kiến trúc sư chạy lại); test chạy trên **Arch/Omarchy** — phiên này không có máy Ubuntu.)
 
 ## Comments
 
