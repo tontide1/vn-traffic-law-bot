@@ -15,7 +15,8 @@ tới đã nằm trong ADR-0019 + spec ở commit đó.
 trần các bước, N, hạn mức Câu hỏi con) thành một tài liệu riêng, cộng bảng ánh xạ
 hàng ablation → Biến thể và bước liền trước. Không thêm quy tắc mới.
 
-**Ngày soạn:** 2026-10-14. **Commit chứa tài liệu này:** điền sau khi kiến trúc sư
+**Commit chứa tài liệu này: `d465f6d`
+Ngày soạn:** 2026-10-14. **Commit chứa tài liệu này:** điền sau khi kiến trúc sư
 commit (phải có **trước** phép đo hybrid đầu tiên của ticket 18).
 
 ## 1. Ngân sách bằng chứng (ADR-0018)
