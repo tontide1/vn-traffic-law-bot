@@ -120,7 +120,7 @@ def test_buoc_chua_dang_ky_thi_loi(retriever):
     with pytest.raises(ValueError, match="chưa đăng ký"):
         retriever.search(
             RT.Query.from_text(QUERY_MANY),
-            replace(RT.VARIANTS["b0"], steps=("dense",)),
+            replace(RT.VARIANTS["b0"], steps=("rerank",)),
         )
 
 
@@ -141,3 +141,98 @@ def test_chi_muc_dung_mot_lan_khi_goi_lap_lai(retriever, monkeypatch):
 def test_truy_hoi_khong_phu_thuoc_postgres(retriever):
     assert retriever.search(RT.Query.from_text(QUERY_MANY)).chunks
     assert not [name for name in sys.modules if name.startswith("psycopg")]
+
+
+def test_b1_b2_la_cau_hinh_co_ten_lay_pool_va_rrf_k_tu_cau_hinh():
+    assert RT.VARIANTS["b1"].steps == ("dense",)
+    assert RT.VARIANTS["b2"].steps == ("bm25", "dense", "rrf")
+    assert RT.VARIANTS["b1"].pool == 20 and RT.VARIANTS["b2"].rrf_k == 60
+
+
+def test_nhap_bo_truy_hoi_khong_keo_torch_hay_qdrant():
+    code = (
+        "import sys;"
+        "import traffic_law_chatbot.retrieval.retriever;"
+        "print('torch' in sys.modules, 'qdrant_client' in sys.modules)"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert out.stdout.strip() == "False False"
+
+
+def test_hai_luong_nhung_dong_thoi_khong_chong_nhau(retriever, monkeypatch):
+    """Mọi lần gọi model đi qua một khoá GPU duy nhất (ADR-0005)."""
+    import threading
+    import time
+
+    from traffic_law_chatbot.retrieval import embed_index as EI
+
+    spans: list[tuple[float, float]] = []
+    lock = threading.Lock()
+
+    def fake_search(client, model, query, *, k=5, collection=None):
+        start = time.perf_counter()
+        time.sleep(0.3)
+        end = time.perf_counter()
+        with lock:
+            spans.append((start, end))
+        chunk = retriever._index.chunks[0]
+        return [{"id": EI.point_id(chunk["chunk_id"]), "score": 1.0, "payload": {}}]
+
+    monkeypatch.setitem(
+        RT._DENSE_BACKEND, ("http://127.0.0.1:6333", EI.COLLECTION),
+        {"model": object(), "client": object()},
+    )
+    monkeypatch.setattr(EI, "search_dense", fake_search)
+    threads = [
+        threading.Thread(
+            target=retriever.search,
+            args=(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b1"]),
+        )
+        for _ in range(2)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    (first, second) = sorted(spans)
+    assert second[0] >= first[1], spans  # lần nhúng sau chờ lần trước xong
+
+
+def test_dense_tat_thi_ha_cap_co_co_khong_nem(retriever, monkeypatch):
+    """Chế độ hạn chế: dense lỗi thì Bằng chứng mang cờ, không ném (spec P3)."""
+    monkeypatch.setattr(
+        RT, "_dense_backend", lambda url, collection: 1 / 0  # noqa: B018
+    )
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b1"])
+    assert evidence.degraded is True and evidence.degraded_reason
+    assert evidence.chunks == ()
+    hybrid = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b2"])
+    assert hybrid.degraded is True
+    assert {c.step for c in hybrid.chunks} <= {"bm25", "hop_nhat"}
+    assert hybrid.chunks  # nhánh BM25 vẫn cho ứng viên
+
+
+def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
+    """Chunk hybrid mang nhãn BM25 / dense / hợp nhất (ticket 09)."""
+    from traffic_law_chatbot.retrieval import embed_index as EI
+
+    chunk = retriever._index.chunks[0]
+
+    def fake_search(client, model, query, *, k=5, collection=None):
+        return [{"id": EI.point_id(chunk["chunk_id"]), "score": 1.0, "payload": {}}]
+
+    monkeypatch.setitem(
+        RT._DENSE_BACKEND, ("http://127.0.0.1:6333", EI.COLLECTION),
+        {"model": object(), "client": object()},
+    )
+    monkeypatch.setattr(EI, "search_dense", fake_search)
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b2"])
+    assert evidence.degraded is False
+    assert {c.step for c in evidence.chunks} <= {"bm25", "dense", "hop_nhat"}
+    assert "hop_nhat" in {c.step for c in evidence.chunks}

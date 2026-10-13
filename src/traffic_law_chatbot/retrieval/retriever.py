@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, fields
@@ -49,6 +50,12 @@ __all__ = [
 BUDGET = 10
 
 _KINDS = ("Điều", "Khoản", "Điểm")
+
+# Khoá GPU duy nhất của bộ truy hồi (ADR-0005: backend một worker, gọi model
+# tuần tự). Mọi lần nhúng truy vấn đều đi qua khoá này; nạp lười để nhập module
+# không kéo `torch`/`qdrant_client` (test fixture chạy không cần extra `embed`).
+_GPU_LOCK = threading.Lock()
+_DENSE_BACKEND: dict = {}
 
 
 def display_address(provision_id: str) -> str:
@@ -170,6 +177,8 @@ class _Pipeline:
     candidates: list[tuple[dict, str]] = field(default_factory=list)
     notes: list[dict] = field(default_factory=list)
     steps: dict[str, dict] = field(default_factory=dict)
+    pool: dict[str, tuple[dict, str]] = field(default_factory=dict)
+    degraded_reason: str | None = None
 
 
 # Bước của pipeline: đăng ký thêm ở ticket 09–17, không sửa `Retriever`.
@@ -198,10 +207,114 @@ def _step_bm25(state: _Pipeline) -> None:
             seen.add(chunk["chunk_id"])
             merged.append((chunk, "bm25"))
     state.candidates = merged
+    for chunk, _ in merged:
+        state.pool.setdefault(chunk["chunk_id"], (chunk, "bm25"))
     state.steps["bm25"]["candidates"] = len(merged)
+    state.steps["bm25"]["ranked"] = [c["chunk_id"] for c, _ in merged]
+
+
+
+def _dense_backend(url: str, collection: str) -> dict:
+    """Model nhúng + client Qdrant dùng chung, nạp lười trong khoá GPU.
+
+    Key theo `(url, collection)` để đo trỏ collection khác mà không đụng backend
+    thật; monkeypatch `_DENSE_BACKEND` là seam thay bản giả (spec P3: chỉ phần
+    ngoài nặng được thay, logic trong luôn chạy thật).
+    """
+    key = (url, collection)
+    if key not in _DENSE_BACKEND:
+        from traffic_law_chatbot.retrieval import embed_index as EI
+
+        with _GPU_LOCK:
+            if key not in _DENSE_BACKEND:
+                _DENSE_BACKEND[key] = {
+                    "model": EI.load_model(),
+                    "client": EI._client(url),
+                }
+    return _DENSE_BACKEND[key]
+
+
+def _dense_url_collection() -> tuple[str, str]:
+    """URL Qdrant + collection mặc định (harness đo truyền cờ riêng, ticket 11)."""
+    from traffic_law_chatbot.retrieval import embed_index as EI
+
+    return "http://127.0.0.1:6333", EI.COLLECTION
+
+
+def _step_dense(state: _Pipeline) -> None:
+    """Bước nội dung của `b1`: nhúng truy vấn (qua khoá GPU) + tìm trong Qdrant.
+
+    Mỗi phần lấy `pool` ứng viên rồi gộp round-robin như `bm25`; chunk mang nhãn
+    `dense`. Dense tắt (thiếu model/Qdrant) thì hạ cấp: không ứng viên nào, ghi
+    `degraded_reason` để `search` bật cờ hạn chế thay vì ném lỗi (spec P3).
+    """
+    from traffic_law_chatbot.retrieval import embed_index as EI
+
+    url, collection = _dense_url_collection()
+    depth = max(state.config.budget, state.config.pool)
+    try:
+        backend = _dense_backend(url, collection)
+        by_point = {EI.point_id(c["chunk_id"]): c for c in state.index.chunks}
+        per_part: list[list[dict]] = []
+        for part in state.query.parts:
+            with _GPU_LOCK:
+                hits = EI.search_dense(
+                    backend["client"], backend["model"], part,
+                    k=depth, collection=collection,
+                )
+            per_part.append([by_point[h["id"]] for h in hits if h["id"] in by_point])
+    except Exception as exc:  # noqa: BLE001 - mọi lỗi dense đều hạ cấp, không ném
+        state.degraded_reason = f"dense tắt ({type(exc).__name__}): dùng BM25"
+        state.steps["dense"] = {"candidates": 0, "degraded": True}
+        return
+    merged: list[tuple[dict, str]] = []
+    seen: set[str] = set()
+    for rank in range(max((len(hits) for hits in per_part), default=0)):
+        for hits in per_part:
+            if rank >= len(hits):
+                continue
+            chunk = hits[rank]
+            if chunk["chunk_id"] in seen:
+                continue
+            seen.add(chunk["chunk_id"])
+            merged.append((chunk, "dense"))
+            state.pool[chunk["chunk_id"]] = (chunk, "dense")
+    state.candidates = merged
+    state.steps["dense"] = {
+        "candidates": len(merged),
+        "ranked": [c["chunk_id"] for c, _ in merged],
+    }
+
+
+STEPS["dense"] = _step_dense
+
+
+def _step_rrf(state: _Pipeline) -> None:
+    """Bước gộp của `b2`: RRF các bảng `ranked` của bước nguồn (k từ cấu hình).
+
+    Chunk hợp nhất mang nhãn `hop_nhat`; pool mỗi nguồn lấy từ `VariantConfig`
+    (`pool`), không hard-code. Chạy sau các bước nguồn trong `config.steps`.
+    """
+    from traffic_law_chatbot.retrieval.eval import rrf_fuse
+
+    order = {
+        name: {"q": info["ranked"]}
+        for name, info in state.steps.items()
+        if isinstance(info, dict) and info.get("ranked")
+    }
+    fused = rrf_fuse(order, k=state.config.rrf_k)["q"]
+    merged = [
+        (state.pool[chunk_id][0], "hop_nhat")
+        for chunk_id in fused
+        if chunk_id in state.pool
+    ]
+    state.candidates = merged
+    state.steps["rrf"] = {"candidates": len(merged), "sources": sorted(order)}
 
 
 STEPS["bm25"] = _step_bm25
+STEPS["dense"] = _step_dense
+STEPS["rrf"] = _step_rrf
 
 
 class Retriever:
@@ -248,9 +361,12 @@ class Retriever:
                 state.candidates[: cfg.budget], start=1
             )
         )
+        degraded = state.degraded_reason is not None
         return Evidence(
             chunks=chunks,
             notes=tuple(state.notes),
+            degraded=degraded,
+            degraded_reason=state.degraded_reason,
             trace={
                 "corpus": self.corpus_code,
                 "variant": cfg.name,
@@ -262,6 +378,8 @@ class Retriever:
 
 VARIANTS: dict[str, VariantConfig] = {
     "b0": VariantConfig(name="b0", steps=("bm25",)),
+    "b1": VariantConfig(name="b1", steps=("dense",)),
+    "b2": VariantConfig(name="b2", steps=("bm25", "dense", "rrf")),
 }
 
 # Biến thể mặc định của sản phẩm: ticket 18 chốt theo quy tắc ADR-0019.

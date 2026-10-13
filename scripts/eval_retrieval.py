@@ -40,13 +40,10 @@ from traffic_law_chatbot.retrieval import rerank as R
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
 from traffic_law_chatbot.retrieval.compose import (
     S1_MODES,
-    bm25_rankings,
     combine_s1,
     combine_s1_auto,
     combine_s1_first,
-    dense_rankings,
     doc_of,
-    fuse_hybrid,
     reranked_rankings,
     s1_rankings,
 )
@@ -56,13 +53,10 @@ from traffic_law_chatbot.retrieval.retriever import Query, Retriever, VARIANTS
 # Phép ghép nằm ở `retrieval.compose` (ticket P3-01); script giữ các tên cũ để các
 # test nạp script theo đường dẫn không phải sửa.
 __all__ = [
-    "bm25_rankings",
     "combine_s1_auto",
     "combine_s1_first",
     "corpus_meta",
-    "dense_rankings",
     "doc_of",
-    "main",
     "rerank_base",
     "reranked_rankings",
     "s1_rankings",
@@ -78,23 +72,25 @@ def rerank_base(variant: str) -> tuple[str, str]:
     raise SystemExit(f"biến thể lạ: {variant!r} (rerank: r1/r2/b2r1/b2r2)")
 
 
-def b0_via_retriever(
-    questions: list[E.GoldQuestion], artifacts: Path, *, budget: int
+def via_retriever(
+    questions: list[E.GoldQuestion], artifacts: Path, variant: str, *, budget: int
 ) -> tuple[dict[str, list[str]], str]:
-    """B0 (BM25) qua **bộ truy hồi dùng chung** (ticket P3-08).
+    """B0/B1/B2 qua **bộ truy hồi dùng chung** (ticket P3-09).
 
-    Trả `(xếp hạng provision theo thứ tự chunk, mô tả cấu hình)`. Trước ticket 09
-    metric vẫn tính ở **đơn vị cũ** (độ sâu = max(k) của metric, không khử trùng
-    provision) nên ngân sách N đặt bằng độ sâu đó; ticket 09 thống nhất đơn vị.
+    Đơn vị đo thống nhất: **k chunk đầu của Bằng chứng**, đổi sang provision rồi
+    khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). Bảng dưới giữ provision
+    theo đúng thứ tự chunk (kể cả trùng); `evaluate` cắt k chunk đầu rồi mới khử
+    trùng nên hai chunk cùng provision chỉ đếm một lần.
     """
     retriever = Retriever.build(artifacts)
-    config = replace(VARIANTS["b0"], budget=budget)
-    rankings = {
-        q.qid: [
-            chunk.provision_id
-            for chunk in retriever.search(Query.from_text(q.question), config).chunks
-        ]
+    config = replace(VARIANTS[variant], budget=budget)
+    chunks_of = {
+        q.qid: retriever.search(Query.from_text(q.question), config).chunks
         for q in questions
+    }
+    rankings = {
+        qid: [chunk.provision_id for chunk in chunks]
+        for qid, chunks in chunks_of.items()
     }
     return rankings, f"N={budget} hash={config.config_hash}"
 
@@ -151,28 +147,13 @@ def scored_golds(
 
 
 def _ensure_b2(rankings, questions, rows, args) -> None:
-    """Có `rankings["b2"]` (RRF của b0+b1); dùng chung cho nhánh b2 và rerank."""
-    for need in ("b0", "b1"):
-        if need not in rankings:
-            if need == "b0":
-                rankings[need] = bm25_rankings(
-                    questions,
-                    args.artifacts,
-                    depth=max(int(x) for x in args.k.split(",")),
-                )
-            else:
-                rankings[need] = dense_rankings(
-                    questions,
-                    depth=max(int(x) for x in args.k.split(",")),
-                    collection=args.collection,
-                    url=args.url,
-                )
-    rankings["b2"] = fuse_hybrid(
-        rankings["b0"],
-        rankings["b1"],
-        rrf_k=args.rrf_k,
-        depth=max(int(x) for x in args.k.split(",")),
-    )
+    """Có `rankings["b2"]` (B2 qua bộ truy hồi, fuse ở mức chunk); dùng chung cho
+    nhánh b2, b2s1 và rerank. Nền của b2s1/rerank từ đây cũng theo đơn vị mới."""
+    if "b2" not in rankings:
+        depth = max(int(x) for x in args.k.split(","))
+        rankings["b2"], _ = via_retriever(
+            questions, args.artifacts, "b2", budget=depth
+        )
 
 
 def _ensure_b2s1(rankings, questions, rows, args) -> None:
@@ -327,21 +308,17 @@ def main(argv: list[str] | None = None) -> int:
     configs: dict[str, str] = {}
     results: dict[str, dict] = {}
     for name in [v.strip() for v in args.variant.split(",") if v.strip()]:
-        if name == "b0":
-            # B0 đi qua bộ truy hồi dùng chung (P3-08); độ sâu metric cũ = ngân sách N.
-            rankings[name], configs[name] = b0_via_retriever(
-                questions, args.artifacts, budget=depth
-            )
-        elif name == "b1":
-            rankings[name] = dense_rankings(
-                questions, depth=depth, collection=args.collection, url=args.url
+        if name in ("b0", "b1", "b2"):
+            # B0/B1/B2 đi qua bộ truy hồi dùng chung, đơn vị mới: k chunk đầu →
+            # provision khử trùng (k ≤ N = budget). S1/b2s1 giữ đơn vị cũ
+            # (provision, ticket 13 thay) và ghi rõ khi in.
+            rankings[name], configs[name] = via_retriever(
+                questions, args.artifacts, name, budget=depth
             )
         elif name in ("s1", "b2s1"):
             _ensure_b2s1(rankings, questions, rows, args)
             if name == "s1":
                 rankings[name] = rankings["s1"]
-        elif name == "b2":
-            _ensure_b2(rankings, questions, rows, args)
         elif name in ("r1", "r2", "b2r1", "b2r2"):
             base_name, model_key = rerank_base(name)
             if base_name not in rankings:
@@ -376,7 +353,8 @@ def main(argv: list[str] | None = None) -> int:
         sample = list(missing.items())[:3]
         print(f"  ví dụ: {sample}")
 
-    print("== mức provision ==")
+    print("== mức provision, đơn vị k chunk đầu → khử trùng (b0/b1/b2, P3-09);")
+    print("   s1/b2s1/r1/r2 vẫn đơn vị cũ provision (ticket 12/13 thay) ==")
     for name, result in results.items():
         _print_metrics(
             name,

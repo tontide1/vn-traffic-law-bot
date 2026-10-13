@@ -139,6 +139,23 @@ def test_recall_nhieu_gold_la_ty_le():
     assert recall_at_k(["D:Điều1", "D:Điều1.Khoản1"], golds, PARENT, 2) == 0.5
 
 
+def test_hai_chunk_cung_provision_chi_dem_mot_lan():
+    """Đơn vị P3-09: hai chunk cùng provision không đếm hai lần (P3-09)."""
+    golds = ("D:Điều1.Khoản1",)
+    ranked = ["D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1.Điểmb", "D:Điều2"]
+    assert recall_at_k(ranked, golds, PARENT, 2) == 1.0
+    assert reciprocal_rank(ranked, golds, PARENT) == 1.0
+    assert ndcg_at_k(ranked, golds, PARENT, 10) == 1.0
+
+
+def test_k_chunk_dau_chu_khong_phai_k_provision_quyet_dinh():
+    """Đơn vị P3-09: cắt k **chunk** đầu rồi mới khử trùng (P3-09)."""
+    golds = ("D:Điều2.Khoản1",)
+    ranked = ["D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1.Điểmb", "D:Điều2.Khoản1"]
+    assert recall_at_k(ranked, golds, PARENT, 2) == 0.0
+    assert recall_at_k(ranked, golds, PARENT, 3) == 1.0
+
+
 def test_reciprocal_rank_lay_hang_dau_tien_trung():
     golds = ("D:Điều1.Khoản1",)
     assert reciprocal_rank(["D:Điều2", "D:Điều2.Khoản1"], golds, PARENT) == 0.0
@@ -430,11 +447,9 @@ def test_load_gold_nhan_cau_ghep_nhieu_gold_va_tier_l4(tmp_path):
     reason=f"cần extra embed + Qdrant sống và collection {COLLECTION} tồn tại",
 )
 def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
-    # Test tạm thời: ticket 09 thay bằng baseline mới theo đơn vị N chunk.
+    # Baseline mới P3-09 (đơn vị k chunk đầu → khử trùng): b2 fuse ở mức chunk qua
+    # bộ truy hồi; b2s1 ghim lại trên nền b2 mới (S1 vẫn đơn vị cũ tới ticket 13).
     # Gold 08/10/2026 (devset-v1+devset-v1-llm = 127 câu); đổi gold đo lại pin.
-    # Pin b2s1 cập nhật 14/10/2026 sau P3-07 (địa chỉ trên ID `#pN` phân giải được:
-    # câu 49 của devset-v1 được ghim lên đầu) — số cũ .6220/.6693/.5780/.5995 đo lại
-    # được trên cây trước sửa; b2 không đổi (không đi qua Tra theo địa chỉ).
     out = tmp_path / "out.json"
     spec = importlib.util.spec_from_file_location(
         "eval_retrieval_parity", "scripts/eval_retrieval.py"
@@ -464,14 +479,14 @@ def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
     assert written["corpus"] == "2026-10-08@bfc575b04422"
 
     res_b2 = written["results"]["b2"]
-    assert res_b2["recall@5"] == pytest.approx(0.2992, abs=1e-4)
-    assert res_b2["recall@10"] == pytest.approx(0.3858, abs=1e-4)
-    assert res_b2["mrr"] == pytest.approx(0.1994, abs=1e-4)
-    assert res_b2["ndcg@10"] == pytest.approx(0.2430, abs=1e-4)
+    assert res_b2["recall@5"] == pytest.approx(0.2677, abs=1e-4)
+    assert res_b2["recall@10"] == pytest.approx(0.3937, abs=1e-4)
+    assert res_b2["mrr"] == pytest.approx(0.1961, abs=1e-4)
+    assert res_b2["ndcg@10"] == pytest.approx(0.2415, abs=1e-4)
 
     res_b2s1 = written["results"]["b2s1"]
     assert res_b2s1["recall@5"] == pytest.approx(0.6457, abs=1e-4)
-    assert res_b2s1["recall@10"] == pytest.approx(0.6929, abs=1e-4)
-    assert res_b2s1["mrr"] == pytest.approx(0.6016, abs=1e-4)
-    assert res_b2s1["ndcg@10"] == pytest.approx(0.6231, abs=1e-4)
+    assert res_b2s1["recall@10"] == pytest.approx(0.7008, abs=1e-4)
+    assert res_b2s1["mrr"] == pytest.approx(0.6023, abs=1e-4)
+    assert res_b2s1["ndcg@10"] == pytest.approx(0.6254, abs=1e-4)
 

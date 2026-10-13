@@ -1,77 +1,25 @@
-"""Phép ghép truy hồi ở mức danh sách provision theo câu hỏi (ticket P3-01).
+"""Ghép Tra theo địa chỉ (S1) và rerank với retriever nội dung (ticket P3-01).
 
-Chuyển nguyên từ script đo (`scripts/eval_retrieval.py`), **không đổi hành vi**:
-BM25 theo chunk (b0), dense qua Qdrant (b1), hợp nhất hybrid RRF (b2), Tra theo địa
-chỉ ở các chế độ ghép (`--s1-mode`) và rerank (r1/r2). Mỗi hàm nhận danh sách
-`GoldQuestion` và trả `{qid: [provision_id theo thứ tự]}`.
-
-Đây là lớp trung gian: bộ truy hồi dùng chung (ticket P3-08 trở đi) sẽ thay thế, nên
-đừng thêm logic mới ở đây. Nhập mô-đun này không kéo `torch` hay `qdrant_client`
-(nạp lười trong từng hàm).
+B0/B1/B2 đã chuyển vào bộ truy hồi dùng chung (`retrieval.retriever`, ticket
+P3-09); mô-đun này chỉ giữ S1 (`s1_rankings`, `combine_s1*`) và rerank — cả hai
+vẫn ở đơn vị cũ provision cho tới ticket 12/13.
 """
-
-from pathlib import Path
 
 from traffic_law_chatbot.retrieval import eval as E
 from traffic_law_chatbot.retrieval import rerank as R
 from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
-from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
-from traffic_law_chatbot.retrieval.chunk_index import ChunkIndex
 
 __all__ = [
     "S1_MODES",
-    "bm25_rankings",
     "combine_s1",
     "combine_s1_auto",
     "combine_s1_first",
-    "dense_rankings",
     "doc_of",
-    "fuse_hybrid",
     "reranked_rankings",
     "s1_rankings",
 ]
 
 S1_MODES = ("auto", "auto-boost", "first", "fuse")
-
-
-def bm25_rankings(
-    questions: list[E.GoldQuestion], artifacts: Path, *, depth: int
-) -> dict[str, list[str]]:
-    """b0: BM25 trên tệp chunk của artifact, trả `provision_id` theo thứ tự điểm."""
-    chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
-    index = ChunkIndex.build(chunks)
-    return {
-        q.qid: [chunk["provision_id"] for chunk, _ in index.search(q.question, k=depth)]
-        for q in questions
-    }
-
-
-def dense_rankings(
-    questions: list[E.GoldQuestion], *, depth: int, collection: str, url: str
-) -> dict[str, list[str]]:
-    """b1: dense (Qdrant + model nhúng). Cần GPU/Qdrant — ném lỗi nếu thiếu."""
-    from traffic_law_chatbot.retrieval import embed_index as EI
-
-    client = EI._client(url)
-    model = EI.load_model()
-    out: dict[str, list[str]] = {}
-    for q in questions:
-        hits = EI.search_dense(
-            client, model, q.question, k=depth, collection=collection
-        )
-        out[q.qid] = [hit["payload"]["provision_id"] for hit in hits]
-    return out
-
-
-def fuse_hybrid(
-    b0: dict[str, list[str]],
-    b1: dict[str, list[str]],
-    *,
-    rrf_k: int,
-    depth: int,
-) -> dict[str, list[str]]:
-    """b2: hợp nhất RRF của b0 (BM25) và b1 (dense)."""
-    return E.rrf_fuse({"b0": b0, "b1": b1}, k=rrf_k, top=depth)
 
 
 def s1_rankings(
