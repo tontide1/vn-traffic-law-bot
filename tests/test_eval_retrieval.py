@@ -48,6 +48,7 @@ def _qdrant_alive() -> bool:
         return False
     return True
 
+
 # Cây 3 tầng: Điều 1 > Khoản 1 > Điểm a, Điểm b; Điều 2 > Khoản 1
 PARENT = {
     "D:Điều1": None,
@@ -61,9 +62,7 @@ PARENT = {
 
 
 def test_parse_gold_cell_tach_doc_va_gold():
-    doc, golds = parse_gold_cell(
-        "168/2024/NĐ-CP + 168/2024/NĐ-CP:Điều6.Khoản5.Điểmh"
-    )
+    doc, golds = parse_gold_cell("168/2024/NĐ-CP + 168/2024/NĐ-CP:Điều6.Khoản5.Điểmh")
     assert doc == "168/2024/NĐ-CP"
     assert golds == ("168/2024/NĐ-CP:Điều6.Khoản5.Điểmh",)
 
@@ -424,8 +423,10 @@ def test_load_gold_nhan_cau_ghep_nhieu_gold_va_tier_l4(tmp_path):
                 "tier": "L4/compound",
                 "gold_provision_ids": ["A:Điều5", "B:Điều7.Khoản2"],
                 "gold_doc_ids": ["A", "B"],
-                "parts": ["Theo Điều 5 Thông tư A là gì?",
-                "Khoản 2 Điều 7 Thông tư B nói gì?"],
+                "parts": [
+                    "Theo Điều 5 Thông tư A là gì?",
+                    "Khoản 2 Điều 7 Thông tư B nói gì?",
+                ],
                 "stratum": "A+B",
                 "seed": 20261012,
             },
@@ -447,8 +448,8 @@ def test_load_gold_nhan_cau_ghep_nhieu_gold_va_tier_l4(tmp_path):
     reason=f"cần extra embed + Qdrant sống và collection {COLLECTION} tồn tại",
 )
 def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
-    # Baseline mới P3-09 (đơn vị k chunk đầu → khử trùng): b2 fuse ở mức chunk qua
-    # bộ truy hồi; b2s1 ghim lại trên nền b2 mới (S1 vẫn đơn vị cũ tới ticket 13).
+    # Baseline P3-13 (S1 vào bộ truy hồi ở mức chunk, đơn vị k chunk đầu → khử
+    # trùng cho MỌI biến thể). b2 KHÔNG đổi so P3-09 (S1 không đụng đường hybrid).
     # Gold 08/10/2026 (devset-v1+devset-v1-llm = 127 câu); đổi gold đo lại pin.
     out = tmp_path / "out.json"
     spec = importlib.util.spec_from_file_location(
@@ -484,9 +485,72 @@ def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
     assert res_b2["mrr"] == pytest.approx(0.1961, abs=1e-4)
     assert res_b2["ndcg@10"] == pytest.approx(0.2415, abs=1e-4)
 
+    # b2s1 ĐỔI ở P3-13 (S1 mức chunk, chia ô trong N thay vì prepend ID provision).
+    # Đo lại cả hai phía trên cùng gold/Bản corpus:
+    #   trước (P3-09, đường compose cũ): R@5 .6457 / R@10 .7008 / MRR .6023 / nDCG .6254
+    #   sau  (P3-13, bộ truy hồi)     : R@5 .6378 / R@10 .7165 / MRR .5976 / nDCG .6251
+    # chênh −0,0079 / +0,0157 / −0,0047 / −0,0003 — đến từ việc S1 ghim chunk dưới
+    # ngân sách N (trần ⌊N/2⌋) thay vì nhồi mọi provision lên trước.
     res_b2s1 = written["results"]["b2s1"]
-    assert res_b2s1["recall@5"] == pytest.approx(0.6457, abs=1e-4)
-    assert res_b2s1["recall@10"] == pytest.approx(0.7008, abs=1e-4)
-    assert res_b2s1["mrr"] == pytest.approx(0.6023, abs=1e-4)
-    assert res_b2s1["ndcg@10"] == pytest.approx(0.6254, abs=1e-4)
+    assert res_b2s1["recall@5"] == pytest.approx(0.6378, abs=1e-4)
+    assert res_b2s1["recall@10"] == pytest.approx(0.7165, abs=1e-4)
+    assert res_b2s1["mrr"] == pytest.approx(0.5976, abs=1e-4)
+    assert res_b2s1["ndcg@10"] == pytest.approx(0.6251, abs=1e-4)
 
+
+# --- P3-13: harness dùng bộ truy hồi, cờ Qdrant không bị bỏ qua ----------------
+
+
+def test_via_retriever_truyen_url_va_collection_xuong_buoc_dense(monkeypatch):
+    """Sửa kèm ticket P3-13: `--url`/`--collection` trước đây bị bỏ qua im lặng
+    (dense trỏ endpoint cứng). `via_retriever` phải chuyển cặp đó xuống
+    `Retriever.build`."""
+    from pathlib import Path
+
+    harness = _cli_module()
+    seen: dict = {}
+
+    def fake_build(*args, **kwargs):
+        seen.update(kwargs)
+        raise RuntimeError("dừng trước khi dựng chỉ mục thật")
+
+    monkeypatch.setattr(harness.Retriever, "build", staticmethod(fake_build))
+    with pytest.raises(RuntimeError):
+        harness.via_retriever(
+            [],
+            Path("khong-dung-toi"),
+            "b2",
+            budget=10,
+            dense_url="http://qdrant-khac:9999",
+            dense_collection="collection-khac",
+        )
+    assert seen["dense_url"] == "http://qdrant-khac:9999"
+    assert seen["dense_collection"] == "collection-khac"
+
+
+def test_bien_the_s1_di_qua_bo_truy_hoi_khong_con_duong_ghep_thu_hai():
+    """Sửa kèm ticket P3-13: `s1`/`b2s1` chạy qua bộ truy hồi (mức chunk, có mã
+    băm cấu hình), không còn nhánh ghép `compose` riêng."""
+    from pathlib import Path
+
+    harness = _cli_module()
+    question = (
+        "Điểm c Khoản 4 Điều 4 Nghị định 158/2024/NĐ-CP (VBHN 58/VBHN-BXD, 02/07/2026)"
+    )
+    questions = [
+        GoldQuestion(
+            qid="1",
+            question=question,
+            tier="L1",
+            doc_id="58/VBHN-BXD@2026-07-02",
+            golds=("58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản4.Điểmc",),
+        )
+    ]
+    rankings, info = harness.via_retriever(
+        questions, Path("tests/fixtures/p3-artifacts"), "s1", budget=10
+    )
+    assert info == f"N=10 hash={VARIANTS['s1'].config_hash}"
+    assert rankings["1"][0] == "58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản4.Điểmc"
+    # Bảng ánh xạ rerank giữ nguyên (bộ test rerank ghim) dù đường chạy đã đổi.
+    assert harness.rerank_base("r1") == ("b2s1", "r1")
+    assert harness.rerank_base("b2r2") == ("b2", "r2")

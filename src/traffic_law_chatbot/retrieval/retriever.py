@@ -28,17 +28,23 @@ import json
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval import startup
+from traffic_law_chatbot.retrieval.address_lookup import (
+    AddressIndex,
+    missed_address_strings,
+)
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
 from traffic_law_chatbot.retrieval.chunk_index import STATUS_LIVE, ChunkIndex
+from traffic_law_chatbot.retrieval.tokenizer import tokenize
 
 __all__ = [
     "DEFAULT_VARIANT",
     "STEPS",
+    "STRUCTURAL_STEPS",
     "VARIANTS",
     "Evidence",
     "EvidenceChunk",
@@ -46,6 +52,7 @@ __all__ = [
     "Retriever",
     "VariantConfig",
     "display_address",
+    "promote_structural",
 ]
 
 # Giá trị khởi đầu của ngân sách bằng chứng (ADR-0018, spec P3): N = 10 chunk.
@@ -87,11 +94,15 @@ class Query:
 
     Không có trường địa chỉ pháp lý — địa chỉ do code nhận diện từ câu thô
     (ADR-0004, addendum). `has_history` cho biết lượt này nối tiếp hội thoại
-    (bước Tra theo địa chỉ dùng khi câu thô không cho ứng viên, ticket 13).
+    (bước Tra theo địa chỉ dùng khi câu thô không cho ứng viên, ticket 13):
+    `parts` là các câu độc lập (câu viết lại của analyzer, hoặc chính câu thô khi
+    chưa có analyzer), `raw` là câu thô người dùng gõ — S1 parse câu thô trước,
+    chỉ khi nó **không** cho ứng viên và `has_history` bật mới thử `parts`.
     """
 
     parts: tuple[str, ...]
     has_history: bool = False
+    raw: str = ""
 
     def __post_init__(self) -> None:
         if not self.parts or any(not part.strip() for part in self.parts):
@@ -100,7 +111,7 @@ class Query:
     @classmethod
     def from_text(cls, text: str) -> "Query":
         """Truy vấn một phần (chưa có analyzer: chính câu thô của người dùng)."""
-        return cls(parts=(text,))
+        return cls(parts=(text,), raw=text)
 
 
 @dataclass(frozen=True)
@@ -181,16 +192,66 @@ class _Pipeline:
     query: Query
     config: VariantConfig
     index: ChunkIndex
+    address: AddressIndex | None = None
+    dense_url: str = ""
+    dense_collection: str = ""
     candidates: list[tuple[dict, str]] = field(default_factory=list)
     notes: list[dict] = field(default_factory=list)
     steps: dict[str, dict] = field(default_factory=dict)
     pool: dict[str, tuple[dict, str]] = field(default_factory=dict)
     degraded_reason: str | None = None
+    # Chunk đã được bước cấu trúc đưa lên đầu (giữ thứ tự ưu tiên S1 > S3a > S2).
+    structural_ids: list[str] = field(default_factory=list)
 
 
 # Bước của pipeline: đăng ký thêm ở ticket 09–17, không sửa `Retriever`.
 Step = Callable[[_Pipeline], None]
 STEPS: dict[str, Step] = {}
+
+# Nhãn của các bước **cấu trúc** (S1/S3a/S2): chúng thay chỗ ứng viên điểm thấp
+# nhất theo phân bổ ô dùng chung (ADR-0018) và không bị rerank chấm lại.
+STRUCTURAL_STEPS = ("s1", "s3a", "s2")
+
+
+def promote_structural(
+    state: _Pipeline, entries: list[tuple[dict, str]], cap: int, label: str
+) -> int:
+    """Phân bổ ô dùng chung cho một bước cấu trúc (ADR-0018) — trả số ô đã dùng.
+
+    `entries`: [(chunk, nhãn)] theo **thứ tự ưu tiên của bước**; `cap`: trần riêng
+    của bước; `label`: nhãn ghi vào Bằng chứng. Quy tắc:
+
+    - tổng ô của mọi bước cấu trúc ≤ `config.cap_structural` (⌊N/2⌋);
+    - chunk đưa lên **đầu** danh sách ứng viên (`search` cắt đúng N nên ô mới thay
+      chỗ ứng viên điểm thấp nhất, không cộng thêm);
+    - chunk đã nằm ở khối cấu trúc không tính thêm ô;
+    - ô không lấp được để trống, ứng viên kế tiếp giữ nguyên ⇒ danh sách vẫn đủ N
+      khi còn ứng viên, hybrid giữ ≥ N − ⌊N/2⌋ ô.
+
+    Đây là seam để ticket 14 (S3a) và 15 (S2) cắm vào cùng cơ chế, không dựng
+    thêm đường phân bổ riêng.
+    """
+    limit = min(cap, state.config.cap_structural - len(state.structural_ids))
+    if limit <= 0:
+        return 0
+    taken: list[tuple[dict, str]] = []
+    for chunk, _tag in entries:
+        if len(taken) >= limit:
+            break
+        chunk_id = chunk["chunk_id"]
+        if chunk_id in state.structural_ids:
+            continue
+        if any(chunk_id == c["chunk_id"] for c, _ in taken):
+            continue
+        taken.append((chunk, label))
+    if not taken:
+        return 0
+    promoted = {chunk["chunk_id"] for chunk, _ in taken}
+    state.candidates = taken + [
+        item for item in state.candidates if item[0]["chunk_id"] not in promoted
+    ]
+    state.structural_ids.extend(chunk["chunk_id"] for chunk, _ in taken)
+    return len(taken)
 
 
 def _step_bm25(state: _Pipeline) -> None:
@@ -247,6 +308,20 @@ def _dense_url_collection() -> tuple[str, str]:
     return "http://127.0.0.1:6333", EI.COLLECTION
 
 
+def _dense_endpoint(state: _Pipeline) -> tuple[str, str]:
+    """Cặp (URL, collection) của lượt hỏi.
+
+    `Retriever.build(dense_url=…, dense_collection=…)` truyền cặp của harness đo
+    (ticket P3-13, sửa lỗi `--url`/`--collection` bị bỏ qua im lặng); để trống thì
+    lấy mặc định **lười** như trước, nên số đo cũ không đổi.
+    """
+    default_url, default_collection = _dense_url_collection()
+    return (
+        state.dense_url or default_url,
+        state.dense_collection or default_collection,
+    )
+
+
 def _step_dense(state: _Pipeline) -> None:
     """Bước nội dung của `b1`: nhúng truy vấn (qua khoá GPU) + tìm trong Qdrant.
 
@@ -261,7 +336,7 @@ def _step_dense(state: _Pipeline) -> None:
         # Trong `try`: máy thiếu extra `embed` thì chính lệnh nhập này cũng lỗi.
         from traffic_law_chatbot.retrieval import embed_index as EI
 
-        url, collection = _dense_url_collection()
+        url, collection = _dense_endpoint(state)
         backend = _dense_backend(url, collection)
         by_point = {EI.point_id(c["chunk_id"]): c for c in state.index.chunks}
         per_part: list[list[dict]] = []
@@ -367,7 +442,11 @@ def _step_rerank(state: _Pipeline) -> None:
     from traffic_law_chatbot.retrieval import rerank as R
 
     model_key = state.config.rerank or "r1"
-    pool = state.candidates[: state.config.rerank_pool]
+    # Chỉ chấm lại ứng viên **nội dung**: chunk do bước cấu trúc (S1/S3a/S2) chọn
+    # giữ nguyên vị trí ở đầu danh sách (ADR-0018, ticket P3-13).
+    structural = [item for item in state.candidates if item[1] in STRUCTURAL_STEPS]
+    content = [item for item in state.candidates if item[1] not in STRUCTURAL_STEPS]
+    pool = content[: state.config.rerank_pool]
     if not pool:
         state.steps["rerank"] = {"candidates": 0}
         return
@@ -386,12 +465,142 @@ def _step_rerank(state: _Pipeline) -> None:
         state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
         state.steps["rerank"] = {"candidates": 0, "degraded": True}
         return
+    except Exception as exc:  # noqa: BLE001 - OOM/lỗi tải file cũng hạ cấp, không ném
+        state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
+        state.steps["rerank"] = {"candidates": 0, "degraded": True}
+        return
     order = R.reranked_order([c["chunk_id"] for c, _ in pool], scores)
     by_id = {c["chunk_id"]: (c, tag) for c, tag in pool}
     ranked = [by_id[cid] for cid in order]
-    rest = [item for item in state.candidates if item[0]["chunk_id"] not in by_id]
-    state.candidates = ranked + rest
+    rest = [item for item in content if item[0]["chunk_id"] not in by_id]
+    state.candidates = structural + ranked + rest
     state.steps["rerank"] = {"candidates": len(ranked), "model": model_key}
+
+
+# --- S1: Tra theo địa chỉ pháp lý ở mức chunk (ticket P3-13) ------------------
+
+
+def _s1_lookup(state: _Pipeline) -> tuple[str, object, str]:
+    """Tra địa chỉ của lượt hỏi: `(câu thô, kết quả, câu viết lại đã dùng)`.
+
+    Câu **thô** trước (ADR-0004, addendum); chỉ khi câu thô KHÔNG cho ứng viên
+    **và** `has_history` bật mới thử các phần câu viết lại.
+    """
+    if state.address is None:
+        raise ValueError("bước s1 cần chỉ mục địa chỉ: artifact thiếu provisions.jsonl")
+    raw = state.query.raw or state.query.parts[0]
+    result = state.address.lookup(raw)
+    used_rewrite = ""
+    if not result.provision_ids and state.query.has_history:
+        for part in state.query.parts:
+            if part == raw:
+                continue
+            alternative = state.address.lookup(part)
+            if alternative.provision_ids:
+                result, used_rewrite = alternative, part
+                break
+    return raw, result, used_rewrite
+
+
+def _s1_branch_chunks(state: _Pipeline, base: str, question: str) -> list[dict]:
+    """Chunk của nhánh Điều `base` (kể cả Khoản/Điểm con), xếp theo điểm BM25 của
+    `question` — không theo thứ tự trong văn bản; hoà điểm thì theo thứ tự chunk."""
+    branch = [
+        chunk
+        for chunk in state.index.chunks
+        if chunk["provision_id"] == base or chunk["provision_id"].startswith(base + ".")
+    ]
+    if len(branch) <= 1:
+        return branch
+    hits = state.index.bm25.search(tokenize(question), k=len(state.index.chunks))
+    score = {state.index.chunks[index]["chunk_id"]: value for index, value in hits}
+    position = {
+        chunk["chunk_id"]: index for index, chunk in enumerate(state.index.chunks)
+    }
+    branch.sort(
+        key=lambda chunk: (
+            -score.get(chunk["chunk_id"], 0.0),
+            position[chunk["chunk_id"]],
+        )
+    )
+    return branch
+
+
+def _s1_chunks(state: _Pipeline, result, question: str) -> list[tuple[dict, str]]:
+    """Chunk cho từng ứng viên địa chỉ, theo thứ tự cụ thể giảm dần.
+
+    - mức **Điểm/Khoản**: mọi chunk của đúng provision đó (chunk `~n` của cùng
+      provision là nhiều ô khác nhau, `search` cắt theo N);
+    - mức **Điều**: top-`config.s1_branch` chunk của nhánh theo điểm BM25.
+    """
+    by_provision: dict[str, list[dict]] = {}
+    for chunk in state.index.chunks:
+        by_provision.setdefault(chunk["provision_id"], []).append(chunk)
+    picked: list[dict] = []
+    seen: set[str] = set()
+    for candidate in result.candidates:
+        if candidate.reason == "dieu":
+            chunks = _s1_branch_chunks(state, candidate.provision_id, question)[
+                : state.config.s1_branch
+            ]
+        else:
+            chunks = by_provision.get(candidate.provision_id, [])
+        for chunk in chunks:
+            if chunk["chunk_id"] in seen:
+                continue
+            seen.add(chunk["chunk_id"])
+            picked.append(chunk)
+    return [(chunk, "s1") for chunk in picked]
+
+
+def _stable_partition_by_doc(
+    candidates: list[tuple[dict, str]], docs: set[str]
+) -> list[tuple[dict, str]]:
+    """Chunk thuộc `docs` lên đầu, **giữ nguyên thứ tự tương đối** trong từng nhóm."""
+    preferred = [
+        item for item in candidates if item[0]["doc_id"].split("#", 1)[0] in docs
+    ]
+    rest = [
+        item for item in candidates if item[0]["doc_id"].split("#", 1)[0] not in docs
+    ]
+    return preferred + rest
+
+
+def _step_s1(state: _Pipeline) -> None:
+    """Bước cấu trúc S1: địa chỉ pháp lý → chunk, dưới ngân sách bằng chứng N.
+
+    Địa chỉ mức Điểm/Khoản → chunk chứa nó; mức Điều → top-`s1_branch` chunk của
+    nhánh theo điểm **BM25** (chạy được cả khi dense tắt). Câu **chỉ nêu văn bản**:
+    không thêm chunk, chỉ phân hoạch ổn định chunk thuộc văn bản đó lên đầu — S1 là
+    bước cuối của `config.steps` nên việc này xảy ra **sau rerank**. Chunk S1 mang
+    nhãn `s1` nên rerank không chấm lại (xem `_step_rerank`).
+    """
+    raw, result, used_rewrite = _s1_lookup(state)
+    question = used_rewrite or raw
+    entries = _s1_chunks(state, result, question)
+    used = promote_structural(state, entries, state.config.cap_s1, "s1")
+    docs = {mention.doc_id for mention in result.mentions if mention.doc_id}
+    info = state.steps.setdefault("s1", {})
+    info.update(
+        {
+            "resolution": result.resolution,
+            "mentions": [asdict(mention) for mention in result.mentions],
+            "missed": missed_address_strings(raw, result),
+            "used_rewrite": used_rewrite,
+            "provisions": list(result.provision_ids),
+            "candidates": len(entries),
+            "slots": used,
+            "ranked": [chunk["chunk_id"] for chunk, _ in entries],
+        }
+    )
+    if not result.provision_ids and docs:
+        state.candidates = _stable_partition_by_doc(
+            state.candidates, {doc.split("#", 1)[0] for doc in docs}
+        )
+        info["boost_docs"] = sorted(docs)
+
+
+STEPS["s1"] = _step_s1
 
 
 STEPS["bm25"] = _step_bm25
@@ -399,14 +608,25 @@ STEPS["dense"] = _step_dense
 STEPS["rrf"] = _step_rrf
 STEPS["rerank"] = _step_rerank
 
+
 class Retriever:
     """Bộ truy hồi của một Bản corpus: dựng một lần, gọi đồng bộ, không phụ thuộc PG."""
 
     def __init__(
-        self, *, chunks: list[dict], corpus_code: str, startup: dict | None = None
+        self,
+        *,
+        chunks: list[dict],
+        corpus_code: str,
+        startup: dict | None = None,
+        address: AddressIndex | None = None,
+        dense_url: str = "",
+        dense_collection: str = "",
     ) -> None:
         self.corpus_code = corpus_code
         self.startup = startup or {}
+        self.address = address
+        self.dense_url = dense_url
+        self.dense_collection = dense_collection
         self._index = ChunkIndex.build(chunks)
 
     @classmethod
@@ -415,24 +635,46 @@ class Retriever:
         artifacts: Path | None = None,
         *,
         sources: Mapping[str, startup.Reader] | None = None,
+        dense_url: str = "",
+        dense_collection: str = "",
     ) -> "Retriever":
         """Dựng từ artifact của Bản corpus (tệp chunk sẵn sàng index, ADR-0008).
 
         `sources` là các nguồn ngoài để kiểm mã Bản corpus lúc khởi động (ticket P3-10);
         mặc định `{}` nên test/fixture không cần Qdrant hay PG (sản phẩm truyền
-        `sources=startup.LIVE_SOURCES`).
+        `sources=startup.LIVE_SOURCES`). `dense_url`/`dense_collection` là cặp Qdrant
+        của lượt đo (ticket P3-13): harness truyền cờ `--url`/`--collection`, để trống
+        thì bước `dense` lấy mặc định — số đo cũ không đổi.
+
+        Chỉ mục địa chỉ (S1) dựng từ `provisions.jsonl`/`documents.jsonl`/
+        `relations.jsonl` của cùng artifact; thiếu `provisions.jsonl` thì `address`
+        là `None` và bước `s1` báo lỗi rõ khi được chọn.
         """
         directory = artifacts or build.COMMITTED
         chunks, code = read_chunks(directory / CHUNKS_FILENAME)
         report = startup.verify(
             directory, corpus_code=code, chunk_count=len(chunks), sources=sources
         )
-        return cls(chunks=chunks, corpus_code=code, startup=report)
+        return cls(
+            chunks=chunks,
+            corpus_code=code,
+            startup=report,
+            address=AddressIndex.from_artifact(directory),
+            dense_url=dense_url,
+            dense_collection=dense_collection,
+        )
 
     def search(self, query: Query, config: VariantConfig | None = None) -> Evidence:
         """Chạy các bước của `config` theo thứ tự, cắt đúng N chunk, trả Bằng chứng."""
         cfg = config or VARIANTS[DEFAULT_VARIANT]
-        state = _Pipeline(query=query, config=cfg, index=self._index)
+        state = _Pipeline(
+            query=query,
+            config=cfg,
+            index=self._index,
+            address=self.address,
+            dense_url=self.dense_url,
+            dense_collection=self.dense_collection,
+        )
         for name in cfg.steps:
             step = STEPS.get(name)
             if step is None:
@@ -481,12 +723,28 @@ VARIANTS: dict[str, VariantConfig] = {
     "b0": VariantConfig(name="b0", steps=("bm25",)),
     "b1": VariantConfig(name="b1", steps=("dense",)),
     "b2": VariantConfig(name="b2", steps=("bm25", "dense", "rrf")),
+    # S1 là **bước** của bộ truy hồi (ticket P3-13), không phải nhánh ghép riêng:
+    # `s1` = chỉ tra theo địa chỉ (mức chunk, trần `cap_s1`); `b2s1` = hybrid + S1.
+    # `r1`/`r2` = rerank ứng viên **nội dung** của hybrid rồi áp S1 (chunk S1 không
+    # bị chấm lại); `b2r1`/`b2r2` giữ nguyên là rerank trên hybrid, không S1.
+    "s1": VariantConfig(name="s1", steps=("s1",)),
+    "b2s1": VariantConfig(name="b2s1", steps=("bm25", "dense", "rrf", "s1")),
     "b2r1": VariantConfig(
         name="b2r1", steps=("bm25", "dense", "rrf", "rerank"), rerank="r1"
     ),
     "b2r2": VariantConfig(
         name="b2r2",
         steps=("bm25", "dense", "rrf", "rerank"),
+        rerank="r2",
+        rerank_pool=10,
+        r2_weights="artifacts/reranker/checkpoint-4500",
+    ),
+    "r1": VariantConfig(
+        name="r1", steps=("bm25", "dense", "rrf", "rerank", "s1"), rerank="r1"
+    ),
+    "r2": VariantConfig(
+        name="r2",
+        steps=("bm25", "dense", "rrf", "rerank", "s1"),
         rerank="r2",
         rerank_pool=10,
         r2_weights="artifacts/reranker/checkpoint-4500",
