@@ -15,18 +15,18 @@
 
 **Blocked by:** 03 (Kiểm mẫu giả định bản hợp nhất), 13 (Tra theo địa chỉ mức chunk và phân bổ ô).
 
-**Status:** ready-for-agent
+**Status:** done (14/10/2026; opencode `w6:pH` làm trên nhánh `t14`, kiến trúc sư pi `w6:p3` kiểm chứng trên nhánh rồi merge `--no-ff` ở `08bda89` — nhưng merge **sau** ticket 16 và 17 nên 3 test S2 phải sửa lại; ticket 14 xanh độc lập: 71 test trên nhánh, 38/38 provision bãi bỏ và 6/6 dòng hiệu lực tương lai sinh Ghi chú trên Bản corpus chốt)
 
-- [ ] Mở rộng fixture dùng chung (không dựng riêng) với: provision bãi bỏ, provision bị sửa đổi có văn bản sửa đổi riêng, provision có `via` nằm trong bản hợp nhất, chunk thuộc bảng hiệu lực tương lai.
-- [ ] Chunk bị sửa đổi mà văn bản sửa đổi riêng nằm trong index: chunk sửa đổi nằm ngay trước + Ghi chú; tổng ô S3a ≤ 2; thay chỗ ứng viên thấp nhất; Bằng chứng vẫn đúng N.
-- [ ] Chunk có `via` nằm trong bản hợp nhất: chỉ có Ghi chú, không thêm chunk.
-- [ ] Ghi chú phân biệt sửa đổi **trực tiếp** (provision hoặc provision con trong thân chunk có `via` riêng) và **gián tiếp** (chỉ thừa hưởng `bi_sua_doi` từ cha; khoảng 70/418 chunk, ví dụ `41/VBHN-BCA@2025-09-11:Điều3.Khoản1`); ghi gián tiếp không khẳng định chính chunk bị sửa và không làm chunk sửa đổi được đặt lên trước (kết luận ticket 03).
-- [ ] Địa chỉ trỏ provision bị bãi bỏ: không chunk, có Ghi chú nêu provision hoặc văn bản bãi bỏ. Trên Bản corpus chốt cả 38 provision bãi bỏ đều sinh Ghi chú khi được tra.
-- [ ] Bảng hiệu lực tương lai nằm trong git, mỗi dòng có nguồn (ID provision và câu nêu ngày); test kiểm ID tồn tại và câu nêu ngày có trong chữ nguồn; chunk thuộc bảng có Ghi chú ngày khi ngày > "hôm nay", và **không** có khi ngày đã qua.
-- [ ] Ghi chú là dữ liệu có cấu trúc, không chiếm ô N, đi kèm Bằng chứng (test).
-- [ ] Ưu tiên S1 > S3a > S2 và tổng cấu trúc ≤ ⌊N/2⌋ dùng chung bộ phân bổ ở ticket 13 (test kết hợp S1 và S3a).
-- [ ] Chạy trên dữ liệu thật và đọc output: liệt kê vào `## Comments` ba ví dụ thật cho mỗi loại Ghi chú (sửa đổi, bãi bỏ, hiệu lực tương lai) kèm chunk và Ghi chú sinh ra. Mặc định bước bật theo test tất định (ADR-0019), chốt ở ticket 18.
-- [ ] `ruff check` sạch.
+- [x] Mở rộng fixture dùng chung (không dựng riêng) với: provision bãi bỏ, provision bị sửa đổi có văn bản sửa đổi riêng, provision có `via` nằm trong bản hợp nhất, chunk thuộc bảng hiệu lực tương lai. (**ĐÃ KIỂM:** fixture `tests/fixtures/p3-artifacts/` thêm provision bãi bỏ (`301/2025/NĐ-CP:Điều3.Khoản2`), sửa đổi trực tiếp có văn bản sửa riêng trong index (`301/2025/NĐ-CP:Điều2.Khoản1` ← `300/2026/NĐ-CP:Điều1.Khoản1`), sửa đổi có `via` trong bản hợp nhất, và chunk thuộc bảng hiệu lực tương lai; chỉ **thêm dòng ở cuối** (kiến trúc sư xác nhận bằng diff, cần cho merge song song).)
+- [x] Chunk bị sửa đổi mà văn bản sửa đổi riêng nằm trong index: chunk sửa đổi nằm ngay trước + Ghi chú; tổng ô S3a ≤ 2; thay chỗ ứng viên thấp nhất; Bằng chứng vẫn đúng N. (**ĐÃ KIỂM:** `test_s3a_chunk_sua_doi_dat_ngay_truoc_kem_ghi_chu_va_dung_o`: chunk sửa đổi ngay trước chunk cũ, `slots` S3a = 1 ≤ `cap_s3a`, Bằng chứng đúng `BUDGET`.)
+- [x] Chunk có `via` nằm trong bản hợp nhất: chỉ có Ghi chú, không thêm chunk. (**ĐÃ KIỂM:** `test_s3a_via_trong_ban_hop_nhat_chi_ghi_chu_khong_them_chunk`.)
+- [x] Ghi chú phân biệt sửa đổi **trực tiếp** (provision hoặc provision con trong thân chunk có `via` riêng) và **gián tiếp** (chỉ thừa hưởng `bi_sua_doi` từ cha; khoảng 70/418 chunk, ví dụ `41/VBHN-BCA@2025-09-11:Điều3.Khoản1`); ghi gián tiếp không khẳng định chính chunk bị sửa và không làm chunk sửa đổi được đặt lên trước (kết luận ticket 03). (**ĐÃ KIỂM:** `test_s3a_sua_doi_gian_tiep_khong_khang_dinh_cung_khong_dat_chunk` + trường `direct` trong schema Ghi chú.)
+- [x] Địa chỉ trỏ provision bị bãi bỏ: không chunk, có Ghi chú nêu provision hoặc văn bản bãi bỏ. Trên Bản corpus chốt cả 38 provision bãi bỏ đều sinh Ghi chú khi được tra. (**ĐÃ KIỂM:** `test_s3a_dia_chi_tro_provision_bi_bai_bo_chi_ghi_chu` + `test_ca_38_provision_bai_bo_deu_sinh_ghi_chu` (Bản corpus chốt: 38/38, không chunk nào của provision bãi bỏ lọt vào Bằng chứng).)
+- [x] Bảng hiệu lực tương lai nằm trong git, mỗi dòng có nguồn (ID provision và câu nêu ngày); test kiểm ID tồn tại và câu nêu ngày có trong chữ nguồn; chunk thuộc bảng có Ghi chú ngày khi ngày > "hôm nay", và **không** có khi ngày đã qua. (**ĐÃ KIỂM:** `docs/corpus/effectivity_future.toml` (viết tay, mỗi dòng có `source_doc` + `source_quote`); `tests/test_effectivity_future_table.py` đối chiếu `source_quote` **nguyên văn** trong chữ provision và ID tồn tại; `today` là tham số cấu hình nên test tất định (có/không Ghi chú theo `today`).)
+- [x] Ghi chú là dữ liệu có cấu trúc, không chiếm ô N, đi kèm Bằng chứng (test). (**ĐÃ KIỂM:** `Evidence.notes` (schema 8 khoá ghi trong Comments); `test_s3a_ghi_chu_khong_chiem_o_va_bang_chung_du_N`.)
+- [x] Ưu tiên S1 > S3a > S2 và tổng cấu trúc ≤ ⌊N/2⌋ dùng chung bộ phân bổ ở ticket 13 (test kết hợp S1 và S3a). (**ĐÃ KIỂM:** `test_s3a_va_s1_o_chung_bo_phan_bo_uu_tien_s1` — dùng chung `promote_structural` của ticket 13, tổng cấu trúc ≤ ⌊N/2⌋.)
+- [x] Chạy trên dữ liệu thật và đọc output: liệt kê vào `## Comments` ba ví dụ thật cho mỗi loại Ghi chú (sửa đổi, bãi bỏ, hiệu lực tương lai) kèm chunk và Ghi chú sinh ra. Mặc định bước bật theo test tất định (ADR-0019), chốt ở ticket 18. (**ĐÃ KIỂM:** mục `### Ba ví dụ thật cho mỗi loại` trong Comments (Bản corpus chốt, `bm25+s1+s3a`, `today = 2026-10-14`); mặc định sản phẩm chốt ở ticket 18.)
+- [x] `ruff check` sạch. (**ĐÃ KIỂM:** `ruff check src tests scripts` → `All checks passed!` (kiến trúc sư chạy lại sau merge).)
 
 ## Comments
 
