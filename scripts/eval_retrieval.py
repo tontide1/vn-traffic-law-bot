@@ -74,6 +74,55 @@ def rerank_base(variant: str) -> tuple[str, str]:
     raise SystemExit(f"biến thể lạ: {variant!r} (rerank: r1/r2/b2r1/b2r2)")
 
 
+def _parts_by_qid(gold: str | Path | None) -> dict[str, list[str]]:
+    """Danh sách câu thành phần theo qid (ticket P3-17).
+
+    Đọc khoá `parts` trực tiếp từ tệp gold jsonl của `--gold` (do ticket 05 sinh;
+    `GoldQuestion` không mang `parts` nên không đi qua `load_gold`). Nhiều tệp
+    cách `,` ⇒ qid gắn tiền tố stem như `load_gold`. Thiếu tệp/khoá ⇒ rỗng (dòng
+    đó chạy như một phần). Không phụ thuộc tệp của ticket 05.
+    """
+    if gold is None:
+        return {}
+    out: dict[str, list[str]] = {}
+    paths = [Path(part.strip()) for part in str(gold).split(",") if part.strip()]
+    for path in paths:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if path.suffix != ".jsonl" and (
+            not text.lstrip().startswith("{") or text.lstrip().startswith("|")
+        ):
+            continue
+        for index, line in enumerate(text.splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(row, dict):
+                continue
+            parts = row.get("parts") or []
+            if not isinstance(parts, list) or not any(
+                isinstance(p, str) and p.strip() for p in parts
+            ):
+                continue
+            qid = str(row.get("qid") or index)
+            if len(paths) > 1:
+                qid = f"{path.stem}:{qid}"
+            out[qid] = [p for p in parts if isinstance(p, str) and p.strip()]
+    return out
+
+
+def _query_of(q: E.GoldQuestion, parts_of: dict[str, list[str]]) -> Query:
+    """Câu hỏi con làm `Query` nhiều phần; không có danh sách ⇒ một phần."""
+    parts = [p for p in parts_of.get(q.qid, ()) if p and p.strip()]
+    if not parts:
+        return Query.from_text(q.question)
+    return Query(parts=tuple(parts), raw=q.question)
+
 def via_retriever(
     questions: list[E.GoldQuestion],
     artifacts: Path,
@@ -84,6 +133,7 @@ def via_retriever(
     r2_weights: str = "",
     dense_url: str = "",
     dense_collection: str = "",
+    gold: str | Path | None = None,
 ) -> tuple[dict[str, list[str]], str]:
     """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13).
 
@@ -91,7 +141,9 @@ def via_retriever(
     khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). `rerank_pool` ghi đè
     pool rerank của cấu hình (tách khỏi N/k); `r2_weights` ghi đè trọng số R2;
     `dense_url`/`dense_collection` truyền cờ `--url`/`--collection` xuống bước
-    `dense` (ticket P3-13: trước đây bị bỏ qua im lặng).
+    `dense` (ticket P3-13: trước đây bị bỏ qua im lặng). `gold` là đường dẫn tệp
+    gold của lần đo: dòng có khoá `parts` chạy nhiều phần (ticket P3-17), dòng
+    không có chạy như một phần.
     """
     retriever = Retriever.build(
         artifacts, dense_url=dense_url, dense_collection=dense_collection
@@ -101,8 +153,9 @@ def via_retriever(
         config = replace(config, rerank_pool=rerank_pool)
     if r2_weights:
         config = replace(config, r2_weights=r2_weights)
+    parts_of = _parts_by_qid(gold)
     evidences = {
-        q.qid: retriever.search(Query.from_text(q.question), config) for q in questions
+        q.qid: retriever.search(_query_of(q, parts_of), config) for q in questions
     }
     if "s1" in config.steps:
         counts = Counter(
@@ -309,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
             budget=depth,
             dense_url=args.url,
             dense_collection=args.collection,
+            gold=args.gold,
             **overrides,
         )
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)

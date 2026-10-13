@@ -554,3 +554,70 @@ def test_bien_the_s1_di_qua_bo_truy_hoi_khong_con_duong_ghep_thu_hai():
     # Bảng ánh xạ rerank giữ nguyên (bộ test rerank ghim) dù đường chạy đã đổi.
     assert harness.rerank_base("r1") == ("b2s1", "r1")
     assert harness.rerank_base("b2r2") == ("b2", "r2")
+
+
+def test_harness_doc_parts_va_truyen_cau_hoi_con(tmp_path):
+    """P3-17: harness đọc khoá `parts` của dòng dev set làm Câu hỏi con; dòng
+    không có danh sách chạy như một phần (tệp nhỏ tự dựng)."""
+    import json
+    from pathlib import Path
+
+    harness = _cli_module()
+    gold = tmp_path / "compound-mini.jsonl"
+    gold.write_text(
+        "\n".join(
+            json.dumps(row, ensure_ascii=False)
+            for row in [
+                {
+                    "qid": "ghep",
+                    "question": "đua xe và dây an toàn",
+                    "tier": "L4/compound",
+                    "gold_provision_ids": ["168/2024/NĐ-CP:Điều20"],
+                    "parts": [
+                        "hành vi đua xe trái phép bị phạt thế nào",
+                        "người lái xe ô tô phải thắt dây an toàn",
+                    ],
+                },
+                {
+                    "qid": "don",
+                    "question": "hành vi đua xe trái phép bị phạt thế nào",
+                    "tier": "L1",
+                    "gold_provision_ids": ["168/2024/NĐ-CP:Điều20"],
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+    assert harness._parts_by_qid(gold) == {
+        "ghep": [
+            "hành vi đua xe trái phép bị phạt thế nào",
+            "người lái xe ô tô phải thắt dây an toàn",
+        ]
+    }
+    assert harness._parts_by_qid(None) == {}
+    assert harness._parts_by_qid(tmp_path / "khong-co-tep.jsonl") == {}
+    seen: dict[str, object] = {}
+
+    real_search = harness.Retriever.search
+
+    def spy_search(self, query, config=None):
+        seen[query.raw or query.parts[0]] = query.parts
+        return real_search(self, query, config)
+
+    harness.Retriever.search = spy_search
+    try:
+        questions = harness.E.load_gold(gold)
+        rankings, _ = harness.via_retriever(
+            questions, Path("tests/fixtures/p3-artifacts"), "b0",
+            budget=10, gold=gold,
+        )
+    finally:
+        harness.Retriever.search = real_search
+    assert seen["đua xe và dây an toàn"] == (
+        "hành vi đua xe trái phép bị phạt thế nào",
+        "người lái xe ô tô phải thắt dây an toàn",
+    )
+    assert seen["hành vi đua xe trái phép bị phạt thế nào"] == (
+        "hành vi đua xe trái phép bị phạt thế nào",
+    )
+    assert rankings["ghep"] and rankings["don"]

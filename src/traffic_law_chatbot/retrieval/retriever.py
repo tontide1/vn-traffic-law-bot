@@ -167,6 +167,9 @@ class VariantConfig:
     cap_s3a: int = 2
     cap_s2: int = 3
     s1_branch: int = 3
+    # Hạn mức mỗi Câu hỏi con khi gộp (ticket P3-17): 0 = chia đều N cho các phần
+    # (`ceil(budget / số phần)`); khác 0 thì mỗi phần lấy từng đó chunk mỗi lượt.
+    part_quota: int = 0
 
     @property
     def cap_structural(self) -> int:
@@ -257,32 +260,66 @@ def promote_structural(
     state.structural_ids.extend(chunk["chunk_id"] for chunk, _ in taken)
     return len(taken)
 
+def _part_quota(config: VariantConfig, n_parts: int) -> int:
+    """Hạn mức mỗi phần: cấu hình, hoặc chia đều N (ticket P3-17)."""
+    import math
+
+    if config.part_quota > 0:
+        return config.part_quota
+    return max(1, math.ceil(config.budget / max(1, n_parts)))
+
+
+def _merge_by_quota(
+    per_part: list[list[tuple[dict, str]]], quota: int
+) -> list[tuple[dict, str]]:
+    """Gộp các danh sách theo từng phần theo hạn mức (ticket P3-17).
+
+    Mỗi lượt lấy tới `quota` chunk của từng phần theo thứ tự; khử trùng theo
+    `chunk_id` (chunk trùng không tốn ô); phần hết trước thì phần khác lấp tiếp
+    nên danh sách vẫn dài khi còn ứng viên. Một phần ⇒ y hệt danh sách gốc.
+    """
+    merged: list[tuple[dict, str]] = []
+    seen: set[str] = set()
+    indices = [0] * len(per_part)
+    more = True
+    while more:
+        more = False
+        for i, hits in enumerate(per_part):
+            n = 0
+            while n < quota and indices[i] < len(hits):
+                chunk, label = hits[indices[i]]
+                indices[i] += 1
+                if chunk["chunk_id"] in seen:
+                    continue
+                seen.add(chunk["chunk_id"])
+                merged.append((chunk, label))
+                n += 1
+            if indices[i] < len(hits):
+                more = True
+    return merged
+
 
 def _step_bm25(state: _Pipeline) -> None:
     """Bước nội dung của `b0`: BM25 trên tệp chunk.
 
-    Mỗi phần (Câu hỏi con) lấy `pool` ứng viên rồi gộp **round-robin theo hạng** để
-    vế nào cũng có mặt; hạn mức riêng cho từng phần là việc của ticket 17. Khử trùng
-    theo `chunk_id` (một chunk một ô).
+    Mỗi phần (Câu hỏi con) lấy `pool` ứng viên rồi gộp theo **hạn mức mỗi phần**
+    (`_merge_by_quota`, ticket P3-17) để vế nào cũng có mặt; khử trùng theo
+    `chunk_id` (một chunk một ô).
     """
     depth = max(state.config.budget, state.config.pool)
-    per_part = [state.index.search(part, k=depth) for part in state.query.parts]
-    merged: list[tuple[dict, str]] = []
-    seen: set[str] = set()
-    for rank in range(max((len(hits) for hits in per_part), default=0)):
-        for hits in per_part:
-            if rank >= len(hits):
-                continue
-            chunk = hits[rank][0]
-            if chunk["chunk_id"] in seen:
-                continue
-            seen.add(chunk["chunk_id"])
-            merged.append((chunk, "bm25"))
+    per_part = [
+        [(chunk, "bm25") for chunk, _ in state.index.search(part, k=depth)]
+        for part in state.query.parts
+    ]
+    merged = _merge_by_quota(per_part, _part_quota(state.config, len(per_part)))
     state.candidates = merged
     for chunk, _ in merged:
         state.pool.setdefault(chunk["chunk_id"], (chunk, "bm25"))
     state.steps["bm25"]["candidates"] = len(merged)
     state.steps["bm25"]["ranked"] = [c["chunk_id"] for c, _ in merged]
+    state.steps["bm25"]["per_part"] = [
+        [c["chunk_id"] for c, _ in hits] for hits in per_part
+    ]
 
 
 def _dense_backend(url: str, collection: str) -> dict:
@@ -329,7 +366,7 @@ def _dense_endpoint(state: _Pipeline) -> tuple[str, str]:
 def _step_dense(state: _Pipeline) -> None:
     """Bước nội dung của `b1`: nhúng truy vấn (qua khoá GPU) + tìm trong Qdrant.
 
-    Mỗi phần lấy `pool` ứng viên rồi gộp round-robin như `bm25`; chunk mang nhãn
+    Mỗi phần lấy `pool` ứng viên rồi gộp theo hạn mức như `bm25`; chunk mang nhãn
     `dense`. Dense tắt (thiếu extra, model/Qdrant lỗi) thì hạ cấp: không ứng viên
     nào, ghi `degraded_reason` để `search` bật cờ hạn chế thay vì ném lỗi (spec P3,
     mục *Chế độ hạn chế*). Hạ cấp **theo từng lần gọi**: không nhớ kết quả hỏng,
@@ -343,7 +380,7 @@ def _step_dense(state: _Pipeline) -> None:
         url, collection = _dense_endpoint(state)
         backend = _dense_backend(url, collection)
         by_point = {EI.point_id(c["chunk_id"]): c for c in state.index.chunks}
-        per_part: list[list[dict]] = []
+        per_part: list[list[tuple[dict, str]]] = []
         for part in state.query.parts:
             with _GPU_LOCK:
                 hits = EI.search_dense(
@@ -353,27 +390,21 @@ def _step_dense(state: _Pipeline) -> None:
                     k=depth,
                     collection=collection,
                 )
-            per_part.append([by_point[h["id"]] for h in hits if h["id"] in by_point])
+            per_part.append(
+                [(by_point[h["id"]], "dense") for h in hits if h["id"] in by_point]
+            )
     except Exception as exc:  # noqa: BLE001 - mọi lỗi dense đều hạ cấp, không ném
         state.degraded_reason = f"dense tắt ({type(exc).__name__}): dùng BM25"
         state.steps["dense"] = {"candidates": 0, "degraded": True}
         return
-    merged: list[tuple[dict, str]] = []
-    seen: set[str] = set()
-    for rank in range(max((len(hits) for hits in per_part), default=0)):
-        for hits in per_part:
-            if rank >= len(hits):
-                continue
-            chunk = hits[rank]
-            if chunk["chunk_id"] in seen:
-                continue
-            seen.add(chunk["chunk_id"])
-            merged.append((chunk, "dense"))
-            state.pool[chunk["chunk_id"]] = (chunk, "dense")
+    merged = _merge_by_quota(per_part, _part_quota(state.config, len(per_part)))
+    for chunk, _ in merged:
+        state.pool[chunk["chunk_id"]] = (chunk, "dense")
     state.candidates = merged
     state.steps["dense"] = {
         "candidates": len(merged),
         "ranked": [c["chunk_id"] for c, _ in merged],
+        "per_part": [[c["chunk_id"] for c, _ in hits] for hits in per_part],
     }
 
 
@@ -381,26 +412,44 @@ STEPS["dense"] = _step_dense
 
 
 def _step_rrf(state: _Pipeline) -> None:
-    """Bước gộp của `b2`: RRF các bảng `ranked` của bước nguồn (k từ cấu hình).
+    """Bước gộp của `b2`: mỗi phần fuse RRF riêng rồi gộp theo hạn mức.
 
-    Chunk hợp nhất mang nhãn `hop_nhat`; pool mỗi nguồn lấy từ `VariantConfig`
-    (`pool`), không hard-code. Chạy sau các bước nguồn trong `config.steps`.
+    Mỗi phần chạy hybrid **riêng** (fuse các bảng `per_part` của bước nguồn với k
+    từ cấu hình, ticket P3-17); các bảng hybrid từng phần gộp bằng `_merge_by_quota`.
+    Chunk hợp nhất mang nhãn `hop_nhat`. Chạy sau các bước nguồn trong
+    `config.steps`. Một phần ⇒ y hệt fuse gộp cũ.
     """
     from traffic_law_chatbot.retrieval.eval import rrf_fuse
 
-    order = {
-        name: {"q": info["ranked"]}
+    sources = {
+        name: info["per_part"]
         for name, info in state.steps.items()
-        if isinstance(info, dict) and info.get("ranked")
+        if isinstance(info, dict) and info.get("per_part")
     }
-    fused = rrf_fuse(order, k=state.config.rrf_k)["q"]
-    merged = [
-        (state.pool[chunk_id][0], "hop_nhat")
-        for chunk_id in fused
-        if chunk_id in state.pool
-    ]
+    n_parts = max((len(lists) for lists in sources.values()), default=1)
+    fused_parts: list[list[tuple[dict, str]]] = []
+    for i in range(n_parts):
+        order = {
+            name: {"q": lists[i] if i < len(lists) else []}
+            for name, lists in sources.items()
+        }
+        fused = rrf_fuse(order, k=state.config.rrf_k)["q"]
+        fused_parts.append(
+            [
+                (state.pool[chunk_id][0], "hop_nhat")
+                for chunk_id in fused
+                if chunk_id in state.pool
+            ]
+        )
+    merged = _merge_by_quota(fused_parts, _part_quota(state.config, n_parts))
     state.candidates = merged
-    state.steps["rrf"] = {"candidates": len(merged), "sources": sorted(order)}
+    state.steps["rrf"] = {
+        "candidates": len(merged),
+        "sources": sorted(sources),
+        "per_part": [
+            [c["chunk_id"] for c, _ in part] for part in fused_parts
+        ],
+    }
 
 
 def _rerank_backend(model_key: str, r2_weights: str):
@@ -434,14 +483,15 @@ def _rerank_backend(model_key: str, r2_weights: str):
 
 
 def _step_rerank(state: _Pipeline) -> None:
-    """Bước chấm lại của `b2r1`/`b2r2`: rerank pool ứng viên hybrid bằng text chunk.
+    """Bước chấm lại của `b2r1`/`b2r2`: mỗi phần chấm pool hybrid riêng bằng text chunk.
 
     Chấm đúng `chunk["text"]` (chuỗi trong tệp chunk), KHÔNG chấm text dòng
-    provision. Pool = `config.rerank_pool`, tách khỏi N (`budget`) và k metric;
-    chunk ngoài pool giữ nguyên phía sau, Bằng chứng vẫn đúng N. Chỉ sắp xếp lại
-    ứng viên hybrid hiện có — chunk do bước cấu trúc chọn (S1/S3a/S2, ticket
-    13–17) không bị chấm lại. Mọi lần chấm đi qua `_GPU_LOCK` chung với nhúng.
-    Thiếu extra thì hạ cấp (`degraded`), không lỗi.
+    provision. Mỗi phần chấm tới `config.rerank_pool` ứng viên của chính nó với
+    câu của phần đó (ticket P3-17), rồi gộp theo hạn mức; chunk ngoài pool giữ
+    nguyên phía sau, Bằng chứng vẫn đúng N. Chỉ sắp xếp lại ứng viên hybrid hiện
+    có — chunk do bước cấu trúc chọn (S1/S3a/S2, ticket 13–17) không bị chấm lại.
+    Mọi lần chấm đi qua `_GPU_LOCK` chung với nhúng. Thiếu extra thì hạ cấp
+    (`degraded`), không lỗi. Một phần ⇒ y hệt chấm gộp cũ.
     """
     from traffic_law_chatbot.retrieval import rerank as R
 
@@ -450,18 +500,25 @@ def _step_rerank(state: _Pipeline) -> None:
     # giữ nguyên vị trí ở đầu danh sách (ADR-0018, ticket P3-13).
     structural = [item for item in state.candidates if item[1] in STRUCTURAL_STEPS]
     content = [item for item in state.candidates if item[1] not in STRUCTURAL_STEPS]
-    pool = content[: state.config.rerank_pool]
-    if not pool:
+    groups = _group_by_part(state, content)
+    pools = [group[: state.config.rerank_pool] for group in groups]
+    if not any(pools):
         state.steps["rerank"] = {"candidates": 0}
         return
     try:
         bundle = _rerank_backend(model_key, state.config.r2_weights)
-        with _GPU_LOCK:
-            scores = R.score_pairs(
-                bundle,
-                state.query.parts[0],
-                [chunk["text"] for chunk, _ in pool],
-            )
+        ordered_groups: list[list[tuple[dict, str]]] = []
+        for part, pool in zip(state.query.parts, pools):
+            if not pool:
+                ordered_groups.append([])
+                continue
+            with _GPU_LOCK:
+                scores = R.score_pairs(
+                    bundle, part, [chunk["text"] for chunk, _ in pool]
+                )
+            order = R.reranked_order([c["chunk_id"] for c, _ in pool], scores)
+            by_id = {c["chunk_id"]: (c, tag) for c, tag in pool}
+            ordered_groups.append([by_id[cid] for cid in order])
     except R.ModelUnavailable as exc:
         if model_key == "r2":
             # R2 được chọn mà thiếu trọng số: lỗi rõ ràng, không bịa số.
@@ -473,12 +530,38 @@ def _step_rerank(state: _Pipeline) -> None:
         state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
         state.steps["rerank"] = {"candidates": 0, "degraded": True}
         return
-    order = R.reranked_order([c["chunk_id"] for c, _ in pool], scores)
-    by_id = {c["chunk_id"]: (c, tag) for c, tag in pool}
-    ranked = [by_id[cid] for cid in order]
-    rest = [item for item in content if item[0]["chunk_id"] not in by_id]
+    ranked = _merge_by_quota(
+        ordered_groups, _part_quota(state.config, len(ordered_groups))
+    )
+    in_pool = {c["chunk_id"] for c, _ in ranked}
+    rest = [item for item in content if item[0]["chunk_id"] not in in_pool]
     state.candidates = structural + ranked + rest
     state.steps["rerank"] = {"candidates": len(ranked), "model": model_key}
+
+
+def _group_by_part(
+    state: _Pipeline, items: list[tuple[dict, str]]
+) -> list[list[tuple[dict, str]]]:
+    """Nhóm ứng viên theo Câu hỏi con (ticket P3-17).
+
+    Chunk thuộc phần đầu tiên có nó trong bảng `per_part` gần nhất (rrf, rồi tới
+    dense/bm25); chunk lạ (cấu hình không qua bước nội dung) vào phần 0. Thứ tự
+    trong nhóm giữ theo danh sách vào.
+    """
+    per_part: list[list[str]] = []
+    for name in ("rrf", "dense", "bm25"):
+        info = state.steps.get(name)
+        if isinstance(info, dict) and info.get("per_part"):
+            per_part = info["per_part"]
+            break
+    owner: dict[str, int] = {}
+    for i, ids in enumerate(per_part):
+        for cid in ids:
+            owner.setdefault(cid, i)
+    groups: list[list[tuple[dict, str]]] = [[] for _ in state.query.parts]
+    for item in items:
+        groups[owner.get(item[0]["chunk_id"], 0)].append(item)
+    return groups
 
 
 # --- S1: Tra theo địa chỉ pháp lý ở mức chunk (ticket P3-13) ------------------

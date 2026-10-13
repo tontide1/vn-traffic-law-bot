@@ -80,7 +80,81 @@ def test_mot_phan_giong_truy_van_don_va_nhieu_phan_phu_ca_hai_ve(retriever):
     top_few = retriever.search(RT.Query.from_text(QUERY_FEW)).chunks[0].chunk_id
     both = retriever.search(RT.Query(parts=(QUERY_MANY, QUERY_FEW), has_history=True))
     assert len(both.chunks) == RT.BUDGET
-    assert top_few in [chunk.chunk_id for chunk in both.chunks[:2]]
+    # Quota chia đều N (P3-17): vế ít ứng viên vẫn có mặt trong N, không cần ở 2 đầu.
+    assert top_few in [chunk.chunk_id for chunk in both.chunks]
+
+
+def test_mot_phan_y_het_truy_van_don_tung_chunk_va_hang(retriever):
+    """P3-17: một phần chính là pipeline đơn (so từng chunk và hạng)."""
+    for variant in ("b0", "b2s1"):
+        config = RT.VARIANTS[variant]
+        single = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+        one_part = retriever.search(RT.Query(parts=(QUERY_MANY,)), config)
+        assert [(c.chunk_id, c.step) for c in one_part.chunks] == [
+            (c.chunk_id, c.step) for c in single.chunks
+        ]
+        assert [c.rank for c in one_part.chunks] == [
+            c.rank for c in single.chunks
+        ]
+
+
+def test_hai_phan_chia_deu_N_va_ve_yeu_khong_bi_lan(retriever):
+    """P3-17: quota chia đều N; vế lặp từ khoá mạnh không lấn vế kia.
+
+    Ca chứng minh: vế 1 lặp "đua xe trái phép phạt tiền" 6 lần — gộp một câu chỉ
+    còn 1 chunk VBHN-BXD trong top-10, còn hai phần giữ 3 chunk.
+    """
+    strong = " ".join(["đua xe trái phép phạt tiền"] * 6)
+    weak = "kiểm định xe ô tô"
+    merged = retriever.search(
+        RT.Query.from_text(f"{strong} {weak}"), RT.VARIANTS["b0"]
+    )
+    quota = retriever.search(
+        RT.Query(parts=(strong, weak), raw=f"{strong} {weak}"), RT.VARIANTS["b0"]
+    )
+    assert len(quota.chunks) == RT.BUDGET
+    merged_vbhn = sum(
+        1 for c in merged.chunks if c.chunk_id.startswith("58/")
+    )
+    quota_vbhn = sum(1 for c in quota.chunks if c.chunk_id.startswith("58/"))
+    assert quota_vbhn == 3
+    assert quota_vbhn > merged_vbhn
+
+
+def test_o_thua_duoc_phan_khac_dung_va_khu_trung_trong_N(retriever):
+    """P3-17: phần ít ứng viên nhường ô; chunk trùng chỉ chiếm một ô."""
+    query = RT.Query(parts=("đua xe", "từ không tồn tại xyzzy"), raw="đua xe")
+    evidence = retriever.search(query, RT.VARIANTS["b0"])
+    assert len(evidence.chunks) == RT.BUDGET
+    assert len({c.chunk_id for c in evidence.chunks}) == len(evidence.chunks)
+    dup = retriever.search(
+        RT.Query(parts=(QUERY_MANY, QUERY_MANY), raw=QUERY_MANY),
+        RT.VARIANTS["b0"],
+    )
+    single = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
+    assert [c.chunk_id for c in dup.chunks] == [
+        c.chunk_id for c in single.chunks
+    ]
+
+
+def test_buoc_cau_truc_ap_tren_danh_sach_da_gop(retriever):
+    """P3-17: S1 + hai phần — S1 lên đầu, vẫn tuân trần ⌊N/2⌋."""
+    raw = "Theo Điều 20 Nghị định 168, đua xe bị phạt thế nào và dây an toàn ở đâu?"
+    evidence = retriever.search(
+        RT.Query(
+            parts=("Theo Điều 20 Nghị định 168, đua xe bị phạt thế nào?",
+                   "dây an toàn quy định ở đâu?"),
+            raw=raw,
+        ),
+        RT.VARIANTS["b2s1"],
+    )
+    assert len(evidence.chunks) == RT.BUDGET
+    assert evidence.chunks[0].step == "s1"
+    assert evidence.chunks[0].chunk_id == "168/2024/NĐ-CP:Điều20"
+    structural = [c for c in evidence.chunks if c.step == "s1"]
+    assert len(structural) <= RT.BUDGET // 2
+    docs = {c.doc_id for c in evidence.chunks}
+    assert "168/2024/NĐ-CP" in docs and "35/2024/QH15" in docs
 
 
 def test_vet_co_ma_ban_corpus_ten_bien_the_va_ma_bam(retriever):
