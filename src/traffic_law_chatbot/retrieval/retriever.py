@@ -38,7 +38,12 @@ from traffic_law_chatbot.retrieval.address_lookup import (
     missed_address_strings,
 )
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
-from traffic_law_chatbot.retrieval.chunk_index import STATUS_LIVE, ChunkIndex
+from traffic_law_chatbot.retrieval.chunk_index import (
+    STATUS_LIVE,
+    STATUS_REPEALED,
+    ChunkIndex,
+    provision_status,
+)
 from traffic_law_chatbot.retrieval.tokenizer import tokenize
 
 __all__ = [
@@ -152,7 +157,7 @@ class VariantConfig:
     Giá trị khởi đầu theo ADR-0018 và spec P3: N = 10, pool hybrid 20 mỗi nguồn,
     RRF k = 60, pool rerank tách khỏi N (R1 20, R2 10), trần S1 = 4 / S3a = 2 /
     S2 = 3. Trần tổng của các bước cấu trúc là ⌊N/2⌋, tính từ `budget` nên không
-    lệch N.
+    lệch N. `s2_seeds` = m của S2 (số hạt giống, ticket P3-15).
     """
 
     name: str
@@ -167,6 +172,7 @@ class VariantConfig:
     cap_s3a: int = 2
     cap_s2: int = 3
     s1_branch: int = 3
+    s2_seeds: int = 2
 
     @property
     def cap_structural(self) -> int:
@@ -607,6 +613,118 @@ def _step_s1(state: _Pipeline) -> None:
 STEPS["s1"] = _step_s1
 
 
+# --- S2: Mở rộng tham chiếu tối thiểu (ticket P3-15) -------------------------
+
+
+def _s2_edges(state: _Pipeline, seed: str) -> list[str]:
+    """Provision đích của các Quan hệ tham chiếu **ra và vào** của `seed`.
+
+    Khớp **đúng ID hoặc subtree** của seed: chunk neo ở mức provision còn quan hệ
+    nằm ở provision con (seed `…:Điều6.Khoản16` không có cạnh nào — cạnh nằm ở
+    `…:Điều6.Khoản16.Điểma`), nên khớp đúng ID thôi thì cơ chế gần như không chạy.
+    Thứ tự: cạnh ra trước rồi cạnh vào, theo thứ tự dòng tệp (tất định), khử trùng.
+    Dòng thiếu `source_id`/`target_id` (ngoài corpus) bị bỏ.
+    """
+    outs: list[str] = []
+    ins: list[str] = []
+    for row in state.relations:
+        if row.get("kind") != "tham_chieu":
+            continue
+        source, target = row.get("source_id"), row.get("target_id")
+        if not source or not target:
+            continue
+        if source == seed or source.startswith(seed + "."):
+            outs.append(target)
+        elif target == seed or target.startswith(seed + "."):
+            ins.append(source)
+    picked: list[str] = []
+    for provision_id in outs + ins:
+        if provision_id not in picked:
+            picked.append(provision_id)
+    return picked
+
+
+def _s2_target_chunk(
+    state: _Pipeline, target_id: str, question: str, repealed: set[str]
+) -> tuple[dict | None, str, str]:
+    """`(chunk, provision neo, lý do)` cho một provision đích.
+
+    Nhánh con của đích (`_s1_branch_chunks`) lấy top-1 theo điểm BM25 của câu hỏi.
+    Nhánh rỗng — đa số provision không có chunk riêng (32.040 provision / 3.190
+    chunk: text của Điểm nằm trong chunk của Khoản/Điều cha) — thì leo lên tổ tiên
+    gần nhất có chunk, dừng trước mức văn bản. Đích hoặc tổ tiên trên đường leo bị
+    bãi bỏ ⇒ không lấy (`bi_bai_bo`); hết đường leo ⇒ `khong_co_chunk`.
+    """
+    base = target_id
+    while base:
+        if base in repealed:
+            return None, "", "bi_bai_bo"
+        branch = _s1_branch_chunks(state, base, question)
+        if branch:
+            return branch[0], base, ""
+        base = base.rpartition(".")[0]
+    return None, "", "khong_co_chunk"
+
+
+def _step_s2(state: _Pipeline) -> None:
+    """Bước cấu trúc S2: Mở rộng tham chiếu tối thiểu, **ưu tiên thấp nhất**.
+
+    Hạt giống = top-`config.s2_seeds` ứng viên **nội dung** sau gộp (chunk do S1/S3a
+    ghim không làm hạt giống: chúng là bước cấu trúc, không phải kết quả gộp). Mỗi
+    hạt giống lấy provision đích của Quan hệ tham chiếu hai chiều rồi **top-1** chunk
+    trong nhánh theo điểm BM25 của câu hỏi; tối đa `config.cap_s2` ô qua
+    `promote_structural` (chung trần ⌊N/2⌋, thứ tự S1 > S3a > S2). Đích đã nằm trong
+    N hoặc bị bãi bỏ thì bỏ qua, ô không lấp được trả lại ứng viên kế tiếp.
+
+    **Mặc định tắt**: chỉ chạy khi `s2` có trong `config.steps`; không chọn thì
+    Bằng chứng y hệt trước.
+    """
+    question = state.query.raw or state.query.parts[0]
+    seeds: list[str] = []
+    for chunk, label in state.candidates:
+        if label in STRUCTURAL_STEPS:
+            continue
+        if chunk["provision_id"] not in seeds:
+            seeds.append(chunk["provision_id"])
+        if len(seeds) >= state.config.s2_seeds:
+            break
+    repealed = {
+        row.get("id")
+        for row in state.provisions
+        if provision_status(row) == STATUS_REPEALED
+    }
+    used = {
+        chunk["chunk_id"] for chunk, _ in state.candidates[: state.config.budget]
+    }
+    entries: list[tuple[dict, str]] = []
+    anchors: dict[str, str] = {}
+    skipped: dict[str, str] = {}
+    for seed in seeds:
+        for target in _s2_edges(state, seed):
+            if target in skipped:
+                continue
+            chunk, anchor, reason = _s2_target_chunk(state, target, question, repealed)
+            if chunk is None:
+                skipped[target] = reason
+                continue
+            if chunk["chunk_id"] in used:
+                skipped[target] = "da_co_trong_N"
+                continue
+            used.add(chunk["chunk_id"])
+            anchors[target] = anchor
+            entries.append((chunk, "s2"))
+    state.steps["s2"] = {
+        "seeds": seeds,
+        "anchor": anchors,
+        "skipped": skipped,
+        "slots": promote_structural(state, entries, state.config.cap_s2, "s2"),
+        "ranked": [chunk["chunk_id"] for chunk, _ in entries],
+    }
+
+
+STEPS["s2"] = _step_s2
+
+
 STEPS["bm25"] = _step_bm25
 STEPS["dense"] = _step_dense
 STEPS["rrf"] = _step_rrf
@@ -771,6 +889,11 @@ VARIANTS: dict[str, VariantConfig] = {
         rerank="r2",
         rerank_pool=10,
         r2_weights="artifacts/reranker/checkpoint-4500",
+    ),
+    # S2 (ticket P3-15) — mở rộng tham chiếu tối thiểu: hàng ablation chạy **sau** S1
+    # (đúng thứ tự ưu tiên S1 > S3a > S2) và mặc định tắt; tune m/e ở ticket 18.
+    "b2s1s2": VariantConfig(
+        name="b2s1s2", steps=("bm25", "dense", "rrf", "s1", "s2")
     ),
 }
 
