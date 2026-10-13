@@ -7,7 +7,7 @@
 
 **Đọc trước:** [spec](../spec.md) (Rủi ro số 3; Further Notes), ADR-0009, ADR-0019 (Consequences), báo cáo dev set hiện có (`docs/gold/devset-v1-report.md`) và kịch bản sinh dev set hiện có.
 
-**Chạy trên:** máy có `.env` với khoá LLM (hiện là Arch; Ubuntu chưa có `.env`). Không cần GPU: bộ lọc gần trùng của dev set dùng Jaccard, không dùng embedding.
+**Chạy trên:** máy có `.env` với khoá LLM (Arch, hoặc Ubuntu — Ubuntu đã có `.env` từ 12/10/2026). Không cần GPU: bộ lọc gần trùng của dev set dùng Jaccard, không dùng embedding.
 
 **Blocked by:** None (can start immediately).
 

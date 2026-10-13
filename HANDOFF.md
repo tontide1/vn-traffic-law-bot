@@ -1,5 +1,18 @@
 # HANDOFF — 12/10/2026 (Ubuntu → **Arch**, sau phiên chốt gold set)
 
+> **Phiên Ubuntu tối 12/10/2026 (không GPU):** không đụng code, chỉ chốt `.env` cho đường gọi LLM —
+> `LLM_MODEL=gemini/gemini-3.5-flash-lite`, `LLM_API_BASE` **để trống** (LiteLLM tự lấy endpoint theo tiền tố
+> `gemini/`), và `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` vì máy này có CA nội bộ (MITM)
+> `tma-ADCA-CA.crt` không nằm trong bundle `certifi` của Python ⇒ LiteLLM nổ `CERTIFICATE_VERIFY_FAILED`
+> (litellm đọc biến này ở `llms/custom_httpx/http_handler.py:416`). `.env` là file máy-cục-bộ, **không copy
+> sang Arch**: bên đó chỉ cần thêm hai dòng `LLM_MODEL` / `LLM_API_BASE` nếu còn trống.
+> Kiểm bằng `set -a && . ./.env && set +a && uv run python scripts/litellm_spike.py` → `JSON: OK`,
+> `response_cost: 0.000333`, exit 0.
+> **Ghi nhận cho P4:** `response_format={"type":"json_object"}` với Gemini **không ép kiểu object** — lần chạy
+> đầu model trả về mảng JSON (spike fail dù JSON hợp lệ) ⇒ tầng trả lời phải kiểm cấu trúc/`response_schema`,
+> đừng tin `json_object`.
+> **Ticket P3-06 hết chặn** (đã có khoá LLM trên Ubuntu), nhưng vẫn đi Arch theo §9.
+
 **Việc đầu tiên trên Arch:** (1) `git pull`; (2) chạy hai test integration bị skip trên Ubuntu: `uv run --extra embed pytest tests/test_address_lookup.py::test_cli_variant_s1_chay_tren_corpus_chot tests/test_eval_retrieval.py::test_cli_parity_union_b2_b2s1_tren_devset` (kiểm harness đổi ở `3897730` trên Qdrant thật; devset có 0 gold không thể trúng nên số ghim phải giữ nguyên); (3) làm ticket P3 theo §9, đọc `.scratch/p3-retrieval-seam/spec.md` trước khi viết code bộ truy hồi.
 
 Phiên Arch trước (07–08/10) chạy ở `vn-traffic-law-bot`, workspace Herdr `w6`. Kiến trúc sư: pi `w6:p1`;
@@ -160,7 +173,9 @@ FAILED tests/test_eval_retrieval.py::test_cli_b0_tren_corpus_chot
 - Docker Compose (`postgres` 16.15 + `qdrant` v1.19.2) đã chạy sẵn trên máy Arch; trên Ubuntu cần dựng lại nếu muốn
   chạy test `pg`/`integration`.
 - Ubuntu **không chạy full suite** (ước 60–90 phút so với 13 phút trên Arch; chủ dự án chốt 08/10/2026): chạy test nhắm đích `.venv/bin/pytest <path>::<test>`.
-- Ubuntu chưa có `.env` (test `pg` tự skip; ticket P3-06 cần khoá LLM nên chạy ở máy có `.env`).
+- Ubuntu **đã có `.env`** (từ 12/10/2026 tối, có khoá LLM ⇒ ticket P3-06 hết chặn); test `pg` vẫn tự skip vì
+  chưa dựng Docker Compose ở máy này. Chi tiết 3 biến và lý do `SSL_CERT_FILE`: khối đầu tệp này.
+- AGENTS.md có rule **“Không đọc `.env`”** (thêm 12/10/2026): chỉ `grep` **tên biến**, không đọc giá trị.
 
 ## 8. Cách làm việc (giữ nguyên — đã trả giá để rút ra)
 
