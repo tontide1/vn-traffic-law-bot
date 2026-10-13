@@ -69,3 +69,20 @@ def test_surfaces_are_unique():
 def test_xe_may_does_not_map_to_xe_may_chuyen_dung():
     (row,) = [r for r in ROWS if r["surface"] == "xe máy"]
     assert "chuyên dùng" not in _norm(row["legal"])
+
+
+def test_bang_that_chua_duyet_dong_nao_nen_s3b_la_no_op():
+    """Ticket P3-16: bước S3b chỉ áp dòng `đã duyệt`.
+
+    Hợp đồng dữ liệu: loader trả **đúng** các dòng `đã duyệt`. Hôm nay bảng thật
+    toàn `đề xuất` ⇒ danh sách rỗng và bước là no-op; khi chủ dự án duyệt từng dòng
+    (đổi `status`), dòng thứ hai dưới đây phải cập nhật — cố ý để lộ ra chứ không
+    im lặng, vì duyệt dòng là thay đổi dữ liệu có hiệu lực.
+    """
+    from traffic_law_chatbot.retrieval.retriever import load_query_normalization
+
+    approved = [row for row in ROWS if row["status"] == "đã duyệt"]
+    assert load_query_normalization(TABLE) == [
+        {"surface": row["surface"], "legal": row["legal"]} for row in approved
+    ]
+    assert approved == []  # tripwire: đổi khi chủ dự án duyệt dòng

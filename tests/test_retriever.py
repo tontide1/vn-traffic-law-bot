@@ -93,9 +93,7 @@ def test_mot_phan_y_het_truy_van_don_tung_chunk_va_hang(retriever):
         assert [(c.chunk_id, c.step) for c in one_part.chunks] == [
             (c.chunk_id, c.step) for c in single.chunks
         ]
-        assert [c.rank for c in one_part.chunks] == [
-            c.rank for c in single.chunks
-        ]
+        assert [c.rank for c in one_part.chunks] == [c.rank for c in single.chunks]
 
 
 def test_hai_phan_chia_deu_N_va_ve_yeu_khong_bi_lan(retriever):
@@ -106,16 +104,12 @@ def test_hai_phan_chia_deu_N_va_ve_yeu_khong_bi_lan(retriever):
     """
     strong = " ".join(["đua xe trái phép phạt tiền"] * 6)
     weak = "kiểm định xe ô tô"
-    merged = retriever.search(
-        RT.Query.from_text(f"{strong} {weak}"), RT.VARIANTS["b0"]
-    )
+    merged = retriever.search(RT.Query.from_text(f"{strong} {weak}"), RT.VARIANTS["b0"])
     quota = retriever.search(
         RT.Query(parts=(strong, weak), raw=f"{strong} {weak}"), RT.VARIANTS["b0"]
     )
     assert len(quota.chunks) == RT.BUDGET
-    merged_vbhn = sum(
-        1 for c in merged.chunks if c.chunk_id.startswith("58/")
-    )
+    merged_vbhn = sum(1 for c in merged.chunks if c.chunk_id.startswith("58/"))
     quota_vbhn = sum(1 for c in quota.chunks if c.chunk_id.startswith("58/"))
     assert quota_vbhn == 3
     assert quota_vbhn > merged_vbhn
@@ -132,9 +126,7 @@ def test_o_thua_duoc_phan_khac_dung_va_khu_trung_trong_N(retriever):
         RT.VARIANTS["b0"],
     )
     single = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
-    assert [c.chunk_id for c in dup.chunks] == [
-        c.chunk_id for c in single.chunks
-    ]
+    assert [c.chunk_id for c in dup.chunks] == [c.chunk_id for c in single.chunks]
 
 
 def test_buoc_cau_truc_ap_tren_danh_sach_da_gop(retriever):
@@ -142,8 +134,10 @@ def test_buoc_cau_truc_ap_tren_danh_sach_da_gop(retriever):
     raw = "Theo Điều 20 Nghị định 168, đua xe bị phạt thế nào và dây an toàn ở đâu?"
     evidence = retriever.search(
         RT.Query(
-            parts=("Theo Điều 20 Nghị định 168, đua xe bị phạt thế nào?",
-                   "dây an toàn quy định ở đâu?"),
+            parts=(
+                "Theo Điều 20 Nghị định 168, đua xe bị phạt thế nào?",
+                "dây an toàn quy định ở đâu?",
+            ),
             raw=raw,
         ),
         RT.VARIANTS["b2s1"],
@@ -199,7 +193,7 @@ def test_buoc_chua_dang_ky_thi_loi(retriever):
     with pytest.raises(ValueError, match="chưa đăng ký"):
         retriever.search(
             RT.Query.from_text(QUERY_MANY),
-            replace(RT.VARIANTS["b0"], steps=("s3b",)),
+            replace(RT.VARIANTS["b0"], steps=("buoc-khong-ton-tai",)),
         )
 
 
@@ -755,3 +749,159 @@ def test_hoi_quy_dong_49_devset_van_ban_hau_to_pN(retriever):
     assert evidence.trace["steps"]["s1"]["resolution"] == "phan_giai_duoc"
     assert evidence.chunks[0].chunk_id == row["gold_provision_id"]
     assert evidence.chunks[0].doc_id == "58/VBHN-BXD@2026-07-02"
+
+
+# --- Ticket P3-16: bước Chuẩn hoá truy vấn (S3b) ------------------------------
+
+
+def _s3b_table(tmp_path, rows: list[tuple[str, str, str]]) -> Path:
+    """Bảng chuẩn hoá **tạm** cho test: (surface, legal, status)."""
+    lines: list[str] = []
+    for surface, legal, status in rows:
+        lines += [
+            "[[rows]]",
+            f'surface = "{surface}"',
+            f'legal = "{legal}"',
+            'group = "zero_hit"',
+            f'status = "{status}"',
+            "ambiguous = false",
+            'note = "tạm cho test P3-16"',
+            "",
+        ]
+    path = tmp_path / "bang-tam.toml"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def test_s3b_mac_dinh_tat_va_bang_that_chua_duyet_dong_nao(retriever):
+    """Box 1+3: mặc định tắt; bảng thật toàn `đề xuất` ⇒ S3b không đổi câu nào."""
+    assert "s3b" not in RT.VARIANTS["b0"].steps
+    assert RT.load_query_normalization() == []
+    question = "Xe máy của tôi vượt đèn đỏ thì bị phạt bao nhiêu?"
+    without = retriever.search(
+        RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("bm25",))
+    )
+    with_s3b = retriever.search(
+        RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"))
+    )
+    assert [(c.chunk_id, c.step, c.rank) for c in with_s3b.chunks] == [
+        (c.chunk_id, c.step, c.rank) for c in without.chunks
+    ]
+    info = with_s3b.trace["steps"]["s3b"]
+    assert info["approved_rows"] == 0
+    assert info["per_part"][0]["applied"] == []
+    assert info["per_part"][0]["normalized"] == question
+
+
+def test_s3b_them_cum_luat_giu_chu_goc_va_bo_qua_dong_de_xuat(retriever, tmp_path):
+    """Box 2+3: thêm cụm luật vào cuối, giữ nguyên chữ gốc; dòng `đề xuất` vô hiệu."""
+    table = _s3b_table(
+        tmp_path,
+        [
+            ("gplx", "giấy phép lái xe", "đã duyệt"),
+            ("csgt", "cảnh sát giao thông", "đề xuất"),
+        ],
+    )
+    question = "CSGT có được giữ GPLX của tôi không?"
+    config = replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table))
+    info = retriever.search(RT.Query.from_text(question), config).trace["steps"]["s3b"]
+    assert info["approved_rows"] == 1
+    entry = info["per_part"][0]
+    assert entry["normalized"] == question + " giấy phép lái xe"
+    assert entry["normalized"].startswith(question)  # chữ gốc không bị sửa
+    assert [row["surface"] for row in entry["applied"]] == ["gplx"]
+    assert "cảnh sát giao thông" not in entry["normalized"]
+
+
+def test_s3b_khop_cum_dai_nhat_truoc(retriever, tmp_path):
+    """Box 3: "xe máy chuyên dùng" KHÔNG kích hoạt dòng "xe máy"; cụm dài thắng."""
+    table = _s3b_table(
+        tmp_path,
+        [
+            ("xe máy", "xe mô tô, xe gắn máy", "đã duyệt"),
+            ("xe máy chuyên dùng", "xe máy chuyên dùng", "đã duyệt"),
+        ],
+    )
+    config = replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table))
+    long_one = retriever.search(
+        RT.Query.from_text("xe máy chuyên dùng có phải kiểm định không?"), config
+    )
+    assert [
+        row["surface"]
+        for row in long_one.trace["steps"]["s3b"]["per_part"][0]["applied"]
+    ] == ["xe máy chuyên dùng"]
+    short_one = retriever.search(
+        RT.Query.from_text("xe máy của tôi bị phạt bao nhiêu?"), config
+    )
+    assert [
+        row["surface"]
+        for row in short_one.trace["steps"]["s3b"]["per_part"][0]["applied"]
+    ] == ["xe máy"]
+
+
+def test_s3b_moi_cum_toi_da_mot_lan_va_ap_cho_moi_cau_hoi_con(retriever, tmp_path):
+    """Box 2+4: mỗi cụm nối tối đa một lần; bước áp cho **từng** Câu hỏi con."""
+    table = _s3b_table(tmp_path, [("gplx", "giấy phép lái xe", "đã duyệt")])
+    config = replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table))
+    query = RT.Query(
+        parts=(
+            "GPLX bị mất thì làm sao?",
+            "GPLX của tôi bị giữ vì GPLX đã hết hạn",
+        )
+    )
+    info = retriever.search(query, config).trace["steps"]["s3b"]
+    assert len(info["per_part"]) == 2
+    assert (
+        info["per_part"][0]["normalized"] == "GPLX bị mất thì làm sao? giấy phép lái xe"
+    )
+    assert info["per_part"][1]["normalized"].count("giấy phép lái xe") == 1
+
+
+def test_s3b_chay_truoc_hybrid_cung_chuoi_vao_bm25_va_dense(
+    retriever, tmp_path, monkeypatch
+):
+    """Box 2+4: bước chạy trước hybrid; cùng chuỗi đã nối đi vào BM25 và dense."""
+    from traffic_law_chatbot.retrieval import embed_index as EI
+
+    table = _s3b_table(tmp_path, [("gplx", "giấy phép lái xe", "đã duyệt")])
+    question = "GPLX của tôi bị mất thì làm sao?"
+    normalized = question + " giấy phép lái xe"
+    config = replace(
+        RT.VARIANTS["b2"], steps=("s3b", "bm25", "dense", "rrf"), s3b_table=str(table)
+    )
+    seen: list[str] = []
+
+    def fake_search(client, model, query, *, k=5, collection=None):
+        seen.append(query)
+        return []
+
+    monkeypatch.setitem(
+        RT._DENSE_BACKEND,
+        RT._dense_url_collection(),
+        {"model": object(), "client": object()},
+    )
+    monkeypatch.setattr(EI, "search_dense", fake_search)
+    evidence = retriever.search(RT.Query.from_text(question), config)
+    assert seen == [normalized]  # dense nhận đúng chuỗi đã nối
+    same = retriever.search(RT.Query.from_text(normalized), RT.VARIANTS["b0"])
+    assert [c.chunk_id for c in evidence.chunks] == [c.chunk_id for c in same.chunks]
+
+
+def test_s3b_co_ten_bat_va_dat_truoc_hybrid():
+    """Box 1+4: biến thể có tên bật S3b và đặt bước TRƯỚC hybrid."""
+    assert RT.VARIANTS["b2s3b"].steps == ("s3b", "bm25", "dense", "rrf")
+    assert "s3b" in RT.STEPS
+    assert "s3b" not in RT.STRUCTURAL_STEPS
+    assert "s3b" not in RT.VARIANTS["b2"].steps
+    assert "s3b" not in RT.VARIANTS["b0"].steps
+
+
+def test_b2s3b_tren_bang_that_y_het_b2(retriever, monkeypatch):
+    """Box 1: cấu hình có S3b nhưng bảng thật chưa duyệt ⇒ y hệt biến thể không S3b."""
+    monkeypatch.setattr(RT, "_dense_backend", lambda url, collection: 1 / 0)
+    question = "xe ô tô đường giao thông"
+    plain = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2"])
+    with_s3b = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2s3b"])
+    assert plain.degraded is True and with_s3b.degraded is True
+    assert [c.chunk_id for c in with_s3b.chunks] == [c.chunk_id for c in plain.chunks]
+    assert with_s3b.trace["steps"]["s3b"]["approved_rows"] == 0

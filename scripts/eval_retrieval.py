@@ -123,6 +123,7 @@ def _query_of(q: E.GoldQuestion, parts_of: dict[str, list[str]]) -> Query:
         return Query.from_text(q.question)
     return Query(parts=tuple(parts), raw=q.question)
 
+
 def via_retriever(
     questions: list[E.GoldQuestion],
     artifacts: Path,
@@ -261,7 +262,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gold", type=Path, required=True)
     parser.add_argument(
-        "--variant", default="b0", help="b0,b1,b2,s1,b2s1,r1,r2,b2r1,b2r2 (mặc định b0)"
+        "--variant",
+        default="b0",
+        help="b0,b1,b2,s1,b2s1,b2s3b,r1,r2,b2r1,b2r2 (mặc định b0)",
     )
     parser.add_argument("--k", default="5,10")
     parser.add_argument("--baseline", default="b0")

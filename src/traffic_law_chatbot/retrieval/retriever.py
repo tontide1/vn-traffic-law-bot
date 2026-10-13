@@ -28,7 +28,7 @@ import json
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build
@@ -52,6 +52,7 @@ __all__ = [
     "Retriever",
     "VariantConfig",
     "display_address",
+    "load_query_normalization",
     "promote_structural",
 ]
 
@@ -170,6 +171,9 @@ class VariantConfig:
     # Hạn mức mỗi Câu hỏi con khi gộp (ticket P3-17): 0 = chia đều N cho các phần
     # (`ceil(budget / số phần)`); khác 0 thì mỗi phần lấy từng đó chunk mỗi lượt.
     part_quota: int = 0
+    # Bảng chuẩn hoá truy vấn cho bước S3b (ticket P3-16): rỗng = bảng thật
+    # `docs/corpus/query_normalization.toml`. Test dùng bảng tạm qua trường này.
+    s3b_table: str = ""
 
     @property
     def cap_structural(self) -> int:
@@ -259,6 +263,7 @@ def promote_structural(
     ]
     state.structural_ids.extend(chunk["chunk_id"] for chunk, _ in taken)
     return len(taken)
+
 
 def _part_quota(config: VariantConfig, n_parts: int) -> int:
     """Hạn mức mỗi phần: cấu hình, hoặc chia đều N (ticket P3-17)."""
@@ -446,9 +451,7 @@ def _step_rrf(state: _Pipeline) -> None:
     state.steps["rrf"] = {
         "candidates": len(merged),
         "sources": sorted(sources),
-        "per_part": [
-            [c["chunk_id"] for c, _ in part] for part in fused_parts
-        ],
+        "per_part": [[c["chunk_id"] for c, _ in part] for part in fused_parts],
     }
 
 
@@ -687,6 +690,114 @@ def _step_s1(state: _Pipeline) -> None:
         info["boost_docs"] = sorted(docs)
 
 
+# --- S3b: Chuẩn hoá truy vấn (ticket P3-16) ----------------------------------
+
+S3B_APPROVED = "đã duyệt"
+_S3B_TABLE = (
+    Path(__file__).resolve().parents[3] / "docs" / "corpus" / "query_normalization.toml"
+)
+
+
+def load_query_normalization(path: Path | None = None) -> list[dict]:
+    """Dòng **đã được duyệt** của bảng chuẩn hoá truy vấn (ticket P3-04).
+
+    Bảng thật (`docs/corpus/query_normalization.toml`) hôm nay toàn
+    `status = "đề xuất"` nên hàm trả danh sách rỗng và bước S3b là **no-op**; chủ
+    dự án duyệt từng dòng (đổi `status` sang `đã duyệt`) là bước tự có hiệu lực,
+    không phải sửa code (ADR-0004 addendum, ADR-0019).
+    """
+    import tomllib
+
+    table = Path(path) if path else _S3B_TABLE
+    if not table.exists():
+        raise ValueError(f"thiếu bảng chuẩn hoá truy vấn: {table}")
+    rows = tomllib.loads(table.read_text(encoding="utf-8")).get("rows", [])
+    return [
+        {"surface": row["surface"], "legal": row["legal"]}
+        for row in rows
+        if row.get("status") == S3B_APPROVED and row.get("surface") and row.get("legal")
+    ]
+
+
+def _s3b_matches(part: str, rows: list[dict]) -> list[dict]:
+    """Dòng khớp trong `part`: **cụm dài nhất trước**, không chồng lấn, mỗi cụm một lần.
+
+    Mọi lần xuất hiện (không phân biệt hoa thường) thành ứng viên `(dài, vị trí)`; xét
+    dài nhất trước rồi bỏ ứng viên chồng lấn, nên "xe máy chuyên dùng" chiếm chỗ và
+    dòng "xe máy" **không** áp tại vị trí đó. Trả theo thứ tự xuất hiện đầu tiên.
+    """
+    lowered = part.lower()
+    candidates: list[tuple[int, int, int]] = []
+    for index, row in enumerate(rows):
+        surface = row["surface"].lower()
+        start = lowered.find(surface)
+        while start != -1:
+            candidates.append((len(surface), start, index))
+            start = lowered.find(surface, start + 1)
+    candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+    taken: list[tuple[int, int]] = []
+    chosen: list[tuple[int, int]] = []
+    for length, start, index in candidates:
+        end = start + length
+        if any(
+            start < other_end and other_start < end for other_start, other_end in taken
+        ):
+            continue
+        taken.append((start, end))
+        chosen.append((start, index))
+    chosen.sort()
+    out: list[dict] = []
+    seen: set[int] = set()
+    for _start, index in chosen:
+        if index in seen:  # mỗi cụm tối đa một lần
+            continue
+        seen.add(index)
+        out.append(rows[index])
+    return out
+
+
+def _step_s3b(state: _Pipeline) -> None:
+    """Bước Chuẩn hoá truy vấn (S3b): **thêm** cụm luật đã duyệt vào cuối mỗi câu.
+
+    Chạy **trước** hybrid nên cùng chuỗi đi vào cả BM25 lẫn dense (hai bước đọc
+    `state.query.parts`). Chữ gốc giữ nguyên, chỉ nối thêm; mỗi cụm tối đa một lần;
+    khớp cụm dài nhất trước. Chỉ dòng `status = "đã duyệt"` có hiệu lực — bảng thật
+    chưa duyệt dòng nào nên bước không đổi câu nào. `raw` (câu thô) KHÔNG đổi để S1
+    vẫn đọc địa chỉ từ chữ người dùng. Không lọc theo nhãn loại phương tiện rút từ
+    cấu trúc (ADR-0004 addendum).
+    """
+    rows = load_query_normalization(state.config.s3b_table or None)
+    per_part: list[dict] = []
+    normalized_parts: list[str] = []
+    changed = False
+    for part in state.query.parts:
+        applied = _s3b_matches(part, rows)
+        normalized = part
+        if applied:
+            normalized = part + " " + " ".join(row["legal"] for row in applied)
+            changed = True
+        normalized_parts.append(normalized)
+        per_part.append(
+            {
+                "part": part,
+                "applied": [
+                    {"surface": row["surface"], "legal": row["legal"]}
+                    for row in applied
+                ],
+                "normalized": normalized,
+            }
+        )
+    if changed:
+        # Các bước sau (bm25/dense) đọc `state.query.parts` ⇒ cùng chuỗi đã nối đi
+        # vào cả hai nguồn mà không phải sửa bước cũ nào.
+        state.query = replace(state.query, parts=tuple(normalized_parts))
+    state.steps.setdefault("s3b", {}).update(
+        {"approved_rows": len(rows), "per_part": per_part}
+    )
+
+
+STEPS["s3b"] = _step_s3b
+
 STEPS["s1"] = _step_s1
 
 
@@ -855,6 +966,9 @@ VARIANTS: dict[str, VariantConfig] = {
         rerank_pool=10,
         r2_weights="artifacts/reranker/checkpoint-4500",
     ),
+    # S3b (ticket P3-16): hybrid + chuẩn hoá truy vấn, **mặc định tắt**. Hôm nay bảng
+    # chuẩn hoá chưa duyệt dòng nào nên `b2s3b` cho kết quả y hệt `b2`.
+    "b2s3b": VariantConfig(name="b2s3b", steps=("s3b", "bm25", "dense", "rrf")),
 }
 
 # Biến thể mặc định của sản phẩm: ticket 18 chốt theo quy tắc ADR-0019.
