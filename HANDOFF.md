@@ -45,6 +45,13 @@ Gold nháp (95 câu tính điểm, chỉ đối chiếu): b0 `.4544/.5614/.3806/
 **Độ trễ rerank pool-20: p50 8,9 s/câu** — input cho quyết định cắt R3 ở ticket 18.
 Số “gold nháp” cũ ở §4 (b0 .375 v.v.) là **trước addendum ADR-0013** (mẫu 100 câu).
 
+**Biến thể hiện có trong bộ truy hồi** (cho ticket 18 và chủ đề 3): `b0`, `b1`, `b2`, `b2r1`,
+`b2r2`, `s1`, `b2s1`, `r1`/`r2` (rerank trên b2s1), `b2s3a`, `b2s1s2`, `b2s3b` (no-op tới khi
+bạn duyệt bảng) — mặc định sản phẩm vẫn `b0` cho tới khi ticket 18 chốt theo ADR-0019.
+**Hàng S2 trên dev set chưa đo** (ticket 15 mới đo kịch bản phạt-kèm-trừ-điểm, kết quả **âm**:
+chỉ đủ hai provision khi câu nêu địa chỉ Điều 6, và công đó là của S1) — tune `m`/`e` và kết
+luận theo ADR-0019 thuộc ticket 18.
+
 ## B. CẦN CHỦ DỰ ÁN QUYẾT
 
 1. **Bảng chuẩn hoá truy vấn (ticket 04)** — `docs/corpus/query_normalization.toml`, 11 dòng, tất cả
