@@ -30,11 +30,8 @@ integration bị skip trên Ubuntu đã chạy xanh trên Qdrant thật, và xá
 
 | Ticket | Trạng thái | Ghi chú |
 |---|---|---|
-| 01–13, 17 | done | 06 `f86e255`; 07 `0770602`; 08 `f5772ad`; 09 `626390e`; 12 `6df4bfa`; 11 `6dd79c9`; 10 `323b708`; 13 `b3430de`; 17 `8d7173e` (Câu hỏi con + hạn mức); mảnh dùng chung `aab507d` |
-| 14 | **đang chạy** | opencode `t14` pane `w6:pH`, worktree `.worktrees/t14` nhánh `t14`: Ghi chú hiệu lực S3a |
-| 15 | **đang chạy** | pi `t15` pane `w6:pJ`, worktree `.worktrees/t15` nhánh `t15`: Mở rộng tham chiếu S2 (mặc định tắt) |
-| 16 | **đang chạy** | opencode `w6:pE`, cây chính: bước chuẩn hoá truy vấn — **cài theo luật “chỉ áp dòng `đã duyệt`”**, nên hôm nay là **no-op** (mọi dòng còn `đề xuất`) và có test chứng minh điều đó |
-| 18 | chờ | chờ 14/15/16: chạy ablation + chốt cấu hình mặc định, rồi mới chạy gold chính thức |
+| 01–17 | done | 06 `f86e255`; 07 `0770602`; 08 `f5772ad`; 09 `626390e`; 12 `6df4bfa`; 11 `6dd79c9`; 10 `323b708`; 13 `b3430de`; 17 `8d7173e`; 16 `0088286`; 14 `08bda89`; 15 `4d98496` + `1a91e04`; mảnh dùng chung `aab507d`; vá `complete=false` `a815aa9` |
+| 18 | **đang chạy** | opencode `w6:pE` (cây chính), **hai pha**: pha A viết `docs/p3-ablation-registration.md` (đăng ký trước) rồi **dừng** để kiến trúc sư commit trước khi có bất kỳ số đo nào (ADR-0019); pha B mới chạy bảng ablation + tune S2 + chốt cấu hình mặc định |
 
 **Baseline sau ticket 13** (đơn vị k chunk đầu → khử trùng; dev hợp nhất 127 câu, k=5,10;
 dùng số này khi trích dẫn — thay bảng ở trên): b0 `.3150/.4173/.2142/.2621` (không đổi),
@@ -53,6 +50,12 @@ chỉ đủ hai provision khi câu nêu địa chỉ Điều 6, và công đó l
 luận theo ADR-0019 thuộc ticket 18.
 
 ## B. CẦN CHỦ DỰ ÁN QUYẾT
+
+0. **Mặc định sản phẩm có bật rerank R1 không?** R1 **qua** quy tắc ADR-0019 (R@5 +.1181
+   [+.0551,+.1811] p=.000; MRR +.0736) nhưng **p50 ~8,9 s/câu** khi pool 20 — quá chậm cho
+   hỏi–đáp tương tác. Ticket 18 sẽ trình hai phương án kèm số (bật R1 đúng quy tắc, hoặc để
+   R1 thành tuỳ chọn profile `gpu` còn mặc định là hybrid + S1 + S3a không rerank). Cho tôi
+   biết bạn ưu tiên chất lượng hay độ trễ nếu hai thứ xung đột.
 
 1. **Bảng chuẩn hoá truy vấn (ticket 04)** — `docs/corpus/query_normalization.toml`, 11 dòng, tất cả
    `status = "đề xuất"`: cần duyệt **từng dòng** (nguồn + cụm luật nằm nguyên văn trong Bản
