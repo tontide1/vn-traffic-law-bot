@@ -78,3 +78,32 @@ cạnh khác cùng nguồn có `target_id = null` nên bị bỏ.
 
 **Ngoài phạm vi:** `scripts/eval_retrieval.py` (help `--variant`) chưa có `b2s1s2` — ticket 18 bổ sung
 khi đo hàng S2; ticket này không quyết định bật/tắt trong sản phẩm.
+
+### Bản vá sau merge (14/10/2026, hợp nhất `main` = t14 + t16 vào `t15`)
+
+**Chuyện xảy ra:** t14 (S3a) thêm 4 chunk vào fixture dùng chung ⇒ thứ hạng BM25 của fixture đổi ⇒ 3 test
+S2 ghim giá trị theo thứ hạng cũ đỏ (`test_s2_mo_rong_hai_huong_va_top1_chunk_trong_nhanh`,
+`test_s2_tran_e_va_neo_to_tien`, `test_s2_dung_dung_m_hat_giong`). **Cơ chế S2 không đổi** — chỉ kỳ vọng
+trong test là kỳ vọng cứng theo thứ hạng. Đã viết lại theo **khẳng định tính chất**, không ghim danh sách
+chunk/seed:
+
+- **Câu hỏi có từ khoá riêng** `S2_QUERY = "đua ngồi"` ("đua" chỉ có ở `168/2024/NĐ-CP:Điều20`, "ngồi"
+  chỉ có ở `58/VBHN-BXD@2026-07-02#p1:Điều21`) ⇒ đúng hai chunk có điểm BM25 > 0, nên hạt giống và kết
+  quả không phụ thuộc việc ticket khác thêm dòng vào fixture.
+- **Hạt giống** suy từ chính bước trước S2 (`trace["steps"]["bm25"]["ranked"]`, khử trùng theo
+  `provision_id`, lấy m đầu) — không chép tay; thêm ca `s2_seeds = 1` và `s2_seeds = 5`.
+- **Hai hướng cạnh**: tập đích S2 đã thử (`anchor ∪ skipped`) phải **giao** với tập đích cạnh ra và với
+  tập nguồn cạnh vào của các hạt giống (suy từ `relations` của fixture) và **không vượt** hợp hai tập đó.
+- **Top-1 theo BM25 trong nhánh**: tính lại điểm BM25 từ `ChunkIndex` (oracle độc lập) rồi so chunk được
+  đưa lên với đỉnh nhánh; neo phải là đích hoặc tổ tiên của đích. Thêm test dùng câu hỏi **phân biệt được
+  trong nhánh** (`Điều6`: `…:Điều6.Khoản16.Điểma` 34,83 điểm > `…:Điều6` 0,0 điểm) để khẳng định không
+  lấy chunk đầu tệp.
+- **Trần e / đủ N**: `slots == min(cap_s2, ⌊N/2⌋, số đích)` với cap ∈ {1, 2, 3, 4}; `len(Bằng chứng) ==
+  ứng viên gộp + slots` (thay chỗ, không cộng thêm); câu nhiều ứng viên ⇒ đúng N, không trùng, hạng 1..N,
+  tổng ô cấu trúc ≤ ⌊N/2⌋.
+- **Đích bãi bỏ / đích đã có trong N**: suy từ `provisions.jsonl` (trạng thái `bi_bai_bo`) và từ chính
+  hạt giống (đích là hạt giống ⇒ luôn nằm trong N) ⇒ lý do bỏ được khẳng định mà không phụ thuộc thứ hạng.
+- Fixture chỉ **thêm 3 dòng quan hệ ở cuối** (`relations.jsonl` 8 → 11) để neo hai hạt giống mới
+  (`58/VBHN-BXD…#p1:Điều23 → Điều20` là cạnh vào; `…#p1:Điều21 → …#p1:Điều4.Khoản1` là ca neo tổ tiên;
+  `…#p1:Điều21 → 168/2024/NĐ-CP:Điều13` là nhánh nhiều chunk). Không thêm chunk.
+- `src/**` **không đổi** trong bản vá này (không phát hiện lỗi thật của S2).

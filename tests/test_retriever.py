@@ -1090,19 +1090,14 @@ def test_bien_the_b2s3a_bat_s3a_trong_cau_hinh_co_ten():
     assert "s3a" in RT.STEPS
     assert "s3a" not in RT.VARIANTS[RT.DEFAULT_VARIANT].steps
 
-
 # --- Ticket P3-15: S2 trong bộ truy hồi (mở rộng tham chiếu tối thiểu) --------
 
 # Dense tắt: fixture đủ để kiểm cơ chế; số đo hybrid để cho test `integration`.
 S2_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s2"))
-# Hạt giống của `QUERY_MANY` là Điều20 và 35/2024/QH15:Điều11 (top-2 sau gộp).
-S2_SEEDS = ["168/2024/NĐ-CP:Điều20", "35/2024/QH15:Điều11"]
-# Ba đích đầu theo thứ tự cạnh (ra của seed 1 → vào của seed 1 → ra của seed 2).
-S2_PROMOTED = [
-    "168/2024/NĐ-CP:Điều32",
-    "58/VBHN-BXD@2026-07-02#p1:Điều21",
-    "168/2024/NĐ-CP:Điều6.Khoản16.Điểma",
-]
+# Câu hỏi **có từ khoá riêng**: "đua" chỉ có ở Điều 20, "ngồi" chỉ có ở Điều 21 của
+# 58/VBHN-BXD ⇒ đúng hai chunk đó có điểm BM25 > 0, nên hạt giống và kết quả S2
+# không phụ thuộc việc ticket khác thêm dòng vào fixture dùng chung.
+S2_QUERY = "đua ngồi"
 ARTIFACTS = REPO_ROOT / "docs" / "corpus" / "artifacts"
 FINE_BRANCH = "168/2024/NĐ-CP:Điều6.Khoản5"
 POINT_BRANCH = "168/2024/NĐ-CP:Điều6.Khoản16"
@@ -1110,6 +1105,75 @@ POINT_BRANCH = "168/2024/NĐ-CP:Điều6.Khoản16"
 
 def _cung_nhanh(provision_id: str, branch: str) -> bool:
     return provision_id == branch or provision_id.startswith(branch + ".")
+
+
+def _s2_pipeline(retriever, question: str = S2_QUERY) -> RT._Pipeline:
+    """Trạng thái vào bước S2 (chỉ cần chỉ mục) để kiểm phần chọn chunk của đích."""
+    return RT._Pipeline(
+        query=RT.Query.from_text(question), config=S2_CFG, index=retriever._index
+    )
+
+
+def _hang_nhanh(retriever, base: str) -> list[dict]:
+    """Chunk của nhánh provision `base` (chính nó + con cháu), theo thứ tự tệp."""
+    return [
+        chunk
+        for chunk in retriever._index.chunks
+        if _cung_nhanh(chunk["provision_id"], base)
+    ]
+
+
+def _diem_bm25(retriever, question: str) -> dict[str, float]:
+    """Bảng điểm BM25 của câu hỏi trên chỉ mục — oracle độc lập cho "top-1 nhánh"."""
+    from traffic_law_chatbot.retrieval.tokenizer import tokenize
+
+    index = retriever._index
+    return {
+        index.chunks[i]["chunk_id"]: score
+        for i, score in index.bm25.search(tokenize(question), k=len(index.chunks))
+    }
+
+
+def _top_nhanh_theo_bm25(retriever, question: str, base: str) -> str:
+    """Chunk điểm BM25 cao nhất trong nhánh `base` (hoà thì theo thứ tự tệp)."""
+    score = _diem_bm25(retriever, question)
+    position = {chunk["chunk_id"]: n for n, chunk in enumerate(retriever._index.chunks)}
+    return min(
+        _hang_nhanh(retriever, base),
+        key=lambda chunk: (
+            -score.get(chunk["chunk_id"], 0.0),
+            position[chunk["chunk_id"]],
+        ),
+    )["chunk_id"]
+
+
+def _hat_giong_ky_vong(retriever, evidence, m: int) -> list[str]:
+    """m provision phân biệt đầu tiên theo thứ tự ứng viên của bước trước S2."""
+    by_id = {c["chunk_id"]: c["provision_id"] for c in retriever._index.chunks}
+    seeds: list[str] = []
+    for chunk_id in evidence.trace["steps"]["bm25"]["ranked"]:
+        provision_id = by_id[chunk_id]
+        if provision_id not in seeds:
+            seeds.append(provision_id)
+        if len(seeds) >= m:
+            break
+    return seeds
+
+
+def _dich_theo_huong(retriever, seed: str, *, huong_ra: bool) -> set[str]:
+    """Provision đích của các Quan hệ tham chiếu của `seed` theo một hướng."""
+    rows = [r for r in retriever.relations if r.get("kind") == "tham_chieu"]
+    if huong_ra:
+        return {
+            r["target_id"]
+            for r in rows
+            if r.get("source_id") == seed and r.get("target_id")
+        }
+    return {
+        r["source_id"]
+        for r in rows
+        if r.get("target_id") == seed and r.get("source_id")
+    }
 
 
 def test_s2_mac_dinh_tat_va_chi_bat_khi_duoc_chon(retriever):
@@ -1136,74 +1200,159 @@ def test_s2_mac_dinh_tat_va_chi_bat_khi_duoc_chon(retriever):
     assert with_s2.trace["steps"]["s2"]["slots"] == 0
 
 
-def test_s2_mo_rong_hai_huong_va_top1_chunk_trong_nhanh(retriever):
-    """Ô 2 (a): đúng m hạt giống, đúng hướng cạnh (ra và vào), top-1 chunk mỗi đích
-    theo điểm BM25, tối đa e ô, Bằng chứng vẫn đủ N."""
-    config = replace(S2_CFG, steps=("bm25", "s2"))
-    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
+def test_s2_hat_giong_va_hai_huong_canh(retriever):
+    """Ô 2 (a): đúng m hạt giống lấy từ top-m ứng viên nội dung; theo **cả cạnh ra và
+    cạnh vào**; đích bãi bỏ bị bỏ; đích đã nằm trong N không tiêu ô.
+
+    Kỳ vọng suy từ chính bước trước S2 (`bm25` trong vết) và từ dữ liệu quan hệ của
+    fixture, không chép tay danh sách theo thứ hạng.
+    """
+    evidence = retriever.search(RT.Query.from_text(S2_QUERY), S2_CFG)
     info = evidence.trace["steps"]["s2"]
-    assert info["seeds"] == S2_SEEDS  # đúng m = 2 hạt giống, khử trùng theo provision
-    assert info["ranked"] == S2_PROMOTED + ["58/VBHN-BXD@2026-07-02#p1:Điều4"]
-    assert info["slots"] == config.cap_s2 == 3  # tối đa e ô
-    assert [c.chunk_id for c in evidence.chunks[:3]] == S2_PROMOTED
-    assert [c.step for c in evidence.chunks[:3]] == ["s2"] * 3
-    assert len(evidence.chunks) == RT.BUDGET  # thay chỗ, không cộng thêm
-    assert [c.rank for c in evidence.chunks] == list(range(1, RT.BUDGET + 1))
-    assert len({c.chunk_id for c in evidence.chunks}) == RT.BUDGET
+    assert info["seeds"] == _hat_giong_ky_vong(retriever, evidence, S2_CFG.s2_seeds)
+    assert len(info["seeds"]) == S2_CFG.s2_seeds
+    assert len(set(info["seeds"])) == len(info["seeds"])  # khử trùng theo provision
 
-    # Cạnh **vào** (Điều21 → Điều20) cũng sinh đích, không chỉ cạnh ra.
-    assert "58/VBHN-BXD@2026-07-02#p1:Điều21" in info["ranked"]
-    # Top-1 theo **BM25** của nhánh: nhánh Điều6 có chunk đầu tệp là `…:Điều6`,
-    # nhưng điểm câu hỏi cao nhất thuộc `…:Điều6.Khoản16.Điểma`.
-    assert info["anchor"]["168/2024/NĐ-CP:Điều6"] == "168/2024/NĐ-CP:Điều6"
-    assert "168/2024/NĐ-CP:Điều6" not in info["ranked"]
-    assert "168/2024/NĐ-CP:Điều6.Khoản16.Điểma" in info["ranked"]
-    # Đích không nằm trong hạt giống ⇒ ô thay chỗ ứng viên điểm thấp nhất, hạt giống
-    # vẫn còn trong Bằng chứng nhưng tụt hạng.
-    assert [
-        c.rank for c in evidence.chunks if c.chunk_id == "168/2024/NĐ-CP:Điều20"
-    ] == [4]
-
-
-def test_s2_bo_dich_bi_bai_bo_va_dich_da_co_trong_N(retriever):
-    """Ô 2 (b): đích bị bãi bỏ không kéo chunk tổ tiên vào; đích đã nằm trong N không
-    chiếm ô vô ích."""
-    info = retriever.search(RT.Query.from_text(QUERY_MANY), S2_CFG).trace["steps"]["s2"]
-    # `Điều17.Khoản1` bị bãi bỏ và không có chunk; tổ tiên `Điều17` **có** chunk nên
-    # nếu thiếu kiểm trạng thái thì nó đã được kéo vào (lý do sẽ là "da_co_trong_N").
-    assert info["skipped"]["168/2024/NĐ-CP:Điều17.Khoản1"] == "bi_bai_bo"
-    assert "168/2024/NĐ-CP:Điều17" not in info["ranked"]
-    assert info["skipped"]["168/2024/NĐ-CP:Điều5"] == "da_co_trong_N"
-    assert "168/2024/NĐ-CP:Điều5" not in info["ranked"]
-
-
-def test_s2_tran_e_va_neo_to_tien(retriever):
-    """Ô 2 (c): trần e cắt đích cuối; nâng trần thì đích vào bằng **neo tổ tiên**
-    (provision gộp vào chunk của tổ tiên)."""
-    one = retriever.search(RT.Query.from_text(QUERY_MANY), replace(S2_CFG, cap_s2=1))
-    assert one.trace["steps"]["s2"]["slots"] == 1
-    assert [c.chunk_id for c in one.chunks if c.step == "s2"] == S2_PROMOTED[:1]
-
-    wide = retriever.search(RT.Query.from_text(QUERY_MANY), replace(S2_CFG, cap_s2=4))
-    info = wide.trace["steps"]["s2"]
-    assert info["ranked"][-1] == "58/VBHN-BXD@2026-07-02#p1:Điều4"
-    assert info["anchor"]["58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản1"] == (
-        "58/VBHN-BXD@2026-07-02#p1:Điều4"  # đích không có chunk riêng
+    tried = set(info["anchor"]) | set(info["skipped"])
+    out_edges = set().union(
+        *[_dich_theo_huong(retriever, seed, huong_ra=True) for seed in info["seeds"]]
     )
-    assert [c.chunk_id for c in wide.chunks[:4]] == [
-        *S2_PROMOTED,
-        "58/VBHN-BXD@2026-07-02#p1:Điều4",
-    ]
-    assert len(wide.chunks) == RT.BUDGET
+    in_edges = set().union(
+        *[_dich_theo_huong(retriever, seed, huong_ra=False) for seed in info["seeds"]]
+    )
+    assert tried & out_edges  # cạnh RA có sinh đích
+    assert tried & in_edges  # cạnh VÀO cũng được theo
+    # không theo cạnh của provision ngoài hạt giống
+    assert tried <= (out_edges | in_edges)
+
+    # Đích **đã nằm trong N** (chính hạt giống): bỏ, không tiêu ô, vẫn ở lại Bằng chứng.
+    in_n = {t for t in info["skipped"] if t in info["seeds"]}
+    assert in_n and {info["skipped"][t] for t in in_n} == {"da_co_trong_N"}
+    assert not (in_n & set(info["ranked"]))
+    assert in_n <= {chunk.provision_id for chunk in evidence.chunks}
+    assert not (in_n & {c.chunk_id for c in evidence.chunks if c.step == "s2"})
+
+    # Đích bị bãi bỏ: không chunk, không vào Bằng chứng (dù tổ tiên có chunk).
+    repealed = {
+        row.get("id")
+        for row in retriever.provisions
+        if row.get("status") == "bi_bai_bo"
+    }
+    targets_repealed = tried & repealed
+    assert targets_repealed  # fixture có đích bãi bỏ trên đường đi của hạt giống
+    assert {info["skipped"][t] for t in targets_repealed} == {"bi_bai_bo"}
+    assert not (targets_repealed & set(info["ranked"]))
+
+
+def test_s2_chunk_dich_la_top1_chunk_cua_nhanh_theo_bm25(retriever):
+    """Ô 2 (b): mỗi đích lấy **top-1 chunk trong nhánh theo điểm BM25**; neo là chính
+    đích hoặc tổ tiên gần nhất có chunk; không lấy chunk ngoài nhánh."""
+    info = retriever.search(RT.Query.from_text(S2_QUERY), S2_CFG).trace["steps"]["s2"]
+    assert len(info["ranked"]) > S2_CFG.cap_s2  # có đích vượt trần để kiểm cả hai
+    assert len(info["anchor"]) == len(info["ranked"])
+    for chunk_id, target in zip(info["ranked"], info["anchor"]):
+        anchor = info["anchor"][target]
+        assert anchor == target or target.startswith(anchor + ".")
+        assert chunk_id == _top_nhanh_theo_bm25(retriever, S2_QUERY, anchor)
+        assert _cung_nhanh(
+            next(
+                c["provision_id"]
+                for c in retriever._index.chunks
+                if c["chunk_id"] == chunk_id
+            ),
+            anchor,
+        )
+
+
+def test_s2_tran_e_va_bang_chung_du_N(retriever):
+    """Ô 2 (c): tối đa e = `cap_s2` ô; thay chỗ ứng viên thấp nhất nên Bằng chứng vẫn
+    đủ N khi còn ứng viên; ô không lấp được trả lại ứng viên kế tiếp."""
+    for cap in (1, 2, S2_CFG.cap_s2, S2_CFG.cap_s2 + 1):
+        config = replace(S2_CFG, cap_s2=cap)
+        evidence = retriever.search(RT.Query.from_text(S2_QUERY), config)
+        info = evidence.trace["steps"]["s2"]
+        assert info["slots"] == min(cap, S2_CFG.cap_structural, len(info["ranked"]))
+        promoted = [c.chunk_id for c in evidence.chunks if c.step == "s2"]
+        assert promoted == info["ranked"][: info["slots"]]
+        # bỏ đúng `slots` ô chứ không cộng thêm: ứng viên gộp + ô cấu trúc
+        assert (
+            len(evidence.chunks)
+            == evidence.trace["steps"]["bm25"]["candidates"] + info["slots"]
+        )
+
+    # Câu nhiều ứng viên (≥ N) ⇒ Bằng chứng đúng N, trần cấu trúc không bị vượt.
+    full = retriever.search(RT.Query.from_text(QUERY_MANY), S2_CFG)
+    assert len(full.chunks) == RT.BUDGET
+    assert [c.rank for c in full.chunks] == list(range(1, RT.BUDGET + 1))
+    assert len({c.chunk_id for c in full.chunks}) == RT.BUDGET
+    structural = [c for c in full.chunks if c.step in RT.STRUCTURAL_STEPS]
+    assert len(structural) <= S2_CFG.cap_structural
+    assert len(full.chunks) - len(structural) >= RT.BUDGET - S2_CFG.cap_structural
 
 
 def test_s2_dung_dung_m_hat_giong(retriever):
-    """Ô 2 (d): m là tham số cấu hình — m = 1 thì chỉ cạnh của hạt giống đầu."""
-    one = retriever.search(RT.Query.from_text(QUERY_MANY), replace(S2_CFG, s2_seeds=1))
-    info = one.trace["steps"]["s2"]
-    assert info["seeds"] == S2_SEEDS[:1]
-    assert info["ranked"] == S2_PROMOTED[:2]
-    assert len(one.chunks) == RT.BUDGET
+    """Ô 2 (d): m là tham số cấu hình — m = 1 chỉ theo cạnh của hạt giống đầu; m lớn
+    hơn số provision phân biệt của câu thì không bịa thêm hạt giống."""
+    two = retriever.search(RT.Query.from_text(S2_QUERY), S2_CFG)
+    seeds = two.trace["steps"]["s2"]["seeds"]
+    one = retriever.search(RT.Query.from_text(S2_QUERY), replace(S2_CFG, s2_seeds=1))
+    info_one = one.trace["steps"]["s2"]
+    assert info_one["seeds"] == seeds[:1]
+    for target in list(info_one["anchor"]) + list(info_one["skipped"]):
+        assert (
+            target in _dich_theo_huong(retriever, seeds[0], huong_ra=True)
+            or target in _dich_theo_huong(retriever, seeds[0], huong_ra=False)
+        )
+    nhieu = retriever.search(RT.Query.from_text(S2_QUERY), replace(S2_CFG, s2_seeds=5))
+    assert nhieu.trace["steps"]["s2"]["seeds"] == seeds
+
+
+def test_s2_neo_to_tien_va_dich_khong_co_chunk(retriever):
+    """Ô 2 (e): đích gộp vào chunk tổ tiên thì neo là tổ tiên gần nhất có chunk; đích
+    bãi bỏ bị bỏ (dù tổ tiên có chunk); hết đường leo ⇒ không có chunk."""
+    state = _s2_pipeline(retriever)
+    # Provision không có chunk riêng: text nằm trong chunk của tổ tiên.
+    gop = "58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản1"
+    assert not _hang_nhanh(retriever, gop)
+    chunk, anchor, reason = RT._s2_target_chunk(state, gop, S2_QUERY, set())
+    assert reason == "" and anchor == "58/VBHN-BXD@2026-07-02#p1:Điều4"
+    assert _cung_nhanh(chunk["provision_id"], anchor)
+    assert chunk["chunk_id"] == _top_nhanh_theo_bm25(retriever, S2_QUERY, anchor)
+
+    # Đích bãi bỏ: tổ tiên **có** chunk nên nếu thiếu kiểm trạng thái thì đã kéo vào.
+    bai_bo = "168/2024/NĐ-CP:Điều17.Khoản1"
+    assert not _hang_nhanh(retriever, bai_bo)
+    assert _hang_nhanh(retriever, "168/2024/NĐ-CP:Điều17")
+    assert RT._s2_target_chunk(state, bai_bo, S2_QUERY, {bai_bo}) == (
+        None,
+        "",
+        "bi_bai_bo",
+    )
+
+    # Đích ngoài corpus: hết đường leo ⇒ không có chunk (không bịa địa chỉ).
+    assert RT._s2_target_chunk(state, "999/9999/NĐ-CP:Điều1", S2_QUERY, set()) == (
+        None,
+        "",
+        "khong_co_chunk",
+    )
+
+
+def test_s2_chunk_dich_khong_phai_chunk_dau_tep_khi_bm25_phan_biet(retriever):
+    """Ô 2 (b): trong nhánh, chunk được chọn là chunk **điểm BM25 cao nhất** của câu
+    hỏi, không phải chunk đầu tiên trong văn bản/tệp."""
+    question = "không chấp hành hiệu lệnh của đèn tín hiệu giao thông"
+    target = "168/2024/NĐ-CP:Điều6"
+    branch = _hang_nhanh(retriever, target)
+    assert len(branch) > 1
+    dau_tep = branch[0]["chunk_id"]
+    score = _diem_bm25(retriever, question)
+    chunk, anchor, reason = RT._s2_target_chunk(
+        _s2_pipeline(retriever, question), target, question, set()
+    )
+    assert reason == "" and anchor == target
+    assert chunk["chunk_id"] == _top_nhanh_theo_bm25(retriever, question, target)
+    assert score[chunk["chunk_id"]] > score.get(dau_tep, 0.0)  # câu hỏi phân biệt được
+    assert chunk["chunk_id"] != dau_tep
 
 
 def test_s2_uu_tien_thap_nhat_nhuong_o_cho_s1_va_khong_vuot_tran(retriever):
