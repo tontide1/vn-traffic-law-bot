@@ -15,10 +15,13 @@ from pathlib import Path
 import pytest
 
 from traffic_law_chatbot.retrieval import chunk_index as CI
+from traffic_law_chatbot.retrieval import embed_index as EI
 from traffic_law_chatbot.retrieval import retriever as RT
 
 FIXTURE = Path(__file__).parent / "fixtures" / "p3-artifacts"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Ô của bộ đệm dense (url, collection) mà bước `dense` sẽ hỏi tới.
+DENSE_KEY = RT._dense_url_collection()
 # `QUERY_MANY` khớp hơn N chunk của fixture; `QUERY_FEW` khớp rất ít.
 QUERY_MANY = "xe ô tô đường giao thông"
 QUERY_FEW = "nồng độ cồn trong máu"
@@ -87,6 +90,8 @@ def test_vet_co_ma_ban_corpus_ten_bien_the_va_ma_bam(retriever):
     assert evidence.trace["config_hash"] == RT.VARIANTS["b0"].config_hash
     assert evidence.trace["steps"]["bm25"]["candidates"] >= RT.BUDGET
     assert evidence.notes == () and evidence.degraded is False
+    assert evidence.trace["degraded"] is False
+    assert evidence.trace["degraded_reason"] is None
 
 
 def test_ma_bam_cau_hinh_on_dinh_giua_cac_tien_trinh():
@@ -218,24 +223,132 @@ def test_dense_tat_thi_ha_cap_co_co_khong_nem(retriever, monkeypatch):
     assert hybrid.chunks  # nhánh BM25 vẫn cho ứng viên
 
 
-def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
-    """Chunk hybrid mang nhãn BM25 / dense / hợp nhất (ticket 09)."""
-    from traffic_law_chatbot.retrieval import embed_index as EI
+def _nem(loi: Exception):
+    def boom(*args, **kwargs):
+        raise loi
 
+    return boom
+
+
+def _loi_qdrant(monkeypatch) -> None:
+    """(a) Qdrant tắt: nhúng đã xong nhưng `query_points` lỗi kết nối."""
+    class _Client:
+        def query_points(self, **kwargs):
+            raise ConnectionError("Qdrant tắt")
+
+    monkeypatch.setattr(
+        RT, "_DENSE_BACKEND", {DENSE_KEY: {"model": object(), "client": _Client()}}
+    )
+    monkeypatch.setattr(EI, "embed_texts", lambda model, texts, **kwargs: [[0.0] * 4])
+
+
+def _loi_nap_model(monkeypatch) -> None:
+    """(b) mô hình nhúng chưa nạp / lỗi nạp."""
+    monkeypatch.setattr(RT, "_DENSE_BACKEND", {})
+    monkeypatch.setattr(EI, "load_model", _nem(RuntimeError("không nạp được model")))
+
+
+def _thieu_extra_embed(monkeypatch) -> None:
+    """(c) máy không có extra `embed`: `import torch` lỗi, không kéo model thật."""
+    monkeypatch.setattr(RT, "_DENSE_BACKEND", {})
+    monkeypatch.setitem(sys.modules, "torch", None)
+
+
+@pytest.mark.parametrize(
+    ("gieo_loi", "ma_loi"),
+    [
+        (_loi_qdrant, "ConnectionError"),
+        (_loi_nap_model, "RuntimeError"),
+        (_thieu_extra_embed, "ModuleNotFoundError"),
+    ],
+    ids=["qdrant-ngat", "model-khong-nap", "thieu-extra-embed"],
+)
+def test_ba_nguyen_nhan_dense_loi_deu_ha_cap_sach(
+    retriever, monkeypatch, gieo_loi, ma_loi
+):
+    """Ba nguyên nhân hạ cấp (spec P3, mục *Chế độ hạn chế*): Bằng chứng vẫn đủ N
+    chunk từ BM25, cờ hạn chế bật, lý do có ở cả Bằng chứng lẫn vết, không ném."""
+    gieo_loi(monkeypatch)
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b2"])
+    assert len(evidence.chunks) == RT.BUDGET
+    assert evidence.degraded is True
+    assert ma_loi in (evidence.degraded_reason or "")
+    assert evidence.trace["degraded"] is True
+    assert evidence.trace["degraded_reason"] == evidence.degraded_reason
+    assert evidence.trace["steps"]["dense"]["degraded"] is True
+    assert {chunk.step for chunk in evidence.chunks} <= {"bm25", "hop_nhat"}
+
+
+def test_dense_loi_nua_chung_ha_cap_sach_roi_tu_phuc_hoi(retriever, monkeypatch):
+    """Lỗi giữa chừng (phần 1 nhúng xong, phần 2 Qdrant lỗi) không để lại trạng thái
+    lửng: khoá GPU nhả, kết quả dở dang bỏ; lần gọi sau dense trở lại thì hybrid
+    bình thường mà không nạp lại model hay dựng lại bộ truy hồi (spec P3)."""
+    chunk = retriever._index.chunks[0]
+    loads: list[int] = []
+    calls: list[str] = []
+
+    def dem_model(*args, **kwargs):
+        loads.append(1)
+        return object()
+
+    def loi_giua_chung(client, model, query, *, k=5, collection=None):
+        calls.append(query)
+        if len(calls) == 2:
+            raise ConnectionError("Qdrant ngắt giữa chừng")
+        return [{"id": EI.point_id(chunk["chunk_id"]), "score": 1.0, "payload": {}}]
+
+    monkeypatch.setattr(RT, "_DENSE_BACKEND", {})
+    monkeypatch.setattr(EI, "load_model", dem_model)
+    monkeypatch.setattr(EI, "_client", lambda url: object())
+    monkeypatch.setattr(EI, "search_dense", loi_giua_chung)
+    query = RT.Query(parts=(QUERY_MANY, QUERY_FEW))
+
+    first = retriever.search(query, RT.VARIANTS["b2"])
+    assert first.degraded is True
+    assert "ConnectionError" in (first.degraded_reason or "")
+    assert len(first.chunks) == RT.BUDGET  # BM25 vẫn đủ N, bỏ kết quả dở dang
+    assert RT._GPU_LOCK.locked() is False  # khoá GPU đã nhả, không kẹt
+    assert len(loads) == 1  # model nạp một lần, nằm trong bộ đệm
+
+    second = retriever.search(query, RT.VARIANTS["b2"])
+    assert second.degraded is False and second.degraded_reason is None
+    assert second.trace["degraded"] is False
+    assert second.trace["steps"]["dense"]["candidates"] >= 1
+    assert len(loads) == 1  # lần sau thử lại Qdrant với backend cũ
+
+
+def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
+    """Chunk hybrid mang nhãn BM25 / dense / hợp nhất (ticket 09); dense bình thường
+    thì cờ hạn chế tắt và kết quả không đổi (ticket 11)."""
     chunk = retriever._index.chunks[0]
 
     def fake_search(client, model, query, *, k=5, collection=None):
         return [{"id": EI.point_id(chunk["chunk_id"]), "score": 1.0, "payload": {}}]
 
     monkeypatch.setitem(
-        RT._DENSE_BACKEND, ("http://127.0.0.1:6333", EI.COLLECTION),
-        {"model": object(), "client": object()},
+        RT._DENSE_BACKEND, DENSE_KEY, {"model": object(), "client": object()}
     )
     monkeypatch.setattr(EI, "search_dense", fake_search)
     evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b2"])
-    assert evidence.degraded is False
+    assert evidence.degraded is False and evidence.degraded_reason is None
+    assert evidence.trace["degraded"] is False
+    assert evidence.trace["degraded_reason"] is None
     assert {c.step for c in evidence.chunks} <= {"bm25", "dense", "hop_nhat"}
     assert "hop_nhat" in {c.step for c in evidence.chunks}
+
+    # Thứ tự chunk hybrid giữ nguyên như ticket 09 (ticket 11 chỉ thêm cờ + lý do).
+    assert [(c.chunk_id, c.rank) for c in evidence.chunks] == [
+        ("168/2024/NĐ-CP:Điều1", 1),
+        ("168/2024/NĐ-CP:Điều20", 2),
+        ("35/2024/QH15:Điều11", 3),
+        ("168/2024/NĐ-CP:Điều5", 4),
+        ("35/2024/QH15:Điều10", 5),
+        ("35/2024/QH15:Điều1", 6),
+        ("168/2024/NĐ-CP:Điều17", 7),
+        ("35/2024/QH15:Điều12", 8),
+        ("168/2024/NĐ-CP:Điều5.Khoản5.Điểma", 9),
+        ("58/VBHN-BXD@2026-07-02#p1:Điều1", 10),
+    ]
 
 
 def _fake_scorer(monkeypatch, seen, scores=None):

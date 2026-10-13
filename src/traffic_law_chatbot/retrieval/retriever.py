@@ -250,14 +250,17 @@ def _step_dense(state: _Pipeline) -> None:
     """Bước nội dung của `b1`: nhúng truy vấn (qua khoá GPU) + tìm trong Qdrant.
 
     Mỗi phần lấy `pool` ứng viên rồi gộp round-robin như `bm25`; chunk mang nhãn
-    `dense`. Dense tắt (thiếu model/Qdrant) thì hạ cấp: không ứng viên nào, ghi
-    `degraded_reason` để `search` bật cờ hạn chế thay vì ném lỗi (spec P3).
+    `dense`. Dense tắt (thiếu extra, model/Qdrant lỗi) thì hạ cấp: không ứng viên
+    nào, ghi `degraded_reason` để `search` bật cờ hạn chế thay vì ném lỗi (spec P3,
+    mục *Chế độ hạn chế*). Hạ cấp **theo từng lần gọi**: không nhớ kết quả hỏng,
+    lần sau vẫn thử lại dense (bộ đệm chỉ giữ model/client, không giữ ứng viên).
     """
-    from traffic_law_chatbot.retrieval import embed_index as EI
-
-    url, collection = _dense_url_collection()
     depth = max(state.config.budget, state.config.pool)
     try:
+        # Trong `try`: máy thiếu extra `embed` thì chính lệnh nhập này cũng lỗi.
+        from traffic_law_chatbot.retrieval import embed_index as EI
+
+        url, collection = _dense_url_collection()
         backend = _dense_backend(url, collection)
         by_point = {EI.point_id(c["chunk_id"]): c for c in state.index.chunks}
         per_part: list[list[dict]] = []
@@ -446,6 +449,8 @@ class Retriever:
                 "corpus": self.corpus_code,
                 "variant": cfg.name,
                 "config_hash": cfg.config_hash,
+                "degraded": degraded,
+                "degraded_reason": state.degraded_reason,
                 "steps": state.steps,
             },
         )
