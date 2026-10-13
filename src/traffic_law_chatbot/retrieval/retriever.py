@@ -17,7 +17,8 @@ ngân sách của chúng nằm trong `VariantConfig`, không hard-code trong t�
 Tầng trên (chủ đề 2/3) đọc: `Evidence.chunks` (đủ trường để làm Kiểm tra trích dẫn),
 `Evidence.notes` (Ghi chú hiệu lực — dữ liệu có cấu trúc do code sinh, ticket 14 điền),
 `Evidence.degraded` (cờ chế độ hạn chế, ticket 11 điền), `Evidence.trace` (mã Bản
-corpus, tên Biến thể, mã băm cấu hình, kết quả từng bước) để ghi trace.
+corpus, tên Biến thể, mã băm cấu hình, kết quả kiểm mã Bản corpus lúc khởi động —
+`startup`, ticket 10 — và kết quả từng bước) để ghi trace.
 """
 
 from __future__ import annotations
@@ -26,11 +27,12 @@ import hashlib
 import json
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build
+from traffic_law_chatbot.retrieval import startup
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
 from traffic_law_chatbot.retrieval.chunk_index import STATUS_LIVE, ChunkIndex
 
@@ -213,7 +215,6 @@ def _step_bm25(state: _Pipeline) -> None:
     state.steps["bm25"]["ranked"] = [c["chunk_id"] for c, _ in merged]
 
 
-
 def _dense_backend(url: str, collection: str) -> dict:
     """Model nhúng + client Qdrant dùng chung, nạp lười trong khoá GPU.
 
@@ -259,8 +260,11 @@ def _step_dense(state: _Pipeline) -> None:
         for part in state.query.parts:
             with _GPU_LOCK:
                 hits = EI.search_dense(
-                    backend["client"], backend["model"], part,
-                    k=depth, collection=collection,
+                    backend["client"],
+                    backend["model"],
+                    part,
+                    k=depth,
+                    collection=collection,
                 )
             per_part.append([by_point[h["id"]] for h in hits if h["id"] in by_point])
     except Exception as exc:  # noqa: BLE001 - mọi lỗi dense đều hạ cấp, không ném
@@ -320,16 +324,32 @@ STEPS["rrf"] = _step_rrf
 class Retriever:
     """Bộ truy hồi của một Bản corpus: dựng một lần, gọi đồng bộ, không phụ thuộc PG."""
 
-    def __init__(self, *, chunks: list[dict], corpus_code: str) -> None:
+    def __init__(
+        self, *, chunks: list[dict], corpus_code: str, startup: dict | None = None
+    ) -> None:
         self.corpus_code = corpus_code
+        self.startup = startup or {}
         self._index = ChunkIndex.build(chunks)
 
     @classmethod
-    def build(cls, artifacts: Path | None = None) -> "Retriever":
-        """Dựng từ artifact của Bản corpus (tệp chunk sẵn sàng index, ADR-0008)."""
+    def build(
+        cls,
+        artifacts: Path | None = None,
+        *,
+        sources: Mapping[str, startup.Reader] | None = None,
+    ) -> "Retriever":
+        """Dựng từ artifact của Bản corpus (tệp chunk sẵn sàng index, ADR-0008).
+
+        `sources` là các nguồn ngoài để kiểm mã Bản corpus lúc khởi động (ticket P3-10);
+        mặc định `{}` nên test/fixture không cần Qdrant hay PG (sản phẩm truyền
+        `sources=startup.LIVE_SOURCES`).
+        """
         directory = artifacts or build.COMMITTED
         chunks, code = read_chunks(directory / CHUNKS_FILENAME)
-        return cls(chunks=chunks, corpus_code=code)
+        report = startup.verify(
+            directory, corpus_code=code, chunk_count=len(chunks), sources=sources
+        )
+        return cls(chunks=chunks, corpus_code=code, startup=report)
 
     def search(self, query: Query, config: VariantConfig | None = None) -> Evidence:
         """Chạy các bước của `config` theo thứ tự, cắt đúng N chunk, trả Bằng chứng."""
@@ -371,6 +391,7 @@ class Retriever:
                 "corpus": self.corpus_code,
                 "variant": cfg.name,
                 "config_hash": cfg.config_hash,
+                "startup": self.startup,
                 "steps": state.steps,
             },
         )
