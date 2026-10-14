@@ -71,5 +71,20 @@ ID cũ bị thay bởi bản mới (không xoá được, coi như superseded): 
 - Bảng màu v6 (phẳng, không gradient): primary `#60A5FA` (blue-400, hover `#4D94F2`), ink `#2E3E58`, nền `#FAFCFE`, viền `#EDF3FB`, chip "Hỏi thử" `#F2F7FE`/`#4D94F2`.
 - **Việc nối theo ADR-0023 khi roll phong cách sang màn khác:** sửa màn "Từ chối" (`15569781372903574642`) — hiện câu từ chối còn nêu "50 văn bản (cập nhật 08/10/2026)"; phải đổi thành mô tả phạm vi bằng lời, không số đếm/ngày.
 
+**15/10/2026 — ROLL v6 SANG 7 MÀN HỘI THOẠI (đã làm, chủ dự án duyệt "làm 1, 2"):** cả 7 màn chuyển sang **blue pastel + Be Vietnam Pro** (cùng bảng màu Trang chủ v6). Cách làm: swap bảng màu + font trên HTML rồi upload lại (mỗi lần upload tạo màn mới).
+
+| Màn | ID mới (dùng làm gốc) | ID cũ (superseded) |
+|---|---|---|
+| Đang trả lời | `6078239319028810769` | `11591446753769581311` |
+| Panel nguyên văn (desktop) | `4067330738190538743` | `1348332777801457195`, `8752714896543866113`, `7945779893733910219` |
+| Cảnh báo con số | `14423470053585239437` | `3241743470081379269`, `9151191990863872128`, `12708044409540979287` |
+| Chế độ hạn chế | `3608599791073448712` | `2351183490372799402` |
+| Từ chối | `4940227511215880923` | `15569781372903574642` |
+| Mobile, panel sheet | `12789148824852541199` | `6197103604239174361` |
+
+- Màn "Từ chối" đã sửa theo **ADR-0023**: bỏ "cơ sở dữ liệu gồm 50 văn bản (cập nhật 08/10/2026)", thay bằng "(luật, nghị định, thông tư giao thông đường bộ)" — mô tả bằng lời, không số đếm/ngày.
+- Ảnh xuất `docs/mockup/` (6 tệp chat) đã cập nhật theo bản mới; Ticket 08 (frontend) code theo bản blue pastel này.
+- Nit đã vá: pill "Đính kèm ảnh/biên bản" / "Tra cứu văn bản" trong composer của 2 màn cột hẹp (panel, cảnh báo) từng xuống 2 dòng — đã thêm `whitespace-nowrap` và upload lại (ID mới ở bảng trên).
+
 **15/10/2026 — CHỦ DỰ ÁN DUYỆT:** "duyệt" (chủ dự án, phiên Arch). Trang chủ v6 blue pastel là **gốc phong cách cho các màn sau**. Ticket đóng (`done`). Còn mở (không thuộc 4 ô kiểm): dark mode; quyết định roll v6 sang 7 màn hội thoại/panel; sửa màn "Từ chối" theo ADR-0023 khi roll.
 

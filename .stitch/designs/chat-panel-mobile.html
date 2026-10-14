@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trợ lý luật giao thông — Mobile (panel nguyên văn)</title>
-  <!-- Google Fonts: IBM Plex Sans only -->
+  <!-- Google Fonts: Be Vietnam Pro -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
@@ -16,39 +16,39 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['"IBM Plex Sans"', 'sans-serif'] },
+          fontFamily: { sans: ['"Be Vietnam Pro"', 'sans-serif'] },
         }
       }
     }
   </script>
   <style>
-    * { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif !important; box-sizing: border-box; }
+    * { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important; box-sizing: border-box; }
     .bg-dot-grid {
-      background-color: #F8FAFC;
-      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-color: #FAFCFE;
+      background-image: radial-gradient(#D5E3F5 1px, transparent 1px);
       background-size: 24px 24px;
     }
     .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #CBD5E1; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #D5E3F5; border-radius: 9999px; }
   </style>
 </head>
-<body class="w-screen h-screen overflow-hidden bg-[#F8FAFC] text-[#334155] antialiased">
+<body class="w-screen h-screen overflow-hidden bg-[#FAFCFE] text-[#4A5A72] antialiased">
 
   <div class="relative w-full h-full flex flex-col">
 
     <!-- ======== Phone top bar ======== -->
-    <header class="h-12 py-3 px-4 border-b border-[#E2E8F0]/80 bg-white/90 backdrop-blur-sm flex items-center justify-between flex-shrink-0 z-10">
+    <header class="h-12 py-3 px-4 border-b border-[#EDF3FB]/80 bg-white/90 backdrop-blur-sm flex items-center justify-between flex-shrink-0 z-10">
       <div class="flex items-center gap-2">
-        <button class="p-1.5 -ml-1.5 rounded-lg hover:bg-black/5 text-[#475569]" title="Mở thanh bên">
+        <button class="p-1.5 -ml-1.5 rounded-lg hover:bg-black/5 text-[#68788E]" title="Mở thanh bên">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
-        <h1 class="text-[15px] font-semibold text-[#0F172A] tracking-tight truncate">Vượt đèn đỏ xe máy</h1>
+        <h1 class="text-[15px] font-semibold text-[#2E3E58] tracking-tight truncate">Vượt đèn đỏ xe máy</h1>
       </div>
       <div class="flex items-center gap-1">
-        <button class="w-8 h-8 rounded-lg hover:bg-black/5 text-[#64748B] flex items-center justify-center" title="Chuyển chế độ giao diện">
+        <button class="w-8 h-8 rounded-lg hover:bg-black/5 text-[#68788E] flex items-center justify-center" title="Chuyển chế độ giao diện">
           <i data-lucide="sun" class="w-4 h-4"></i>
         </button>
-        <button class="w-8 h-8 rounded-lg hover:bg-black/5 text-[#64748B] flex items-center justify-center" title="Trợ giúp">
+        <button class="w-8 h-8 rounded-lg hover:bg-black/5 text-[#68788E] flex items-center justify-center" title="Trợ giúp">
           <i data-lucide="help-circle" class="w-4 h-4"></i>
         </button>
       </div>
@@ -59,16 +59,16 @@
 
       <!-- User message -->
       <div class="flex justify-end">
-        <div class="bg-[#2563EB] text-white text-[14px] leading-relaxed px-3.5 py-2.5 rounded-2xl rounded-br-[4px] shadow-sm max-w-[85%]">
+        <div class="bg-[#60A5FA] text-white text-[14px] leading-relaxed px-3.5 py-2.5 rounded-2xl rounded-br-[4px] shadow-sm max-w-[85%]">
           Đi xe máy vượt đèn đỏ bị phạt bao nhiêu?
         </div>
       </div>
 
       <!-- Assistant answer -->
       <div class="flex items-start gap-2.5">
-        <div class="w-7 h-7 rounded-full bg-[#0F172A] flex-shrink-0 flex items-center justify-center mt-0.5">
+        <div class="w-7 h-7 rounded-full bg-[#2E3E58] flex-shrink-0 flex items-center justify-center mt-0.5">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
-            <rect x="7" y="3" width="10" height="18" rx="2.5" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+            <rect x="7" y="3" width="10" height="18" rx="2.5" fill="#2E3E58" stroke="#4A5A72" stroke-width="1.2"/>
             <circle cx="12" cy="7" r="1.7" fill="#EF4444"/>
             <circle cx="12" cy="12" r="1.7" fill="#F59E0B"/>
             <circle cx="12" cy="17" r="1.7" fill="#10B981"/>
@@ -76,44 +76,44 @@
         </div>
 
         <div class="flex-1 flex flex-col gap-2.5 min-w-0">
-          <p class="text-[15px] font-bold text-[#0F172A] leading-snug">
+          <p class="text-[15px] font-bold text-[#2E3E58] leading-snug">
             Phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng và trừ 04 điểm giấy phép lái xe.
           </p>
-          <p class="text-[14px] text-[#334155] leading-[1.65]">
+          <p class="text-[14px] text-[#4A5A72] leading-[1.65]">
             Người điều khiển xe mô tô, xe gắn máy không chấp hành hiệu lệnh của đèn tín hiệu giao thông bị phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng
-            <a href="#" class="inline-flex items-center justify-center px-1.5 py-0.2 mx-0.5 rounded-full bg-[#DBEAFE] text-[#1D4ED8] font-semibold text-[11px] border border-[#93C5FD] ring-1 ring-[#2563EB]/30 align-baseline" title="Trích dẫn 1 đang mở ở sheet dưới">1</a>.
+            <a href="#" class="inline-flex items-center justify-center px-1.5 py-0.2 mx-0.5 rounded-full bg-[#E7F0FC] text-[#4D94F2] font-semibold text-[11px] border border-[#BFDBFE] ring-1 ring-[#60A5FA]/30 align-baseline" title="Trích dẫn 1 đang mở ở sheet dưới">1</a>.
           </p>
-          <p class="text-[14px] text-[#334155] leading-[1.65]">
+          <p class="text-[14px] text-[#4A5A72] leading-[1.65]">
             Ngoài phạt tiền, người vi phạm còn bị trừ 04 điểm giấy phép lái xe
-            <a href="#" class="inline-flex items-center justify-center px-1.5 py-0.2 mx-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE] font-semibold text-[11px] border border-[#BFDBFE] align-baseline" title="Xem trích dẫn 2">2</a>.
+            <a href="#" class="inline-flex items-center justify-center px-1.5 py-0.2 mx-0.5 rounded-full bg-[#F2F7FE] text-[#4D94F2] hover:bg-[#E7F0FC] font-semibold text-[11px] border border-[#DCE8FA] align-baseline" title="Xem trích dẫn 2">2</a>.
           </p>
 
           <!-- Nguồn trích dẫn (thẻ xếp dọc trên mobile) -->
-          <div class="mt-1 pt-2 border-t border-[#E2E8F0]/70 flex flex-col gap-2">
-            <span class="text-[10.5px] font-semibold tracking-wider text-[#64748B] uppercase">Nguồn trích dẫn</span>
-            <div class="flex items-start justify-between p-3 rounded-lg bg-white border border-[#E2E8F0] border-l-[3px] border-l-[#2563EB] cursor-pointer" title="Mở sheet nguyên văn">
+          <div class="mt-1 pt-2 border-t border-[#EDF3FB]/70 flex flex-col gap-2">
+            <span class="text-[10.5px] font-semibold tracking-wider text-[#68788E] uppercase">Nguồn trích dẫn</span>
+            <div class="flex items-start justify-between p-3 rounded-lg bg-white border border-[#EDF3FB] border-l-[3px] border-l-[#60A5FA] cursor-pointer" title="Mở sheet nguyên văn">
               <div class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] font-bold text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5 border border-[#BFDBFE]">1</span>
+                <span class="w-5 h-5 rounded-full bg-[#F2F7FE] text-[#4D94F2] font-bold text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5 border border-[#DCE8FA]">1</span>
                 <div class="flex flex-col">
-                  <span class="text-[12.5px] font-semibold text-[#0F172A]">Điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP</span>
-                  <span class="text-[11px] text-[#64748B]">Hiệu lực từ 01/01/2025 · đã bị NĐ 238/2026 sửa đổi, bổ sung</span>
+                  <span class="text-[12.5px] font-semibold text-[#2E3E58]">Điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP</span>
+                  <span class="text-[11px] text-[#68788E]">Hiệu lực từ 01/01/2025 · đã bị NĐ 238/2026 sửa đổi, bổ sung</span>
                 </div>
               </div>
-              <i data-lucide="chevron-up" class="w-4 h-4 text-[#94A3B8] flex-shrink-0 mt-0.5"></i>
+              <i data-lucide="chevron-up" class="w-4 h-4 text-[#93A5BA] flex-shrink-0 mt-0.5"></i>
             </div>
-            <div class="flex items-start justify-between p-3 rounded-lg bg-white border border-[#E2E8F0] border-l-[3px] border-l-[#2563EB] cursor-pointer" title="Mở sheet nguyên văn">
+            <div class="flex items-start justify-between p-3 rounded-lg bg-white border border-[#EDF3FB] border-l-[3px] border-l-[#60A5FA] cursor-pointer" title="Mở sheet nguyên văn">
               <div class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] font-bold text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5 border border-[#BFDBFE]">2</span>
+                <span class="w-5 h-5 rounded-full bg-[#F2F7FE] text-[#4D94F2] font-bold text-[11px] flex items-center justify-center flex-shrink-0 mt-0.5 border border-[#DCE8FA]">2</span>
                 <div class="flex flex-col">
-                  <span class="text-[12.5px] font-semibold text-[#0F172A]">Điểm b khoản 13 Điều 7 Nghị định 168/2024/NĐ-CP</span>
-                  <span class="text-[11px] text-[#64748B]">Hiệu lực từ 01/01/2025 · đã bị NĐ 238/2026 sửa đổi, bổ sung</span>
+                  <span class="text-[12.5px] font-semibold text-[#2E3E58]">Điểm b khoản 13 Điều 7 Nghị định 168/2024/NĐ-CP</span>
+                  <span class="text-[11px] text-[#68788E]">Hiệu lực từ 01/01/2025 · đã bị NĐ 238/2026 sửa đổi, bổ sung</span>
                 </div>
               </div>
-              <i data-lucide="chevron-up" class="w-4 h-4 text-[#94A3B8] flex-shrink-0 mt-0.5"></i>
+              <i data-lucide="chevron-up" class="w-4 h-4 text-[#93A5BA] flex-shrink-0 mt-0.5"></i>
             </div>
           </div>
 
-          <div class="flex items-center gap-1 text-[#64748B]">
+          <div class="flex items-center gap-1 text-[#68788E]">
             <button class="p-1.5 rounded-md hover:bg-slate-200/60" title="Hữu ích"><i data-lucide="thumbs-up" class="w-4 h-4"></i></button>
             <button class="p-1.5 rounded-md hover:bg-slate-200/60" title="Chưa chính xác"><i data-lucide="thumbs-down" class="w-4 h-4"></i></button>
           </div>
@@ -122,50 +122,50 @@
     </div>
 
     <!-- ======== Composer ======== -->
-    <div class="flex-shrink-0 px-4 pb-3 pt-1 bg-gradient-to-t from-[#F8FAFC] to-transparent z-10">
-      <div class="bg-white rounded-xl border border-[#CBD5E1] shadow-md px-3 py-2.5 flex items-center gap-2">
-        <span class="text-[13.5px] text-[#94A3B8] flex-1">Hỏi tiếp về luật giao thông…</span>
-        <button class="w-8 h-8 rounded-lg bg-[#0F172A] text-white flex items-center justify-center flex-shrink-0" title="Gửi">
+    <div class="flex-shrink-0 px-4 pb-3 pt-1 bg-gradient-to-t from-[#FAFCFE] to-transparent z-10">
+      <div class="bg-white rounded-xl border border-[#D5E3F5] shadow-md px-3 py-2.5 flex items-center gap-2">
+        <span class="text-[13.5px] text-[#93A5BA] flex-1">Hỏi tiếp về luật giao thông…</span>
+        <button class="w-8 h-8 rounded-lg bg-[#2E3E58] text-white flex items-center justify-center flex-shrink-0" title="Gửi">
           <i data-lucide="arrow-up" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="flex items-center justify-center gap-1.5 text-[11px] text-[#64748B] py-1.5">
-        <i data-lucide="info" class="w-3 h-3 text-[#94A3B8]"></i>
+      <div class="flex items-center justify-center gap-1.5 text-[11px] text-[#68788E] py-1.5">
+        <i data-lucide="info" class="w-3 h-3 text-[#93A5BA]"></i>
         <span>Thông tin chỉ mang tính tham khảo.</span>
       </div>
     </div>
 
     <!-- ======== Backdrop ======== -->
-    <div class="absolute inset-0 bg-[#0F172A]/40 z-20" title="Chạm để đóng sheet"></div>
+    <div class="absolute inset-0 bg-[#2E3E58]/40 z-20" title="Chạm để đóng sheet"></div>
 
     <!-- ======== Bottom sheet: nguyên văn trích dẫn (trượt từ dưới) ======== -->
     <div class="absolute inset-x-0 bottom-0 z-30">
-      <div class="bg-white rounded-t-2xl border-t border-[#E2E8F0] shadow-[0_-8px_32px_rgba(15,23,42,0.18)] flex flex-col" style="max-height: 78%;">
+      <div class="bg-white rounded-t-2xl border-t border-[#EDF3FB] shadow-[0_-8px_32px_rgba(15,23,42,0.18)] flex flex-col" style="max-height: 78%;">
         <!-- Grab handle -->
         <div class="pt-2 pb-1 flex justify-center cursor-grab">
-          <div class="w-9 h-1 rounded-full bg-[#CBD5E1]"></div>
+          <div class="w-9 h-1 rounded-full bg-[#D5E3F5]"></div>
         </div>
         <!-- Sheet header -->
-        <div class="px-4 pb-2.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div class="px-4 pb-2.5 border-b border-[#EDF3FB] flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <span class="w-6 h-6 rounded-full bg-[#DBEAFE] text-[#1D4ED8] font-bold text-[12px] flex items-center justify-center border border-[#93C5FD]">1</span>
-            <h2 class="text-[14.5px] font-semibold text-[#0F172A]">Nguyên văn trích dẫn</h2>
+            <span class="w-6 h-6 rounded-full bg-[#E7F0FC] text-[#4D94F2] font-bold text-[12px] flex items-center justify-center border border-[#BFDBFE]">1</span>
+            <h2 class="text-[14.5px] font-semibold text-[#2E3E58]">Nguyên văn trích dẫn</h2>
           </div>
-          <button class="p-1.5 -mr-1 rounded-md hover:bg-slate-100 text-[#64748B]" title="Đóng">
+          <button class="p-1.5 -mr-1 rounded-md hover:bg-slate-100 text-[#68788E]" title="Đóng">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
         <!-- Sheet body -->
         <div class="px-4 py-3.5 overflow-y-auto custom-scrollbar flex flex-col gap-3">
           <div class="flex flex-col gap-0.5">
-            <span class="text-[15px] font-semibold text-[#0F172A] leading-snug">Điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP</span>
-            <span class="text-[10.5px] text-[#94A3B8]">ID máy: 168/2024/NĐ-CP:Điều7.Khoản7.Điểm c</span>
+            <span class="text-[15px] font-semibold text-[#2E3E58] leading-snug">Điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP</span>
+            <span class="text-[10.5px] text-[#93A5BA]">ID máy: 168/2024/NĐ-CP:Điều7.Khoản7.Điểm c</span>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">
               <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span> Còn hiệu lực
             </span>
-            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-[#F3F7FB] text-[#68788E] border border-[#EDF3FB]">
               <i data-lucide="calendar" class="w-3 h-3"></i> Hiệu lực từ 01/01/2025
             </span>
           </div>
@@ -177,14 +177,14 @@
             </div>
           </div>
           <div class="flex flex-col gap-2">
-            <span class="text-[10.5px] font-semibold tracking-wider text-[#64748B] uppercase">Nguyên văn</span>
-            <div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 flex flex-col gap-2">
-              <p class="text-[11.5px] text-[#64748B] leading-relaxed">Điều 7. Xử phạt, trừ điểm giấy phép lái của người điều khiển xe mô tô, xe gắn máy vi phạm quy tắc giao thông đường bộ</p>
-              <p class="text-[12.5px] text-[#0F172A] leading-relaxed"><span class="font-semibold">7. </span>Phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng đối với người điều khiển xe thực hiện một trong các hành vi vi phạm sau đây:</p>
-              <p class="text-[12.5px] text-[#0F172A] leading-relaxed rounded-md bg-[#EFF6FF] ring-1 ring-[#BFDBFE] px-2 py-1.5"><span class="font-semibold text-[#1D4ED8]">c) </span>Không chấp hành hiệu lệnh của đèn tín hiệu giao thông;</p>
+            <span class="text-[10.5px] font-semibold tracking-wider text-[#68788E] uppercase">Nguyên văn</span>
+            <div class="rounded-lg border border-[#EDF3FB] bg-[#FAFCFE] p-3 flex flex-col gap-2">
+              <p class="text-[11.5px] text-[#68788E] leading-relaxed">Điều 7. Xử phạt, trừ điểm giấy phép lái của người điều khiển xe mô tô, xe gắn máy vi phạm quy tắc giao thông đường bộ</p>
+              <p class="text-[12.5px] text-[#2E3E58] leading-relaxed"><span class="font-semibold">7. </span>Phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng đối với người điều khiển xe thực hiện một trong các hành vi vi phạm sau đây:</p>
+              <p class="text-[12.5px] text-[#2E3E58] leading-relaxed rounded-md bg-[#F2F7FE] ring-1 ring-[#DCE8FA] px-2 py-1.5"><span class="font-semibold text-[#4D94F2]">c) </span>Không chấp hành hiệu lệnh của đèn tín hiệu giao thông;</p>
             </div>
           </div>
-          <button disabled title="(Sắp có)" class="w-full h-9 rounded-lg border border-[#CBD5E1] bg-slate-50 text-[12.5px] font-medium text-slate-400 flex items-center justify-center gap-1.5 opacity-70 cursor-not-allowed">
+          <button disabled title="(Sắp có)" class="w-full h-9 rounded-lg border border-[#D5E3F5] bg-slate-50 text-[12.5px] font-medium text-slate-400 flex items-center justify-center gap-1.5 opacity-70 cursor-not-allowed">
             <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
             <span>Mở toàn văn văn bản</span>
             <span class="text-[8.5px] font-semibold text-slate-400 bg-slate-200/70 px-1 py-px rounded">SẮP CÓ</span>

@@ -8,12 +8,12 @@ Màn tương ứng (ID) và ảnh xuất xem `docs/mockup/` + Comments của
 | Tệp | Màn | Screen ID |
 |---|---|---|
 | home-v3.html | Trang chủ v3 | 9168889063901789650 |
-| chat-streaming.html | Cuộc trò chuyện — đang trả lời | 11591446753769581311 |
-| chat-panel.html | Cuộc trò chuyện — panel nguyên văn (desktop) | 1348332777801457195 |
-| chat-warning.html | Cuộc trò chuyện — cảnh báo con số | 3241743470081379269 |
-| chat-restricted.html | Cuộc trò chuyện — chế độ hạn chế | 2351183490372799402 |
-| chat-refusal.html | Cuộc trò chuyện — từ chối | 15569781372903574642 |
-| chat-panel-mobile.html | Cuộc trò chuyện — mobile panel sheet | 6197103604239174361 |
+| chat-streaming.html | Cuộc trò chuyện — đang trả lời | 6078239319028810769 |
+| chat-panel.html | Cuộc trò chuyện — panel nguyên văn (desktop) | 4067330738190538743 |
+| chat-warning.html | Cuộc trò chuyện — cảnh báo con số | 14423470053585239437 |
+| chat-restricted.html | Cuộc trò chuyện — chế độ hạn chế | 3608599791073448712 |
+| chat-refusal.html | Cuộc trò chuyện — từ chối | 4940227511215880923 |
+| chat-panel-mobile.html | Cuộc trò chuyện — mobile panel sheet | 12789148824852541199 |
 | home-v4.html | Trang chủ v4 — teal / Be Vietnam Pro (tham chiếu) | 2250371016614024592 |
 | home-v5.html | Trang chủ v5 — blue vừa phải / Be Vietnam Pro (tham chiếu) | 673669541860603742 |
 | home-v6.html | Trang chủ v6 — blue pastel / Be Vietnam Pro, không badge (bản dùng làm gốc) | 15997858390773088230 |
