@@ -1,0 +1,24 @@
+---
+status: accepted
+date: 2026-10-14
+---
+
+# Kiểm tra trích dẫn khớp theo câu trên dấu `[n]` nội dòng; RQ3 đo con số đúng bằng gold provision
+
+Generator trả **văn bản thường** có dấu trích dẫn nội dòng `[n]` (n là thứ tự chunk trong Bằng chứng, 1..N), không trả JSON. Kiểm tra trích dẫn tách câu trả lời thành câu và với mỗi câu: (1) mọi `[n]` phải nằm trong 1..N; (2) mọi con số pháp lý trong câu phải xuất hiện **nguyên văn** trong ít nhất một chunk mà **chính câu đó** trích. Con số pháp lý được bắt gồm sáu loại: tiền (đồng), điểm trừ, thời hạn tước theo tháng, số ngày, tốc độ (km/h; khung "vượt 5 km/h đến 10 km/h" quyết định mức phạt) và nồng độ cồn ("miligam/100 mililít máu", "miligam/1 lít khí thở", kể cả số thập phân dấu phẩy như "0,25"). Khoảng số mà đơn vị chỉ đi sau số cuối ("từ 800.000 đến 1.000.000 đồng") được bắt cả hai đầu. Chuẩn hoá chỉ bỏ dấu phân cách hàng nghìn (`4.000.000` = `4000000`), không đổi dấu phẩy thập phân; "4 triệu" tính là trượt, prompt dặn chép nguyên văn. Câu chứa con số pháp lý mà không trích chunk nào cũng tính là trượt. **v1 chưa có lớp kiểm loại xe** (con số đúng nhưng của loại xe khác) bằng nhãn cấu trúc, vì nhãn chỉ phủ 26% chunk (ADR-0004, addendum loại phương tiện).
+
+RQ3 so G0 (không kiểm) với G1 (kiểm, sinh lại một lần, vẫn trượt thì gửi kèm cảnh báo) trên **cùng Bằng chứng đã cache**. Gold set không có đáp án viết sẵn, nên **con số đúng** được định nghĩa là con số có nguyên văn trong text của một gold provision (kèm lời dẫn của provision cha). Metric chính: tỷ lệ con số đúng, citation P/R theo gold provision. Metric phụ: tỷ lệ con số không có trong chunk được trích. Báo cáo riêng nhóm câu nhãn SỐ. Prompt được tinh chỉnh trên dev set, còn G0/G1 chạy trên gold một lần (ADR-0009).
+
+## Considered Options
+
+- **Generator trả JSON có cấu trúc** (`{ket_luan:[{text, cites}]}`): bị loại vì `json_object` của Gemini không ép kiểu object (HANDOFF, spike 12/10/2026) và LLM local yếu JSON. Dấu `[n]` trong văn bản thường vẫn cho mỗi câu trích dẫn riêng của nó.
+- **Khớp con số với bất kỳ chunk nào câu trả lời trích**: bị loại vì để lọt lỗi ghép nhầm Khoản (số đúng của Khoản khác).
+- **Chấp nhận cách viết số tự nhiên ("4 triệu")**: bị loại vì phép so phải tất định; đổi lại prompt bắt chép nguyên văn.
+- **Chỉ đo theo tham chiếu nội bộ** (tỷ lệ con số không có trong chunk được trích): bị loại làm metric chính vì G1 tự tối ưu đúng metric này nên thắng gần như hiển nhiên. Vẫn báo cáo nó làm metric phụ.
+- **Bổ sung đáp án ngắn vào gold set**: bị loại vì tốn thêm công duyệt của chủ dự án trước freeze; gold provision đã đủ để chấm con số.
+
+## Consequences
+
+- Con số đúng nhưng sai loại xe vẫn qua kiểm tra trong v1; đây là giới hạn phải ghi trong báo cáo.
+- Con số nằm trong gold provision nhưng áp sai điều kiện vẫn được tính là đúng; metric là cận trên của độ đúng.
+- Đổi định nghĩa này sau khi chạy gold làm mất tính so sánh của kết quả RQ3.
