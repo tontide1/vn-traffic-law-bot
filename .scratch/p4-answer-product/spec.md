@@ -90,7 +90,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 **API và SSE (ADR-0005, ADR-0011)**
 
 - Mỗi request một `asyncio.Queue` riêng. Sự kiện: `analyzing` → `retrieving` → `evidence` → `generating` → `checking` → `answer` | `refusal` | `error` → `done`. Câu trả lời chỉ gửi trong `answer`, một lần.
-- Timeout 60 s mỗi request; tối đa 4 request đồng thời, vượt thì 429. Không dùng hàng đợi job ngoài (Celery/Redis).
+- Timeout 60 s mỗi request; tối đa N request đồng thời (biến môi trường, mặc định 6; ADR-0022), vượt thì 429. Không dùng hàng đợi job ngoài (Celery/Redis).
 
 **Giới hạn và ngân sách (lõi)**
 
@@ -99,7 +99,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 - Mọi con số là biến môi trường.
 - `response_cost` rỗng (model local hoặc không có bảng giá): cộng 0 và ghi cờ `cost_unknown` vào trace. Giới hạn đã biết: khi đó trần ngày không bảo vệ được chi phí.
 - IP của guest: mặc định lấy peer IP; chỉ khi bật cờ cấu hình "sau Cloudflare" (mặc định tắt) mới lấy từ header `CF-Connecting-IP`. Không tin header khi không có tunnel; nếu không có cờ này, sau Cloudflare Tunnel (P5) mọi request cùng một IP và giới hạn guest thành giới hạn toàn cục.
-- Model: `gemini/gemini-3.5-flash-lite` cho cả analyzer và generator (biến môi trường `LLM_MODEL`). So model khác cho generator là việc sau.
+- Model: theo ADR-0022. Benchmark 3 model cố định qua OpenRouter (Gemini 3.5 Flash-Lite, Qwen3.7 Flash, DeepSeek V4.1 Flash), mỗi model một prompt riêng; sản phẩm gọi qua LiteLLM Router, model chính là model thắng benchmark, các model còn lại làm dự phòng.
 
 **Tài khoản và admin (cắt được, bước 2 và 4)**
 
