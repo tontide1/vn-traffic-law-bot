@@ -452,9 +452,9 @@ def test_colloquial_rows_are_zero_hit_and_gold_contains_legal():
 
 def test_new_tiers_khong_gan_trung_cac_bo_dev_hien_co():
     """Hai tầng mới đã qua lọc gần trùng Jaccard 0,8 với các bộ dev cũ và gold
-    nháp (ADR-0009): không câu nào vượt ngưỡng."""
+    (ADR-0009): không câu nào vượt ngưỡng."""
     others = [q for name in EXISTING_DEV_NAMES for q in _questions(name)]
-    gold = extract_gold_questions(REPO / "docs" / "gold" / "gold-100-draft.md")
+    gold = extract_gold_questions(REPO / "docs" / "gold" / "gold-100.md")
     if gold:
         others.extend(gold)
     assert others, "phải có các bộ dev cũ để so"

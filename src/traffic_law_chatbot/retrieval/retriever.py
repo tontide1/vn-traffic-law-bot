@@ -55,6 +55,7 @@ __all__ = [
     "NOTE_AMENDED",
     "NOTE_EFFECTIVE_FROM",
     "NOTE_REPEALED",
+    "PROFILES",
     "STEPS",
     "STRUCTURAL_STEPS",
     "VARIANTS",
@@ -718,10 +719,10 @@ _S3B_TABLE = (
 def load_query_normalization(path: Path | None = None) -> list[dict]:
     """Dòng **đã được duyệt** của bảng chuẩn hoá truy vấn (ticket P3-04).
 
-    Bảng thật (`docs/corpus/query_normalization.toml`) hôm nay toàn
-    `status = "đề xuất"` nên hàm trả danh sách rỗng và bước S3b là **no-op**; chủ
-    dự án duyệt từng dòng (đổi `status` sang `đã duyệt`) là bước tự có hiệu lực,
-    không phải sửa code (ADR-0004 addendum, ADR-0019).
+    Chỉ dòng `status = "đã duyệt"` có hiệu lực (`đề xuất` và `loại` vô hiệu). Chủ dự
+    án duyệt thêm hoặc loại một dòng bằng cách đổi `status` trong
+    `docs/corpus/query_normalization.toml` — bước tự có hiệu lực, không phải sửa code
+    (ADR-0004 addendum, ADR-0019); tập dòng đã duyệt do test của bảng sở hữu.
     """
     import tomllib
 
@@ -778,8 +779,9 @@ def _step_s3b(state: _Pipeline) -> None:
 
     Chạy **trước** hybrid nên cùng chuỗi đi vào cả BM25 lẫn dense (hai bước đọc
     `state.query.parts`). Chữ gốc giữ nguyên, chỉ nối thêm; mỗi cụm tối đa một lần;
-    khớp cụm dài nhất trước. Chỉ dòng `status = "đã duyệt"` có hiệu lực — bảng thật
-    chưa duyệt dòng nào nên bước không đổi câu nào. `raw` (câu thô) KHÔNG đổi để S1
+    khớp cụm dài nhất trước. Chỉ dòng `status = "đã duyệt"` có hiệu lực — `đề xuất`
+    và `loại` vô hiệu — và bước vẫn **tắt trong mặc định** của sản phẩm (`b2s1s3a`,
+    ADR-0020). `raw` (câu thô) KHÔNG đổi để S1
     vẫn đọc địa chỉ từ chữ người dùng. Không lọc theo nhãn loại phương tiện rút từ
     cấu trúc (ADR-0004 addendum).
     """
@@ -1374,18 +1376,34 @@ VARIANTS: dict[str, VariantConfig] = {
         rerank_pool=10,
         r2_weights="artifacts/reranker/checkpoint-4500",
     ),
-    # S3b (ticket P3-16): hybrid + chuẩn hoá truy vấn, **mặc định tắt**. Hôm nay bảng
-    # chuẩn hoá chưa duyệt dòng nào nên `b2s3b` cho kết quả y hệt `b2`.
+    # S3b (ticket P3-16): hybrid + chuẩn hoá truy vấn, **mặc định tắt** (ADR-0020,
+    # bước không nằm trong `b2s1s3a`). Đây là hàng ablation của bước S3b: bảng đã duyệt
+    # 14/10/2026 nên bước thực sự đổi câu khi câu chứa surface đã duyệt.
     "b2s3b": VariantConfig(name="b2s3b", steps=("s3b", "bm25", "dense", "rrf")),
-    # S3a (ticket 14): bước Hiệu lực + Ghi chú. Ticket này **chỉ** bật S3a trong
-    # cấu hình **có tên**; quyết định mặc định của sản phẩm thuộc ticket 18.
+    # S3a (ticket 14): bước Hiệu lực + Ghi chú. Biến thể có tên `b2s3a` dùng cho
+    # ablation và cho test tất định của bước; mặc định sản phẩm theo ADR-0020.
     "b2s3a": VariantConfig(name="b2s3a", steps=("bm25", "dense", "rrf", "s3a")),
     # S2 (ticket P3-15) — mở rộng tham chiếu tối thiểu: hàng ablation chạy **sau** S1
     # (đúng thứ tự ưu tiên S1 > S3a > S2) và mặc định tắt; tune m/e ở ticket 18.
     "b2s1s2": VariantConfig(
         name="b2s1s2", steps=("bm25", "dense", "rrf", "s1", "s2")
     ),
+    # Cấu hình mặc định của sản phẩm (ADR-0020): hybrid + S1 + S3a, **không** rerank.
+    # R1 qua quy tắc chất lượng ADR-0019 nhưng p50 ~8,9 s/câu (pool 20) — quá chậm cho
+    # hỏi–đáp tương tác, nên rerank chỉ chạy ở profile `gpu` (`r1s3a`).
+    "b2s1s3a": VariantConfig(
+        name="b2s1s3a", steps=("bm25", "dense", "rrf", "s1", "s3a")
+    ),
+    "r1s3a": VariantConfig(
+        name="r1s3a",
+        steps=("bm25", "dense", "rrf", "rerank", "s1", "s3a"),
+        rerank="r1",
+    ),
 }
 
-# Biến thể mặc định của sản phẩm: ticket 18 chốt theo quy tắc ADR-0019.
-DEFAULT_VARIANT = "b0"
+# Profile của sản phẩm (ADR-0020): `mac_dinh` chạy được trên CPU/nhiều máy, `gpu`
+# bật rerank. Việc chọn profile bằng cấu hình/bootstrap thuộc P4.
+PROFILES: dict[str, str] = {"mac_dinh": "b2s1s3a", "gpu": "r1s3a"}
+
+# Biến thể mặc định của sản phẩm: ADR-0020 (hybrid + S1 + S3a, không rerank).
+DEFAULT_VARIANT = PROFILES["mac_dinh"]

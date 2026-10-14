@@ -43,7 +43,8 @@ def test_fixture_du_lon_va_co_van_ban_mang_hau_to_pN():
 
 
 def test_bang_chung_du_N_chunk_kem_nhan_buoc_va_hang(retriever):
-    evidence = retriever.search(RT.Query.from_text(QUERY_MANY))
+    # Hợp đồng của test là **b0** (BM25 thuần) — truyền tường minh, không mượn mặc định.
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
     chunks = evidence.chunks
     assert len(chunks) == RT.BUDGET
     assert [c.rank for c in chunks] == list(range(1, RT.BUDGET + 1))
@@ -55,13 +56,15 @@ def test_bang_chung_du_N_chunk_kem_nhan_buoc_va_hang(retriever):
 
 
 def test_thieu_ung_vien_thi_tra_it_hon_ma_khong_loi(retriever):
-    evidence = retriever.search(RT.Query.from_text(QUERY_FEW))
+    evidence = retriever.search(RT.Query.from_text(QUERY_FEW), RT.VARIANTS["b0"])
     assert 0 < len(evidence.chunks) < RT.BUDGET
     assert evidence.chunks[0].rank == 1
 
 
 def test_chunk_mang_trang_thai_va_via(retriever):
-    chunks = retriever.search(RT.Query.from_text("hành vi đua xe trái phép")).chunks
+    chunks = retriever.search(
+        RT.Query.from_text("hành vi đua xe trái phép"), RT.VARIANTS["b0"]
+    ).chunks
     amended = [chunk for chunk in chunks if chunk.status == "bi_sua_doi"]
     assert amended and amended[0].via
 
@@ -75,10 +78,17 @@ def test_dia_chi_hien_thi_bo_tien_to_part():
 
 
 def test_mot_phan_giong_truy_van_don_va_nhieu_phan_phu_ca_hai_ve(retriever):
-    single = retriever.search(RT.Query.from_text(QUERY_MANY))
-    assert retriever.search(RT.Query(parts=(QUERY_MANY,))).chunks == single.chunks
-    top_few = retriever.search(RT.Query.from_text(QUERY_FEW)).chunks[0].chunk_id
-    both = retriever.search(RT.Query(parts=(QUERY_MANY, QUERY_FEW), has_history=True))
+    single = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
+    assert (
+        retriever.search(RT.Query(parts=(QUERY_MANY,)), RT.VARIANTS["b0"]).chunks
+        == single.chunks
+    )
+    top_few = retriever.search(
+        RT.Query.from_text(QUERY_FEW), RT.VARIANTS["b0"]
+    ).chunks[0].chunk_id
+    both = retriever.search(
+        RT.Query(parts=(QUERY_MANY, QUERY_FEW), has_history=True), RT.VARIANTS["b0"]
+    )
     assert len(both.chunks) == RT.BUDGET
     # Quota chia đều N (P3-17): vế ít ứng viên vẫn có mặt trong N, không cần ở 2 đầu.
     assert top_few in [chunk.chunk_id for chunk in both.chunks]
@@ -152,7 +162,7 @@ def test_buoc_cau_truc_ap_tren_danh_sach_da_gop(retriever):
 
 
 def test_vet_co_ma_ban_corpus_ten_bien_the_va_ma_bam(retriever):
-    evidence = retriever.search(RT.Query.from_text(QUERY_MANY))
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
     assert evidence.trace["corpus"] == "2099-01-01@fixturep308"
     assert evidence.trace["variant"] == "b0"
     assert evidence.trace["config_hash"] == RT.VARIANTS["b0"].config_hash
@@ -182,11 +192,31 @@ def test_ma_bam_cau_hinh_on_dinh_giua_cac_tien_trinh():
 
 
 def test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky():
+    """Chủ sở hữu hợp đồng "cấu hình mặc định" (ADR-0020).
+
+    Đây là chỗ **duy nhất** được ghim cấu hình mặc định; test khác cần hành vi
+    BM25 thì truyền tường minh `RT.VARIANTS["b0"]`.
+    """
     assert RT.DEFAULT_VARIANT in RT.VARIANTS
     assert RT.VARIANTS["b0"].steps == ("bm25",)
     for config in RT.VARIANTS.values():
         assert set(config.steps) <= set(RT.STEPS), config.name
     assert RT.VARIANTS["b0"].cap_structural == RT.BUDGET // 2
+
+    # Mặc định = hybrid + S1 + S3a, KHÔNG rerank/S2/S3b; profile `gpu` bật R1.
+    assert RT.DEFAULT_VARIANT == RT.PROFILES["mac_dinh"] == "b2s1s3a"
+    assert RT.VARIANTS[RT.DEFAULT_VARIANT].steps == (
+        "bm25",
+        "dense",
+        "rrf",
+        "s1",
+        "s3a",
+    )
+    assert {"rerank", "s2", "s3b"}.isdisjoint(RT.VARIANTS[RT.DEFAULT_VARIANT].steps)
+    gpu = RT.VARIANTS[RT.PROFILES["gpu"]]
+    assert "rerank" in gpu.steps and gpu.rerank == "r1"
+    # Rerank chấm ứng viên **nội dung** rồi mới áp các bước cấu trúc (S1 > S3a).
+    assert gpu.steps.index("rerank") < gpu.steps.index("s1") < gpu.steps.index("s3a")
 
 
 def test_buoc_chua_dang_ky_thi_loi(retriever):
@@ -207,7 +237,7 @@ def test_chi_muc_dung_mot_lan_khi_goi_lap_lai(retriever, monkeypatch):
 
     monkeypatch.setattr(CI.ChunkIndex, "build", classmethod(counted))
     for _ in range(3):
-        retriever.search(RT.Query.from_text(QUERY_MANY))
+        retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"])
     assert calls == []
 
 
@@ -218,13 +248,13 @@ def test_truy_hoi_khong_phu_thuoc_postgres(retriever):
     `import psycopg` ở module level nên cách kiểm đó đỏ oan khi chạy full suite
     (lỗi thứ tự chạy, không phải lỗi sản phẩm).
     """
-    assert retriever.search(RT.Query.from_text(QUERY_MANY)).chunks
+    assert retriever.search(RT.Query.from_text(QUERY_MANY), RT.VARIANTS["b0"]).chunks
     code = (
         "import sys;"
         "from pathlib import Path;"
         "from traffic_law_chatbot.retrieval import retriever as RT;"
         "r = RT.Retriever.build(Path('tests/fixtures/p3-artifacts'));"
-        f"r.search(RT.Query.from_text({QUERY_MANY!r}));"
+        f"r.search(RT.Query.from_text({QUERY_MANY!r}), RT.VARIANTS['b0']);"
         "print('psycopg' in sys.modules)"
     )
     out = subprocess.run(
@@ -370,6 +400,24 @@ def test_ba_nguyen_nhan_dense_loi_deu_ha_cap_sach(
     assert evidence.trace["degraded_reason"] == evidence.degraded_reason
     assert evidence.trace["steps"]["dense"]["degraded"] is True
     assert {chunk.step for chunk in evidence.chunks} <= {"bm25", "hop_nhat"}
+
+
+def test_mac_dinh_ha_cap_duoc_khi_thieu_dense(retriever, monkeypatch):
+    """ADR-0020: mặc định `b2s1s3a` chạy được trên máy **không** có dense.
+
+    Gọi `search()` **không** truyền cấu hình (đúng đường sản phẩm): Qdrant lỗi ⇒
+    không ném, cờ hạn chế bật, vẫn đủ N chunk và lý do có trong vết. Đây là lưới
+    bắt hồi quy "mặc định chết trên máy CPU" (vd. thêm bước chạy trước BM25 vào
+    mặc định, hoặc bỏ `try/except` của bước dense) — ticket 11 mới phủ `b1`/`b2`,
+    chưa phủ hình dạng `bm25 → dense → rrf → s1 → s3a`.
+    """
+    _loi_qdrant(monkeypatch)
+    assert RT.DEFAULT_VARIANT == "b2s1s3a"
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY))
+    assert len(evidence.chunks) == RT.BUDGET
+    assert evidence.degraded is True
+    assert "ConnectionError" in (evidence.degraded_reason or "")
+    assert evidence.trace["variant"] == RT.DEFAULT_VARIANT
 
 
 def test_dense_loi_nua_chung_ha_cap_sach_roi_tu_phuc_hoi(retriever, monkeypatch):
@@ -797,16 +845,28 @@ def _s3b_table(tmp_path, rows: list[tuple[str, str, str]]) -> Path:
     return path
 
 
-def test_s3b_mac_dinh_tat_va_bang_that_chua_duyet_dong_nao(retriever):
-    """Box 1+3: mặc định tắt; bảng thật toàn `đề xuất` ⇒ S3b không đổi câu nào."""
+def test_s3b_mac_dinh_tat_va_chi_ap_dong_da_duyet(retriever, tmp_path):
+    """Box 1+3: mặc định tắt; dòng `đề xuất`/`loại` **không** có hiệu lực.
+
+    Nội dung bảng thật (dòng nào đã duyệt) do test của bảng sở hữu
+    (`tests/test_query_normalization_table.py`); ở đây kiểm hợp đồng của **bước**,
+    dùng bảng tạm nên không phụ thuộc việc chủ dự án duyệt dòng nào.
+    """
     assert "s3b" not in RT.VARIANTS["b0"].steps
-    assert RT.load_query_normalization() == []
     question = "Xe máy của tôi vượt đèn đỏ thì bị phạt bao nhiêu?"
     without = retriever.search(
         RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("bm25",))
     )
+    table = _s3b_table(
+        tmp_path,
+        [
+            ("bấm còi", "sử dụng còi", "loại"),
+            ("phạt nguội", "thiết bị kỹ thuật nghiệp vụ", "đề xuất"),
+        ],
+    )
     with_s3b = retriever.search(
-        RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"))
+        RT.Query.from_text(question),
+        replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table)),
     )
     assert [(c.chunk_id, c.step, c.rank) for c in with_s3b.chunks] == [
         (c.chunk_id, c.step, c.rank) for c in without.chunks
@@ -918,17 +978,6 @@ def test_s3b_co_ten_bat_va_dat_truoc_hybrid():
     assert "s3b" not in RT.STRUCTURAL_STEPS
     assert "s3b" not in RT.VARIANTS["b2"].steps
     assert "s3b" not in RT.VARIANTS["b0"].steps
-
-
-def test_b2s3b_tren_bang_that_y_het_b2(retriever, monkeypatch):
-    """Box 1: cấu hình có S3b nhưng bảng thật chưa duyệt ⇒ y hệt biến thể không S3b."""
-    monkeypatch.setattr(RT, "_dense_backend", lambda url, collection: 1 / 0)
-    question = "xe ô tô đường giao thông"
-    plain = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2"])
-    with_s3b = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2s3b"])
-    assert plain.degraded is True and with_s3b.degraded is True
-    assert [c.chunk_id for c in with_s3b.chunks] == [c.chunk_id for c in plain.chunks]
-    assert with_s3b.trace["steps"]["s3b"]["approved_rows"] == 0
 
 
 # --- Ticket P3-14: S3a (Hiệu lực) và Ghi chú hiệu lực ------------------------
@@ -1109,7 +1158,7 @@ def test_bien_the_b2s3a_bat_s3a_trong_cau_hinh_co_ten():
     assert RT.VARIANTS["b2s3a"].steps[-1] == "s3a"
     assert RT.VARIANTS["b2s3a"].cap_s3a == 2
     assert "s3a" in RT.STEPS
-    assert "s3a" not in RT.VARIANTS[RT.DEFAULT_VARIANT].steps
+    assert RT.VARIANTS["b2s3a"].cap_s3a == RT.VARIANTS["b2s1s3a"].cap_s3a
 
 # --- Ticket P3-15: S2 trong bộ truy hồi (mở rộng tham chiếu tối thiểu) --------
 
@@ -1205,7 +1254,7 @@ def test_s2_mac_dinh_tat_va_chi_bat_khi_duoc_chon(retriever):
     (S2 không tự thêm gì). Các test ghim kết quả sẵn có của `b0`/`b2` vẫn là lưới
     chặn cho "cấu hình không chọn S2 không đổi".
     """
-    assert RT.DEFAULT_VARIANT == "b0" and "s2" not in RT.VARIANTS["b0"].steps
+    assert "s2" not in RT.VARIANTS[RT.DEFAULT_VARIANT].steps
     assert [name for name, cfg in RT.VARIANTS.items() if "s2" in cfg.steps] == [
         "b2s1s2"
     ]

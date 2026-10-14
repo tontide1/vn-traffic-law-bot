@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parent.parent
 TABLE = REPO / "docs" / "corpus" / "query_normalization.toml"
 PROVISIONS = REPO / "docs" / "corpus" / "artifacts" / "provisions.jsonl"
 GROUPS = {"viet_tat", "zero_hit", "loai_xe"}
-STATUSES = {"đề xuất", "đã duyệt"}
+STATUSES = {"đề xuất", "đã duyệt", "loại"}
 MAX_LEGAL_WORDS = 6
 
 
@@ -71,18 +71,18 @@ def test_xe_may_does_not_map_to_xe_may_chuyen_dung():
     assert "chuyên dùng" not in _norm(row["legal"])
 
 
-def test_bang_that_chua_duyet_dong_nao_nen_s3b_la_no_op():
-    """Ticket P3-16: bước S3b chỉ áp dòng `đã duyệt`.
+def test_loader_chi_tra_dong_da_duyet_cua_bang_that():
+    """Chủ sở hữu **nội dung bảng thật**: loader trả đúng tập dòng `đã duyệt`.
 
-    Hợp đồng dữ liệu: loader trả **đúng** các dòng `đã duyệt`. Hôm nay bảng thật
-    toàn `đề xuất` ⇒ danh sách rỗng và bước là no-op; khi chủ dự án duyệt từng dòng
-    (đổi `status`), dòng thứ hai dưới đây phải cập nhật — cố ý để lộ ra chứ không
-    im lặng, vì duyệt dòng là thay đổi dữ liệu có hiệu lực.
+    Ticket P3-16: bước S3b chỉ áp dòng `status = "đã duyệt"`; `đề xuất` và `loại`
+    vô hiệu (test của bộ truy hồi kiểm phần "vô hiệu"). Tập dòng đã duyệt **suy từ
+    tệp** — chủ dự án duyệt thêm dòng chỉ cần đổi `status`, không phải sửa test;
+    và không ghim tên dòng ở hai nơi.
     """
     from traffic_law_chatbot.retrieval.retriever import load_query_normalization
 
     approved = [row for row in ROWS if row["status"] == "đã duyệt"]
+    assert approved, "bảng chuẩn hoá phải có ít nhất một dòng đã duyệt"
     assert load_query_normalization(TABLE) == [
         {"surface": row["surface"], "legal": row["legal"]} for row in approved
     ]
-    assert approved == []  # tripwire: đổi khi chủ dự án duyệt dòng

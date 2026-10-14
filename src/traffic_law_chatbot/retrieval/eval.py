@@ -55,7 +55,7 @@ class GoldQuestion:
 
 
 def parse_gold_cell(cell: str, *, doc_id: str = "") -> tuple[str, tuple[str, ...]]:
-    """Tách ô `Gold` của gold nháp: `"<doc_id> + <p1>; <p2>"`.
+    """Tách ô `Gold` của gold set: `"<doc_id> + <p1>; <p2>"`.
 
     Provision không có tiền tố `doc_id:` được ghép tiền tố đó (ví dụ
     `"47/2024/TT-BGTVT:Điều7"` giữ nguyên, `"Điều19.Khoản1"` → ghép `doc_id`).

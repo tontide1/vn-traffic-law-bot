@@ -1,10 +1,12 @@
-# Gold set 100 câu — NHÁP cho P2 (chưa duyệt)
+# Gold set 100 câu — CHÍNH THỨC (chủ dự án duyệt 14/10/2026)
 
 Người soạn: omp (Muse Spark 1.3 Contributor) — độc lập với người viết retriever.
 Corpus: Bản chốt `2026-10-08@bfc575b04422` (`docs/corpus/artifacts/provisions.jsonl`).
 Luật soạn: chỉ đọc provision + chữ luật, KHÔNG chạy retrieval; mỗi câu hỏi bằng ngôn ngữ người dùng thật;
 gold = địa chỉ provision đã sinh ra câu hỏi. Không dùng lại câu trong `lexical-audit-16-html.md`.
-Chủ dự án duyệt + viết lại theo đợt 25 câu (PLAN).
+**Trạng thái:** đã rà 6 đợt độc lập và **chủ dự án duyệt 14/10/2026**; tệp chính thức là
+`docs/gold/gold-100.md` (trước đó tên `gold-100-draft.md`, harness nhận tên có `draft` nên in banner NHÁP —
+đổi tên là hết banner). Không dùng gold để tinh chỉnh; chạy gold **một lần** sau ticket 18 (ADR-0009).
 
 Cột: STT | câu hỏi | tầng | gold `doc_id` + `provision_id` | rủi ro kiểm | ghi chú.
 Tầng (định nghĩa chuẩn: `CONTEXT.md`, mục "Lớp câu hỏi"): L1 (một provision), L2 (ghép lời dẫn Khoản↔Điểm / cần biết loại phương tiện), L3 (≥2 provision); L4 chưa dùng.
@@ -242,4 +244,4 @@ Câu yếu/chưa chắc (ưu tiên viết lại): 11 (CHỦ DỰ ÁN QUYẾT GOL
 - **Còn treo:** câu 85 vẫn mơ hồ ở vế "tiền phạt có giống phạt trực tiếp không" (không provision nào nói thẳng), gold phủ phần thủ
   tục phạt nguội; câu 63 và 99 dùng chung `41/VBHN Điều17`; câu 65 và 66 gần trùng chủ đề (giữ cả hai, cả hai thuộc nhóm `bi_sua_doi`); câu 21 giữ nguyên
   (gold trả lời "có được cấp lại không", điều kiện chi tiết ở thông tư); harness `scripts/eval_retrieval.py` đã **loại** gold
-  không thể trúng khỏi mẫu số (12/10/2026; bản nháp tính điểm 95/100 câu); gold vẫn là bản nháp, chưa chạy gold chính thức.
+  không thể trúng khỏi mẫu số (12/10/2026; tính điểm 95/100 câu); gold **đã duyệt 14/10/2026**, **chưa chạy gold chính thức** (một lần, sau ticket 18 — ADR-0009).
