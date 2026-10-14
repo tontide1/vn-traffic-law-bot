@@ -1,0 +1,18 @@
+# 08: Frontend React: trang chủ, chat, panel trích dẫn, guest localStorage
+
+**What to build:** `frontend/` (React + Vite). Trang chủ theo mockup (+ màn của ticket 01 nếu có): ô hỏi, 4 câu gợi ý lấy từ dev set (không gold, sửa nhóm sai), badge từ endpoint thông tin corpus, "Hướng dẫn" (modal tĩnh), dark mode bằng token CSS (cắt được). Chat: tiến trình SSE, bằng chứng hiện ngay khi có, câu trả lời với `[n]` bấm được, phần Căn cứ do UI render (địa chỉ, ngày hiệu lực, Ghi chú hiệu lực), panel nguyên văn (desktop phải, mobile sheet), banner cảnh báo + tô vàng số trượt, banner chế độ hạn chế, Từ chối, thông báo hết ngân sách/hạn mức, 👍/👎 + ghi chú. Guest: lịch sử ở localStorage, sidebar nhóm theo ngày, gửi 6 lượt gần nhất. **Mọi chức năng chưa có backend** (đính kèm ảnh, tra cứu văn bản trong ô nhập, Ctrl K, mục bị cắt) disabled, tooltip "(SẮP CÓ)". Dòng thông báo câu hỏi được lưu trong trace.
+
+**Đọc trước:** [spec](../spec.md), `CONTEXT.md`, spec (UI), mockup + màn ticket 01, ADR-0011.
+
+**Chạy trên:** Ubuntu.
+
+**Blocked by:** 07 (ticket 01 không chặn)
+
+**Status:** ready-for-agent
+
+- [ ] Chạy thật (skill `run`) luồng chính và đủ các trạng thái banner; ảnh chụp vào Comments
+- [ ] Lịch sử guest còn sau khi tải lại trang
+- [ ] Các mục "(SẮP CÓ)" hiện đúng tooltip
+- [ ] Bố cục mobile không cuộn ngang
+
+## Comments
