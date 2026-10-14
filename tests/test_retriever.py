@@ -402,6 +402,24 @@ def test_ba_nguyen_nhan_dense_loi_deu_ha_cap_sach(
     assert {chunk.step for chunk in evidence.chunks} <= {"bm25", "hop_nhat"}
 
 
+def test_mac_dinh_ha_cap_duoc_khi_thieu_dense(retriever, monkeypatch):
+    """ADR-0020: mặc định `b2s1s3a` chạy được trên máy **không** có dense.
+
+    Gọi `search()` **không** truyền cấu hình (đúng đường sản phẩm): Qdrant lỗi ⇒
+    không ném, cờ hạn chế bật, vẫn đủ N chunk và lý do có trong vết. Đây là lưới
+    bắt hồi quy "mặc định chết trên máy CPU" (vd. thêm bước chạy trước BM25 vào
+    mặc định, hoặc bỏ `try/except` của bước dense) — ticket 11 mới phủ `b1`/`b2`,
+    chưa phủ hình dạng `bm25 → dense → rrf → s1 → s3a`.
+    """
+    _loi_qdrant(monkeypatch)
+    assert RT.DEFAULT_VARIANT == "b2s1s3a"
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY))
+    assert len(evidence.chunks) == RT.BUDGET
+    assert evidence.degraded is True
+    assert "ConnectionError" in (evidence.degraded_reason or "")
+    assert evidence.trace["variant"] == RT.DEFAULT_VARIANT
+
+
 def test_dense_loi_nua_chung_ha_cap_sach_roi_tu_phuc_hoi(retriever, monkeypatch):
     """Lỗi giữa chừng (phần 1 nhúng xong, phần 2 Qdrant lỗi) không để lại trạng thái
     lửng: khoá GPU nhả, kết quả dở dang bỏ; lần gọi sau dense trở lại thì hybrid
