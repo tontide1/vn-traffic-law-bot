@@ -122,7 +122,7 @@ _Avoid_: fallback, "không biết"
 Phân loại câu hỏi theo số provision cần dùng và ngữ cảnh phải ghép: L1 một provision đủ trả lời; L2 một provision nhưng phải ghép lời dẫn Khoản↔Điểm hoặc biết loại phương tiện; L3 cần nhiều provision (ví dụ phạt tiền kèm trừ điểm); L4 tình huống hoặc câu hỏi ghép. Câu hỏi nêu thẳng địa chỉ pháp lý không phải một lớp mà mang nhãn **S1** (đúng tên bước truy hồi S1), cắt ngang các lớp. Dev set có nhãn tầng riêng (L1 nêu địa chỉ, L2 hỏi theo chủ đề), không so trực tiếp với lớp của gold set.
 
 **Gold set**:
-100 câu hỏi do người duyệt, mỗi câu có lớp câu hỏi, gold provision và đáp án ngắn; chỉ dùng để báo cáo kết quả, không dùng để tinh chỉnh.
+100 câu hỏi do người duyệt, mỗi câu có lớp câu hỏi và gold provision (không có đáp án viết sẵn: con số pháp lý đúng là con số có nguyên văn trong gold provision); chỉ dùng để báo cáo kết quả, không dùng để tinh chỉnh.
 _Avoid_: test set (không kèm định nghĩa này), benchmark
 
 **Gold provision**:
@@ -138,7 +138,7 @@ _Avoid_: mode, phiên bản
 ### Người dùng
 
 **Guest**:
-Người dùng chưa đăng nhập; hỏi được với hạn mức thấp và không có lịch sử hội thoại được lưu.
+Người dùng chưa đăng nhập; hỏi được với hạn mức thấp; lịch sử hội thoại chỉ nằm trên trình duyệt của họ, server không lưu (câu hỏi vẫn có trong trace).
 
 **Tài khoản**:
 Người dùng đã đăng ký bằng email và mật khẩu; có lịch sử hội thoại và hạn mức cao hơn.
