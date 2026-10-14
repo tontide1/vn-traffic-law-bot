@@ -25,3 +25,7 @@
 - [ ] Giới hạn ghi rõ trong báo cáo: S3b không lọc theo nhãn cấu trúc; cỡ mẫu từng tầng (S1 13 câu gold nháp, 0-hit, tầng mới của ticket 05 và 06) và việc không nới quy tắc; S2 đo ở dense lần đầu; gold chưa chạy.
 - [ ] Cấu hình đã chọn và lệnh chạy gold một lần được ghi để dùng khi chủ dự án duyệt gold.
 - [ ] Mọi bảng tái lập được từ Bản corpus, cấu hình và bộ câu hỏi; lệnh chạy ghi trong `## Comments`.
+
+## Comments
+
+- **14/10/2026 — cấu hình mặc định đã được chủ dự án chốt: xem ADR-0020** (`docs/adr/0020-default-config-and-gpu-profile.md`). Mặc định sản phẩm là `b2s1s3a` (hybrid + S1 + S3a, không rerank); rerank R1 là tuỳ chọn của profile `gpu` (`r1s3a`). Vì vậy ticket 18 **chỉ còn xác nhận số + bảng ablation**, không còn phải chốt mặc định; S1 vẫn phải qua quy tắc ADR-0019 trên tầng câu nêu địa chỉ, nếu không thì quyết định mặc định được mở lại.
