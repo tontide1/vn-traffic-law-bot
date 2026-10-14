@@ -1,0 +1,11 @@
+# Bảng hiệu lực tương lai của fixture (ticket P3-14) — cùng định dạng với
+# `docs/corpus/effectivity_future.toml`. Test trỏ `EFFECTIVITY_PATH` vào tệp này.
+# `effective_from` cố định để test tất định; `VariantConfig.today` quyết định có
+# Ghi chú hay không.
+
+[[rows]]
+provision_id = "301/2025/NĐ-CP:Điều5.Khoản1"
+effective_from = "2030-01-01"
+source_doc = "301/2025/NĐ-CP"
+source_quote = "Từ ngày 01 tháng 01 năm 2030, phù hiệu điện tử có hiệu lực."
+note = "Ca hiệu lực tương lai của fixture; ngày 01/01/2030."

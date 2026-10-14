@@ -27,8 +27,10 @@ import hashlib
 import json
 import threading
 import time
+import tomllib
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, fields, replace
+from datetime import date
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build
@@ -38,11 +40,21 @@ from traffic_law_chatbot.retrieval.address_lookup import (
     missed_address_strings,
 )
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
-from traffic_law_chatbot.retrieval.chunk_index import STATUS_LIVE, ChunkIndex
+from traffic_law_chatbot.retrieval.chunk_index import (
+    STATUS_AMENDED,
+    STATUS_LIVE,
+    STATUS_REPEALED,
+    ChunkIndex,
+    provision_status,
+)
 from traffic_law_chatbot.retrieval.tokenizer import tokenize
 
 __all__ = [
     "DEFAULT_VARIANT",
+    "EFFECTIVITY_PATH",
+    "NOTE_AMENDED",
+    "NOTE_EFFECTIVE_FROM",
+    "NOTE_REPEALED",
     "STEPS",
     "STRUCTURAL_STEPS",
     "VARIANTS",
@@ -153,7 +165,7 @@ class VariantConfig:
     Giá trị khởi đầu theo ADR-0018 và spec P3: N = 10, pool hybrid 20 mỗi nguồn,
     RRF k = 60, pool rerank tách khỏi N (R1 20, R2 10), trần S1 = 4 / S3a = 2 /
     S2 = 3. Trần tổng của các bước cấu trúc là ⌊N/2⌋, tính từ `budget` nên không
-    lệch N.
+    lệch N. `s2_seeds` = m của S2 (số hạt giống, ticket P3-15).
     """
 
     name: str
@@ -174,6 +186,11 @@ class VariantConfig:
     # Bảng chuẩn hoá truy vấn cho bước S3b (ticket P3-16): rỗng = bảng thật
     # `docs/corpus/query_normalization.toml`. Test dùng bảng tạm qua trường này.
     s3b_table: str = ""
+    # "Hôm nay" của bước S3a (ticket 14): chuỗi ISO `YYYY-MM-DD` để test tất định;
+    # để trống thì S3a lấy ngày hệ thống. Là **tham số** (dữ liệu cấu hình), không
+    # phải ngày chôn trong code; mặc định `""` nên mã băm cấu hình ổn định.
+    today: str = ""
+    s2_seeds: int = 2
 
     @property
     def cap_structural(self) -> int:
@@ -801,10 +818,401 @@ STEPS["s3b"] = _step_s3b
 STEPS["s1"] = _step_s1
 
 
+# --- S2: Mở rộng tham chiếu tối thiểu (ticket P3-15) -------------------------
+
+
+def _s2_edges(state: _Pipeline, seed: str) -> list[str]:
+    """Provision đích của các Quan hệ tham chiếu **ra và vào** của `seed`.
+
+    Khớp **đúng ID hoặc subtree** của seed: chunk neo ở mức provision còn quan hệ
+    nằm ở provision con (seed `…:Điều6.Khoản16` không có cạnh nào — cạnh nằm ở
+    `…:Điều6.Khoản16.Điểma`), nên khớp đúng ID thôi thì cơ chế gần như không chạy.
+    Thứ tự: cạnh ra trước rồi cạnh vào, theo thứ tự dòng tệp (tất định), khử trùng.
+    Dòng thiếu `source_id`/`target_id` (ngoài corpus) bị bỏ.
+    """
+    outs: list[str] = []
+    ins: list[str] = []
+    for row in state.relations:
+        if row.get("kind") != "tham_chieu":
+            continue
+        source, target = row.get("source_id"), row.get("target_id")
+        if not source or not target:
+            continue
+        if source == seed or source.startswith(seed + "."):
+            outs.append(target)
+        elif target == seed or target.startswith(seed + "."):
+            ins.append(source)
+    picked: list[str] = []
+    for provision_id in outs + ins:
+        if provision_id not in picked:
+            picked.append(provision_id)
+    return picked
+
+
+def _s2_target_chunk(
+    state: _Pipeline, target_id: str, question: str, repealed: set[str]
+) -> tuple[dict | None, str, str]:
+    """`(chunk, provision neo, lý do)` cho một provision đích.
+
+    Nhánh con của đích (`_s1_branch_chunks`) lấy top-1 theo điểm BM25 của câu hỏi.
+    Nhánh rỗng — đa số provision không có chunk riêng (32.040 provision / 3.190
+    chunk: text của Điểm nằm trong chunk của Khoản/Điều cha) — thì leo lên tổ tiên
+    gần nhất có chunk, dừng trước mức văn bản. Đích hoặc tổ tiên trên đường leo bị
+    bãi bỏ ⇒ không lấy (`bi_bai_bo`); hết đường leo ⇒ `khong_co_chunk`.
+    """
+    base = target_id
+    while base:
+        if base in repealed:
+            return None, "", "bi_bai_bo"
+        branch = _s1_branch_chunks(state, base, question)
+        if branch:
+            return branch[0], base, ""
+        head, sep, _tail = base.rpartition(".")
+        if not sep:  # hết mức provision: không leo xuống cả văn bản
+            break
+        base = head
+    return None, "", "khong_co_chunk"
+
+
+def _step_s2(state: _Pipeline) -> None:
+    """Bước cấu trúc S2: Mở rộng tham chiếu tối thiểu, **ưu tiên thấp nhất**.
+
+    Hạt giống = top-`config.s2_seeds` ứng viên **nội dung** sau gộp (chunk do S1/S3a
+    ghim không làm hạt giống: chúng là bước cấu trúc, không phải kết quả gộp). Mỗi
+    hạt giống lấy provision đích của Quan hệ tham chiếu hai chiều rồi **top-1** chunk
+    trong nhánh theo điểm BM25 của câu hỏi; tối đa `config.cap_s2` ô qua
+    `promote_structural` (chung trần ⌊N/2⌋, thứ tự S1 > S3a > S2). Đích đã nằm trong
+    N hoặc bị bãi bỏ thì bỏ qua, ô không lấp được trả lại ứng viên kế tiếp.
+
+    **Mặc định tắt**: chỉ chạy khi `s2` có trong `config.steps`; không chọn thì
+    Bằng chứng y hệt trước.
+    """
+    question = state.query.raw or state.query.parts[0]
+    seeds: list[str] = []
+    for chunk, label in state.candidates:
+        if label in STRUCTURAL_STEPS:
+            continue
+        if chunk["provision_id"] not in seeds:
+            seeds.append(chunk["provision_id"])
+        if len(seeds) >= state.config.s2_seeds:
+            break
+    repealed = {
+        row.get("id")
+        for row in state.provisions
+        if provision_status(row) == STATUS_REPEALED
+    }
+    used = {
+        chunk["chunk_id"] for chunk, _ in state.candidates[: state.config.budget]
+    }
+    entries: list[tuple[dict, str]] = []
+    anchors: dict[str, str] = {}
+    skipped: dict[str, str] = {}
+    for seed in seeds:
+        for target in _s2_edges(state, seed):
+            if target in skipped:
+                continue
+            chunk, anchor, reason = _s2_target_chunk(state, target, question, repealed)
+            if chunk is None:
+                skipped[target] = reason
+                continue
+            if chunk["chunk_id"] in used:
+                skipped[target] = "da_co_trong_N"
+                continue
+            used.add(chunk["chunk_id"])
+            anchors[target] = anchor
+            entries.append((chunk, "s2"))
+    state.steps["s2"] = {
+        "seeds": seeds,
+        "anchor": anchors,
+        "skipped": skipped,
+        "slots": promote_structural(state, entries, state.config.cap_s2, "s2"),
+        "ranked": [chunk["chunk_id"] for chunk, _ in entries],
+    }
+
+
+STEPS["s2"] = _step_s2
+
+
 STEPS["bm25"] = _step_bm25
 STEPS["dense"] = _step_dense
 STEPS["rrf"] = _step_rrf
 STEPS["rerank"] = _step_rerank
+
+
+# --- S3a: Hiệu lực và Ghi chú hiệu lực (ticket P3-14) ------------------------
+#
+# Bước Hiệu lực đọc trạng thái hiệu lực từ artifact (`provisions.jsonl`,
+# `relations.jsonl` — ticket 14/15 dùng chung hai trường `_Pipeline`) và `status`/
+# `via` của chunk sẵn sàng index, rồi sinh **Ghi chú hiệu lực** — dữ liệu có cấu
+# trúc do code sinh (không do LLM), **không chiếm ô** trong N (ADR-0018). Bốn loại:
+#
+#   (a) chunk bị sửa đổi, **văn bản sửa đổi riêng nằm trong index** (nhóm G2):
+#       đặt chunk của provision sửa đổi **ngay trước** chunk cũ — cặp (chunk sửa
+#       đổi, chunk cũ) đi qua `promote_structural` như một khối cấu trúc (2 ô,
+#       trần `cap_s3a`); kèm Ghi chú "đã bị sửa đổi bởi …";
+#   (b) chunk bị sửa đổi, `via` nằm trong **chính bản hợp nhất** (nhóm G1): chỉ
+#       Ghi chú, không thêm chunk;
+#   (c) provision **bị bãi bỏ** (địa chỉ trỏ tới nó): không chunk, chỉ Ghi chú
+#       "đã bị bãi bỏ bởi …";
+#   (d) **hiệu lực tương lai** (bảng viết tay `effectivity_future.toml`): chunk
+#       thuộc bảng kèm Ghi chú "có hiệu lực từ <ngày>" khi ngày đó **sau** "hôm
+#       nay" (tham số `VariantConfig.today`, để trống thì lấy ngày hệ thống).
+#
+# Phân biệt **sửa đổi trực tiếp** (provision/chunk có `via` riêng) và **gián tiếp**
+# (chỉ thừa hưởng `bi_sua_doi` từ cha — `status_inherited_from` của dòng provision):
+# ghi gián tiếp **không** khẳng định chính chunk bị sửa và **không** đặt chunk sửa
+# đổi lên trước (kết luận ticket 03).
+
+# Loại Ghi chú hiệu lực (khoá `kind` của mỗi Ghi chú).
+NOTE_AMENDED = "bi_sua_doi"  # đã bị sửa đổi bởi …
+NOTE_REPEALED = "bi_bai_bo"  # đã bị bãi bỏ bởi …
+NOTE_EFFECTIVE_FROM = "co_hieu_luc_tu"  # có hiệu lực từ <ngày>
+
+# Bảng hiệu lực tương lai (ticket 03, mục D2): tệp viết tay có nguồn trong git,
+# mỗi dòng là một provision + ngày hiệu lực + câu nêu ngày nguyên văn trong corpus.
+# Đọc lười một lần; test trỏ `EFFECTIVITY_PATH` vào bảng fixture.
+EFFECTIVITY_PATH = (
+    Path(__file__).resolve().parents[3] / "docs" / "corpus" / "effectivity_future.toml"
+)
+_EFFECTIVITY: dict[str, dict] | None = None
+
+
+def _load_effectivity(path: Path) -> dict[str, dict]:
+    """Bảng hiệu lực tương lai: `provision_id` → dòng; thiếu tệp ⇒ rỗng."""
+    if not path.exists():
+        return {}
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    return {row["provision_id"]: row for row in data.get("rows", ())}
+
+
+def _effectivity_rows() -> dict[str, dict]:
+    global _EFFECTIVITY
+    if _EFFECTIVITY is None:
+        _EFFECTIVITY = _load_effectivity(EFFECTIVITY_PATH)
+    return _EFFECTIVITY
+
+
+def _make_note(
+    kind: str,
+    provision_id: str,
+    *,
+    direct: bool | None = None,
+    via: tuple[str, ...] = (),
+    source_doc: str | None = None,
+    effective_from: str | None = None,
+    chunk_id: str | None = None,
+) -> dict:
+    """Ghi chú hiệu lực dạng dữ liệu có cấu trúc (khoá ổn định cho tầng trên)."""
+    source = ", ".join(display_address(item) for item in via)
+    address = display_address(provision_id)
+    if kind == NOTE_AMENDED:
+        if direct is False:
+            message = f"nội dung này nằm trong điều đã bị sửa đổi bởi {source}"
+        else:
+            message = f"{address} đã bị sửa đổi bởi {source}"
+    elif kind == NOTE_REPEALED:
+        message = f"{address} đã bị bãi bỏ bởi {source}"
+    else:
+        message = f"{address} có hiệu lực từ {effective_from}"
+    return {
+        "kind": kind,
+        "provision_id": provision_id,
+        "direct": direct,
+        "via": list(via),
+        "source_doc": source_doc,
+        "effective_from": effective_from,
+        "chunk_id": chunk_id,
+        "message": message,
+    }
+
+
+def _repeal_sources(pid: str, row: dict, relations: tuple[dict, ...]) -> list[str]:
+    """Provision/văn bản bãi bỏ một provision: `status_via`, nếu trống thì Quan hệ."""
+    via = [str(item) for item in (row.get("status_via") or ())]
+    if via:
+        return via
+    out: list[str] = []
+    for relation in relations:
+        if relation.get("target_id") != pid:
+            continue
+        if relation.get("kind") not in ("bai_bo", "thay_the"):
+            continue
+        source = relation.get("source_id") or relation.get("source_doc")
+        if source and source not in out:
+            out.append(source)
+    return out
+
+
+def _step_s3a(state: _Pipeline) -> None:
+    """Bước cấu trúc S3a: đặt provision sửa đổi trước chunk cũ + sinh Ghi chú hiệu lực.
+
+    Chunk bị sửa đổi **trực tiếp** mà văn bản sửa đổi riêng nằm trong index ⇒ cặp
+    (chunk sửa đổi, chunk cũ) đi qua `promote_structural` (2 ô, trần `cap_s3a`).
+    Ghi chú sinh cho chunk trong ngân sách bằng chứng và cho provision bị bãi bỏ mà
+    Tra theo địa chỉ (S1) đã phân giải; Ghi chú **không chiếm ô** trong N.
+    """
+    cfg = state.config
+    by_id = {row["id"]: row for row in state.provisions if row.get("id")}
+    indexed_docs = {row["doc_id"] for row in state.provisions if row.get("index")}
+    chunks_by_prov: dict[str, list[dict]] = {}
+    for chunk in state.index.chunks:
+        chunks_by_prov.setdefault(chunk["provision_id"], []).append(chunk)
+
+    def amending_chunk(source_id: str) -> dict | None:
+        exact = chunks_by_prov.get(source_id)
+        if exact:
+            return exact[0]
+        for pid, chunks in chunks_by_prov.items():
+            if pid.startswith(source_id + "."):
+                return chunks[0]
+        return None
+
+    def amendment(chunk: dict) -> tuple[dict, dict] | None:
+        """`(chunk sửa đổi cần đặt trước, Ghi chú)`; None nếu không phải ca (a)."""
+        row = by_id.get(chunk["provision_id"], {})
+        via = tuple(chunk.get("via") or row.get("status_via") or ())
+        if not via:
+            return None
+        direct = not row.get("status_inherited_from")
+        source = None
+        if direct:
+            for item in via:
+                if item.split(":", 1)[0] in indexed_docs:
+                    source = amending_chunk(item)
+                    if source is not None:
+                        break
+        return source, _make_note(
+            NOTE_AMENDED,
+            chunk["provision_id"],
+            direct=direct,
+            via=via,
+            source_doc=via[0].split(":", 1)[0],
+            chunk_id=chunk["chunk_id"],
+        )
+
+    # (a) cặp (chunk sửa đổi, chunk cũ) theo thứ tự ứng viên: đặt chunk sửa đổi qua
+    # phân bổ ô dùng chung (trần `cap_s3a`), rồi đưa chunk cũ **ngay sau** nó. Chunk
+    # cũ đã ở Bằng chứng nên không tính thêm ô, chỉ đổi vị trí.
+    pairs: list[tuple[dict, dict]] = []
+    for chunk, _label in state.candidates:
+        if chunk.get("status") != STATUS_AMENDED:
+            continue
+        found = amendment(chunk)
+        if found is None:
+            continue
+        source, _note = found
+        if source is not None and source["chunk_id"] != chunk["chunk_id"]:
+            pairs.append((source, chunk))
+
+    before = set(state.structural_ids)
+    used = promote_structural(
+        state, [(source, "s3a") for source, _ in pairs], cfg.cap_s3a, "s3a"
+    )
+    promoted = {cid for cid in state.structural_ids if cid not in before}
+    amended_after: dict[str, list[dict]] = {}
+    for source, old in pairs:
+        if source["chunk_id"] in promoted:
+            amended_after.setdefault(source["chunk_id"], []).append(old)
+    if amended_after:
+        candidate_by_id = {item[0]["chunk_id"]: item for item in state.candidates}
+        ordered: list[tuple[dict, str]] = []
+        placed: set[str] = set()
+        for item in state.candidates:
+            cid = item[0]["chunk_id"]
+            if cid in placed:
+                continue
+            ordered.append(item)
+            placed.add(cid)
+            for old in amended_after.get(cid, ()):
+                moved = candidate_by_id.get(old["chunk_id"])
+                if moved is not None and moved[0]["chunk_id"] not in placed:
+                    ordered.append(moved)
+                    placed.add(moved[0]["chunk_id"])
+        state.candidates = ordered
+
+    # (b)-(d) Ghi chú cho chunk trong ngân sách bằng chứng (không chiếm ô).
+    today = date.fromisoformat(cfg.today) if cfg.today else date.today()
+    table = _effectivity_rows()
+    notes = list(state.notes)
+    seen = {(note["kind"], note["provision_id"]) for note in notes}
+
+    def add(note: dict) -> None:
+        key = (note["kind"], note["provision_id"])
+        if key not in seen:
+            seen.add(key)
+            notes.append(note)
+
+    for chunk, _label in state.candidates[: cfg.budget]:
+        row = by_id.get(chunk["provision_id"], {})
+        if chunk.get("status") == STATUS_AMENDED:
+            found = amendment(chunk)
+            if found is not None:
+                add(found[1])
+        elif chunk.get("status") == STATUS_REPEALED:
+            sources = _repeal_sources(chunk["provision_id"], row, state.relations)
+            add(
+                _make_note(
+                    NOTE_REPEALED,
+                    chunk["provision_id"],
+                    via=tuple(sources),
+                    source_doc=sources[0].split(":", 1)[0] if sources else None,
+                    chunk_id=chunk["chunk_id"],
+                )
+            )
+        effective_rows = _effectivity_matches(chunk["provision_id"], table)
+        for row in effective_rows:
+            if date.fromisoformat(row["effective_from"]) > today:
+                add(
+                    _make_note(
+                        NOTE_EFFECTIVE_FROM,
+                        row["provision_id"],
+                        effective_from=row["effective_from"],
+                        chunk_id=chunk["chunk_id"],
+                    )
+                )
+
+    # (c) địa chỉ S1 trỏ provision bị bãi bỏ: không chunk, chỉ Ghi chú.
+    for pid in state.steps.get("s1", {}).get("provisions", ()):
+        row = by_id.get(pid)
+        if row is None or row.get("status") != STATUS_REPEALED:
+            continue
+        sources = _repeal_sources(pid, row, state.relations)
+        add(
+            _make_note(
+                NOTE_REPEALED,
+                pid,
+                via=tuple(sources),
+                source_doc=sources[0].split(":", 1)[0] if sources else None,
+            )
+        )
+
+    state.notes = notes
+    info = state.steps.setdefault("s3a", {})
+    info.update(
+        {
+            "slots": used,
+            "slots_cap": cfg.cap_s3a,
+            "notes": len(notes),
+            "kinds": sorted({note["kind"] for note in notes}),
+        }
+    )
+
+
+def _effectivity_matches(pid: str, table: dict[str, dict]) -> list[dict]:
+    """Dòng bảng hiệu lực tương lai "thuộc" chunk có provision `pid`.
+
+    Chunk có thể ở mức **Điều** (chứa Khoản/Điểm có mốc hiệu lực tương lai) hoặc
+    đúng provision của bảng ⇒ khớp khi `pid` bằng, là con, hoặc là cha của khoá bảng.
+    """
+    rows: list[dict] = []
+    for key, row in table.items():
+        if pid == key or pid.startswith(key + ".") or key.startswith(pid + "."):
+            rows.append(row)
+    rows.sort(key=lambda row: row["provision_id"])
+    return rows
+
+
+STEPS["s3a"] = _step_s3a
 
 
 def _read_rows(path: Path) -> tuple[dict, ...]:
@@ -969,6 +1377,14 @@ VARIANTS: dict[str, VariantConfig] = {
     # S3b (ticket P3-16): hybrid + chuẩn hoá truy vấn, **mặc định tắt**. Hôm nay bảng
     # chuẩn hoá chưa duyệt dòng nào nên `b2s3b` cho kết quả y hệt `b2`.
     "b2s3b": VariantConfig(name="b2s3b", steps=("s3b", "bm25", "dense", "rrf")),
+    # S3a (ticket 14): bước Hiệu lực + Ghi chú. Ticket này **chỉ** bật S3a trong
+    # cấu hình **có tên**; quyết định mặc định của sản phẩm thuộc ticket 18.
+    "b2s3a": VariantConfig(name="b2s3a", steps=("bm25", "dense", "rrf", "s3a")),
+    # S2 (ticket P3-15) — mở rộng tham chiếu tối thiểu: hàng ablation chạy **sau** S1
+    # (đúng thứ tự ưu tiên S1 > S3a > S2) và mặc định tắt; tune m/e ở ticket 18.
+    "b2s1s2": VariantConfig(
+        name="b2s1s2", steps=("bm25", "dense", "rrf", "s1", "s2")
+    ),
 }
 
 # Biến thể mặc định của sản phẩm: ticket 18 chốt theo quy tắc ADR-0019.
