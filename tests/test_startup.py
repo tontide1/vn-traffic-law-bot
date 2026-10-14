@@ -85,7 +85,10 @@ def test_ba_nguon_trung_thi_khoi_dong_binh_thuong():
             "pg": lambda: _facts(FIXTURE_CODE),
         },
     )
-    evidence = retriever.search(RT.Query.from_text("xe ô tô đường giao thông"))
+    # Test này kiểm **vết khởi động**; truyền `b0` để không kéo dense/Qdrant vào.
+    evidence = retriever.search(
+        RT.Query.from_text("xe ô tô đường giao thông"), RT.VARIANTS["b0"]
+    )
     check = evidence.trace["startup"]
     assert check["corpus"] == FIXTURE_CODE
     assert check["complete"] is True and check["mismatch"] == []
@@ -99,9 +102,9 @@ def test_ba_nguon_trung_thi_khoi_dong_binh_thuong():
 def test_ma_ban_corpus_co_trong_vet_moi_bang_chung_khong_can_dich_vu():
     """Mặc định (không nguồn ngoài): vẫn ghi mã + "kiểm chưa đủ", không cần dịch vụ."""
     retriever = RT.Retriever.build(FIXTURE)
-    check = retriever.search(RT.Query.from_text("xe ô tô đường giao thông")).trace[
-        "startup"
-    ]
+    check = retriever.search(
+        RT.Query.from_text("xe ô tô đường giao thông"), RT.VARIANTS["b0"]
+    ).trace["startup"]
     assert check["corpus"] == FIXTURE_CODE
     assert check["complete"] is False and check["skipped"] is False
     assert check["sources"]["artifact"] == FIXTURE_CODE
@@ -173,7 +176,9 @@ def test_nguon_khong_truy_cap_duoc_chi_canh_bao_khong_tu_choi(service, capsys):
 
 def test_qdrant_gia_bi_ngat_thi_bang_chung_van_tra_va_danh_dau_chua_du(capsys):
     retriever = RT.Retriever.build(FIXTURE, sources={"qdrant": _down("qdrant")})
-    evidence = retriever.search(RT.Query.from_text("xe ô tô đường giao thông"))
+    evidence = retriever.search(
+        RT.Query.from_text("xe ô tô đường giao thông"), RT.VARIANTS["b0"]
+    )
     assert evidence.chunks  # không ném, không từ chối
     assert evidence.trace["startup"]["sources"]["qdrant"] is None
     assert evidence.trace["startup"]["complete"] is False

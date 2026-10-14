@@ -55,6 +55,7 @@ __all__ = [
     "NOTE_AMENDED",
     "NOTE_EFFECTIVE_FROM",
     "NOTE_REPEALED",
+    "PROFILES",
     "STEPS",
     "STRUCTURAL_STEPS",
     "VARIANTS",
@@ -1385,7 +1386,22 @@ VARIANTS: dict[str, VariantConfig] = {
     "b2s1s2": VariantConfig(
         name="b2s1s2", steps=("bm25", "dense", "rrf", "s1", "s2")
     ),
+    # Cấu hình mặc định của sản phẩm (ADR-0020): hybrid + S1 + S3a, **không** rerank.
+    # R1 qua quy tắc chất lượng ADR-0019 nhưng p50 ~8,9 s/câu (pool 20) — quá chậm cho
+    # hỏi–đáp tương tác, nên rerank chỉ chạy ở profile `gpu` (`r1s3a`).
+    "b2s1s3a": VariantConfig(
+        name="b2s1s3a", steps=("bm25", "dense", "rrf", "s1", "s3a")
+    ),
+    "r1s3a": VariantConfig(
+        name="r1s3a",
+        steps=("bm25", "dense", "rrf", "rerank", "s1", "s3a"),
+        rerank="r1",
+    ),
 }
 
-# Biến thể mặc định của sản phẩm: ticket 18 chốt theo quy tắc ADR-0019.
-DEFAULT_VARIANT = "b0"
+# Profile của sản phẩm (ADR-0020): `mac_dinh` chạy được trên CPU/nhiều máy, `gpu`
+# bật rerank. Việc chọn profile bằng cấu hình/bootstrap thuộc P4.
+PROFILES: dict[str, str] = {"mac_dinh": "b2s1s3a", "gpu": "r1s3a"}
+
+# Biến thể mặc định của sản phẩm: ADR-0020 (hybrid + S1 + S3a, không rerank).
+DEFAULT_VARIANT = PROFILES["mac_dinh"]
