@@ -130,6 +130,49 @@ luận theo ADR-0019 thuộc ticket 18.
   `trace["startup"]["complete"] == False` (vẫn thấy trong vết, nhưng không từ chối chạy).
   Bootstrap P4 cần truyền tham số này và ghi trace tương ứng.
 
+## E. CÒN DANG DỞ (ghi 14/10/2026, trước lượt push)
+
+### E.1 Trong P3 — chỉ còn ticket 18
+- **Ticket 18 đang chạy pha B** (opencode `w6:pE`, cây chính):
+  - Đã xong & đã commit: tài liệu đăng ký trước `docs/p3-ablation-registration.md`
+    (`d465f6d`, hash ghi ở `d95e877`).
+  - **Chưa commit**: harness mở rộng `--out` ghi `per_question` + test (`scripts/eval_retrieval.py`,
+    `tests/test_eval_retrieval.py` đang trong cây làm việc) — sẽ commit khi pha B báo cáo.
+  - Đang chạy nền: 7 biến thể không-rerank trên 256 câu + R2 + R1 trên tầng mới (~40 phút).
+  - Còn lại: bảng ablation **theo tầng** (kèm CI95, p50/p95, chi phí), tune S2 (9 điểm), chốt
+    **cấu hình mặc định** + test, mục giới hạn, lệnh chạy gold một lần (KHÔNG chạy gold).
+  - ⚠️ **Caveat số đo độ trễ**: lượt full suite của kiến trúc sư (16 phút, có test GPU) chạy
+    **chồng** cửa sổ đo đầu của agent ⇒ p50/p95 đo trong lúc đó là **cận trên**, đã yêu cầu
+    agent đo lại khi máy rảnh hoặc ghi rõ caveat. Số chất lượng không bị ảnh hưởng.
+- **Full suite**: 810 passed / **1 failed** — `test_truy_hoi_khong_phu_thuoc_postgres` đỏ do
+  **ô nhiễm thứ tự chạy** (`tests/test_db_corpus.py` import `psycopg` ở module level), không
+  phải lỗi sản phẩm. **Đã sửa** test sang kiểm ở **tiến trình con** (như test torch/qdrant).
+  **Việc còn lại: chạy lại full suite sau khi ticket 18 xong** để chốt trạng thái xanh.
+- **Dọn code chết (cố ý để sau ticket 18)**: `src/.../retrieval/compose.py`
+  (`combine_s1_auto`, `combine_s1_first`, `combine_s1`, `doc_of`, `S1_MODES`) và các test
+  "chính sách s1-mode" trong `tests/test_address_lookup.py` — cơ chế chúng kiểm đã bị **bước
+  `s1`** (ticket 13) thay; harness còn re-export vì bộ test cũ ghim. Xoá theo skill `test-audit`
+  (xoá luôn export chỉ để test dùng). **Lý do chờ:** harness đang import và agent 18 đang chạy đo.
+
+### E.2 Việc của chủ dự án (theo thứ tự chặn)
+1. **§B.0** độ trễ R1 (~8,9 s/câu) ↔ quy tắc ADR-0019 — chặn phần "chốt cấu hình mặc định" của ticket 18.
+2. **§B.1** duyệt 11 dòng bảng chuẩn hoá (`status` → `đã duyệt`) — chặn hàng S3b của ticket 18 và
+   làm bước S3b (ticket 16) có hiệu lực.
+3. **§B.2** duyệt gold — chặn lần chạy gold chính thức (sau ticket 18).
+4. **§B.3** PG dev lệch `.env`; **§B.4** 3 errata + 3 ca null; **§B.5** purge `reference/` trước public.
+
+### E.3 Nhánh và worktree còn lại (đã merge vào `main`, giữ để không phá pane agent)
+- `.worktrees/t10`, `.worktrees/t11`, `.worktrees/t14`, `.worktrees/t15` — nhánh đã merge.
+- `.worktrees/fullcheck` — cây tách dùng cho cổng full suite (detached).
+- `.worktrees/t13` — phiên trước; `.worktrees/verify` — cây kiểm chứng chuẩn, giữ lại.
+- Dọn cuối phiên: `git worktree remove <đường dẫn>` (nhánh đã merge nên an toàn), rồi
+  `git branch -d t10 t11 t14 t15`.
+
+### E.4 Việc ngoài P3 (đã ghi từ trước, chưa làm)
+- **P1-22 backlog** (5 ca lỗi parser PDF, 3/5 sửa được nhưng bản vá làm mất 1.054 ID) — để vòng sau.
+- **P4** (answer + kiểm tra trích dẫn, RQ3) và **P5** (đóng gói, freeze 31/10/2026) chưa mở spec.
+- Bàn giao chủ đề 2/3 (analyzer, generator, trace, UI) đã liệt kê ở spec P3 *Further Notes* và §C2.
+
 ## D. Quy ước đang dùng trong phiên này
 
 - Agent **không commit**; kiến trúc sư commit bằng **pathspec** (§8). Agent không sửa `HANDOFF.md`.
