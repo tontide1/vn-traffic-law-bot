@@ -1,4 +1,116 @@
-# HANDOFF — 12/10/2026 (Ubuntu → **Arch**, sau phiên chốt gold set)
+# HANDOFF — 14/10/2026 tối (Ubuntu → **Arch**, P4 đang chạy song song)
+
+# PHIÊN UBUNTU 14/10/2026 (tối) — P4 tầng trả lời: 02/03/04/05 code xong, đang vá review 05
+
+Kiến trúc sư: claude `wA:p1` (review/quyết). Worker: claude `wA:p6` (ticket 02), claude (ticket 04, analyzer),
+pi `wA:p3` (03, 05). Chủ dự án đang tự làm **ticket 01 (mockup màn trả lời bằng Stitch MCP + skill stitch)**;
+sẽ tự cập nhật mục này khi xong. Địa chỉ pane Herdr **đổi trong phiên** (session ticket 04 từng thấy `$HERDR_PANE_ID=wA:p8`
+rồi lại nằm ở `wA:p1`): luôn `herdr agent list` / `herdr pane current` trước khi gửi.
+
+## ✅ ĐÃ COMMIT + PUSH (14/10/2026 chiều, theo yêu cầu chủ dự án)
+
+Bản vá review ticket 05 đã commit ở `b5f7a39` (ruff sạch, 4 tệp test answer **64 passed**), cùng `50f757d` (`.env.example`),
+`dcde5bb` (skill + MCP Stitch, bỏ skill ui-ux) và commit docs mockup; tất cả đã push lên `origin/main`.
+**Kiến trúc sư vẫn phải đọc lại diff `b5f7a39` từng dòng** (trước đây mới đối chiếu tên test và các dòng chính).
+
+<details><summary>Ghi chú cũ (trước khi commit)</summary>
+
+Cây làm việc có **thay đổi chưa commit của pi** (vá review ticket 05), chưa được kiến trúc sư duyệt lại:
+`src/traffic_law_chatbot/answer/{turn.py,display.py,citation_check.py,analyzer_prompt.md}`, `tests/test_answer_turn.py`.
+Trạng thái đo trên Ubuntu (14/10 tối): `uv run pytest -q tests/test_answer_turn.py tests/test_answer_display.py
+tests/test_citation_check.py tests/test_analyzer.py` → **64 passed**. Phải **commit bằng pathspec** (hoặc `git stash`/bundle) rồi
+push, vì Arch chỉ nhận được qua git. Các tệp khác đang sửa (`.env.example` có `OPENROUTER_API_KEY`, `MEMORY.md`,
+`skills-lock.json`, `.agents/skills`, `.mcp.json`, `.pi/`) là **của chủ dự án**, agent không đụng.
+
+**Commit local trên `main`, CHƯA PUSH** (`origin/main` = `4efdfc7`): `7042904` spec P4 + ADR-0021 + addendum ADR-0004 ·
+`d733f76` tách ticket 01–11 · `9afe719` addendum ADR-0021 (bỏ số 0 đứng đầu) · `fd13886` P4-02 kiểm tra trích dẫn ·
+`adb47a7` P4-04 analyzer · `fa3459d` P4-03 migration 002 · `b0fd4ca` P4-02 vá đơn vị viết tắt · `f916ec7` P4-05 generator +
+G1 + hàm một lượt · `4550ce9` ADR-0022.
+
+</details>
+
+## Trạng thái P4 (`.scratch/p4-answer-product/issues/`)
+
+| Ticket | Trạng thái | Ghi chú |
+|---|---|---|
+| 01 mockup Stitch | **đang làm** (chủ dự án + claude) | đã có Home + màn Hội thoại; còn panel, 3 biến thể, mobile — xem "Tiến độ mockup" dưới bảng; ticket vẫn ghi `ready-for-agent` |
+| 02 kiểm tra trích dẫn | done (`fd13886`, `b0fd4ca`) | review: không thấy dương tính giả đáng kể. **Lọt kiểm đã biết:** `800.000đ`, `VNĐ`, `mg/100ml` thiếu "máu", `mg/l` thiếu "khí thở", `4tr`, `60 km` không bắt được con số ⇒ cần ghi vào mục 8 ticket 02 (prompt generator đã cấm các cách viết này) |
+| 03 migration 002 | done (`fa3459d`) | chưa review độc lập trong phiên này |
+| 04 analyzer | done (`adb47a7`) | dev 10 câu Gemini: 0/10 sai schema; prompt đã được pi sửa thêm (V1b, chưa commit) ⇒ mã băm đổi so với Comments ticket |
+| 05 generator + lượt | done (`f916ec7`) nhưng **review CHƯA DUYỆT** | 4 lỗi chặn, pi đã vá trong cây làm việc (xem dưới) |
+| 06 harness RQ3 | ready-for-agent | đã sửa theo ADR-0022 (3 model, ghim provider OpenRouter, prompt theo model) |
+| 07 API SSE | ready-for-agent | đã sửa theo ADR-0022 (LiteLLM Router, dự phòng khi 429/timeout/5xx, đồng thời mặc định 6) |
+| 08–11 | ready-for-agent | |
+
+### Tiến độ mockup (ticket 01) — 14/10/2026 chiều
+
+Project Stitch **"Trợ lý luật giao thông — Mockup"** `12219483896834243305` (private), design system
+`assets/14399755381043049639` (IBM Plex Sans, primary `#2563EB`, ink `#0F1B33`, nền `#F5F7FA`, bo 8). Cách làm và lỗi công cụ
+(upload timeout, `edit_screens` không lưu) ở `MEMORY.md` mục Conventions.
+
+| Screen | ID | Ghi chú |
+|---|---|---|
+| Home — start (mockup gốc) | `10450215774512123673` | ảnh upload từ `docs/mockup/page-home-start.png`, không sửa được |
+| Trang chủ | `c06c4403d6b14319bc8c0bda519fab33` | bản generate đầu (Inter, nhãn uppercase), giữ để so |
+| **Trang chủ v2** | `11888568455526441241` | bản Home dùng tiếp: HTML sửa tay rồi upload |
+| **Cuộc trò chuyện** | `ce6ecfdccf454cd991b324bce8be7d9f` | lượt 1 đã trả lời (2 chip `[n]`, 2 thẻ nguồn) + lượt 2 đang stream (3 bước tiến trình, con trỏ, nút Dừng tạo). Nội dung trích dẫn lấy thật từ corpus: `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc` (phạt 4–6 triệu) và `Điều7.Khoản13.Điểmb` (trừ 04 điểm) |
+
+**Còn thiếu so với ô kiểm của ticket 01 và spec P4 (mục UI, dòng 119–135):**
+- Chưa có: (2) panel nguyên văn mở (desktop panel phải, mobile sheet), (3) banner con số chưa đối chiếu + tô vàng, (4) banner
+  chế độ hạn chế, (5) Từ chối, mọi bản mobile, dark mode. Màn (1) chưa có **danh sách bằng chứng** khi đang trả lời.
+- Chưa áp quy tắc **disabled + tooltip "(SẮP CÓ)"** (Đính kèm ảnh/biên bản, Tra cứu văn bản, Ctrl K) trên cả hai màn.
+- Trang chủ v2 còn badge cũ ("Cơ sở dữ liệu: Luật TTATGT & Nghị định mới nhất") → phải là "50 văn bản giao thông đường bộ ·
+  cập nhật 08/10/2026"; 4 câu gợi ý phải lấy từ dev set, sửa nhóm ("quá tốc độ 10 km/h" không thuộc "Giấy phép lái xe").
+- Thẻ nguồn đang ghi "Điểm c Khoản 7 Điều 7" + dòng phụ số hiệu → spec muốn một chuỗi thứ tự tự nhiên kèm loại văn bản
+  ("Điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP"), thêm ngày hiệu lực văn bản và Ghi chú hiệu lực dưới trích dẫn.
+- Chưa xuất ảnh các màn vào `docs/mockup/`, chưa ghi Comments ticket, chủ dự án chưa duyệt.
+
+**Review f916ec7 của kiến trúc sư (14/10 tối)** — 4 lỗi chặn, và trạng thái vá trong cây làm việc của pi:
+- **V1** câu hỏi có địa chỉ pháp lý trong corpus bị từ chối: đã tái hiện, analyzer trả `ngoai_pham_vi` cho "Nội dung của
+  Khoản 1 Điều 4 Thông tư 105/2026/TT-BCA là gì?" (JSON hợp lệ, không phải fallback) ⇒ trái ADR-0004 ("tra theo cấu trúc
+  không phụ thuộc ý định"). **Đã vá:** `turn.py` ghi đè thành `hoi_luat` khi `retriever.address.lookup(câu thô)` có ứng viên
+  (trace có `y_dinh` gốc + `y_dinh_dung`), và `analyzer_prompt.md` thêm quy tắc; có test `test_cau_co_dia_chi_khong_bi_tu_choi`.
+- **V2** generator nhận câu thô khi có lịch sử ⇒ **đã vá** (`analysis.rewritten` khi `has_history`); test `test_luot_noi_tiep_gui_cau_viet_lai_cho_generator`.
+- **V3** LLM lỗi ở lần sinh lại thì trả bản nháp lần 1 với `answer_warning` ⇒ **đã vá**; có test.
+- **V4** test 3 nhánh lỗi (truy hồi, LLM lần 1, LLM lần 2) ⇒ **đã thêm**.
+- Quyết định đã chốt: `answer/__init__.py` rỗng; env `RETRIEVAL_PROFILE`; câu xã giao/từ chối **do UI render** (spec dòng 133)
+  nên lõi chỉ trả status, xã giao phát sự kiện `answer` với `{"status": "xa_giao", "text": ""}`; G1 dùng chung prompt generator.
+  Thêm: `km/g(?!\w)`; xoá seam thừa trong `display.py`.
+- **Việc còn lại của kiến trúc sư:** đọc lại diff vá (chưa đọc kỹ từng dòng, mới đối chiếu tên test và các dòng chính) rồi
+  mới commit. Chạy dev lại sau vá: `/tmp/dev_turn2.log` (chỉ có trên Ubuntu): 11/11 lượt đúng trạng thái, câu 8 nay `answer`,
+  0 lần sinh lại; **nhưng độ trễ tăng từ 2–4 s lên 15–36 s mỗi lượt**, chưa rõ nguyên nhân (nghi chờ 429/quota hoặc
+  truy hồi S1 dựng lại mỗi lượt). Phải tìm ra trước ticket 07 (timeout 60 s).
+
+## ADR-0022 (chủ dự án chốt 14/10 tối) — ảnh hưởng tới code đã có
+
+Ba model qua OpenRouter (Gemini 3.5 Flash-Lite, Qwen3.7 Flash, DeepSeek V4.1 Flash), prompt riêng mỗi model (6 tệp),
+benchmark ghim provider (`provider.order` + `allow_fallbacks: false`), sản phẩm dùng LiteLLM Router theo thứ tự ưu tiên.
+Code hiện tại **chưa** theo ADR này: `analyzer.py`/`generator.py` đọc một `LLM_MODEL` và `PROMPT_SHA256` cấp module.
+Việc cần làm (chưa giao ai, **chủ dự án chọn**: gộp vào ticket 06, hoặc tách một ticket nhỏ trước 06):
+1. `analyze()`/`generate()` nhận `model` + `extra_body` (ghim provider), chọn tệp prompt theo model, trả mã băm của prompt đã dùng.
+2. `Analysis`/`Generation` ghi **model thực sự trả lời** (`resp.model`) và token của lần gọi analyzer (spec yêu cầu token/chi phí
+   từng lần gọi; hiện chi phí analyzer chỉ được cộng vào tổng).
+3. **Rủi ro cho RQ3:** analyzer nuốt mọi lỗi thành `hoi_luat` + câu thô. Nếu provider bị ghim không nhận `response_format=json_schema`,
+   mọi câu âm thầm rơi về fallback và số vẫn ra. Harness 06 phải báo **tỷ lệ fallback analyzer theo model** và dừng khi cao.
+4. `completion_cost` với model `openrouter/...` có thể trả `None` ⇒ `cost_unknown`, trần ngân sách vô hiệu; kiểm bằng ctx7 ở ticket 07.
+
+## Ghi nhận khác
+
+- Gemini gọi trực tiếp, gói free: **15 request/phút/model** (đã dính 429 khi chạy dev). Mỗi lượt hỏi luật tốn 2–3 request.
+- `.env.example` thiếu `RETRIEVAL_PROFILE` và `ANALYZER_HISTORY_MAX_CHARS` (mặc định 1000); chủ dự án tự thêm vì tệp đang có thay đổi của chủ.
+- Trên Ubuntu không có `qdrant_client` ⇒ mọi lượt dev là `degraded=true` (BM25 + S1). Số dev P4 trên Ubuntu là **cận dưới**.
+- Analyzer: `history` = danh sách lượt `(hỏi, đáp)`, giữ 6 lượt, mỗi câu cắt theo `ANALYZER_HISTORY_MAX_CHARS`; gửi `json_schema` và vẫn kiểm schema phía code; bỏ `temperature` (LiteLLM báo sắp gỡ cho Gemini 3+).
+
+## Việc trên Arch (thứ tự đề xuất)
+
+1. `git pull`; kiểm `git log` có đủ các commit ở trên **và** commit vá ticket 05.
+2. Việc Arch còn treo từ trước (mục "PHIÊN UBUNTU 14/10 chiều" bên dưới): ticket P3-18 rebase pha B, reset PG theo `.env`, full suite, gold một lần.
+3. Chạy lại dev P4 với Qdrant thật (`degraded=false`), đo độ trễ từng bước (`trace["ms"]`) để tìm nguyên nhân 15–36 s.
+4. Chốt hướng ADR-0022 cho code `answer/` (mục trên), rồi giao 06 và 07. Arch cần `OPENROUTER_API_KEY` trong `.env` của máy đó.
+
+---
+
+# (cũ) HANDOFF — 12/10/2026 (Ubuntu → **Arch**, sau phiên chốt gold set)
 
 > **Phiên Ubuntu tối 12/10/2026 (không GPU):** không đụng code, chỉ chốt `.env` cho đường gọi LLM —
 > `LLM_MODEL=gemini/gemini-3.5-flash-lite`, `LLM_API_BASE` **để trống** (LiteLLM tự lấy endpoint theo tiền tố
