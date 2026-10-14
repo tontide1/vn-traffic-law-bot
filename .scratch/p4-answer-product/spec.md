@@ -126,7 +126,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
   - "Hướng dẫn": modal tĩnh (phạm vi corpus, cách hỏi, miễn trừ).
   - Dark mode: dựng bằng token CSS ngay từ đầu; cắt được.
   - "Cài đặt": đổi mật khẩu (tài khoản), đăng xuất.
-  - Badge đổi chữ thành "50 văn bản giao thông đường bộ · cập nhật 08/10/2026", lấy từ mã Bản corpus (không ghi cứng).
+  - **Bỏ badge/dòng dữ liệu corpus** ("50 văn bản giao thông đường bộ · cập nhật 08/10/2026") khỏi frontend — ADR-0023; phạm vi cho người dùng nằm ở modal "Hướng dẫn" và câu Từ chối (mô tả bằng lời, không số đếm/ngày).
   - 4 câu gợi ý lấy từ dev set (không lấy từ gold), mỗi câu trả lời được trên corpus; sửa nhóm sai (câu "quá tốc độ 10 km/h" không thuộc "Giấy phép lái xe").
 - Địa chỉ pháp lý hiển thị theo thứ tự tự nhiên kèm loại văn bản ("Điểm b khoản 5 Điều 6 Nghị định 168/2024/NĐ-CP"); `provision_id` giữ làm ID máy. **Không** đổi `display_address` (`retrieval/retriever.py:85`): nó nằm trong Evidence/trace và test P3, và ticket P3-18 đang treo sẽ rebase. Thêm hàm định dạng hiển thị thứ tự tự nhiên ở tầng `answer/`, dùng cho prompt và UI (API trả chuỗi đã định dạng).
 - Phần Căn cứ do UI render từ danh sách trích dẫn: địa chỉ, ngày hiệu lực văn bản, Ghi chú hiệu lực ngay dưới trích dẫn tương ứng. LLM không viết câu về thời điểm áp dụng.
