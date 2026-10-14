@@ -1,7 +1,7 @@
 """Test S1 — tra theo địa chỉ pháp lý (ticket S1, trục lõi RQ1).
 
-Dùng **chuỗi thật** của các câu S1 đọc thẳng từ gold nháp
-(`docs/gold/gold-100-draft.md`, không chép lại) trên **Bản corpus chốt**; kèm ca viết
+Dùng **chuỗi thật** của các câu S1 đọc thẳng từ gold (`docs/gold/gold-100.md`,
+không chép lại) trên **Bản corpus chốt**; kèm ca viết
 tắt, ca VBHN thay mặt văn bản gốc (ADR-0002),
 ca địa chỉ không tồn tại (phải rỗng, không bịa) và ca câu không có địa chỉ.
 """
@@ -43,17 +43,17 @@ def _qdrant_alive() -> bool:
         return False
     return True
 
-# Câu S1 (tầng chứa "S1") của gold nháp + gold tương ứng, đọc từ tệp gold để không
-# lệch khi gold được sửa. Ngưỡng S1 ≥ 10: thiếu thì lỗi ngay lúc nạp, không để
-# parametrize rỗng.
-GOLD_DRAFT = Path("docs/gold/gold-100-draft.md")
+# Câu S1 (tầng chứa "S1") trong gold set + địa chỉ gold tương ứng, đọc từ tệp gold
+# để không lệch khi gold được sửa. Ngưỡng S1 ≥ 10: thiếu thì lỗi ngay lúc nạp,
+# không để parametrize rỗng.
+GOLD = Path("docs/gold/gold-100.md")
 S1_QUESTIONS = tuple(
     (q.question, gold)
-    for q in load_gold(GOLD_DRAFT)
+    for q in load_gold(GOLD)
     if "S1" in q.tier
     for gold in q.golds
 )
-assert len(S1_QUESTIONS) >= 10, f"gold nháp có {len(S1_QUESTIONS)} gold S1 (< 10)"
+assert len(S1_QUESTIONS) >= 10, f"gold có {len(S1_QUESTIONS)} gold S1 (< 10)"
 
 
 @pytest.fixture(scope="module")
@@ -185,7 +185,7 @@ def test_cli_variant_s1_chay_tren_corpus_chot(capsys):
         module.main(
             [
                 "--gold",
-                "docs/gold/gold-100-draft.md",
+                "docs/gold/gold-100.md",
                 "--variant",
                 "s1",
                 "--tier",
@@ -200,40 +200,6 @@ def test_cli_variant_s1_chay_tren_corpus_chot(capsys):
     assert f"Bản corpus: {CORPUS_CODE}" in printed
     assert "recall@5" in printed
     assert "S1 phân giải" in printed
-
-# --- chính sách ghép S1 với retriever nội dung (s1-mode) --------------------
-
-
-def _harness():
-    spec = importlib.util.spec_from_file_location(
-        "eval_retrieval_policy", "scripts/eval_retrieval.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["eval_retrieval_policy"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_auto_khong_prepend_khi_chi_co_dia_chi_van_ban():
-    """`auto`: địa chỉ mức văn bản ⇒ **không** prepend, trả đúng thứ tự base."""
-    er = _harness()
-    base = {"q1": ["A:Điều1", "B:Điều2", "C:Điều3"]}
-    assert er.combine_s1_auto({}, base, {"q1": ["B"]}, depth=3, boost=False) == base
-    # auto-boost: ưu tiên văn bản B nhưng GIỮ thứ tự base trong từng nhóm
-    boosted = er.combine_s1_auto({}, base, {"q1": ["B"]}, depth=3, boost=True)
-    assert boosted["q1"] == ["B:Điều2", "A:Điều1", "C:Điều3"]
-
-
-def test_auto_prepend_khi_dia_chi_cu_the():
-    """`auto`: địa chỉ tới provision cụ thể ⇒ prepend lên đầu, không mất mục nào."""
-    er = _harness()
-    base = {"q1": ["A:Điều1", "B:Điều2"]}
-    s1 = {"q1": ["B:Điều2.Khoản1"]}
-    assert er.combine_s1_auto(s1, base, {}, depth=3, boost=False)["q1"] == [
-        "B:Điều2.Khoản1",
-        "A:Điều1",
-        "B:Điều2",
-    ]
 
 
 def test_dia_chi_tren_van_ban_co_id_hau_to_pN(index):

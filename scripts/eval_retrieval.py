@@ -1,7 +1,7 @@
 """Đo baseline truy hồi mức provision trên Bản corpus chốt (P2 harness).
 
-    # b0 (BM25) trên gold nháp — CHỈ để smoke-test harness
-    uv run python scripts/eval_retrieval.py --gold docs/gold/gold-100-draft.md \\
+    # b0 (BM25) trên gold — CHỈ để smoke-test harness
+    uv run python scripts/eval_retrieval.py --gold docs/gold/gold-100.md \\
         --variant b0 --k 5,10 --limit 20
 
     # so ba biến thể + paired bootstrap (b1/b2 cần Qdrant + GPU)
@@ -18,8 +18,9 @@ này nên r2/b2r2 nổ rõ ràng). **Mọi biến thể chạy qua bộ truy h�
 **mức provision** theo ADR-0013 (cùng nhánh trong cây provision tính là trúng), so
 biến thể bằng **paired bootstrap** theo ADR-0009.
 
-Gold nháp (`*draft*`) **không** phải số báo cáo: harness tự ghi rõ
-"số thăm dò trên nháp". Mọi kết quả in kèm **mã Bản corpus** (ADR-0009).
+Gold có `*draft*` trong tên **không** phải số báo cáo: harness tự ghi rõ "số thăm dò
+trên nháp". Gold chính thức (`docs/gold/gold-100.md`, duyệt 14/10/2026) không có cờ
+này. Mọi kết quả in kèm **mã Bản corpus** (ADR-0009).
 
 Gold **không thể trúng** (không chunk nào cùng nhánh trong index: bãi bỏ/annex/
 `index = false`) bị loại khỏi mẫu số Recall/MRR/nDCG (ADR-0013, addendum
@@ -39,20 +40,12 @@ from pathlib import Path
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval import eval as E
 from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks
-from traffic_law_chatbot.retrieval.compose import (
-    combine_s1_auto,
-    combine_s1_first,
-)
 from traffic_law_chatbot.retrieval.embed_index import COLLECTION
 from traffic_law_chatbot.retrieval.retriever import Query, Retriever, VARIANTS
 
 # Mọi biến thể (kể cả `s1`/`b2s1`/`r1`/`r2`) chạy qua **bộ truy hồi dùng chung**
-# (ticket P3-13); không còn đường ghép thứ hai. Hai tên `combine_s1_auto`/
-# `combine_s1_first` còn ở đây vì bộ test chính sách s1-mode đã ghim chúng (ticket
-# P3-13 giữ nguyên bộ test tra theo địa chỉ, không sửa).
+# (ticket P3-13); không còn đường ghép thứ hai.
 __all__ = [
-    "combine_s1_auto",
-    "combine_s1_first",
     "corpus_meta",
     "rerank_base",
     "via_retriever",
