@@ -15,6 +15,33 @@
 
 ---
 
+# PHIÊN UBUNTU 14/10/2026 (chiều) — chủ dự án chốt §B.0–§B.3
+
+Kiến trúc sư: claude `wA:p1` (chỉ review/quyết, không code). Worker: pi `wA:p2`.
+**Arch không truy cập được trong phiên này** ⇒ ticket 18 pha B (opencode `w6:pE`) treo nguyên trạng.
+
+**Quyết định của chủ dự án (14/10/2026):**
+- **§B.0 → ADR-0020:** mặc định sản phẩm = hybrid + S1 + S3a (`b2s1s3a`), **không rerank**; R1 là
+  profile `gpu` (`r1s3a`); `PROFILES = {"mac_dinh", "gpu"}` trong `retrieval/retriever.py`. Độ trễ là
+  cổng bổ sung cho *mặc định* (ngoại lệ có chủ đích với ADR-0019). Sau MVP đánh giá thêm rồi mới đổi mặc định.
+- **§B.1 bảng chuẩn hoá:** 10 dòng `đã duyệt`; `xe con` đổi legal → `"xe ô tô"` (cụm A chỉ khớp 2 mệnh đề
+  loại trừ Điều37.K8); `xe đạp điện` → `status = "loại"`. S3b vẫn TẮT trong mặc định; hàng S3b của ticket 18 giờ đo được.
+- **§B.2 gold:** đã duyệt — `docs/gold/gold-100.md` (đổi tên, hết banner NHÁP). Chưa chạy gold chính thức.
+- **§B.3 PG:** trên **Ubuntu** đã dựng mới container theo `.env` + nạp corpus (50 / 32.040 / 4.947, mã khớp,
+  `tests/test_db_corpus.py` 7 passed). **Trên Arch còn phải làm:** `docker compose down -v postgres && docker compose up -d postgres` rồi nạp lại.
+
+**Commit local trên `main` (CHƯA PUSH):** `c963af5` chore(gold) · `682fb7b` refactor(retrieval) xoá `compose.py`
++ test s1-mode (dọn code chết §E.1 làm sớm) · `0bbb82d` ADR-0020 · `a0c6a29` mặc định + profile (14 lời gọi
+`search()` trong test truyền `b0` tường minh) · `f32a2ca` duyệt bảng · `3a09d47` test mặc định hạ cấp khi thiếu dense
+· `d6c2dfd` docs sửa docstring S3b cũ. Kiểm: ruff sạch; 192 passed / 4 deselected trên nhóm test liên quan (không full suite).
+
+**⚠️ Khi quay lại Arch:** push các commit trên từ Ubuntu (hoặc pull bundle), rồi agent ticket 18 **rebase pha B lên
+`main` mới trước khi commit** — xung đột dự kiến ở `scripts/eval_retrieval.py` (import/`__all__` của `compose` đã xoá)
+và có thể `tests/test_eval_retrieval.py:315` (chữ "gold nháp"). Ticket 18 không còn phải chốt mặc định (ADR-0020),
+chỉ còn bảng ablation + xác nhận S1 qua quy tắc trên tầng câu nêu địa chỉ (không qua ⇒ mở lại ADR-0020). Sau đó: full suite, chạy gold một lần.
+
+---
+
 # PHIÊN ARCH 14/10/2026 — điều phối P3
 
 Kiến trúc sư: pi `w6:p3`. Worker: omp `w6:p5`, opencode `w6:pE`. Phần §1–§9 **bên dưới** là
@@ -51,13 +78,13 @@ luận theo ADR-0019 thuộc ticket 18.
 
 ## B. CẦN CHỦ DỰ ÁN QUYẾT
 
-0. **Mặc định sản phẩm có bật rerank R1 không?** R1 **qua** quy tắc ADR-0019 (R@5 +.1181
+0. **[ĐÃ CHỐT 14/10 — xem phiên Ubuntu chiều]** **Mặc định sản phẩm có bật rerank R1 không?** R1 **qua** quy tắc ADR-0019 (R@5 +.1181
    [+.0551,+.1811] p=.000; MRR +.0736) nhưng **p50 ~8,9 s/câu** khi pool 20 — quá chậm cho
    hỏi–đáp tương tác. Ticket 18 sẽ trình hai phương án kèm số (bật R1 đúng quy tắc, hoặc để
    R1 thành tuỳ chọn profile `gpu` còn mặc định là hybrid + S1 + S3a không rerank). Cho tôi
    biết bạn ưu tiên chất lượng hay độ trễ nếu hai thứ xung đột.
 
-1. **Bảng chuẩn hoá truy vấn (ticket 04)** — `docs/corpus/query_normalization.toml`, 11 dòng, tất cả
+1. **[ĐÃ CHỐT 14/10 — xem phiên Ubuntu chiều]** **Bảng chuẩn hoá truy vấn (ticket 04)** — `docs/corpus/query_normalization.toml`, 11 dòng, tất cả
    `status = "đề xuất"`: cần duyệt **từng dòng** (nguồn + cụm luật nằm nguyên văn trong Bản
    corpus). Chưa duyệt thì **ticket 16** không chạy được. Bảng chỉ **nối cụm luật vào cuối câu**
    và bước này **mặc định TẮT**; duyệt ở đây **không** ship gì — ticket 16/18 vẫn phải đo trên
@@ -76,10 +103,10 @@ luận theo ADR-0019 thuộc ticket 18.
      | “xe đạp điện” | “xe đạp máy” (17) | B: bỏ dòng. **Lưu ý luật:** 55/VBHN-VPQH Điều 34.2.b coi xe đạp điện là xe thô sơ khi ≤ 25 km/h; xe mạnh hơn thuộc xe gắn máy/xe mô tô nên cụm A có thể dẫn tới mức phạt sai loại xe |
 
    Khi bạn chốt: **duyệt = đổi `status = "đề xuất"` → `"đã duyệt"`** cho các dòng đã chốt trong `docs/corpus/query_normalization.toml` (kiến trúc sư giữ việc sửa tệp đó). Bước S3b ở ticket 16 đã cài đúng luật “chỉ áp dòng `đã duyệt`”, nên **không phải sửa code**: hàng S3b của ticket 18 chỉ đo được sau khi trạng thái đổi.
-2. **Gold chính thức (ticket 18)**: cần bạn duyệt để đổi `docs/gold/gold-100-draft.md` →
+2. **[ĐÃ CHỐT 14/10 — xem phiên Ubuntu chiều]** **Gold chính thức (ticket 18)**: cần bạn duyệt để đổi `docs/gold/gold-100-draft.md` →
    `gold-100.md`, bỏ banner NHÁP và sửa đường dẫn trong `tests/test_address_lookup.py`.
    ADR-0009: không chạy gold để tinh chỉnh, chỉ chạy một lần chính thức sau khi duyệt.
-3. **PostgreSQL dev lệch `.env`** (§6.3) — **bằng chứng mới 14/10/2026 (kiến trúc sư):**
+3. **[ĐÃ CHỐT 14/10 — xem phiên Ubuntu chiều]** **PostgreSQL dev lệch `.env`** (§6.3) — **bằng chứng mới 14/10/2026 (kiến trúc sư):**
    PG thật nối được bằng **mặc định** `traffic`/`traffic` (đúng `docker-compose.yml`):
    `documents 50 / provisions 32.040 / relations 4.947` + view `relations_both`, mã
    `2026-10-08@bfc575b04422` — khớp §2. Nhưng nối **bằng env của `.env` thì FAIL**
@@ -235,7 +262,7 @@ mức dòng cho PDF (**22 part / 59.908 dòng → 0 vi phạm**), chấm chéo q
 - Dev set: `docs/gold/devset-v1.jsonl` (89 câu template, tất định theo seed) + `docs/gold/devset-v1-llm.jsonl` (38 câu
   LLM, không nêu địa chỉ) + `docs/gold/devset-v1-llm-addr.jsonl` (14 câu LLM **có** địa chỉ) + 2 tệp `-raw` giữ bằng
   chứng sinh. Union 127 câu (template + LLM).
-- `docs/gold/gold-100-draft.md`: **gold 100 câu, đã chốt 12/10/2026** (6 vòng rà độc lập; tệp còn tên `draft`, harness còn in banner NHÁP vì nhận theo tên tệp) + mục "Kiểm máy của kiến trúc sư".
+- `docs/gold/gold-100.md` (trước là `gold-100-draft.md`, đổi tên 14/10/2026): **gold 100 câu, đã chốt 12/10/2026, duyệt 14/10/2026** (6 vòng rà độc lập) + mục "Kiểm máy của kiến trúc sư".
 - `retrieval/address_lookup.py` (**S1**) + `retrieval/rerank.py` (**R1/R2**).
 
 ## 4. Số đo đã có (đều là **số thăm dò**, chỉ báo cáo sau khi gold chốt)
