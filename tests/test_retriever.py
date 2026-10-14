@@ -827,16 +827,28 @@ def _s3b_table(tmp_path, rows: list[tuple[str, str, str]]) -> Path:
     return path
 
 
-def test_s3b_mac_dinh_tat_va_bang_that_chua_duyet_dong_nao(retriever):
-    """Box 1+3: mặc định tắt; bảng thật toàn `đề xuất` ⇒ S3b không đổi câu nào."""
+def test_s3b_mac_dinh_tat_va_chi_ap_dong_da_duyet(retriever, tmp_path):
+    """Box 1+3: mặc định tắt; dòng `đề xuất`/`loại` **không** có hiệu lực.
+
+    Nội dung bảng thật (dòng nào đã duyệt) do test của bảng sở hữu
+    (`tests/test_query_normalization_table.py`); ở đây kiểm hợp đồng của **bước**,
+    dùng bảng tạm nên không phụ thuộc việc chủ dự án duyệt dòng nào.
+    """
     assert "s3b" not in RT.VARIANTS["b0"].steps
-    assert RT.load_query_normalization() == []
     question = "Xe máy của tôi vượt đèn đỏ thì bị phạt bao nhiêu?"
     without = retriever.search(
         RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("bm25",))
     )
+    table = _s3b_table(
+        tmp_path,
+        [
+            ("bấm còi", "sử dụng còi", "loại"),
+            ("phạt nguội", "thiết bị kỹ thuật nghiệp vụ", "đề xuất"),
+        ],
+    )
     with_s3b = retriever.search(
-        RT.Query.from_text(question), replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"))
+        RT.Query.from_text(question),
+        replace(RT.VARIANTS["b0"], steps=("s3b", "bm25"), s3b_table=str(table)),
     )
     assert [(c.chunk_id, c.step, c.rank) for c in with_s3b.chunks] == [
         (c.chunk_id, c.step, c.rank) for c in without.chunks
@@ -948,17 +960,6 @@ def test_s3b_co_ten_bat_va_dat_truoc_hybrid():
     assert "s3b" not in RT.STRUCTURAL_STEPS
     assert "s3b" not in RT.VARIANTS["b2"].steps
     assert "s3b" not in RT.VARIANTS["b0"].steps
-
-
-def test_b2s3b_tren_bang_that_y_het_b2(retriever, monkeypatch):
-    """Box 1: cấu hình có S3b nhưng bảng thật chưa duyệt ⇒ y hệt biến thể không S3b."""
-    monkeypatch.setattr(RT, "_dense_backend", lambda url, collection: 1 / 0)
-    question = "xe ô tô đường giao thông"
-    plain = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2"])
-    with_s3b = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2s3b"])
-    assert plain.degraded is True and with_s3b.degraded is True
-    assert [c.chunk_id for c in with_s3b.chunks] == [c.chunk_id for c in plain.chunks]
-    assert with_s3b.trace["steps"]["s3b"]["approved_rows"] == 0
 
 
 # --- Ticket P3-14: S3a (Hiệu lực) và Ghi chú hiệu lực ------------------------
