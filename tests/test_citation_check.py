@@ -19,7 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from traffic_law_chatbot.answer.citation_check import check_citations
+from traffic_law_chatbot.answer.citation_check import (
+    check_citations,
+    extract_legal_numbers,
+)
 from traffic_law_chatbot.retrieval.retriever import EvidenceChunk
 
 FIXTURE = Path(__file__).parent / "fixtures" / "p4-citation" / "chunks.jsonl"
@@ -56,6 +59,10 @@ QUA = [
     "Bị trừ 2 điểm giấy phép lái xe [5].",
     "Bị trừ 02 điểm giấy phép lái xe [5].",
     "Chạy quá tốc độ từ 5 km/h đến dưới 10 km/h [1].",
+    # đơn vị viết tắt vẫn bắt và vẫn phải khớp giá trị của chunk
+    "Chạy quá tốc độ trên 20 km/giờ đến 35 km/giờ [3].",
+    "Trên 20 km/g đến 35 km/g [3].",
+    "Chưa vượt quá 50 mg/100 ml máu hoặc 0,25 mg/l khí thở [3].",
     "Không quá 7 ngày làm việc [7].",
     # khoảng số: đơn vị chỉ ở đầu trên, đúng cả hai đầu
     "Tổ chức bị phạt từ 8.000.000 đến 12.000.000 đồng [6].",
@@ -97,6 +104,8 @@ TRUOT = [
     ("Phạt từ 9.000.000 đến 12.000.000 đồng [6].", [(KHONG_KHOP, "9.000.000")]),
     # thập phân kiểu Anh: bắt được và trượt, không lọt kiểm
     ("0.25 miligam/1 lít khí thở [3].", [(KHONG_KHOP, "0.25 miligam/1 lít khí thở")]),
+    # viết tắt không được thành lỗ hổng: đúng đơn vị nhưng sai giá trị vẫn trượt
+    ("Nồng độ cồn 0,3 mg/l khí thở [3].", [(KHONG_KHOP, "0,3 mg/l khí thở")]),
     # đúng giá trị, sai đơn vị
     ("Bị trừ 10 tháng [5].", [(KHONG_KHOP, "10 tháng")]),
 ]
@@ -116,3 +125,19 @@ def test_vi_tri_loi_tinh_tren_toan_cau_tra_loi(chunks):
     assert [(e.kind, e.sentence, answer[e.start : e.end]) for e in errors] == [
         (KHONG_KHOP, 2, "3 điểm")
     ]
+
+
+# Đơn vị viết tắt phải **được bắt** và ánh xạ về tên chuẩn, nếu không số kèm viết
+# tắt chỉ đơn giản là vô hình với phép kiểm (không bắt ⇒ không kiểm ⇒ lọt).
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("20 km/giờ", ("20", "km/h")),
+        ("35 km/g", ("35", "km/h")),
+        ("50 mg/100ml máu", ("50", "miligam/100 mililít máu")),
+        ("0,25 mg/lít khí thở", ("0,25", "miligam/1 lít khí thở")),
+    ],
+)
+def test_don_vi_viet_tat_anh_xa_ve_ten_chuan(text, expected):
+    [number] = extract_legal_numbers(text)
+    assert (number.value, number.unit) == expected

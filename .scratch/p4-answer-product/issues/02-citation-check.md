@@ -13,9 +13,9 @@
 **Status:** done (14/10/2026, claude `wA:p6`; chờ kiến trúc sư `wA:p1` kiểm chứng độc lập)
 
 - [x] Fixture chunk thật trích từ Bản corpus chốt (ví dụ Khoản 5 Điều 6 NĐ 168 có lời dẫn mang mức phạt; một provision km/h; một provision nồng độ cồn có "0,25") (**ĐÃ KIỂM:** `tests/fixtures/p4-citation/chunks.jsonl`, 7 chunk chép nguyên dòng từ `docs/corpus/artifacts/chunks.jsonl`, trường `corpus` = `2026-10-08@bfc575b04422`. Lấy từ artifact chứ không từ PG vì PG chỉ có bảng `documents/provisions/relations`, không có chunk (`db/migrations/001_corpus.sql`).)
-- [x] Test: số đúng nguyên văn → qua; số sai → trượt có vị trí; `4.000.000` vs `4000000` → qua; "4 triệu" → trượt; `[n]` ngoài 1..N → trượt; số chỉ có ở chunk câu khác trích → trượt; câu có số không trích → trượt; khoảng số sai một đầu → trượt; đủ sáu loại (**ĐÃ KIỂM:** `tests/test_citation_check.py`, 17 ca qua + 9 ca trượt có vị trí + 1 ca vị trí trên câu trả lời nhiều dòng; thêm ca addendum: `02 điểm`/`2 điểm` qua, `05 km/h`/`5 km/h` qua, `0.25` bắt được và **trượt**.)
+- [x] Test: số đúng nguyên văn → qua; số sai → trượt có vị trí; `4.000.000` vs `4000000` → qua; "4 triệu" → trượt; `[n]` ngoài 1..N → trượt; số chỉ có ở chunk câu khác trích → trượt; câu có số không trích → trượt; khoảng số sai một đầu → trượt; đủ sáu loại (**ĐÃ KIỂM:** `tests/test_citation_check.py`, 20 ca qua + 10 ca trượt có vị trí + 1 ca vị trí trên câu trả lời nhiều dòng + 4 ca đơn vị viết tắt; thêm ca addendum: `02 điểm`/`2 điểm` qua, `05 km/h`/`5 km/h` qua, `0.25` bắt được và **trượt**.)
 - [x] Tách câu đúng trên fixture thật có "NĐ-CP.", "Điều 6.", "đ)" (**ĐÃ KIỂM:** các ca `theo Điều 6. Khoản 5 [2]`, `168/2024/NĐ-CP. [2]`, `điểm đ) bị trừ 2 điểm [5]` trong `QUA`.)
-- [x] Chạy trên ≥ 20 câu trả lời thật hoặc viết tay theo chunk thật, đọc output, ghi ví dụ vào Comments (**ĐÃ KIỂM:** 27 ca trong test + 10 ca smoke, ví dụ ở Comments.)
+- [x] Chạy trên ≥ 20 câu trả lời thật hoặc viết tay theo chunk thật, đọc output, ghi ví dụ vào Comments (**ĐÃ KIỂM:** 35 ca trong test + 10 ca smoke, ví dụ ở Comments.)
 - [x] `ruff check` sạch (**ĐÃ KIỂM:** `uv run ruff check src/traffic_law_chatbot/answer/citation_check.py tests/test_citation_check.py` → `All checks passed!`)
 
 ## Comments
@@ -38,7 +38,7 @@
 5. **Khoảng số**: số trần + `đến`/`tới`/`-`/`–` (+ `dưới`/`trên`/`không quá`) + số có đơn vị → số trần nhận đơn vị đó. Khoảng "từ 4 đến 6 triệu đồng" → đầu dưới thành `4` đồng → trượt.
 6. **`[n]` ngoài 1..N**: lỗi `trich_dan_ngoai_bang_chung`; nếu câu không còn trích dẫn hợp lệ nào thì con số trong câu thêm lỗi `con_so_khong_trich_dan`.
 7. **Tách câu**: mỗi dòng là ranh giới (nên `**Chi tiết:**` tính là một câu rỗng số); trong dòng tách tại `.`/`!`/`?` + khoảng trắng, dấu `[n]` ngay sau dấu chấm thuộc câu trước; **không** tách sau `Điều/Khoản/Điểm/Chương/Mục <x>.` và sau token có `/` (số hiệu, ngày). Không tách là phương án nới (gộp hai câu → hợp trích dẫn), nên viết tắt không gây trượt oan; cái giá là một câu thật kết thúc bằng số hiệu bị gộp với câu sau.
-8. **Đơn vị viết tắt** (`mg/100ml`, `km/giờ`, `5km/h` liền vẫn bắt): `mg`, `km/giờ` **không bắt** nên không kiểm — lỗ hổng đã biết; prompt generator phải dặn viết đủ đơn vị như văn bản.
+8. **Đơn vị viết tắt** (**vá 14/10/2026, pi `wA:p3`**): `km/giờ`, `km/g`, `mg/100 ml máu`, `mg/100ml máu`, `mg/1 lít khí thở`, `mg/l khí thở`, `mg/lít khí thở` được **bắt** và ánh xạ về tên chuẩn của đơn vị (`km/h`, `miligam/100 mililít máu`, `miligam/1 lít khí thở`), nên số kèm đơn vị viết tắt vẫn bị kiểm và vẫn phải khớp giá trị của chunk trích. Trước khi vá, đơn vị không nhận ra làm con số **vô hình** với phép kiểm (không bắt ⇒ không kiểm ⇒ lọt): ca `0,3 mg/l khí thở [3]` (chunk có `0,25`) **qua** oan. Bằng chứng đỏ-trước-xanh-sau: `git stash` tệp nguồn rồi chạy lại → **5 ca đỏ** (`0,3 mg/l khí thở` + 4 ca `test_don_vi_viet_tat_anh_xa_ve_ten_chuan`), sau khi vá **35 passed**. Vẫn chưa bắt `mg`/`km` trơ (không kèm mẫu máu/khí thở/giờ) — ngoài sáu loại của ADR-0021.
 
 ### Kiểm đột biến (test có đỏ khi logic hỏng)
 
@@ -61,6 +61,6 @@ Số bắt được trên chunk (đã chuẩn hoá): [1] `800000/1000000 đồng
 
 ### Lệnh đã chạy
 
-- `uv run pytest -q tests/test_citation_check.py` → `27 passed`.
+- `uv run pytest -q tests/test_citation_check.py` → `35 passed` (trước khi vá đơn vị viết tắt: `30 passed, 5 failed`).
 - `uv run ruff check src/traffic_law_chatbot/answer/citation_check.py tests/test_citation_check.py` → `All checks passed!`
 

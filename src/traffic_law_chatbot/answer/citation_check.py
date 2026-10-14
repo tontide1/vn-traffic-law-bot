@@ -38,9 +38,14 @@ _UNITS: tuple[tuple[str, str], ...] = (
     (r"điểm(?!\s+[a-zđ]\b)", "điểm"),
     (r"tháng", "tháng"),
     (r"ngày", "ngày"),
-    (r"km/h", "km/h"),
-    (r"miligam/100\s+mililít\s+máu", "miligam/100 mililít máu"),
-    (r"miligam/1\s+lít\s+khí\s+thở", "miligam/1 lít khí thở"),
+    # Viết tắt ánh xạ về **tên chuẩn** của đơn vị: số kèm đơn vị viết tắt vẫn phải
+    # khớp giá trị trong chunk trích (ADR-0021), không được lọt kiểm.
+    (r"km/h|km/giờ|km/g", "km/h"),
+    (r"miligam/100\s+mililít\s+máu|mg/100\s*ml\s+máu", "miligam/100 mililít máu"),
+    (
+        r"miligam/1\s+lít\s+khí\s+thở|mg/(?:1\s*)?l(?:ít)?\s+khí\s+thở",
+        "miligam/1 lít khí thở",
+    ),
 )
 _UNIT_RE = "|".join(f"(?P<u{i}>{p})" for i, (p, _) in enumerate(_UNITS))
 _NUMBER_RE = re.compile(rf"{_NUM}(?:\s*(?:{_UNIT_RE}))?", re.IGNORECASE)
