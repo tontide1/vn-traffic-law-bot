@@ -11,7 +11,7 @@ luôn byte-tất định; chất lượng máy móc hơn nên dev set chỉ dùn
 dùng để báo cáo (đúng ADR-0009).
 Lọc gần trùng bằng Jaccard trên token của `retrieval.tokenizer` (ngưỡng
 `--threshold`, mặc định 0.8): trong dev set với nhau (luôn chạy) và với
-`docs/gold/gold-100-draft.md` (bảng Markdown của omp: cột "Câu hỏi"; bỏ qua +
+`docs/gold/gold-100.md` (bảng Markdown của omp: cột "Câu hỏi"; bỏ qua +
 ghi rõ nếu file chưa có).
 """
 
@@ -29,7 +29,7 @@ from traffic_law_chatbot.retrieval.tokenizer import tokenize
 
 REPO = Path(__file__).resolve().parent.parent
 ARTIFACTS = REPO / "docs" / "corpus" / "artifacts"
-GOLD_DRAFT = REPO / "docs" / "gold" / "gold-100-draft.md"
+GOLD = REPO / "docs" / "gold" / "gold-100.md"
 
 DEFAULT_SEED = 20261009
 N_L1L2 = 80
@@ -235,7 +235,7 @@ def dedup(
 
 
 def extract_gold_questions(path: Path) -> list[str] | None:
-    """Câu hỏi trong bản nháp gold của omp (bảng Markdown: cột "Câu hỏi" là ô
+    """Câu hỏi trong gold của omp (bảng Markdown: cột "Câu hỏi" là ô
     thứ hai; dự phòng dòng thường kết thúc '?'); None khi file chưa có —
     caller bỏ qua lọc + ghi rõ. Heuristic theo format hiện tại, kiểm lại khi
     omp đổi format."""
@@ -401,7 +401,7 @@ def build_compound_rows(source_rows: list[dict], *, seed: int) -> list[dict]:
 def filter_compound_rows(
     candidates: list[dict], template_rows: list[dict], threshold: float
 ) -> tuple[list[dict], dict[str, int | None]]:
-    """Lọc theo thứ tự: tự trùng → trùng template → trùng gold nháp."""
+    """Lọc theo thứ tự: tự trùng → trùng template → trùng gold."""
     counts: dict[str, int | None] = {
         "candidates": len(candidates),
         "self": 0,
@@ -413,7 +413,7 @@ def filter_compound_rows(
     template_questions = [row["question"] for row in template_rows]
     rows, dropped = filter_against_gold(rows, template_questions, threshold)
     counts["template"] = len(dropped)
-    gold = extract_gold_questions(GOLD_DRAFT)
+    gold = extract_gold_questions(GOLD)
     if gold is not None:
         rows, dropped = filter_against_gold(rows, gold, threshold)
         counts["gold"] = len(dropped)
@@ -748,7 +748,7 @@ def write_report(
         f"- Tự trùng trong dev set: bỏ {len(self_dropped)} câu",
     ]
     if gold_dropped is None:
-        lines.append("- Lọc với gold set: CHƯA LỌC (file gold-100-draft.md chưa có)")
+        lines.append("- Lọc với gold set: CHƯA LỌC (file gold-100.md chưa có)")
     else:
         lines.append(f"- Gần trùng gold set: bỏ {len(gold_dropped)} câu")
     lines += [
@@ -913,7 +913,7 @@ def main(argv: list[str] | None = None) -> dict:
     if args.limit > 0:
         rows = rows[: args.limit]
     rows, self_dropped = dedup(rows, args.threshold)
-    gold = extract_gold_questions(GOLD_DRAFT)
+    gold = extract_gold_questions(GOLD)
     gold_dropped: list | None = None
     if gold is not None:
         rows, gold_dropped = filter_against_gold(rows, gold, args.threshold)
@@ -1092,7 +1092,7 @@ def verify_llm_subset(
         }
         for r in raws
     ]
-    gold = extract_gold_questions(GOLD_DRAFT)
+    gold = extract_gold_questions(GOLD)
     kept, _counts = filter_llm_rows(
         rows, template_rows, gold, args.threshold, addr_rule=addr_rule
     )
@@ -1374,7 +1374,7 @@ def _filter_llm_tier(
     trùng); `pre_filter` chạy trước và trả (hàng, dict đếm). Dùng cho cả sinh và
     tính lại từ tệp -raw."""
     template_rows = read_jsonl_if_exists(args.out)
-    gold = extract_gold_questions(GOLD_DRAFT)
+    gold = extract_gold_questions(GOLD)
     counts: dict = {}
     if pre_filter is not None:
         rows, pre_counts = pre_filter(rows)

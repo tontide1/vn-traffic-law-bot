@@ -312,7 +312,7 @@ def _write_gold(path, rows):
 
 
 # `151/2024/NĐ-CP:Điều18` bị bãi bỏ toàn bộ nên không chunk nào cùng nhánh trong
-# index của Bản corpus chốt (gold nháp câu 55): gold không thể trúng.
+# index của Bản corpus chốt (gold câu 55): gold không thể trúng.
 UNREACHABLE = "151/2024/NĐ-CP:Điều18"
 REACHABLE = "168/2024/NĐ-CP:Điều6"
 # BM25 (b0) trên Bản corpus chốt xếp chunk dưới Điều 6 ở hạng 1 cho cả hai câu.
