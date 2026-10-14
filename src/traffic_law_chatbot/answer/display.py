@@ -12,9 +12,6 @@ với VBHN, `label` đã là văn bản gốc kèm ghi chú VBHN (ADR-0002) —
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from pathlib import Path
-
 from traffic_law_chatbot.corpus import build
 
 __all__ = ["natural_address"]
@@ -26,19 +23,17 @@ _LABELS = {"Điều": "Điều", "Khoản": "khoản", "Điểm": "điểm"}
 _DOC_LABELS: dict[str, str] | None = None
 
 
-def doc_labels(directory: Path | None = None) -> dict[str, str]:
+def doc_labels() -> dict[str, str]:
     """`doc_id` → nhãn văn bản, đọc lười từ `documents.jsonl` của artifact."""
     global _DOC_LABELS
-    if directory is not None:
-        rows = build.read_jsonl(Path(directory) / "documents.jsonl")
-        return {row["doc_id"]: row.get("label") or row["doc_id"] for row in rows}
     if _DOC_LABELS is None:
-        _DOC_LABELS = doc_labels(build.COMMITTED)
+        rows = build.read_jsonl(build.COMMITTED / "documents.jsonl")
+        _DOC_LABELS = {row["doc_id"]: row.get("label") or row["doc_id"] for row in rows}
     return _DOC_LABELS
 
 
-def natural_address(provision_id: str, docs: Mapping[str, str] | None = None) -> str:
-    """Địa chỉ hiển thị thứ tự tự nhiên; `docs` để test cắm bản đồ nhãn của fixture."""
+def natural_address(provision_id: str) -> str:
+    """Địa chỉ hiển thị thứ tự tự nhiên của một provision."""
     doc, _, tail = provision_id.partition(":")
     doc_id = doc.split("#", 1)[0]  # `#pN` là chi tiết ID máy của VBHN
     parts: list[str] = []
@@ -49,6 +44,6 @@ def natural_address(provision_id: str, docs: Mapping[str, str] | None = None) ->
                 break
         else:
             parts.append(piece)
-    label = (doc_labels() if docs is None else docs).get(doc_id, doc_id)
+    label = doc_labels().get(doc_id, doc_id)
     text = " ".join([*reversed(parts), label])
     return text[:1].upper() + text[1:]

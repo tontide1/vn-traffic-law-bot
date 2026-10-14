@@ -3,6 +3,8 @@
 LLM giả ở **biên LiteLLM** (`litellm.acompletion`, cùng module nên phủ cả analyzer và
 generator). Bằng chứng là chunk thật của `tests/fixtures/p4-citation/chunks.jsonl` nên
 phép kiểm trích dẫn chạy thật (chunk [2] có `4.000.000–6.000.000 đồng`).
+Chỉ mục địa chỉ cho ca "câu có địa chỉ pháp lý" là **parser S1 thật** trên artifact đã
+commit — không mock parser, vì chính nó là điều kiện của ADR-0004.
 """
 
 import asyncio
@@ -14,11 +16,15 @@ import litellm
 import pytest
 
 from traffic_law_chatbot.answer import analyzer, generator, turn
+from traffic_law_chatbot.corpus import build
+from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
 from traffic_law_chatbot.retrieval.retriever import Evidence, EvidenceChunk
 
 FIXTURE = Path(__file__).parent / "fixtures" / "p4-citation" / "chunks.jsonl"
 CORPUS = "2026-10-08@bfc575b04422"
 QUESTION = "vượt đèn đỏ xe máy phạt bao nhiêu"
+# Câu 8 của lượt chạy dev: analyzer xếp `ngoai_pham_vi` nhưng địa chỉ phân giải được.
+CAU_DIA_CHI = "Nội dung của Khoản 1 Điều 4 Thông tư 105/2026/TT-BCA là gì?"
 
 SAI = "Phạt 4.000.000 đồng đến 7.000.000 đồng [2]."
 DUNG = "Phạt 4.000.000 đồng đến 6.000.000 đồng [2]."
@@ -37,12 +43,19 @@ def _bao_y_dinh(**overrides) -> str:
 
 
 class _Retriever:
-    """Bộ truy hồi giả: trả thẳng Bằng chứng dựng từ fixture (không cần dịch vụ)."""
+    """Bộ truy hồi giả: trả thẳng Bằng chứng dựng từ fixture (không cần dịch vụ).
+
+    `address` là chỉ mục địa chỉ thật khi ca test cần parser S1; `loi_truy_hoi` để
+    kiểm nhánh lỗi truy hồi.
+    """
 
     corpus_code = CORPUS
+    address = None
 
-    def __init__(self, degraded: bool = False) -> None:
+    def __init__(self, degraded: bool = False, *, address=None, loi_truy_hoi=False):
         rows = [json.loads(line) for line in FIXTURE.read_text().splitlines()]
+        self.address = address
+        self.loi_truy_hoi = loi_truy_hoi
         self.evidence = Evidence(
             chunks=tuple(
                 EvidenceChunk(
@@ -66,6 +79,8 @@ class _Retriever:
 
     def search(self, query, config=None):
         self.queries.append((query, config))
+        if self.loi_truy_hoi:
+            raise ConnectionError("Qdrant/BM25 hỏng")
         return self.evidence
 
 
@@ -81,6 +96,8 @@ def _llm(monkeypatch, *, y_dinh: str | None = None, dap: list[str]):
         else:
             assert dap, "generator gọi nhiều lần hơn số đáp giả đã chuẩn bị"
             content = dap.pop(0)
+        if isinstance(content, Exception):
+            raise content
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
             usage=None,
@@ -90,11 +107,12 @@ def _llm(monkeypatch, *, y_dinh: str | None = None, dap: list[str]):
     return calls
 
 
-def _luot(retriever, mode="g1", **kwargs) -> tuple[turn.TurnResult, list]:
+def _luot(retriever, mode="g1", question=QUESTION, history=(), **kwargs) -> tuple:
     events: list = []
     result = asyncio.run(
         turn.answer_turn(
-            QUESTION,
+            question,
+            history,
             retriever=retriever,
             mode=mode,
             on_event=lambda name, payload: events.append((name, payload)),
@@ -169,22 +187,83 @@ def test_g0_bo_buoc_kiem_va_chi_sinh_mot_lan(monkeypatch, retriever):
 
 
 @pytest.mark.parametrize(
-    ("y_dinh", "status", "text"),
+    ("y_dinh", "status", "su_kien"),
     [
-        ("xa_giao", "xa_giao", turn.SAMPLE_XA_GIAO),
-        ("ngoai_pham_vi", "refusal", turn.SAMPLE_TU_CHOI),
+        ("xa_giao", "xa_giao", "answer"),
+        ("ngoai_pham_vi", "refusal", "refusal"),
     ],
 )
-def test_khong_luu_truong_hop_khong_tra_luat(
-    monkeypatch, retriever, y_dinh, status, text
-):
+def test_khong_truy_hoi_truong_hop_khong_tra_luat(monkeypatch, y_dinh, status, su_kien):
+    retriever = _Retriever()
     calls = _llm(monkeypatch, y_dinh=_bao_y_dinh(y_dinh=y_dinh), dap=[])
     result, events = _luot(retriever)
 
-    assert (result.status, result.text) == (status, text)
+    # Câu chữ cố định do UI render: lõi chỉ trả trạng thái, `text` rỗng
+    assert (result.status, result.text) == (status, "")
     assert len(calls) == 1  # chỉ analyzer, không gọi generator
     assert retriever.queries == []  # không truy hồi
-    assert [name for name, _ in events] == ["analyzing", status, "done"]
+    assert [name for name, _ in events] == ["analyzing", su_kien, "done"]
+    assert events[1][1]["status"] == status
+
+
+def test_cau_co_dia_chi_khong_bi_tu_choi(monkeypatch):
+    """ADR-0004: tra theo địa chỉ không phụ thuộc ý định của analyzer."""
+    address = AddressIndex.from_artifact(build.COMMITTED)
+    assert address is not None and address.lookup(CAU_DIA_CHI).provision_ids
+    retriever = _Retriever(address=address)
+    calls = _llm(monkeypatch, y_dinh=_bao_y_dinh(y_dinh="ngoai_pham_vi"), dap=[DUNG])
+    result, events = _luot(retriever, question=CAU_DIA_CHI)
+
+    assert result.status == "answer"
+    assert [name for name, _ in events][:3] == ["analyzing", "retrieving", "evidence"]
+    assert retriever.queries and len(calls) == 2  # có truy hồi và có generator
+    assert result.trace["y_dinh"] == "ngoai_pham_vi"  # ý định analyzer (nguyên)
+    assert result.trace["y_dinh_dung"] == "hoi_luat"  # ý định đã dùng
+
+
+def test_luot_noi_tiep_gui_cau_viet_lai_cho_generator(monkeypatch, retriever):
+    rewritten = "Mức phạt khi xe máy vượt đèn đỏ là bao nhiêu?"
+    calls = _llm(monkeypatch, dap=[DUNG])
+    result, _ = _luot(retriever, history=(("Ô tô vượt đèn đỏ phạt bao nhiêu?", "…"),))
+
+    assert _payload_guis(calls[-1])["cau_hoi"] == rewritten
+    assert result.trace["cau_hoi_generator"] == rewritten
+    assert result.trace["cau_hoi_tho"] == QUESTION
+
+
+def test_loi_truy_hoi_ket_thuc_bang_error(monkeypatch):
+    retriever = _Retriever(loi_truy_hoi=True)
+    _llm(monkeypatch, dap=[])
+    result, events = _luot(retriever)
+
+    assert (result.status, result.text) == ("error", turn.SAMPLE_LOI)
+    assert [name for name, _ in events] == ["analyzing", "retrieving", "error", "done"]
+    assert "ConnectionError" in result.trace["error"]
+    assert result.trace["ms"]["total"] > 0
+
+
+def test_llm_loi_o_lan_sinh_dau_ket_thuc_bang_error(monkeypatch, retriever):
+    _llm(monkeypatch, dap=[RuntimeError("429 hết quota")])
+    result, events = _luot(retriever)
+
+    assert (result.status, result.text) == ("error", turn.SAMPLE_LOI)
+    assert [name for name, _ in events][-3:] == ["generating", "error", "done"]
+    assert "RuntimeError" in result.trace["error"]
+    assert result.trace["generations"] == []
+    assert result.trace["ms"]["total"] > 0
+
+
+def test_llm_loi_o_lan_sinh_lai_van_gui_ban_nhap_voi_canh_bao(monkeypatch, retriever):
+    """Đã có bản nháp chỉ trượt kiểm thì lỗi lần sinh lại không được thành `error`."""
+    _llm(monkeypatch, dap=[SAI, ConnectionError("mạng rớt")])
+    result, events = _luot(retriever)
+
+    assert result.status == "answer_warning"
+    assert result.text == SAI
+    assert [result.text[e.start : e.end] for e in result.errors] == ["7.000.000 đồng"]
+    assert [name for name, _ in events][-2:] == ["answer", "done"]
+    assert "ConnectionError" in result.trace["generations"][1]["loi_goi"]
+    assert result.trace["ms"]["total"] > 0
 
 
 def test_degraded_truyen_vao_prompt_va_vao_su_kien(monkeypatch):

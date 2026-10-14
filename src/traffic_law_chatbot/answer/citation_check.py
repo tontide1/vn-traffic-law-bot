@@ -40,7 +40,7 @@ _UNITS: tuple[tuple[str, str], ...] = (
     (r"ngày", "ngày"),
     # Viết tắt ánh xạ về **tên chuẩn** của đơn vị: số kèm đơn vị viết tắt vẫn phải
     # khớp giá trị trong chunk trích (ADR-0021), không được lọt kiểm.
-    (r"km/h|km/giờ|km/g", "km/h"),
+    (r"km/h|km/giờ|km/g(?!\w)", "km/h"),
     (r"miligam/100\s+mililít\s+máu|mg/100\s*ml\s+máu", "miligam/100 mililít máu"),
     (
         r"miligam/1\s+lít\s+khí\s+thở|mg/(?:1\s*)?l(?:ít)?\s+khí\s+thở",

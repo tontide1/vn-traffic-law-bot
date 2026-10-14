@@ -9,6 +9,11 @@ Sự kiện tiến trình đi qua `on_event(name, payload)` (callback đồng b�
 (không truy hồi, không generator); ngoài phạm vi: `analyzing` → `refusal`. Sinh lại phát
 thêm một `generating` với `retry: true`.
 
+Câu chữ cố định (câu xã giao, câu Từ chối) do **UI render** theo `status` (spec P4, mục
+UI): lõi trả `text = ""` cho hai trạng thái đó, chỉ giữ câu báo lỗi hệ thống.
+Câu hỏi có địa chỉ pháp lý phân giải được trong corpus thì **không từ chối** dù analyzer
+xếp `ngoai_pham_vi`: tra theo cấu trúc không phụ thuộc ý định (ADR-0004).
+
 Env: `RETRIEVAL_PROFILE` (`mac_dinh` | `gpu`, mặc định `mac_dinh` — ADR-0020) chọn
 Biến thể khi `config` để trống; `LLM_MODEL`/`LLM_API_BASE` cho hai lần gọi LLM.
 """
@@ -37,15 +42,7 @@ __all__ = ["MODES", "PROFILE_ENV", "TurnResult", "answer_turn", "default_config"
 PROFILE_ENV = "RETRIEVAL_PROFILE"
 MODES = ("g0", "g1")
 
-# Câu chữ cố định của lõi; UI có thể render bản riêng theo trạng thái (spec P4).
-SAMPLE_XA_GIAO = (
-    "Chào bạn! Mình là trợ lý tra cứu quy định giao thông đường bộ. Bạn hỏi mình "
-    "về mức phạt, giấy phép lái xe, đăng ký xe hay thủ tục hành chính nhé."
-)
-SAMPLE_TU_CHOI = (
-    "Câu hỏi này nằm ngoài phạm vi dữ liệu của mình: corpus chỉ gồm quy định pháp "
-    "luật về trật tự, an toàn giao thông đường bộ. Bạn hỏi lại trong phạm vi đó nhé."
-)
+# Câu chữ cố định của UI để trống ô; lõi chỉ trả `status` (spec P4, mục UI).
 SAMPLE_LOI = "Mình chưa trả lời được câu này do lỗi hệ thống. Bạn thử lại sau nhé."
 
 
@@ -73,6 +70,18 @@ def default_config() -> VariantConfig:
 
 def _ms(started: float) -> float:
     return round((time.perf_counter() - started) * 1000, 3)
+
+
+def _co_dia_chi(retriever: Retriever, question: str) -> bool:
+    """Câu hỏi có địa chỉ pháp lý phân giải được trong corpus (parser S1).
+
+    Dùng đúng parser của bộ truy hồi (`AddressIndex.lookup`), không viết lại; có ứng
+    viên nghĩa là tra được bằng cấu trúc nên ý định của analyzer không được chặn lượt
+    (ADR-0004: tra theo cấu trúc không phụ thuộc ý định).
+    """
+    if retriever.address is None:
+        return False
+    return bool(retriever.address.lookup(question).provision_ids)
 
 
 def _error_positions(errors: Sequence[CitationError]) -> list[dict]:
@@ -147,6 +156,7 @@ async def answer_turn(
         "mode": mode,
         "cau_hoi_tho": question,
         "y_dinh": analysis.intent,
+        "y_dinh_dung": analysis.intent,
         "analyzer": {
             "cau_viet_lai": analysis.rewritten,
             "cau_hoi_con": list(analysis.sub_questions),
@@ -161,11 +171,23 @@ async def answer_turn(
         "ms": ms,
     }
 
-    if analysis.intent != "hoi_luat":
-        status = "xa_giao" if analysis.intent == "xa_giao" else "refusal"
-        text = SAMPLE_XA_GIAO if status == "xa_giao" else SAMPLE_TU_CHOI
-        emit(status, {"text": text, "status": status})
-        return _finalize(status, text, None, (), trace, costs, started, emit)
+    # Câu có địa chỉ pháp lý phân giải được thì chạy tiếp như `hoi_luat` dù analyzer
+    # xếp ngoài phạm vi (ADR-0004); trace ghi cả ý định analyzer và ý định đã dùng.
+    if analysis.intent != "hoi_luat" and _co_dia_chi(retriever, question):
+        trace["y_dinh_dung"] = "hoi_luat"
+    elif analysis.intent != "hoi_luat":
+        # Sự kiện cuối vẫn thuộc tập của spec (`answer` | `refusal`); trạng thái của
+        # trace/DB mới là `xa_giao` (câu chữ do UI render).
+        if analysis.intent == "xa_giao":
+            emit("answer", {"text": "", "status": "xa_giao"})
+            return _finalize("xa_giao", "", None, (), trace, costs, started, emit)
+        emit("refusal", {"text": "", "status": "refusal"})
+        return _finalize("refusal", "", None, (), trace, costs, started, emit)
+
+    # Lượt nối tiếp: generator phải nhận **câu viết lại** ("Còn xe máy thì sao?" một
+    # mình không đủ nghĩa); đơn lượt giữ câu thô (spec P4, Generator).
+    cau_hoi_generator = analysis.rewritten if analysis.query.has_history else question
+    trace["cau_hoi_generator"] = cau_hoi_generator
 
     emit("retrieving")
     stamp = time.perf_counter()
@@ -217,7 +239,10 @@ async def answer_turn(
         emit("generating", {"lan": 1})
         stamp = time.perf_counter()
         answer = await generator.generate(
-            question, evidence.chunks, evidence.notes, degraded=evidence.degraded
+            cau_hoi_generator,
+            evidence.chunks,
+            evidence.notes,
+            degraded=evidence.degraded,
         )
         ms["generator"] = _ms(stamp)
         costs.append(answer.cost)
@@ -242,33 +267,48 @@ async def answer_turn(
                     {"lan": 2, "retry": True, "loi": _error_positions(errors)},
                 )
                 stamp = time.perf_counter()
-                retry = await generator.generate(
-                    question,
-                    evidence.chunks,
-                    evidence.notes,
-                    degraded=evidence.degraded,
-                    errors=errors,
-                    draft=answer.text,
-                )
-                ms["generator_retry"] = _ms(stamp)
-                costs.append(retry.cost)
-                entry2 = {
-                    "text": retry.text,
-                    "cost_usd": retry.cost,
-                    "usage": retry.usage,
-                    "kiem": None,
-                }
-                trace["generations"].append(entry2)
-                emit("checking", {"lan": 2})
-                stamp = time.perf_counter()
-                result2 = check_citations(retry.text, evidence.chunks)
-                ms["check_retry"] = _ms(stamp)
-                entry2["kiem"] = {
-                    "passed": result2.passed,
-                    "loi": _error_positions(result2.errors),
-                }
-                answer, errors = retry, result2.errors
-    except Exception as exc:  # lỗi gọi LLM, kể cả ở lần sinh lại
+                try:
+                    retry = await generator.generate(
+                        cau_hoi_generator,
+                        evidence.chunks,
+                        evidence.notes,
+                        degraded=evidence.degraded,
+                        errors=errors,
+                        draft=answer.text,
+                    )
+                except Exception as exc:
+                    # Lần sinh lại lỗi: gửi **bản nháp lần 1** kèm lỗi kiểm của nó
+                    # (`answer_warning`), không ném cả lượt thành `error`.
+                    ms["generator_retry"] = _ms(stamp)
+                    trace["generations"].append(
+                        {
+                            "text": None,
+                            "cost_usd": None,
+                            "usage": None,
+                            "kiem": None,
+                            "loi_goi": f"{type(exc).__name__}: {exc}",
+                        }
+                    )
+                else:
+                    ms["generator_retry"] = _ms(stamp)
+                    costs.append(retry.cost)
+                    entry2 = {
+                        "text": retry.text,
+                        "cost_usd": retry.cost,
+                        "usage": retry.usage,
+                        "kiem": None,
+                    }
+                    trace["generations"].append(entry2)
+                    emit("checking", {"lan": 2})
+                    stamp = time.perf_counter()
+                    result2 = check_citations(retry.text, evidence.chunks)
+                    ms["check_retry"] = _ms(stamp)
+                    entry2["kiem"] = {
+                        "passed": result2.passed,
+                        "loi": _error_positions(result2.errors),
+                    }
+                    answer, errors = retry, result2.errors
+    except Exception as exc:  # lỗi gọi LLM ở lần sinh đầu tiên
         return fail(exc)
 
     status = "answer_warning" if errors else "answer"
