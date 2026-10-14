@@ -212,8 +212,29 @@ def test_chi_muc_dung_mot_lan_khi_goi_lap_lai(retriever, monkeypatch):
 
 
 def test_truy_hoi_khong_phu_thuoc_postgres(retriever):
+    """Truy hồi không nạp `psycopg` — kiểm ở **tiến trình con**.
+
+    Không dùng `sys.modules` của tiến trình test: cả suite có tệp test khác
+    `import psycopg` ở module level nên cách kiểm đó đỏ oan khi chạy full suite
+    (lỗi thứ tự chạy, không phải lỗi sản phẩm).
+    """
     assert retriever.search(RT.Query.from_text(QUERY_MANY)).chunks
-    assert not [name for name in sys.modules if name.startswith("psycopg")]
+    code = (
+        "import sys;"
+        "from pathlib import Path;"
+        "from traffic_law_chatbot.retrieval import retriever as RT;"
+        "r = RT.Retriever.build(Path('tests/fixtures/p3-artifacts'));"
+        f"r.search(RT.Query.from_text({QUERY_MANY!r}));"
+        "print('psycopg' in sys.modules)"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert out.stdout.strip() == "False"
 
 
 def test_b1_b2_la_cau_hinh_co_ten_lay_pool_va_rrf_k_tu_cau_hinh():
