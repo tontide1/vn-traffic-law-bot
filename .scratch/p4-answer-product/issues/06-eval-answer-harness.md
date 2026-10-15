@@ -19,3 +19,19 @@
 - [ ] `ruff check` sạch
 
 ## Comments
+
+- **15/10/2026 — đã có cơ chế chọn prompt theo model (điều kiện tiên quyết của ticket này), chưa commit.**
+  Làm trong worktree `.worktrees/p4-adr0022` (nhánh `p4-adr0022` từ `0c05e92`), agent pi `w6:pP`, do pi `w6:p3` (Arch) giao việc và review 2 vòng. 7 tệp: mới
+  `src/traffic_law_chatbot/answer/prompts.py` (`prompt_for(role, model)` → `(text, sha256)`; `provider_extra_body(model)`) và `tests/test_generator.py`; sửa
+  `analyzer.py`, `generator.py`, `turn.py` (+ 2 tệp test).
+  - `analyze()`/`generate()` nhận `model`/`extra_body`; **model hiệu dụng** (`model or LLM_MODEL`) dùng cho **cả** việc chọn tệp prompt lẫn `kwargs["model"]`; prompt riêng là
+    tệp `<vai>_prompt.<khoá>.md` (khoá = đoạn sau dấu `/` cuối), chưa có thì dùng bản chung; mã băm tính **lúc gọi** từ đúng nội dung tệp.
+  - `Analysis`/`Generation` thêm `prompt_sha256` (bắt buộc), `model` = `resp.model` (**model thật**, ghi cả khi JSON hỏng); analyzer thêm `usage`. Trace của `turn.py`:
+    `model` + `prompt_sha256` dạng `{analyzer, generator}` (generator `null` khi lượt **không gọi** generator — không phải lỗi).
+  - Ghim provider: env `LLM_PROVIDER_ORDER` (cách `,`) + `LLM_ALLOW_FALLBACKS` (mặc định `false`); **chỉ gắn khi model đi qua `openrouter/`** (gắn cho Google gọi thẳng
+    dễ bị 400 ⇒ analyzer nuốt thành fallback im lặng). `extra_body` tường minh thắng env. Chưa có hai biến này trong `.env.example` — chủ dự án thêm khi chạy.
+  - Kiểm: `ruff check` sạch; `pytest` 5 tệp answer **79 passed** (kiến trúc sư tự chạy lại trong worktree, không chỉ đọc báo cáo). Lỗi bắt được ở vòng review 1:
+    prompt theo model bị bỏ qua im lặng khi `model=None` + `LLM_MODEL` trỏ model có tệp riêng — đã vá + có test (`test_model_hieu_dung_tu_env_van_chon_prompt_rieng`).
+  - **Còn lại cho ticket này:** (1) soạn + đóng băng **6 tệp prompt** theo model (3 model × 2 vai) và ghi mã băm trước khi chạy gold — ADR-0022 đòi "một prompt cho mỗi
+    model"; hiện mới có cơ chế, chưa có nội dung prompt riêng; (2) chứng minh ghim provider tới được OpenRouter khi chạy thật (mới kiểm ở biên LiteLLM);
+    (3) **báo tỷ lệ fallback analyzer theo từng model** — rủi ro HANDOFF đã ghi: provider bị ghim từ chối `response_format=json_schema` thì mọi câu rơi về fallback mà số vẫn ra.
