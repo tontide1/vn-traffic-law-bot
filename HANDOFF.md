@@ -47,6 +47,16 @@ Kiến trúc sư + người giao việc: pi `w6:p3` (Arch, cây chính). Worker 
 3. **Arch — truy nguyên độ trễ 15–36 s/lượt** của dev P4 (việc còn treo từ phiên trước): chạy dev với Qdrant thật
    (`degraded=false`) rồi đọc `trace["ms"]` từng bước. Gợi ý: rerank p50 **12,8 s/câu** ở bảng ablation là nghi phạm chính.
 4. **Chạy gold một lần** (gold đã được duyệt): lệnh đã ghi ở Comments ticket P3-18; KHÔNG dùng để tinh chỉnh (ADR-0009).
+4b. **Arch — thử case "nón bảo hiểm" với Qdrant + dense** (ghi 15/10 trên Ubuntu). Câu: *"không đội nón bảo hiểm thì bị
+   phạt bao nhiêu tiền"*, biến thể mặc định `b2s1s3a`. Trên Ubuntu (`degraded=true`, chỉ BM25): đáp án
+   `168/2024/NĐ-CP:Điều7.Khoản2.Điểmh` (400.000–600.000 đ) chỉ ở **hạng 6/10**; hạng 1–4 là nhiễu "bảo hiểm xe"
+   (`151/2024 Điều11.Khoản8`, `168/2024 Điều18.Khoản4`), trong đó **S3a tốn 2 ô** đưa chunk sửa đổi của chính 2 chunk nhiễu
+   này lên hạng 1 và 3 (`236/2026 Điều3.Khoản3`, `238/2026 Điều6`) kèm 2 Ghi chú `bi_sua_doi` không liên quan. Hạng 5 là
+   Điều9.Khoản4 (xe đạp máy, sai loại xe). Nguyên nhân: luật viết "mũ", người dùng viết "nón"; S1 không có địa chỉ (0 ô);
+   bảng S3b `docs/corpus/query_normalization.toml` chưa có dòng "nón". Trên Arch cần xem: (a) dense có đưa Điểm h lên top
+   đầu không; (b) S3a còn đẩy nhiễu lên không. Nếu vẫn kém thì cân nhắc thêm dòng S3b `nón bảo hiểm → mũ bảo hiểm` (chủ dự án
+   duyệt) và/hoặc đưa câu vào dev set. Lệnh tái lập:
+   `uv run python -c 'from traffic_law_chatbot.retrieval.retriever import Retriever, Query; ev = Retriever.build().search(Query.from_text("không đội nón bảo hiểm thì bị phạt bao nhiêu tiền")); print(ev.degraded); [print(c.rank, c.step, c.provision_id) for c in ev.chunks]'`
 5. Việc của **chủ dự án**: (a) `.env.example` **và** `.mcp.json` đang chứa **key Stitch thật** — trả `.env.example` về
    `STITCH_API_KEY=` trống và cho `.mcp.json` đọc từ `.env` như `.pi/mcp.json`, nếu không là lộ key khi public;
    (b) §B.5 purge `reference/` trước khi public (lịch sử đã có 1 khoá Gemini của repo tham khảo ở
