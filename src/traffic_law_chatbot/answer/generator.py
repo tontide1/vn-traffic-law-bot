@@ -3,7 +3,8 @@
 Không trả JSON (ADR-0021): kiểm tra trích dẫn tách câu và đối chiếu con số với chunk
 mà chính câu đó trích. Prompt ở tệp riêng, có mã băm để ghi vào trace (spec P4).
 
-Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL`, `LLM_API_BASE`.
+Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL`, `LLM_API_BASE`,
+`LLM_PROVIDER_ORDER`/`LLM_ALLOW_FALLBACKS` (ghim nhà cung cấp, ADR-0022).
 """
 
 from __future__ import annotations
@@ -18,13 +19,14 @@ from typing import Protocol
 
 import litellm
 
+from traffic_law_chatbot.answer import prompts
 from traffic_law_chatbot.answer.citation_check import CitationError
 from traffic_law_chatbot.answer.display import natural_address
 
 __all__ = ["Generation", "PROMPT_SHA256", "build_payload", "generate"]
 
 PROMPT = (Path(__file__).with_name("generator_prompt.md")).read_text(encoding="utf-8")
-PROMPT_SHA256 = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()
+PROMPT_SHA256 = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()  # prompt mặc định
 
 
 class _Chunk(Protocol):
@@ -39,8 +41,10 @@ class Generation:
     """Một lần sinh: văn bản, chi phí và token (`None` = không có bảng giá)."""
 
     text: str
+    prompt_sha256: str  # mã băm của đúng prompt đã gửi (ADR-0022)
     cost: float | None = None
     usage: dict | None = None
+    model: str | None = None  # `resp.model`: model THẬT đã trả lời
 
 
 def build_payload(
@@ -87,12 +91,21 @@ async def generate(
     degraded: bool = False,
     errors: Sequence[CitationError] = (),
     draft: str | None = None,
+    model: str | None = None,
+    extra_body: dict | None = None,
 ) -> Generation:
-    """Sinh một câu trả lời; lỗi gọi LLM hoặc văn bản rỗng thì ném ra ngoài."""
+    """Sinh một câu trả lời; lỗi gọi LLM hoặc văn bản rỗng thì ném ra ngoài.
+
+    `model`: `None` = `LLM_MODEL` trong env; tệp prompt chọn theo model **hiệu dụng**
+    (ADR-0022). `extra_body`: `None` = lấy từ env, chỉ khi model hiệu dụng qua
+    OpenRouter; `{}` = không ghim.
+    """
+    effective_model = model or os.environ.get("LLM_MODEL", "")
+    prompt, prompt_sha256 = prompts.prompt_for("generator", effective_model)
     kwargs: dict = {
-        "model": os.environ.get("LLM_MODEL", ""),
+        "model": effective_model,
         "messages": [
-            {"role": "system", "content": PROMPT},
+            {"role": "system", "content": prompt},
             {
                 "role": "user",
                 "content": json.dumps(
@@ -109,6 +122,10 @@ async def generate(
             },
         ],
     }
+    if extra_body is None:
+        extra_body = prompts.provider_extra_body(effective_model)
+    if extra_body:
+        kwargs["extra_body"] = extra_body
     if api_base := os.environ.get("LLM_API_BASE"):
         kwargs["api_base"] = api_base
     resp = await litellm.acompletion(**kwargs)
@@ -119,4 +136,10 @@ async def generate(
         cost: float | None = litellm.completion_cost(completion_response=resp)
     except Exception:  # model local / không có bảng giá
         cost = None
-    return Generation(text=text, cost=cost, usage=_usage(resp))
+    return Generation(
+        text=text,
+        prompt_sha256=prompt_sha256,
+        cost=cost,
+        usage=_usage(resp),
+        model=getattr(resp, "model", None),
+    )
