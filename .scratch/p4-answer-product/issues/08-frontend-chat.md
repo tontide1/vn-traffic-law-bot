@@ -10,6 +10,10 @@
 
 **Status:** ready-for-agent
 
+**Bổ sung 16/10 (ADR-0025, lớp 5):** câu trả lời hiển thị **như văn bản** — chỉ biến `[n]` thành chip trích dẫn và giữ xuống
+dòng / gạch đầu dòng; **không** render HTML hay markdown thô từ đầu ra model (chặn XSS). Áp cho cả câu trả lời lấy từ Câu trả
+lời dựng sẵn (ticket 14).
+
 - [ ] Chạy thật (skill `run`) luồng chính và đủ các trạng thái banner; ảnh chụp vào Comments
 - [ ] Lịch sử guest còn sau khi tải lại trang
 - [ ] Các mục "(SẮP CÓ)" hiện đúng tooltip

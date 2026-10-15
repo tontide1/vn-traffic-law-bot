@@ -10,6 +10,9 @@
 
 **Status:** ready-for-agent
 
+**Bổ sung 16/10 (ADR-0025, lớp 1):** trần độ dài câu hỏi ở API (biến môi trường, **mặc định 500 ký tự**); vượt trần thì trả
+**thông báo cố định**, **không** gọi LLM và **không** gọi Jev (ticket 14). Trace ghi lớp 1 đã chặn để trang admin đếm được.
+
 - [ ] Test luồng trọn vẹn: sự kiện SSE đúng thứ tự, `answer` một lần sau `checking`, trace ghi đủ (LLM giả, truy hồi thật chế độ hạn chế)
 - [ ] Hai request song song không lẫn sự kiện
 - [ ] Vượt trần ngày → từ chối, không gọi LLM; guest vượt hạn mức → 429; cờ "sau Cloudflare" tắt thì header `CF-Connecting-IP` giả không đổi IP tính hạn mức
