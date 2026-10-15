@@ -1,6 +1,6 @@
 # 01: Màn trả lời trên Stitch MCP (timebox 0,5 ngày)
 
-**What to build:** Mockup hiện chỉ có trang chủ (`docs/mockup/page-home-start.png`). Dựng trên **Stitch MCP** các màn còn thiếu theo phong cách mockup: (1) đang trả lời (tiến trình SSE + danh sách bằng chứng); (2) đã trả lời, có dấu `[n]` và panel nguyên văn mở (desktop: panel phải; mobile: sheet trượt từ dưới); biến thể (3) banner cảnh báo con số chưa đối chiếu được + con số tô vàng, (4) banner chế độ hạn chế, (5) Từ chối. Trên mọi màn, chức năng chưa có backend ở trạng thái disabled, tooltip "(SẮP CÓ)". Badge trang chủ đổi chữ theo spec.
+**What to build:** Mockup hiện chỉ có trang chủ (`docs/mockup/00-home-start.png`). Dựng trên **Stitch MCP** các màn còn thiếu theo phong cách mockup: (1) đang trả lời (tiến trình SSE + danh sách bằng chứng); (2) đã trả lời, có dấu `[n]` và panel nguyên văn mở (desktop: panel phải; mobile: sheet trượt từ dưới); biến thể (3) banner cảnh báo con số chưa đối chiếu được + con số tô vàng, (4) banner chế độ hạn chế, (5) Từ chối. Trên mọi màn, chức năng chưa có backend ở trạng thái disabled, tooltip "(SẮP CÓ)". Badge trang chủ đổi chữ theo spec.
 
 **Timebox 0,5 ngày; không chặn ticket 08** (trễ thì 08 code theo mockup trang chủ).
 
@@ -53,7 +53,7 @@ ID cũ bị thay bởi bản mới (không xoá được, coi như superseded): 
 
 ---
 
-**15/10/2026 (pi, phiên Arch) — Trang chủ v4, phong cách mới:** chủ dự án thích frontend của aitracuuluat.vn (screenshot ở `docs/screenshot_frontend/`) và yêu cầu làm bản riêng: giữ bố cục gốc `docs/mockup/page-home-start.png` (sidebar lịch sử + hero + composer + gợi ý), mượn chất aitracuuluat. Chốt của chủ dự án: **chỉ trang chủ trước**, màu nhấn **teal/xanh ngọc phẳng — không gradient**, font **Be Vietnam Pro**.
+**15/10/2026 (pi, phiên Arch) — Trang chủ v4, phong cách mới:** chủ dự án thích frontend của aitracuuluat.vn (screenshot ở `docs/screenshot_frontend/`) và yêu cầu làm bản riêng: giữ bố cục gốc `docs/mockup/00-home-start.png` (sidebar lịch sử + hero + composer + gợi ý), mượn chất aitracuuluat. Chốt của chủ dự án: **chỉ trang chủ trước**, màu nhấn **teal/xanh ngọc phẳng — không gradient**, font **Be Vietnam Pro**.
 
 - Màn: **"Trợ lý luật giao thông — Trang chủ v4 (teal, Be Vietnam Pro)"** ID `2250371016614024592` (bản trước `11040751256679418267` thiếu footer trong khung, coi là superseded). Ảnh xuất: `docs/mockup/page-home-v4-teal.png`; nguồn HTML `.stitch/designs/home-v4.html`.
 - Đã mượn từ aitracuuluat: nền trắng sữa + chấm bi nhạt, chip teal nhạt/chữ teal, nút gửi tròn teal, gợi ý dạng **dòng danh sách** có icon bút + chip "Hỏi thử" bên phải (thay thẻ 2 cột), nhãn nhóm chữ hoa nhạt. Giữ của chúng ta: logo đèn 3 màu, lịch sử hội thoại, thẻ Khách, badge "50 văn bản giao thông đường bộ · cập nhật 08/10/2026", 4 câu gợi ý từ dev set, quy tắc disabled + "(SẮP CÓ)" (Đính kèm ảnh/biên bản, Tra cứu văn bản, Ctrl K).
@@ -67,7 +67,7 @@ ID cũ bị thay bởi bản mới (không xoá được, coi như superseded): 
 
 **15/10/2026 — Trang chủ v6 (blue pastel) + ADR-0023:** chủ dự án chốt tiếp: (1) blue **dịu nhẹ / pastel hơn**; (2) **bỏ hẳn câu "50 văn bản … · cập nhật 08/10/2026" khỏi frontend** — đã chốt thành **ADR-0023** (`docs/adr/0023-remove-corpus-count-from-frontend.md`) và sửa spec P4 mục UI (thay điều badge bằng quy chiếu ADR-0023).
 
-- Màn dùng làm gốc: **"Trang chủ v6 (blue pastel, Be Vietnam Pro)"** ID `15997858390773088230`, ảnh xuất `docs/mockup/page-home-v6-blue-pastel.png`, nguồn `.stitch/designs/home-v6.html`. Tham chiếu bị thay: v5 `673669541860603742`, v5-có-badge `18084371193456579002`, v4 teal `2250371016614024592`.
+- Màn dùng làm gốc: **"Trang chủ v6 (blue pastel, Be Vietnam Pro)"** ID `15997858390773088230`, ảnh xuất `docs/mockup/01-home-v6-blue-pastel.png`, nguồn `.stitch/designs/home-v6.html`. Tham chiếu bị thay: v5 `673669541860603742`, v5-có-badge `18084371193456579002`, v4 teal `2250371016614024592`.
 - Bảng màu v6 (phẳng, không gradient): primary `#60A5FA` (blue-400, hover `#4D94F2`), ink `#2E3E58`, nền `#FAFCFE`, viền `#EDF3FB`, chip "Hỏi thử" `#F2F7FE`/`#4D94F2`.
 - **Việc nối theo ADR-0023 khi roll phong cách sang màn khác:** sửa màn "Từ chối" (`15569781372903574642`) — hiện câu từ chối còn nêu "50 văn bản (cập nhật 08/10/2026)"; phải đổi thành mô tả phạm vi bằng lời, không số đếm/ngày.
 
@@ -88,3 +88,38 @@ ID cũ bị thay bởi bản mới (không xoá được, coi như superseded): 
 
 **15/10/2026 — CHỦ DỰ ÁN DUYỆT:** "duyệt" (chủ dự án, phiên Arch). Trang chủ v6 blue pastel là **gốc phong cách cho các màn sau**. Ticket đóng (`done`). Còn mở (không thuộc 4 ô kiểm): dark mode; quyết định roll v6 sang 7 màn hội thoại/panel; sửa màn "Từ chối" theo ADR-0023 khi roll.
 
+**15/10/2026 — TINH CHỈNH HOME v5 (Chủ dự án chốt v5 blue vừa, Be Vietnam Pro):**
+- Chủ dự án yêu cầu tinh chỉnh v5 để loại bỏ "AI slop" và hướng tới phong cách ChatGPT + Legal Research:
+  1. P0: Bỏ hoàn toàn dotted background (dùng nền phẳng `#F8FAFC`).
+  2. P0: Giảm card và viền xanh (gom gợi ý câu hỏi thành list nhóm tối giản, bỏ viền xanh/chip xanh "Hỏi thử" lặp lại trên từng hàng; làm sạch composer).
+  3. P1: Tăng phân cấp typography (Be Vietnam Pro, thu nhỏ đèn hero cân đối 48px, tiêu đề 26px, phân cấp text sắc nét).
+  4. P2: Chuẩn hóa radius (8px/12px) và spacing.
+  5. Tuân thủ ADR-0023: không hiển thị badge đếm văn bản corpus.
+- Đã upload screen mới: `4738846550568229222` ("Trợ lý luật giao thông — Trang chủ v5 (tinh giản: không dots, giảm card viền xanh)").
+- Ảnh render: `docs/mockup/page-home-v5-blue.png`. Nguồn HTML: `.stitch/designs/home-v5.html`.
+
+**15/10/2026 — TINH CHỈNH PRODUCTION & CHUẨN HÓA ĐỘ PHÂN GIẢI 1920 × 1080 PX:**
+Thực hiện 4 tinh chỉnh đạt chuẩn Production và khử AI slop trên toàn bộ các màn hình:
+1. **Ẩn thông tin kỹ thuật nội bộ (Internal Metadata Leak):** Đã loại bỏ dòng ID máy (`168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`) và `chunk_id / hạng 1` khỏi Panel trích dẫn và Mobile sheet; người dùng phổ thông chỉ thấy địa chỉ pháp lý tự nhiên và nguồn Công báo điện tử.
+2. **Đồng bộ Avatar Bot:** Đổi toàn bộ icon bot tối màu cũ sang icon vector phẳng nền `slate-900` sắc nét, đồng bộ với Trang chủ v5.
+3. **Bổ sung dòng trạng thái đối soát (ADR-0011):** Thêm huy hiệu xác minh phía trên câu Kết luận (`✓ Đã đối soát 2 căn cứ pháp lý từ Công báo` hoặc cảnh báo đối soát một phần) nhằm khẳng định cơ chế kiểm chứng chống ảo giác.
+4. **Nút "Báo lỗi trích dẫn" (ADR-0004):** Thay icon xoay vòng (Regenerate) bằng nút `Báo lỗi trích dẫn` (icon flag), phù hợp với kiến trúc Deterministic Retrieval (cùng câu hỏi ra cùng kết quả).
+5. **Normalization & Typography:** Xóa bỏ toàn bộ pixel lẻ (`text-[10.5px]`, `py-0.2`,...), snap lưới 4px/8px, giới hạn độ dài dòng đọc `max-w-[65ch]`.
+6. **Kích thước ảnh xuất:** Toàn bộ 6 màn Desktop xuất chuẩn **1920 × 1080 px** Full HD; 1 màn Mobile xuất chuẩn **412 × 915 px**.
+
+| Tệp | Màn | Screen ID mới | Ảnh xuất (docs/mockup/) |
+|---|---|---|---|
+| home-v5.html | Trang chủ v5 — blue vừa / Be Vietnam Pro | `4738846550568229222` | page-home-v5-blue.png (1920x1080) |
+| chat-panel.html | Cuộc trò chuyện — panel nguyên văn (desktop) | `902298676024556752` | page-chat-panel-nguyen-van.png (1920x1080) |
+| chat-streaming.html | Cuộc trò chuyện — đang trả lời (tiến trình 5 bước) | `6617146208433251569` | page-chat-streaming-evidence.png (1920x1080) |
+| chat-warning.html | Cuộc trò chuyện — cảnh báo con số (banner amber) | `14106646215892056934` | page-chat-warning-so-chua-doi-chieu.png (1920x1080) |
+| chat-restricted.html | Cuộc trò chuyện — chế độ hạn chế (banner xám/vàng) | `12270018288821734710` | page-chat-che-do-han-che.png (1920x1080) |
+| chat-refusal.html | Cuộc trò chuyện — từ chối (ADR-0023) | `2641733568819060832` | page-chat-tu-choi.png (1920x1080) |
+| chat-panel-mobile.html | Cuộc trò chuyện — mobile panel sheet | `12926514663135696638` | page-chat-mobile-panel-nguyen-van.png (412x915) |
+
+**15/10/2026 — CHUYỂN SANG MOCKUP LOCAL (chủ dự án + claude):** chủ dự án bỏ Stitch, xoá các ảnh cũ ở `docs/mockup/` (v3, v4, v5, 6 ảnh chat), giữ `00-home-start.png` (gốc) và v6 làm gốc phong cách; mượn UI/UX aitracuuluat.vn (`docs/screenshot_frontend/`). Bộ mới dựng bằng HTML + Tailwind CDN, chụp bằng Chrome headless (`docs/mockup/src/render.sh`).
+
+- Quy tắc chủ dự án chốt: 90% trung tính / 10% nhấn **xanh pastel `#60A5FA`** (không dùng `#2563EB`); viền 1px thay đổ bóng, không glow/gradient; bo ≤12px; vùng đọc ≤70ch; Be Vietnam Pro + JetBrains Mono cho số hiệu văn bản; `tabular-nums`; chỉ Lucide; không lộ biến nội bộ ngoài admin. Giữ quy tắc "Sắp có" của spec; **không** thêm bộ lọc phương tiện.
+- Màn (ảnh `docs/mockup/NN-*.png`, nguồn `docs/mockup/src/NN-*.html`): 01 trang chủ · 02 đang trả lời · 03 đã trả lời · 04 panel nguyên văn · 05 cảnh báo con số · 06 chế độ hạn chế · 07 từ chối + xã giao + hết lượt Khách · 08 mobile sheet · 09 văn bản pháp luật · 10 modal Hướng dẫn · 11 lỗi (timeout/429/hết ngân sách) · 12 mobile trang chủ · 13 mobile sidebar · 14 đăng nhập · 15 cài đặt · 16 góp ý 👎 · 17 admin trace · 18 dark mode (màn 04).
+- Màu là token CSS (`shell.css` `:root` / `[data-theme="dark"]`) để ticket 08 dùng lại cho dark mode.
+- Giả định chờ chủ dự án chốt: câu chữ các thông báo (11, 14–16), mật khẩu tối thiểu 8 ký tự, ngày ban hành 27/06/2024 của Luật 35/2024 và 36/2024 (chưa đối chiếu).

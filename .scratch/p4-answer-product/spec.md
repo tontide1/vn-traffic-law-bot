@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent (kiến trúc sư `wA:p1` duyệt 14/10/2026, có 7 chỗ sửa đã áp)
 
-Thuật ngữ dùng đúng `CONTEXT.md` (Provision, Địa chỉ pháp lý, Lời dẫn, Con số pháp lý, Bản corpus, Chunk, Bằng chứng, Ghi chú hiệu lực, Câu hỏi con, Trích dẫn, Kiểm tra trích dẫn, Từ chối, Gold set, Gold provision, Dev set, Biến thể, Guest, Tài khoản, Admin). Quyết định đã chốt ở ADR-0004 (kể cả addendum 14/10/2026: câu đưa vào truy hồi), 0005, 0007, 0009, 0011, 0020 và **ADR-0021 (mới)**. Spec này là kết quả phiên grill chủ đề 2 + 3 với chủ dự án ngày 14/10/2026. Mockup trang chủ: `docs/mockup/page-home-start.png`.
+Thuật ngữ dùng đúng `CONTEXT.md` (Provision, Địa chỉ pháp lý, Lời dẫn, Con số pháp lý, Bản corpus, Chunk, Bằng chứng, Ghi chú hiệu lực, Câu hỏi con, Trích dẫn, Kiểm tra trích dẫn, Từ chối, Gold set, Gold provision, Dev set, Biến thể, Guest, Tài khoản, Admin). Quyết định đã chốt ở ADR-0004 (kể cả addendum 14/10/2026: câu đưa vào truy hồi), 0005, 0007, 0009, 0011, 0020 và **ADR-0021 (mới)**. Spec này là kết quả phiên grill chủ đề 2 + 3 với chủ dự án ngày 14/10/2026. Mockup trang chủ: `docs/mockup/00-home-start.png`.
 
 ## Problem Statement
 
@@ -118,7 +118,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 
 **UI (theo mockup + quyết định khi grill)**
 
-- **Ticket UI đầu tiên:** dựng màn trả lời trên **Stitch MCP** từ mockup trang chủ trước khi code: đang trả lời (tiến trình + bằng chứng), đã trả lời có mở panel, kèm biến thể cảnh báo / chế độ hạn chế / từ chối. Chạy song song với backend, timebox 0,5 ngày; không chặn frontend (H): Stitch trễ thì H code theo mockup trang chủ. Mọi việc thiết kế giao diện dùng Stitch MCP.
+- **Ticket UI đầu tiên:** dựng màn trả lời trên **Stitch MCP** từ mockup trang chủ trước khi code: đang trả lời (tiến trình + bằng chứng), đã trả lời có mở panel, kèm biến thể cảnh báo / chế độ hạn chế / từ chối. Chạy song song với backend, timebox 0,5 ngày; không chặn frontend (H): Stitch trễ thì H code theo mockup trang chủ. Mọi việc thiết kế giao diện dùng Stitch MCP. **(15/10/2026, chủ dự án đổi: mockup làm local bằng HTML + Tailwind ở `docs/mockup/src/`, không dùng Stitch; ảnh `docs/mockup/00–18`.)**
 - Trang chủ theo mockup, với các điều chỉnh:
   - "Đính kèm ảnh/biên bản", nút "Tra cứu văn bản" trong ô nhập, Ctrl K: hiện nhưng **disabled, tooltip "(SẮP CÓ)"**.
   - **Quy tắc chung:** mọi chức năng mà backend chưa có (kể cả các mục bị cắt khi trễ) hiện ở trạng thái disabled, rê chuột hiện "(SẮP CÓ)"; không xoá khỏi UI.

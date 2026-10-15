@@ -121,28 +121,11 @@ G1 + hàm một lượt · `4550ce9` ADR-0022.
 | 07 API SSE | ready-for-agent | đã sửa theo ADR-0022 (LiteLLM Router, dự phòng khi 429/timeout/5xx, đồng thời mặc định 6) |
 | 08–11 | ready-for-agent | |
 
-### Tiến độ mockup (ticket 01) — 14/10/2026 chiều
+### Mockup (ticket 01) — 15/10/2026
 
-Project Stitch **"Trợ lý luật giao thông — Mockup"** `12219483896834243305` (private), design system
-`assets/14399755381043049639` (IBM Plex Sans, primary `#2563EB`, ink `#0F1B33`, nền `#F5F7FA`, bo 8). Cách làm và lỗi công cụ
-(upload timeout, `edit_screens` không lưu) ở `MEMORY.md` mục Conventions.
-
-| Screen | ID | Ghi chú |
-|---|---|---|
-| Home — start (mockup gốc) | `10450215774512123673` | ảnh upload từ `docs/mockup/page-home-start.png`, không sửa được |
-| Trang chủ | `c06c4403d6b14319bc8c0bda519fab33` | bản generate đầu (Inter, nhãn uppercase), giữ để so |
-| **Trang chủ v2** | `11888568455526441241` | bản Home dùng tiếp: HTML sửa tay rồi upload |
-| **Cuộc trò chuyện** | `ce6ecfdccf454cd991b324bce8be7d9f` | lượt 1 đã trả lời (2 chip `[n]`, 2 thẻ nguồn) + lượt 2 đang stream (3 bước tiến trình, con trỏ, nút Dừng tạo). Nội dung trích dẫn lấy thật từ corpus: `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc` (phạt 4–6 triệu) và `Điều7.Khoản13.Điểmb` (trừ 04 điểm) |
-
-**Còn thiếu so với ô kiểm của ticket 01 và spec P4 (mục UI, dòng 119–135):**
-- Chưa có: (2) panel nguyên văn mở (desktop panel phải, mobile sheet), (3) banner con số chưa đối chiếu + tô vàng, (4) banner
-  chế độ hạn chế, (5) Từ chối, mọi bản mobile, dark mode. Màn (1) chưa có **danh sách bằng chứng** khi đang trả lời.
-- Chưa áp quy tắc **disabled + tooltip "(SẮP CÓ)"** (Đính kèm ảnh/biên bản, Tra cứu văn bản, Ctrl K) trên cả hai màn.
-- Trang chủ v2 còn badge cũ ("Cơ sở dữ liệu: Luật TTATGT & Nghị định mới nhất") → phải là "50 văn bản giao thông đường bộ ·
-  cập nhật 08/10/2026"; 4 câu gợi ý phải lấy từ dev set, sửa nhóm ("quá tốc độ 10 km/h" không thuộc "Giấy phép lái xe").
-- Thẻ nguồn đang ghi "Điểm c Khoản 7 Điều 7" + dòng phụ số hiệu → spec muốn một chuỗi thứ tự tự nhiên kèm loại văn bản
-  ("Điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP"), thêm ngày hiệu lực văn bản và Ghi chú hiệu lực dưới trích dẫn.
-- Chưa xuất ảnh các màn vào `docs/mockup/`, chưa ghi Comments ticket, chủ dự án chưa duyệt.
+Đã chuyển sang **mockup local** (không Stitch): ảnh `docs/mockup/00–18`, nguồn HTML `docs/mockup/src/`, chụp lại bằng
+`docs/mockup/src/render.sh`. Danh sách màn, quy tắc phong cách và các giả định chờ chốt: Comments ticket 01 (mục 15/10/2026).
+Ticket 08 code theo bộ này (đã bỏ badge theo ADR-0023).
 
 **Review f916ec7 của kiến trúc sư (14/10 tối)** — 4 lỗi chặn, và trạng thái vá trong cây làm việc của pi:
 - **V1** câu hỏi có địa chỉ pháp lý trong corpus bị từ chối: đã tái hiện, analyzer trả `ngoai_pham_vi` cho "Nội dung của
