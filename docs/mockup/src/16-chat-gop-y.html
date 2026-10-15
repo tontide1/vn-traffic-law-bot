@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hội thoại — góp ý</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: bấm 👎 → ô ghi chú tuỳ chọn ngay dưới câu trả lời (spec "Feedback (lõi)": 👍/👎 + ghi chú tuỳ chọn, gắn trace_id,
+     Khách và tài khoản đều gửi được). Kèm dòng thông báo lưu câu hỏi 90 ngày (spec mục Trace). -->
+<body data-active="vuot-den-do" class="h-screen w-screen overflow-hidden flex">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0">
+    <div data-topbar="Vượt đèn đỏ xe máy"></div>
+    <div class="flex-1 overflow-hidden">
+      <div class="max-w-[760px] mx-auto px-6 pt-4 flex flex-col gap-6">
+        <div class="self-end max-w-[78%] px-4 py-3 rounded-xl rounded-br-sm bg-white border border-line-2 text-[14.5px] text-ink">Đi xe máy vượt đèn đỏ bị phạt bao nhiêu?</div>
+
+        <article class="flex flex-col gap-4">
+          <span class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-mute"><i data-lucide="shield-check" class="w-4 h-4 text-brand-500"></i>Đã kiểm tra 3 trích dẫn với nguyên văn</span>
+          <div class="answer">
+            <p>Người điều khiển xe máy vượt đèn đỏ bị <b>phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng</b> <span class="cite"><span class="n">1</span>Điều 7</span> và <b>bị trừ 04 điểm giấy phép lái xe</b> <span class="cite"><span class="n">2</span>Điều 7</span>.</p>
+            <p class="mt-5 text-[13px] font-bold uppercase tracking-wider text-ink-faint">Chi tiết</p>
+            <ul>
+              <li>Hành vi “không chấp hành hiệu lệnh của đèn tín hiệu giao thông” của người điều khiển xe mô tô, xe gắn máy thuộc nhóm bị phạt 4.000.000 – 6.000.000 đồng <span class="cite"><span class="n">1</span>Điều 7</span>.</li>
+              <li>Nếu bạn lái <b>ô tô</b>, cùng hành vi này bị phạt <b>18.000.000 – 20.000.000 đồng</b> <span class="cite"><span class="n">3</span>Điều 6</span>.</li>
+            </ul>
+          </div>
+
+          <div class="flex items-center gap-1 text-ink-faint">
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center"><i data-lucide="thumbs-up" class="w-4 h-4"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-50 border border-brand-200 text-brand-500" aria-pressed="true"><i data-lucide="thumbs-down" class="w-4 h-4"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center"><i data-lucide="copy" class="w-4 h-4"></i></button>
+            <span class="w-px h-4 bg-line-2 mx-1"></span>
+            <button class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-[12.5px] font-medium"><i data-lucide="flag" class="w-3.5 h-3.5"></i>Báo lỗi trích dẫn</button>
+          </div>
+
+          <!-- Ô góp ý -->
+          <form class="rounded-lg border border-line-3 bg-white p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[13.5px] font-semibold text-ink">Câu trả lời chưa đúng ở đâu? <span class="font-normal text-ink-faint">(không bắt buộc)</span></span>
+              <button class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-faint"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="h-[84px] rounded-lg border border-brand-400 px-3 py-2.5 text-[14px] text-ink leading-relaxed">Thiếu mức phạt cho xe máy điện, tôi đi xe máy điện.<span class="inline-block w-px h-4 bg-ink align-[-2px] ml-0.5"></span></div>
+            <div class="flex items-center justify-between gap-4">
+              <p class="text-[11.5px] text-ink-faint leading-snug">Câu hỏi, câu trả lời và góp ý được lưu 90 ngày để cải thiện trợ lý.</p>
+              <div class="flex items-center gap-2 shrink-0">
+                <button class="h-9 px-3 rounded-lg text-[13px] font-semibold text-ink-mute">Bỏ qua</button>
+                <button class="h-9 px-4 rounded-lg bg-brand-400 text-white text-[13px] font-semibold">Gửi góp ý</button>
+              </div>
+            </div>
+          </form>
+        </article>
+      </div>
+    </div>
+    <div class="shrink-0 px-6 pb-4 max-w-[760px] mx-auto w-full"><div data-composer></div></div>
+  </main>
+</body>
+</html>

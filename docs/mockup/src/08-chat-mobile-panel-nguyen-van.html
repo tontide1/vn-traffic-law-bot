@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hội thoại — mobile, sheet nguyên văn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn mobile 412px: bấm [1] → sheet trượt từ dưới với cùng nội dung panel nguyên văn. -->
+<body data-sidebar="off" class="h-screen w-screen overflow-hidden relative bg-dot-grid">
+  <header class="h-14 px-4 flex items-center justify-between bg-white/90 border-b border-line">
+    <button class="w-9 h-9 rounded-xl flex items-center justify-center text-ink-mute"><i data-lucide="menu" class="w-5 h-5"></i></button>
+    <span class="text-[14px] font-semibold text-ink">Vượt đèn đỏ xe máy</span>
+    <button class="w-9 h-9 rounded-xl flex items-center justify-center text-ink-mute"><i data-lucide="square-pen" class="w-5 h-5"></i></button>
+  </header>
+
+  <div class="px-4 pt-4 flex flex-col gap-5">
+    <div class="self-end max-w-[85%] px-4 py-2.5 rounded-xl rounded-br-md bg-white border border-line-2 text-[14px] text-ink">Đi xe máy vượt đèn đỏ bị phạt bao nhiêu?</div>
+    <div class="answer !text-[14.5px]">
+      <p>Người điều khiển xe máy vượt đèn đỏ bị <b>phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng</b> <span class="cite is-active"><span class="n">1</span>Điều 7</span> và <b>bị trừ 04 điểm giấy phép lái xe</b> <span class="cite"><span class="n">2</span>Điều 7</span>.</p>
+    </div>
+  </div>
+
+  <!-- Sheet -->
+  <div class="absolute inset-0 bg-[#2E3E58]/25"></div>
+  <section class="absolute inset-x-0 bottom-0 h-[68%] bg-white rounded-t-xl flex flex-col">
+    <div class="pt-2.5 pb-1 flex justify-center"><span class="w-10 h-1.5 rounded-full bg-line-3"></span></div>
+    <div class="px-5 pb-3 flex items-center justify-between border-b border-line">
+      <div class="flex items-center gap-2"><span class="cite is-active"><span class="n">1</span></span><span class="text-[12px] font-semibold text-ink-faint">Nguyên văn · 1 / 3</span></div>
+      <div class="flex items-center gap-1 text-ink-faint">
+        <button class="w-8 h-8 rounded-lg border border-line flex items-center justify-center"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+        <button class="w-8 h-8 rounded-lg border border-line flex items-center justify-center"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+        <button class="w-8 h-8 rounded-lg flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-hidden px-5 py-4 flex flex-col gap-3">
+      <h2 class="text-[16px] font-bold text-ink leading-snug">Điểm c khoản 7 Điều 7 Nghị định <span class="code">168/2024/NĐ-CP</span></h2>
+      <div class="flex flex-wrap items-center gap-2 text-[12px]">
+        <span class="status"><span class="dot"></span>Còn hiệu lực</span>
+        <span class="text-ink-mute">Hiệu lực từ 01/01/2025</span>
+      </div>
+      <div class="flex items-start gap-2 rounded-xl bg-[#F5F9FD] border border-line px-3 py-2 text-[12.5px] text-ink-soft">
+        <i data-lucide="info" class="w-4 h-4 text-brand-400 shrink-0 mt-px"></i>
+        <span><b class="text-ink">Ghi chú hiệu lực:</b> đã được sửa đổi, bổ sung bởi Nghị định <span class="code">238/2026/NĐ-CP</span>.</span>
+      </div>
+      <div class="text-[13.5px] leading-[1.7] text-ink-soft flex flex-col gap-2 pl-[15px]">
+        <p class="-ml-[15px] text-ink">7. Phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng đối với người điều khiển xe thực hiện một trong các hành vi vi phạm sau đây:</p>
+        <p class="text-ink-faint">b) Điều khiển xe đi vào đường cao tốc, …</p>
+        <p class="hl">c) Không chấp hành hiệu lệnh của đèn tín hiệu giao thông;</p>
+        <p class="text-ink-faint">d) Không chấp hành hiệu lệnh, hướng dẫn của người điều khiển giao thông …</p>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

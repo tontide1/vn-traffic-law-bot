@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — trace</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: trang admin (ticket 10), tab Trace: lọc theo trạng thái cuối, xem detail JSONB. Chỉ admin thấy;
+     biến kỹ thuật (trace id, chunk, bước, hạng, chi phí) chỉ hiện ở đây, không hiện cho người dùng cuối.
+     Cột theo bảng traces của migration 002 (ticket 03). Tab Góp ý / Chi phí là phần cắt đầu tiên → Sắp có. -->
+<body data-sidebar="off" class="h-screen w-screen overflow-hidden flex flex-col bg-paper">
+  <header class="h-14 px-6 flex items-center justify-between bg-white border-b border-line shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-ink flex items-center justify-center" id="logo"></div>
+      <span class="text-[14.5px] font-bold text-ink">Quản trị</span>
+      <span class="w-px h-5 bg-line-2"></span>
+      <nav class="flex items-center gap-1 text-[13px] font-semibold">
+        <span class="px-3 py-1.5 rounded-md text-ink-mute">Tài khoản</span>
+        <span class="px-3 py-1.5 rounded-md bg-brand-50 border border-brand-200 text-brand-600">Trace</span>
+        <span class="px-3 py-1.5 rounded-md text-[#A5B4C4] inline-flex items-center gap-1.5" title="(Sắp có)">Góp ý <span class="text-[8.5px] font-bold uppercase tracking-wide text-[#94A6B8] bg-line px-1.5 py-px rounded-md">Sắp có</span></span>
+        <span class="px-3 py-1.5 rounded-md text-[#A5B4C4] inline-flex items-center gap-1.5" title="(Sắp có)">Chi phí <span class="text-[8.5px] font-bold uppercase tracking-wide text-[#94A6B8] bg-line px-1.5 py-px rounded-md">Sắp có</span></span>
+      </nav>
+    </div>
+    <div class="flex items-center gap-3 text-[12.5px] text-ink-mute">
+      <span>Chi phí hôm nay <b class="text-ink">$0.42</b> / trần $1.00</span>
+      <span class="w-px h-5 bg-line-2"></span>
+      <span class="inline-flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-line flex items-center justify-center text-[12px] font-bold text-ink">A</span>admin@example.com</span>
+    </div>
+  </header>
+
+  <div class="flex-1 min-h-0 flex">
+    <!-- Danh sách trace -->
+    <section class="flex-1 min-w-0 p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5 text-[12.5px] font-semibold">
+          <span class="px-3 py-1.5 rounded-md bg-brand-50 border border-brand-200 text-brand-600">Tất cả</span>
+          <span class="px-3 py-1.5 rounded-md text-ink-mute border border-line">answer</span>
+          <span class="px-3 py-1.5 rounded-md text-ink-mute border border-line">answer_warning</span>
+          <span class="px-3 py-1.5 rounded-md text-ink-mute border border-line">refusal</span>
+          <span class="px-3 py-1.5 rounded-md text-ink-mute border border-line">xa_giao</span>
+          <span class="px-3 py-1.5 rounded-md text-ink-mute border border-line">error</span>
+          <span class="px-3 py-1.5 rounded-md text-ink-mute border border-line">budget</span>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line text-[12.5px] font-semibold text-ink-mute"><i data-lucide="calendar" class="w-3.5 h-3.5"></i>15/10/2026</span>
+      </div>
+
+      <div class="rounded-xl bg-white border border-line-2 overflow-hidden">
+        <table class="w-full text-[12.5px]">
+          <thead class="whitespace-nowrap bg-[#F7FAFD] border-b border-line text-[11px] font-bold uppercase tracking-wider text-ink-faint">
+            <tr><th class="text-left px-4 py-2.5">Thời điểm</th><th class="text-left px-3">Người hỏi</th><th class="text-left px-3">Câu hỏi</th><th class="text-left px-3">Ý định</th><th class="text-left px-3">Trạng thái</th><th class="text-right px-3">Chi phí</th><th class="text-right px-4">Độ trễ</th></tr>
+          </thead>
+          <tbody id="rows" class="divide-y divide-line text-ink-soft"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Chi tiết trace -->
+    <aside class="w-[460px] shrink-0 bg-white border-l border-line flex flex-col">
+      <div class="px-5 h-14 flex items-center justify-between border-b border-line shrink-0">
+        <div class="flex items-center gap-2"><span class="text-[14px] font-bold text-ink">Trace</span><span class="code text-[12.5px] text-ink-mute">#1842</span></div>
+        <button class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-faint"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="flex-1 overflow-hidden p-5 flex flex-col gap-4 text-[12.5px]">
+        <dl class="grid grid-cols-[110px_1fr] gap-y-1.5">
+          <dt class="text-ink-faint">Trạng thái</dt><dd><span class="code font-semibold text-[#92400E] bg-[#FEF3C7] px-1.5 rounded">answer_warning</span></dd>
+          <dt class="text-ink-faint">Bản corpus</dt><dd class="code text-ink">2026-10-08@bfc575b04422</dd>
+          <dt class="text-ink-faint">Biến thể</dt><dd class="code text-ink">b2s1s3a</dd>
+          <dt class="text-ink-faint">Chế độ hạn chế</dt><dd class="text-ink">Không</dd>
+          <dt class="text-ink-faint">Số lần sinh</dt><dd class="text-ink">2 (lần 1 trượt kiểm tra, lần 2 vẫn trượt)</dd>
+        </dl>
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-ink-faint mb-1.5">Chunk được trích</p>
+          <ul class="rounded-lg border border-line divide-y divide-line">
+            <li class="px-3 py-1.5 flex justify-between"><span class="code text-ink">168/2024/NĐ-CP:Điều7.Khoản7.Điểmc</span><span class="text-ink-faint">bm25 · hạng 1</span></li>
+            <li class="px-3 py-1.5 flex justify-between"><span class="code text-ink">168/2024/NĐ-CP:Điều7.Khoản13.Điểmb</span><span class="text-ink-faint">dense · hạng 3</span></li>
+            <li class="px-3 py-1.5 flex justify-between"><span class="code text-ink">168/2024/NĐ-CP:Điều48.Khoản1</span><span class="text-ink-faint">bm25 · hạng 5</span></li>
+          </ul>
+        </div>
+        <div class="flex-1 min-h-0 flex flex-col">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-ink-faint mb-1.5">detail (JSONB)</p>
+<pre class="code flex-1 overflow-hidden rounded-lg bg-[#F7FAFD] border border-line p-3 text-[11.5px] leading-relaxed text-ink-soft">{
+  "analyzer": { "y_dinh": "hoi_luat" },
+  "generations": [
+    { "attempt": 1, "check": { "ok": false,
+        "errors": [{ "number": "07 ngày", "cite": 3 }] } },
+    { "attempt": 2, "check": { "ok": false,
+        "errors": [{ "number": "07 ngày", "cite": 3 }] } }
+  ],
+  "tokens": { "in": 3412, "out": 286 },
+  "latency_ms": { "retrieve": 812, "generate": 3920,
+                  "check": 14 }
+}</pre>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    document.getElementById('logo').innerHTML = LOGO_SMALL;
+    // Dữ liệu mẫu. Người hỏi: Khách chỉ hiện mã HMAC rút gọn của IP (spec: không lưu IP thô).
+    const ROWS = [
+      ['14:32:08', 'ban@example.com', 'Vượt đèn đỏ bằng xe máy có bị giữ xe không…', 'hoi_luat', 'answer_warning', '$0.0021', '5.1 s', true],
+      ['14:30:51', 'Khách · 9f3c…', 'Đi xe máy vượt đèn đỏ bị phạt bao nhiêu?', 'hoi_luat', 'answer', '$0.0018', '4.2 s'],
+      ['14:28:17', 'Khách · 9f3c…', 'Giá xăng hôm nay bao nhiêu?', 'ngoai_pham_vi', 'refusal', '$0.0003', '0.9 s'],
+      ['14:28:02', 'Khách · 9f3c…', 'chào bạn', 'xa_giao', 'xa_giao', '$0.0002', '0.7 s'],
+      ['14:19:44', 'Khách · 51ad…', 'Đỗ xe ô tô trên vỉa hè bị phạt bao nhiêu?', 'hoi_luat', 'error', '$0.0011', '60.0 s'],
+      ['14:05:10', 'ban@example.com', 'Lái ô tô mà nồng độ cồn 0,3 mg/lít khí thở…', 'hoi_luat', 'answer', '$0.0019', '4.8 s'],
+      ['13:58:39', 'Khách · 51ad…', 'Đổi giấy phép lái xe cần giấy tờ gì?', 'hoi_luat', 'answer', '$0.0017', '3.9 s'],
+      ['13:41:22', 'Khách · 0be7…', 'Bị trừ hết điểm GPLX thì làm sao?', 'hoi_luat', 'answer', '$0.0020', '4.4 s'],
+    ];
+    const tone = s => ({ answer_warning: 'text-[#92400E] bg-[#FEF3C7]', error: 'text-[#B91C1C] bg-[#FEF2F2]' }[s] || 'text-ink-soft bg-line');
+    document.getElementById('rows').innerHTML = ROWS.map(([t, who, q, intent, st, cost, lat, sel]) => `
+      <tr class="${sel ? 'bg-brand-50' : ''}">
+        <td class="px-4 py-2.5 code text-ink-mute">${t}</td>
+        <td class="px-3 text-ink">${who}</td>
+        <td class="px-3 max-w-[300px] truncate">${q}</td>
+        <td class="px-3 code text-ink-mute">${intent}</td>
+        <td class="px-3"><span class="code text-[11.5px] font-semibold px-1.5 py-0.5 rounded ${tone(st)}">${st}</span></td>
+        <td class="px-3 text-right code">${cost}</td>
+        <td class="px-4 text-right code">${lat}</td>
+      </tr>`).join('');
+  </script>
+</body>
+</html>

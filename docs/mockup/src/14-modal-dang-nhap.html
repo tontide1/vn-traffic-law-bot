@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modal Đăng nhập</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: bấm thẻ "Khách" → modal Đăng nhập / Đăng ký (ticket 09: email + mật khẩu, không xác minh email,
+     JWT cookie httpOnly; không đồng bộ lịch sử Khách lên tài khoản). Minh hoạ trạng thái sai mật khẩu.
+     Quên mật khẩu qua email để sau v1 → Sắp có. -->
+<body class="h-screen w-screen overflow-hidden flex relative">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0"><div data-topbar=""></div></main>
+
+  <div class="absolute inset-0 z-30 bg-[#2E3E58]/30 flex items-center justify-center">
+    <div class="w-[420px] bg-white rounded-xl border border-line-2 flex flex-col">
+      <div class="px-6 pt-6 flex items-start justify-between">
+        <div>
+          <h2 class="text-[19px] font-extrabold text-ink">Đăng nhập</h2>
+          <p class="mt-0.5 text-[13px] text-ink-mute">Lưu lịch sử hỏi đáp trên mọi thiết bị.</p>
+        </div>
+        <button class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-faint"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <!-- Tab -->
+      <div class="mx-6 mt-5 p-1 grid grid-cols-2 rounded-lg bg-[#F5F9FD] border border-line text-[13px] font-semibold">
+        <span class="h-8 rounded-md bg-white border border-line-2 text-ink flex items-center justify-center">Đăng nhập</span>
+        <span class="h-8 rounded-md text-ink-mute flex items-center justify-center">Đăng ký</span>
+      </div>
+
+      <form class="px-6 pt-5 pb-6 flex flex-col gap-4">
+        <div role="alert" class="flex items-center gap-2 rounded-lg border border-[#FBD5D5] bg-white px-3 py-2 text-[13px] text-[#B91C1C]">
+          <i data-lucide="circle-alert" class="w-4 h-4 shrink-0"></i>Email hoặc mật khẩu không đúng.
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-[13px] font-semibold text-ink">Email</span>
+          <div class="h-10 px-3 rounded-lg border border-line-3 bg-white flex items-center text-[14px] text-ink">ban@example.com</div>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="flex items-center justify-between text-[13px] font-semibold text-ink">Mật khẩu
+            <span class="inline-flex items-center gap-1 text-[12px] font-medium text-[#A5B4C4]" title="(Sắp có)">Quên mật khẩu?
+              <span class="text-[8.5px] font-bold uppercase tracking-wide text-[#94A6B8] bg-line px-1.5 py-px rounded-md">Sắp có</span></span></span>
+          <div class="h-10 px-3 rounded-lg border-2 border-brand-400 bg-white flex items-center justify-between text-[14px] text-ink">
+            <span class="tracking-[0.2em]">••••••••</span><i data-lucide="eye" class="w-4 h-4 text-ink-faint"></i>
+          </div>
+        </label>
+        <button class="h-10 rounded-lg bg-brand-400 text-white text-[14px] font-semibold">Đăng nhập</button>
+        <p class="flex items-start gap-2 text-[12px] text-ink-faint leading-relaxed">
+          <i data-lucide="info" class="w-3.5 h-3.5 shrink-0 mt-0.5"></i>
+          Các cuộc trò chuyện khi dùng ở chế độ Khách chỉ nằm trên trình duyệt này và không được chuyển vào tài khoản.
+        </p>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

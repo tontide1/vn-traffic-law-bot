@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modal Hướng dẫn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: modal tĩnh "Hướng dẫn" — phạm vi (bằng lời, ADR-0023), cách hỏi, đọc câu trả lời, miễn trừ. -->
+<body class="h-screen w-screen overflow-hidden flex relative">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0">
+    <div data-topbar=""></div>
+  </main>
+
+  <!-- Overlay + modal -->
+  <div class="absolute inset-0 z-30 bg-[#2E3E58]/30 flex items-center justify-center">
+    <div class="w-[640px] max-h-[86vh] bg-white rounded-xl flex flex-col overflow-hidden">
+      <div class="px-6 pt-5 pb-4 flex items-start justify-between border-b border-line">
+        <div>
+          <h2 class="text-[19px] font-extrabold text-ink">Hướng dẫn sử dụng</h2>
+          <p class="mt-0.5 text-[13px] text-ink-mute">Đọc trong 1 phút để hỏi đúng và hiểu câu trả lời.</p>
+        </div>
+        <button class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-faint"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="px-6 py-5 flex flex-col gap-5 text-[13.5px] leading-relaxed text-ink-soft">
+        <section class="flex gap-3">
+          <i data-lucide="compass" class="w-5 h-5 text-ink-faint shrink-0 mt-0.5"></i>
+          <div>
+            <h3 class="font-bold text-ink">Trợ lý trả lời được gì</h3>
+            <p>Pháp luật giao thông <b class="text-ink">đường bộ</b> Việt Nam: quy tắc giao thông, mức phạt và trừ điểm giấy phép lái xe, đăng ký xe, đào tạo – sát hạch lái xe, vận tải đường bộ. Không trả lời câu hỏi ngoài lĩnh vực này.</p>
+          </div>
+        </section>
+
+        <section class="flex gap-3">
+          <i data-lucide="pencil-line" class="w-5 h-5 text-ink-faint shrink-0 mt-0.5"></i>
+          <div class="flex-1">
+            <h3 class="font-bold text-ink">Cách hỏi để có câu trả lời tốt</h3>
+            <p>Nêu rõ <b class="text-ink">loại xe</b> và <b class="text-ink">hành vi</b>. Mỗi lần hỏi một vấn đề.</p>
+            <ul class="mt-2 flex flex-col gap-1 text-[13px]">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i><span class="text-ink">“Xe máy vượt đèn đỏ bị phạt bao nhiêu?”</span></li>
+              <li class="flex items-center gap-2"><i data-lucide="x" class="w-4 h-4 text-ink-faint"></i><span class="text-ink-faint line-through decoration-ink-ghost">“Vi phạm giao thông thì sao?”</span></li>
+            </ul>
+</div>
+        </section>
+
+        <section class="flex gap-3">
+          <i data-lucide="scale" class="w-5 h-5 text-ink-faint shrink-0 mt-0.5"></i>
+          <div class="flex-1">
+            <h3 class="font-bold text-ink">Đọc câu trả lời</h3>
+            <ul class="mt-1 flex flex-col gap-1.5">
+              <li class="flex items-center gap-2"><span class="cite"><span class="n">1</span>Điều 7</span>Bấm để xem nguyên văn điều khoản được trích.</li>
+              <li class="flex items-center gap-2"><span class="num-warn px-1">07 ngày</span>Con số chưa đối chiếu được với nguyên văn — hãy tự kiểm tra.</li>
+              <li class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#F5B93B] mx-1"></span>Chế độ hạn chế: kết quả tra cứu có thể thiếu.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="flex gap-3 rounded-xl bg-[#F5F9FD] border border-line p-3">
+          <i data-lucide="info" class="w-4 h-4 text-ink-faint shrink-0 mt-0.5"></i>
+          <p class="text-[12.5px]">Thông tin chỉ mang tính tham khảo và không thay thế tư vấn pháp lý. Với vụ việc cụ thể, hãy liên hệ cơ quan có thẩm quyền hoặc luật sư.</p>
+        </section>
+      </div>
+
+      <div class="px-6 py-4 border-t border-line flex justify-end">
+        <button class="h-10 px-5 rounded-xl bg-brand-400 text-white text-[14px] font-semibold">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

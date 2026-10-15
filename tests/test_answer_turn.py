@@ -84,7 +84,9 @@ class _Retriever:
         return self.evidence
 
 
-def _llm(monkeypatch, *, y_dinh: str | None = None, dap: list[str]):
+def _llm(
+    monkeypatch, *, y_dinh: str | None = None, dap: list[str], model=None, usage=None
+):
     """LLM giả: analyzer trả JSON, generator trả lần lượt các văn bản trong `dap`."""
     calls: list[dict] = []
 
@@ -100,7 +102,8 @@ def _llm(monkeypatch, *, y_dinh: str | None = None, dap: list[str]):
             raise content
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
-            usage=None,
+            usage=usage,
+            model=model,
         )
 
     monkeypatch.setattr(litellm, "acompletion", fake)
@@ -266,6 +269,33 @@ def test_llm_loi_o_lan_sinh_lai_van_gui_ban_nhap_voi_canh_bao(monkeypatch, retri
     assert result.trace["ms"]["total"] > 0
 
 
+def test_model_va_extra_body_truyen_xuong_llm_va_vao_trace(monkeypatch, retriever):
+    """ADR-0022: model + ghim provider đi tới LiteLLM; trace ghi model THẬT."""
+    model = "openrouter/gemini-3.5-flash-lite"
+    usage = SimpleNamespace(
+        model_dump=lambda: {"prompt_tokens": 7, "completion_tokens": 2}
+    )
+    monkeypatch.setenv("LLM_PROVIDER_ORDER", "google-vertex")
+    calls = _llm(monkeypatch, dap=[DUNG], model=model, usage=usage)
+    result, _ = _luot(retriever, model=model)
+
+    assert [call["model"] for call in calls] == [model, model]  # analyzer + generator
+    assert calls[0]["extra_body"] == {
+        "provider": {"order": ["google-vertex"], "allow_fallbacks": False}
+    }
+    assert result.trace["model"] == {"analyzer": model, "generator": model}
+    # Token của lần gọi analyzer (spec yêu cầu token/chi phí từng lần gọi).
+    assert result.trace["analyzer"]["usage"] == {
+        "prompt_tokens": 7,
+        "completion_tokens": 2,
+    }
+    # Chưa có tệp prompt riêng cho model này ⇒ bản mặc định, mã băm thật của nó.
+    assert result.trace["prompt_sha256"] == {
+        "analyzer": analyzer.PROMPT_SHA256,
+        "generator": generator.PROMPT_SHA256,
+    }
+
+
 def test_degraded_truyen_vao_prompt_va_vao_su_kien(monkeypatch):
     retriever = _Retriever(degraded=True)
     calls = _llm(monkeypatch, dap=[DUNG])
@@ -291,6 +321,8 @@ def test_trace_du_ma_van_hanh_va_bang_chung(monkeypatch, retriever):
         "analyzer": analyzer.PROMPT_SHA256,
         "generator": generator.PROMPT_SHA256,
     }
+    # LLM giả không trả `model` ⇒ cả hai vị trí `None`
+    assert trace["model"] == {"analyzer": None, "generator": None}
     assert trace["cau_hoi_tho"] == QUESTION
     assert trace["y_dinh"] == "hoi_luat"
     assert trace["so_chunk"] == len(result.evidence.chunks)

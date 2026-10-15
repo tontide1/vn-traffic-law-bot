@@ -546,14 +546,88 @@ def test_bien_the_s1_di_qua_bo_truy_hoi_khong_con_duong_ghep_thu_hai():
             golds=("58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản4.Điểmc",),
         )
     ]
-    rankings, info = harness.via_retriever(
+    rankings, info, latency = harness.via_retriever(
         questions, Path("tests/fixtures/p3-artifacts"), "s1", budget=10
     )
     assert info == f"N=10 hash={VARIANTS['s1'].config_hash}"
     assert rankings["1"][0] == "58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản4.Điểmc"
+    assert set(latency) == {"1"} and latency["1"] >= 0.0
     # Bảng ánh xạ rerank giữ nguyên (bộ test rerank ghim) dù đường chạy đã đổi.
     assert harness.rerank_base("r1") == ("b2s1", "r1")
     assert harness.rerank_base("b2r2") == ("b2", "r2")
+
+
+def test_via_retriever_truyen_luoi_tune_s2_xuong_cau_hinh():
+    """Ticket P3-18: `--s2-seeds` (m) và `--cap-s2` (e) phải **tới được** cấu hình;
+    cờ bị bỏ qua im lặng là lỗi đã có tiền lệ (P3-13 với `--url`/`--collection`)."""
+    from pathlib import Path
+
+    harness = _cli_module()
+    seen: dict = {}
+    real_search = harness.Retriever.search
+
+    def spy_search(self, query, config=None):
+        seen["config"] = config
+        return real_search(self, query, config)
+
+    questions = [
+        GoldQuestion(
+            qid="1",
+            question=Q_DEN_DO,
+            tier="L3",
+            doc_id="168/2024/NĐ-CP",
+            golds=(REACHABLE,),
+        )
+    ]
+    harness.Retriever.search = spy_search
+    try:
+        harness.via_retriever(
+            questions,
+            Path("tests/fixtures/p3-artifacts"),
+            "b0",
+            budget=10,
+            s2_seeds=2,
+            cap_s2=5,
+        )
+        assert (seen["config"].s2_seeds, seen["config"].cap_s2) == (2, 5)
+        # `0` = không ghi đè, giữ nguyên giá trị đã đăng ký của Biến thể.
+        harness.via_retriever(
+            questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10
+        )
+    finally:
+        harness.Retriever.search = real_search
+    assert seen["config"].s2_seeds == VARIANTS["b0"].s2_seeds
+    assert seen["config"].cap_s2 == VARIANTS["b0"].cap_s2
+
+
+def test_cli_out_ghi_per_question_tang_va_do_tre(tmp_path):
+    """Ticket P3-18: `--out` ghi điểm **từng câu** + tầng + độ trễ ms (đủ để cắt số
+    theo tầng sau một lần chạy); `results` (trung bình) giữ nguyên."""
+    gold = tmp_path / "gold-small.jsonl"
+    _write_gold(
+        gold,
+        [
+            {"qid": "1", "question": Q_DEN_DO, "tier": "L1", "gold": [REACHABLE]},
+            {"qid": "2", "question": Q_DIEN_THOAI, "tier": "L2", "gold": [REACHABLE]},
+        ],
+    )
+    out = tmp_path / "out.json"
+    assert (
+        _cli_module().main(
+            ["--gold", str(gold), "--variant", "b0", "--k", "5,10", "--out", str(out)]
+        )
+        == 0
+    )
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert written["tiers"] == {"1": "L1", "2": "L2"}
+    per_question = written["per_question"]["b0"]
+    assert set(per_question) == {"1", "2"}
+    assert {"recall@5", "recall@10", "mrr", "ndcg@10"} <= set(per_question["1"])
+    for key in ("recall@5", "recall@10", "mrr", "ndcg@10"):
+        mean = sum(row[key] for row in per_question.values()) / len(per_question)
+        assert written["results"]["b0"][key] == pytest.approx(mean, abs=1e-9)
+    assert set(written["latency_ms"]["b0"]) == {"1", "2"}
+    assert all(value >= 0.0 for value in written["latency_ms"]["b0"].values())
 
 
 def test_harness_doc_parts_va_truyen_cau_hoi_con(tmp_path):
@@ -607,7 +681,7 @@ def test_harness_doc_parts_va_truyen_cau_hoi_con(tmp_path):
     harness.Retriever.search = spy_search
     try:
         questions = harness.E.load_gold(gold)
-        rankings, _ = harness.via_retriever(
+        rankings, _, _ = harness.via_retriever(
             questions, Path("tests/fixtures/p3-artifacts"), "b0",
             budget=10, gold=gold,
         )

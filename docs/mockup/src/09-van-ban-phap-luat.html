@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Văn bản pháp luật</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: trang chỉ đọc liệt kê văn bản của corpus (số hiệu, tên, trạng thái hiệu lực) từ bảng documents.
+     Không có trang đọc toàn văn (nút "Xem toàn văn" = Sắp có). Không hiện số đếm corpus (ADR-0023). -->
+<body class="h-screen w-screen overflow-hidden flex">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0">
+    <div data-topbar=""></div>
+    <div class="flex-1 overflow-hidden">
+      <div class="max-w-[1000px] mx-auto px-6 pt-2 flex flex-col gap-5">
+        <div>
+          <a class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-500"><i data-lucide="arrow-left" class="w-4 h-4"></i>Quay lại trò chuyện</a>
+          <h1 class="mt-2 text-[26px] font-extrabold tracking-tight text-ink">Văn bản pháp luật</h1>
+          <p class="mt-1 text-[14px] text-ink-mute">Các văn bản trợ lý dùng để trả lời: luật, nghị định, thông tư về giao thông đường bộ.</p>
+        </div>
+
+        <!-- Tìm kiếm + lọc -->
+        <div class="rounded-xl bg-white border border-line-2 p-2">
+          <div class="flex items-center gap-2">
+            <div class="flex-1 h-11 px-3 flex items-center gap-2 rounded-xl bg-[#F5F9FD]">
+              <i data-lucide="search" class="w-4 h-4 text-ink-faint"></i>
+              <span class="text-[14px] text-ink-ghost">Số hiệu hoặc tên văn bản, ví dụ “168/2024” hoặc “giấy phép lái xe”</span>
+            </div>
+            <button class="h-11 px-6 rounded-xl bg-brand-400 text-white text-[14px] font-semibold">Tìm kiếm</button>
+          </div>
+          <div class="mt-2 px-1 pb-1 flex items-center justify-between">
+            <div class="flex items-center gap-1.5 text-[12.5px] font-semibold">
+              <span class="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-brand-600">Tất cả</span>
+              <span class="px-3 py-1.5 rounded-lg text-ink-mute">Luật</span>
+              <span class="px-3 py-1.5 rounded-lg text-ink-mute">Nghị định</span>
+              <span class="px-3 py-1.5 rounded-lg text-ink-mute">Thông tư</span>
+              <span class="px-3 py-1.5 rounded-lg text-ink-mute">Văn bản hợp nhất</span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line text-[12.5px] font-semibold text-ink-mute">Tình trạng: Tất cả <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></span>
+          </div>
+        </div>
+
+        <!-- Danh sách -->
+        <div class="rounded-xl bg-white border border-line-2 overflow-hidden">
+          <div class="grid grid-cols-[1fr_210px] px-5 py-2.5 bg-[#F7FAFD] border-b border-line text-[11.5px] font-bold uppercase tracking-wider text-ink-faint">
+            <span>Văn bản</span><span>Hiệu lực</span>
+          </div>
+          <div id="rows" class="divide-y divide-line"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Dữ liệu thật từ docs/corpus/artifacts/documents.jsonl (index=true).
+    const DOCS = [
+      ['Luật', '<span class="code">36/2024/QH15</span>', 'Luật Trật tự, an toàn giao thông đường bộ', '27/06/2024', '01/01/2025', 'amended', 'Đọc qua văn bản hợp nhất 55/VBHN-VPQH'],
+      ['Luật', '<span class="code">35/2024/QH15</span>', 'Luật Đường bộ', '27/06/2024', '01/01/2025', 'ok', 'Đọc qua văn bản hợp nhất 49/VBHN-VPQH'],
+      ['Nghị định', '<span class="code">168/2024/NĐ-CP</span>', 'Quy định xử phạt vi phạm hành chính về trật tự, an toàn giao thông trong lĩnh vực giao thông đường bộ; trừ điểm, phục hồi điểm giấy phép lái xe', '26/12/2024', '01/01/2025', 'amended', 'Được sửa đổi, bổ sung bởi Nghị định <span class="code">238/2026/NĐ-CP</span>'],
+      ['Nghị định', '<span class="code">238/2026/NĐ-CP</span>', 'Sửa đổi, bổ sung một số điều của Nghị định số <span class="code">168/2024/NĐ-CP</span>', '26/06/2026', '15/08/2026', 'ok', ''],
+      ['Nghị định', '<span class="code">151/2024/NĐ-CP</span>', 'Quy định chi tiết một số điều và biện pháp thi hành Luật Trật tự, an toàn giao thông đường bộ', '15/11/2024', '01/01/2025', 'amended', 'Được sửa đổi, bổ sung bởi Nghị định <span class="code">184/2025/NĐ-CP</span>, <span class="code">236/2026/NĐ-CP</span>'],
+      ['Thông tư', '<span class="code">12/2025/TT-BCA</span>', 'Quy định về sát hạch, cấp giấy phép lái xe; cấp, sử dụng giấy phép lái xe quốc tế', '28/02/2025', '01/03/2025', 'ok', ''],
+      ['Thông tư', '<span class="code">38/2024/TT-BGTVT</span>', 'Quy định về tốc độ và khoảng cách an toàn của xe cơ giới, xe máy chuyên dùng tham gia giao thông trên đường bộ', '15/11/2024', '01/01/2025', 'ok', 'Đọc qua văn bản hợp nhất 74/2026/VBHN-TT-BXD'],
+    ];
+    const STATUS = {
+      ok: '<span class="status"><span class="dot"></span>Còn hiệu lực</span>',
+      amended: '<span class="status"><span class="dot"></span>Còn hiệu lực · đã sửa đổi</span>',
+    };
+    document.getElementById('rows').innerHTML = DOCS.map(([kind, no, title, issued, eff, st, note]) => `
+      <div class="grid grid-cols-[1fr_210px] gap-6 px-5 py-3.5">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-line text-ink-mute text-[11px] font-bold">${kind}</span>
+            <span class="code text-[14px] font-semibold text-ink">${no}</span>
+          </div>
+          <p class="mt-1 text-[13.5px] text-ink-soft leading-snug">${title}</p>
+          <div class="mt-2 flex items-center gap-3 text-[12px] text-ink-faint">
+            ${note ? `<span class="inline-flex items-center gap-1"><i data-lucide="info" class="w-3.5 h-3.5"></i><span>${note}</span></span>` : ''}
+            <span class="inline-flex items-center gap-1 text-[#A5B4C4]" title="(Sắp có)"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>Xem toàn văn
+              <span class="text-[8.5px] font-bold uppercase tracking-wide text-[#94A6B8] bg-line px-1.5 py-px rounded-md">Sắp có</span></span>
+          </div>
+        </div>
+        <div class="text-[12.5px] text-ink-mute flex flex-col gap-1">
+          <div>${STATUS[st]}</div>
+          <span>Ban hành: <b class="text-ink font-semibold">${issued}</b></span>
+          <span>Hiệu lực từ: <b class="text-ink font-semibold">${eff}</b></span>
+        </div>
+      </div>`).join('');
+  </script>
+</body>
+</html>

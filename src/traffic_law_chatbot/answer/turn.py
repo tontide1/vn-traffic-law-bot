@@ -16,6 +16,9 @@ xếp `ngoai_pham_vi`: tra theo cấu trúc không phụ thuộc ý định (ADR
 
 Env: `RETRIEVAL_PROFILE` (`mac_dinh` | `gpu`, mặc định `mac_dinh` — ADR-0020) chọn
 Biến thể khi `config` để trống; `LLM_MODEL`/`LLM_API_BASE` cho hai lần gọi LLM.
+`model`/`extra_body` (ADR-0022) truyền thẳng xuống analyzer và generator; trace ghi
+`model` + `prompt_sha256` **thật** của từng lần gọi. `generator` = `None` là bình
+thường khi lượt không gọi generator (xa_giao / refusal / lỗi trước bước sinh).
 """
 
 from __future__ import annotations
@@ -128,6 +131,8 @@ async def answer_turn(
     config: VariantConfig | None = None,
     mode: str = "g1",
     always_rewrite: bool = False,
+    model: str | None = None,
+    extra_body: dict | None = None,
     on_event: Callable[[str, dict], None] | None = None,
 ) -> TurnResult:
     """Trả lời một lượt hỏi; `mode="g0"` bỏ bước kiểm (chỉ dùng cho đo RQ3)."""
@@ -142,16 +147,23 @@ async def answer_turn(
     started = time.perf_counter()
     emit("analyzing")
     stamp = time.perf_counter()
-    analysis = await analyzer.analyze(question, history, always_rewrite=always_rewrite)
+    analysis = await analyzer.analyze(
+        question,
+        history,
+        always_rewrite=always_rewrite,
+        model=model,
+        extra_body=extra_body,
+    )
     ms = {"analyzer": _ms(stamp)}
     costs: list[float | None] = [analysis.cost]
     trace: dict = {
         "corpus": retriever.corpus_code,
         "variant": cfg.name,
         "config_hash": cfg.config_hash,
+        "model": {"analyzer": analysis.model, "generator": None},
         "prompt_sha256": {
-            "analyzer": analyzer.PROMPT_SHA256,
-            "generator": generator.PROMPT_SHA256,
+            "analyzer": analysis.prompt_sha256,
+            "generator": None,
         },
         "mode": mode,
         "cau_hoi_tho": question,
@@ -164,6 +176,7 @@ async def answer_turn(
             "ten_thuong_goi": list(analysis.common_names),
             "fallback_reason": analysis.fallback_reason,
             "raw_output": analysis.raw_output,
+            "usage": analysis.usage,
         },
         "truy_van": list(analysis.query.parts),
         "so_chunk": 0,
@@ -243,6 +256,8 @@ async def answer_turn(
             evidence.chunks,
             evidence.notes,
             degraded=evidence.degraded,
+            model=model,
+            extra_body=extra_body,
         )
         ms["generator"] = _ms(stamp)
         costs.append(answer.cost)
@@ -275,6 +290,8 @@ async def answer_turn(
                         degraded=evidence.degraded,
                         errors=errors,
                         draft=answer.text,
+                        model=model,
+                        extra_body=extra_body,
                     )
                 except Exception as exc:
                     # Lần sinh lại lỗi: gửi **bản nháp lần 1** kèm lỗi kiểm của nó
@@ -311,6 +328,9 @@ async def answer_turn(
     except Exception as exc:  # lỗi gọi LLM ở lần sinh đầu tiên
         return fail(exc)
 
+    # Model + prompt THẬT của lần trả lời được dùng (lần 1 nếu lần sinh lại lỗi).
+    trace["model"]["generator"] = answer.model
+    trace["prompt_sha256"]["generator"] = answer.prompt_sha256
     status = "answer_warning" if errors else "answer"
     emit(
         "answer",

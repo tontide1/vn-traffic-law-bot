@@ -1,0 +1,55 @@
+/* Token màu. Sáng = bảng v6 blue pastel; tối = cùng tỷ lệ 90/10, nhấn vẫn #60A5FA. */
+:root {
+  --paper: #FAFCFE; --surface: #FFFFFF; --surface-2: #F5F9FD; --dot: #E3EBF6;
+  --ink: #2E3E58; --ink-soft: #4A5A72; --ink-mute: #68788E; --ink-faint: #8296A9; --ink-ghost: #AEBDCC; --ink-body: #34445E;
+  --line: #EDF3FB; --line-2: #E3EBF6; --line-3: #D5E3F5;
+  --brand-50: #F2F7FE; --brand-100: #E7F0FC; --brand-200: #DCE8FA; --brand-400: #60A5FA; --brand-500: #4D94F2; --brand-600: #3B7DD8;
+  --cite-bg: #EAF2FE; --cite-line: #D3E4FB; --cite-text: #3B7DD8;
+}
+[data-theme="dark"] {
+  --paper: #0F1520; --surface: #161D2A; --surface-2: #1B2331; --dot: #1E2735;
+  --ink: #E6ECF5; --ink-soft: #C3CEDD; --ink-mute: #9AA8BC; --ink-faint: #7C8AA0; --ink-ghost: #566377; --ink-body: #D3DCE8;
+  --line: #222B3A; --line-2: #2A3446; --line-3: #33405A;
+  --brand-50: #17263B; --brand-100: #1C2F4A; --brand-200: #26406A; --brand-400: #60A5FA; --brand-500: #7DB5FB; --brand-600: #93C2FC;
+  --cite-bg: #1A2A42; --cite-line: #2A4369; --cite-text: #93C2FC;
+}
+/* Vài màu còn ghi cứng trong class Tailwind: ánh xạ lại khi tối */
+[data-theme="dark"] .bg-white, [data-theme="dark"] .bg-white\/90 { background-color: var(--surface); }
+[data-theme="dark"] .bg-\[\#F5F9FD\], [data-theme="dark"] .bg-\[\#F7FAFD\], [data-theme="dark"] .bg-\[\#FCFDFF\], [data-theme="dark"] .bg-\[\#F4F6FA\] { background-color: var(--surface-2); }
+[data-theme="dark"] .text-\[\#A5B4C4\], [data-theme="dark"] .text-\[\#94A6B8\] { color: var(--ink-ghost); }
+
+* { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink-soft); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+
+/* Số hiệu văn bản (mã luật): font mono duy nhất */
+.code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .92em; letter-spacing: -.01em; }
+
+/* Trạng thái hiệu lực: chữ trung tính + chấm nhỏ, không nền màu */
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.status .dot { width: 6px; height: 6px; border-radius: 9999px; background: #60A5FA; }
+
+/* Nền chấm bi của v6 (phẳng, không gradient) */
+.bg-dot-grid { background-color: var(--paper); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); background-size: 22px 22px; }
+
+/* Văn bản câu trả lời: cột đọc ~68ch, dòng thoáng (mượn aitracuuluat) */
+.answer { font-size: 15px; line-height: 1.8; color: var(--ink-body); max-width: 70ch; }
+.answer p + p, .answer p + ul, .answer ul + p { margin-top: 10px; }
+.answer ul { list-style: disc; padding-left: 20px; }
+.answer li + li { margin-top: 6px; }
+.answer b { color: var(--ink); font-weight: 700; }
+
+/* Chip trích dẫn [n] trong câu: số + điều, nền xanh pastel (mượn chip "Điều 41" của aitracuuluat) */
+.cite { display: inline-flex; align-items: center; gap: 4px; vertical-align: 2px; margin: 0 2px; padding: 0 7px; height: 20px;
+  border-radius: 4px; background: var(--cite-bg); border: 1px solid var(--cite-line); color: var(--cite-text); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.cite .n { font-weight: 800; }
+.cite.is-active { background: #60A5FA; border-color: #60A5FA; color: #fff; }
+
+/* Con số chưa đối chiếu được */
+.num-warn { background: #FEF3C7; padding: 0 2px; border-radius: 3px; color: #92400E; font-weight: 700; text-decoration: underline dotted #D97706; text-underline-offset: 3px; }
+
+/* Đoạn nguyên văn được trích, tô nền trong panel */
+.hl { background: var(--cite-bg); border-left: 3px solid #60A5FA; border-radius: 0 8px 8px 0; padding: 8px 12px; margin-left: -15px; color: var(--ink); }
+
+/* Khung chờ câu trả lời (ADR-0011: câu trả lời chỉ hiện sau Kiểm tra trích dẫn, nên không stream chữ) */
+@keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
+.skeleton { background: var(--line); border-radius: 6px; animation: pulse-soft 1.6s infinite ease-in-out; }

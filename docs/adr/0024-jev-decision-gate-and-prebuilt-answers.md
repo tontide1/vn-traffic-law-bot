@@ -1,0 +1,63 @@
+---
+status: accepted
+date: 2026-10-15
+---
+
+# Cổng quyết định Jev ở đầu lượt hỏi: chặn sớm câu xã giao/ngoài phạm vi và đi tắt bằng Câu trả lời dựng sẵn; tắt khi đo
+
+Chủ dự án chốt đưa **Jev** (model "System One" của TypeSafe AI: nhận một state và nhiều câu hỏi có kiểu, trả quyết định có
+xác suất trong một lượt, không sinh văn bản) vào sản phẩm qua **API của TypeSafe**. Mỗi lượt hỏi gọi Jev **một lần** ở đầu
+lượt (Cổng quyết định) với các câu hỏi chạy song song trên cùng câu của người dùng:
+
+- **Q1 Choice: ý định**: `hoi_luat` / `xa_giao` / `ngoai_pham_vi` (cùng ba giá trị với analyzer, ADR-0004).
+- **Q2 Choice: khớp Câu trả lời dựng sẵn**: các lựa chọn là top-k (mặc định 5) câu hỏi của bộ dựng sẵn do BM25 + dense
+  có sẵn tìm trên **chính các câu hỏi** của bộ, cộng lựa chọn "không khớp". Jev không phải chọn trong cả bộ.
+- **Q3 Choice: loại phương tiện**: các loại xe dùng trong corpus, cộng "không rõ".
+- **Q4 Noul: tín hiệu injection**: chỉ là một tín hiệu phụ, quy tắc dùng ở ADR-0025.
+
+Rẽ nhánh:
+
+1. **Chặn sớm.** Q1 là `xa_giao` hoặc `ngoai_pham_vi` với xác suất ≥ ngưỡng thì UI render câu mẫu / Từ chối như hiện nay,
+   **0 lần gọi LLM**. Ngoại lệ giữ đúng ADR-0004: câu có địa chỉ pháp lý mà code phân giải được thì không bị chặn vì ý định.
+2. **Đi tắt.** Trả Câu trả lời dựng sẵn, 0 lần gọi LLM, **chỉ khi đủ mọi điều kiện**: Q2 chọn một câu với xác suất ≥ ngưỡng
+   khớp; Q3 trùng loại phương tiện gắn với câu dựng sẵn (hoặc câu dựng sẵn đã tách theo mọi loại xe); điểm khớp truy hồi của
+   câu đó vượt sàn; câu dựng sẵn mang **mã Bản corpus đang chạy**; Q4 dưới ngưỡng. Thiếu một điều kiện là chạy pipeline.
+3. **Còn lại** (kể cả Jev lỗi, timeout, hết quota): pipeline đầy đủ như hiện nay (analyzer → truy hồi → generator → Kiểm tra
+   trích dẫn). Analyzer vẫn chạy vì chỉ nó viết lại câu và tách câu hỏi con; Jev không ghi đè ý định của analyzer trên nhánh này.
+
+**Câu trả lời dựng sẵn** không viết tay: sinh offline bằng chính pipeline mặc định (`b2s1s3a` + generator của model chính,
+ADR-0022), phải qua Kiểm tra trích dẫn không cảnh báo, rồi chủ dự án duyệt từng câu. Mỗi câu lưu kèm mã Bản corpus, model và
+mã băm prompt; mint Bản corpus mới thì mọi câu cũ tự vô hiệu cho tới khi sinh và duyệt lại. Bộ đầu tiên **30 câu** phổ biến;
+câu hỏi của bộ phải **rời gold set** (ADR-0009).
+
+**Ngưỡng** (Q1, Q2, sàn điểm khớp) chọn trên dev set có **cặp gần giống cố ý** (ví dụ mũ bảo hiểm khi lái xe máy / chở người
+/ xe đạp máy; vượt đèn đỏ xe máy / ô tô), với mục tiêu **tỷ lệ khớp nhầm = 0** trên tập đo; tỷ lệ đi tắt là mục tiêu phụ.
+
+## Considered Options
+
+- **Jev thay analyzer**: bị loại vì Jev không sinh văn bản, còn analyzer phải viết lại câu và tách câu hỏi con.
+- **Chỉ dựa vào Jev để đi tắt** (một câu hỏi "direct có/không"): bị loại vì đi tắt thực chất là so khớp với *một* câu cụ thể,
+  và khớp nhầm giữa các câu gần giống trả sai con số phạt mà không qua Kiểm tra trích dẫn. Bài JevOut (arXiv 2609.30243)
+  cho thấy ngữ cảnh trông vô hại lật được 61–73% quyết định đúng, thường thành sai mà tự tin ⇒ bắt buộc hai tín hiệu độc lập.
+- **Đi tắt chỉ bằng so khớp embedding, không Jev**: khả thi và tự host được; chủ dự án chọn Jev cho bản public vì chất lượng
+  sản phẩm, còn so khớp truy hồi được giữ làm tín hiệu thứ hai bắt buộc.
+- **Dùng Jev cho định tuyến lĩnh vực luật, đoán hiệu lực, lọc bài viết không phải văn bản gốc, thay Kiểm tra trích dẫn bằng
+  ngưỡng xác suất, chuyển giao luật sư**: bị loại. Corpus chỉ có văn bản giao thông đường bộ đã chọn lọc; hiệu lực đã được
+  S3a xử lý tất định từ metadata; Kiểm tra trích dẫn tất định mạnh hơn ngưỡng xác suất; sản phẩm không có luật sư phía sau.
+
+## Consequences
+
+- Sửa câu "mỗi câu hỏi tốn đúng hai lần gọi mô hình ngôn ngữ" của ADR-0004 thành **một lần gọi Jev + 0 hoặc 2 lần gọi LLM**.
+  Truy hồi vẫn tất định; Jev chỉ chọn nhánh trong các lựa chọn định trước, không sinh văn bản.
+- **Số đo của đồ án không đổi nghĩa**: harness RQ1–RQ3 và lượt chạy gold chạy với cờ `JEV_ENABLED` **tắt**. Jev được báo cáo
+  như số vận hành sản phẩm (tỷ lệ chặn sớm, tỷ lệ đi tắt, tỷ lệ khớp nhầm, độ trễ), không phải một RQ trừ khi được đăng ký sau.
+- Jev không bao giờ chặn đường chính: lỗi/timeout (biến môi trường, mặc định 1 s)/hết quota ⇒ pipeline. Trace ghi
+  `trace["jev"]` (xác suất từng câu hỏi, nhánh đã chọn, `ms`, chi phí); chi phí Jev cộng vào trần ngân sách ngày.
+- Client Jev riêng, **không** đi qua LiteLLM Router (Jev không phải LLM sinh văn bản), nên không đổi ADR-0022. Khi viết code
+  phải đọc docs API Jev hiện hành (ctx7), không viết theo trí nhớ.
+- **Tự host / profile `local-llm`**: Jev mặc định tắt (cần key TypeSafe). Bản open-weight của Jev **chưa kiểm chứng** được
+  (nguồn đã đọc ngày 15/10/2026 nói Jev là model đóng, chỉ adapter là mã nguồn mở); nếu xác nhận được thì ghi addendum.
+- Trang giới thiệu ghi thêm TypeSafe vào danh sách nhà cung cấp nhận câu hỏi (cùng tinh thần ADR-0022).
+- Rủi ro nhà cung cấp (waitlist, giá chưa ổn định): sản phẩm vẫn chạy đủ khi Jev tắt, chỉ mất phần chặn sớm và đi tắt.
+- Lịch: code sau ticket P4-07 (cắm vào `turn.py` và luồng SSE). Câu hỏi Jev kiểm loại phương tiện trong câu trả lời
+  (khoảng hở "con số đúng nhưng sai loại xe" của ADR-0004) **ngoài phạm vi** ADR này, xét sau freeze như một biến thể G2.

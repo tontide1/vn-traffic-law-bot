@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hội thoại — đã trả lời</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: câu trả lời đã qua Kiểm tra trích dẫn, kèm gợi ý lần đầu "bấm số để xem nguyên văn". -->
+<body data-active="vuot-den-do" class="h-screen w-screen overflow-hidden flex">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0">
+    <div data-topbar="Vượt đèn đỏ xe máy"></div>
+
+    <div class="flex-1 overflow-hidden">
+      <div class="max-w-[760px] mx-auto px-6 pt-4 pb-6 flex flex-col gap-7">
+
+        <!-- Câu hỏi -->
+        <div class="self-end max-w-[78%] px-4 py-3 rounded-xl rounded-br-md bg-white border border-line-2 text-[14.5px] text-ink">
+          Đi xe máy vượt đèn đỏ bị phạt bao nhiêu?
+        </div>
+
+        <!-- Câu trả lời -->
+        <article class="flex flex-col gap-4">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-mute"><i data-lucide="shield-check" class="w-4 h-4 text-brand-500"></i>Đã kiểm tra 3 trích dẫn với nguyên văn
+            </span>
+          </div>
+
+          <div class="answer">
+            <p>Người điều khiển xe máy vượt đèn đỏ bị <b>phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng</b>
+              <span class="relative inline-block">
+                <span class="cite is-active"><span class="n">1</span>Điều 7</span>
+                <!-- Gợi ý lần đầu -->
+                <span class="absolute left-1/2 -translate-x-1/2 top-[30px] z-20 w-[280px] rounded-xl bg-ink text-white p-3.5 text-left leading-snug">
+                  <span class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 bg-ink"></span>
+                  <span class="block text-[13px] font-bold">Xem nguyên văn điều khoản</span>
+                  <span class="block mt-1 text-[12px] text-[#C9D6E6] font-normal">Bấm vào số trích dẫn để mở nguyên văn ở bảng bên phải.</span>
+                  <span class="mt-2.5 flex justify-end"><span class="px-2.5 py-1 rounded-lg bg-white/15 text-[11.5px] font-semibold">Đã hiểu</span></span>
+                </span>
+              </span>
+              và <b>bị trừ 04 điểm giấy phép lái xe</b> <span class="cite"><span class="n">2</span>Điều 7</span>.</p>
+
+            <p class="mt-5 text-[13px] font-bold uppercase tracking-wider text-ink-faint">Chi tiết</p>
+            <ul>
+              <li>Hành vi “không chấp hành hiệu lệnh của đèn tín hiệu giao thông” của người điều khiển xe mô tô, xe gắn máy thuộc nhóm bị phạt 4.000.000 – 6.000.000 đồng <span class="cite"><span class="n">1</span>Điều 7</span>.</li>
+              <li>Ngoài phạt tiền, người vi phạm còn bị <b>trừ 04 điểm</b> giấy phép lái xe <span class="cite"><span class="n">2</span>Điều 7</span>.</li>
+              <li>Nếu bạn lái <b>ô tô</b>, cùng hành vi này bị phạt <b>18.000.000 – 20.000.000 đồng</b> <span class="cite"><span class="n">3</span>Điều 6</span>.</li>
+            </ul>
+          </div>
+
+          <!-- Căn cứ pháp lý (UI render từ danh sách trích dẫn) -->
+          <section class="mt-1 rounded-xl bg-white/90 border border-line p-4">
+            <div class="flex items-center gap-2 text-[13px] font-bold text-ink"><i data-lucide="scale" class="w-4 h-4 text-brand-400"></i>Căn cứ pháp lý</div>
+            <div class="mt-3 flex flex-col gap-1">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <a class="text-[14px] font-semibold text-brand-600 underline decoration-brand-200 underline-offset-4">Nghị định <span class="code">168/2024/NĐ-CP</span></a>
+                  <p class="text-[12.5px] text-ink-mute leading-snug mt-0.5">Quy định xử phạt vi phạm hành chính về trật tự, an toàn giao thông trong lĩnh vực giao thông đường bộ; trừ điểm, phục hồi điểm giấy phép lái xe</p>
+                </div>
+                <div class="shrink-0 mt-0.5 flex flex-col items-end gap-1">
+                  <span class="status"><span class="dot"></span>Còn hiệu lực</span>
+                  <span class="text-[11.5px] text-ink-faint whitespace-nowrap">Hiệu lực từ 01/01/2025</span>
+                </div>
+              </div>
+              <ul class="mt-1 flex flex-col divide-y divide-line">
+                <li class="py-1.5 flex items-center gap-3 text-[13px]"><span class="cite is-active"><span class="n">1</span></span><span class="text-ink font-medium">Điểm c khoản 7 Điều 7</span><span class="text-ink-faint">— phạt 4–6 triệu đồng</span></li>
+                <li class="py-1.5 flex items-center gap-3 text-[13px]"><span class="cite"><span class="n">2</span></span><span class="text-ink font-medium">Điểm b khoản 13 Điều 7</span><span class="text-ink-faint">— trừ 04 điểm GPLX</span></li>
+                <li class="py-1.5 flex items-center gap-3 text-[13px]"><span class="cite"><span class="n">3</span></span><span class="text-ink font-medium">Điểm b khoản 9 Điều 6</span><span class="text-ink-faint">— ô tô, phạt 18–20 triệu đồng</span></li>
+              </ul>
+              <div class="mt-2 flex items-start gap-2 rounded-xl bg-[#F5F9FD] border border-line px-3 py-2 text-[12.5px] text-ink-soft">
+                <i data-lucide="info" class="w-4 h-4 text-brand-400 shrink-0 mt-px"></i>
+                <span><b class="text-ink">Ghi chú hiệu lực:</b> văn bản đã được sửa đổi, bổ sung bởi Nghị định <span class="code">238/2026/NĐ-CP</span> (hiệu lực từ 15/08/2026).</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Hành động -->
+          <div class="flex items-center gap-1 text-ink-faint">
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center" title="Hữu ích"><i data-lucide="thumbs-up" class="w-4 h-4"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center" title="Chưa đúng"><i data-lucide="thumbs-down" class="w-4 h-4"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center" title="Sao chép"><i data-lucide="copy" class="w-4 h-4"></i></button>
+            <span class="w-px h-4 bg-line-2 mx-1"></span>
+            <button class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-[12.5px] font-medium"><i data-lucide="flag" class="w-3.5 h-3.5"></i>Báo lỗi trích dẫn</button>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="shrink-0 px-6 pb-4 max-w-[760px] mx-auto w-full">
+      <div data-composer></div>
+    </div>
+  </main>
+</body>
+</html>

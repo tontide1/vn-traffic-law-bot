@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hội thoại — chế độ hạn chế</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: Evidence.degraded → banner cố định; câu trả lời không khẳng định "không có quy định". -->
+<body data-active="nong-do-con" class="h-screen w-screen overflow-hidden flex">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0">
+    <div data-topbar="Nồng độ cồn khi lái xe"></div>
+    <div class="flex-1 overflow-hidden">
+      <div class="max-w-[760px] mx-auto px-6 pt-4 flex flex-col gap-7">
+        <div class="self-end max-w-[78%] px-4 py-3 rounded-xl rounded-br-md bg-white border border-line-2 text-[14.5px] text-ink">Lái ô tô mà nồng độ cồn 0,3 mg/lít khí thở thì bị phạt sao?</div>
+
+        <article class="flex flex-col gap-4">
+          <div role="status" class="flex items-start gap-3 rounded-xl bg-[#F4F6FA] border border-line-3 px-4 py-3">
+            <span class="relative mt-1.5 flex w-2.5 h-2.5 shrink-0"><span class="relative w-2.5 h-2.5 rounded-full bg-[#F5B93B]"></span></span>
+            <div class="text-[13.5px] leading-relaxed">
+              <p class="font-semibold text-ink">Đang tra cứu ở chế độ hạn chế, kết quả có thể thiếu</p>
+              <p class="text-ink-mute">Một phần hệ thống tra cứu tạm thời không khả dụng. Các điều khoản bên dưới vẫn được kiểm tra với nguyên văn.</p>
+            </div>
+          </div>
+
+          <div class="answer">
+            <p>Người điều khiển ô tô có nồng độ cồn <b>vượt quá 0,25 đến 0,4 miligam/1 lít khí thở</b> bị <b>phạt tiền từ 18.000.000 đồng đến 20.000.000 đồng</b> <span class="cite"><span class="n">1</span>Điều 6</span>. Mức 0,3 mg/lít khí thở của bạn nằm trong khoảng này.</p>
+            <p class="mt-5 text-[13px] font-bold uppercase tracking-wider text-ink-faint">Chi tiết</p>
+            <ul>
+              <li>Khoảng tương ứng khi đo trong máu là vượt quá 50 đến 80 miligam/100 mililít máu <span class="cite"><span class="n">1</span>Điều 6</span>.</li>
+              <li>Về việc trừ điểm giấy phép lái xe: <span class="text-ink-mute italic">chưa tìm thấy căn cứ trong lần tra cứu này</span>. Bạn có thể hỏi lại sau ít phút.</li>
+            </ul>
+          </div>
+
+          <section class="rounded-xl bg-white/90 border border-line p-4">
+            <div class="flex items-center gap-2 text-[13px] font-bold text-ink"><i data-lucide="scale" class="w-4 h-4 text-brand-400"></i>Căn cứ pháp lý</div>
+            <ul class="mt-2 flex flex-col text-[13px]">
+              <li class="py-1.5 flex items-center gap-3"><span class="cite"><span class="n">1</span></span><span class="text-ink font-medium">Điểm a khoản 9 Điều 6 Nghị định <span class="code">168/2024/NĐ-CP</span></span></li>
+            </ul>
+            <p class="mt-1 text-[12px] text-ink-faint">Hiệu lực từ 01/01/2025 · Ghi chú hiệu lực: đã được sửa đổi, bổ sung bởi Nghị định <span class="code">238/2026/NĐ-CP</span>.</p>
+          </section>
+
+          <div class="flex items-center gap-1 text-ink-faint">
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center"><i data-lucide="thumbs-up" class="w-4 h-4"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center"><i data-lucide="thumbs-down" class="w-4 h-4"></i></button>
+            <button class="w-8 h-8 rounded-lg flex items-center justify-center"><i data-lucide="copy" class="w-4 h-4"></i></button>
+            <span class="w-px h-4 bg-line-2 mx-1"></span>
+            <button class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-[12.5px] font-medium"><i data-lucide="flag" class="w-3.5 h-3.5"></i>Báo lỗi trích dẫn</button>
+          </div>
+        </article>
+      </div>
+    </div>
+    <div class="shrink-0 px-6 pb-4 max-w-[760px] mx-auto w-full"><div data-composer></div></div>
+  </main>
+</body>
+</html>

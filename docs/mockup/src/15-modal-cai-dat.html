@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modal Cài đặt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: đã đăng nhập → "Cài đặt": đổi mật khẩu, đăng xuất (spec P4 mục UI, ticket 09). -->
+<body data-account="ban@example.com" class="h-screen w-screen overflow-hidden flex relative">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0"><div data-topbar=""></div></main>
+
+  <div class="absolute inset-0 z-30 bg-[#2E3E58]/30 flex items-center justify-center">
+    <div class="w-[560px] bg-white rounded-xl border border-line-2 flex flex-col">
+      <div class="px-6 py-5 flex items-center justify-between border-b border-line">
+        <h2 class="text-[19px] font-extrabold text-ink">Cài đặt</h2>
+        <button class="w-8 h-8 rounded-lg flex items-center justify-center text-ink-faint"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <section class="px-6 py-5 flex items-center gap-3 border-b border-line">
+        <div class="w-10 h-10 rounded-full bg-line flex items-center justify-center text-[15px] font-bold text-ink">B</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-[14px] font-semibold text-ink truncate">ban@example.com</p>
+          <p class="text-[12.5px] text-ink-faint">Tài khoản</p>
+        </div>
+      </section>
+
+      <section class="px-6 py-5 flex flex-col gap-3 border-b border-line">
+        <h3 class="text-[14px] font-bold text-ink">Đổi mật khẩu</h3>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-[12.5px] font-semibold text-ink-soft">Mật khẩu hiện tại</span>
+          <div class="h-10 px-3 rounded-lg border border-line-3 flex items-center text-[14px] text-ink tracking-[0.2em]">••••••••</div>
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-[12.5px] font-semibold text-ink-soft">Mật khẩu mới</span>
+            <div class="h-10 px-3 rounded-lg border border-line-3 flex items-center text-[14px] text-ink tracking-[0.2em]">••••••••••</div>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-[12.5px] font-semibold text-ink-soft">Nhập lại mật khẩu mới</span>
+            <div class="h-10 px-3 rounded-lg border border-line-3 flex items-center text-[14px] text-ink tracking-[0.2em]">••••••••••</div>
+          </label>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] text-ink-faint">Tối thiểu 8 ký tự.</span>
+          <button class="h-9 px-4 rounded-lg bg-brand-400 text-white text-[13px] font-semibold">Lưu mật khẩu</button>
+        </div>
+      </section>
+
+      <section class="px-6 py-5 flex items-center justify-between">
+        <div>
+          <h3 class="text-[14px] font-bold text-ink">Đăng xuất</h3>
+          <p class="text-[12.5px] text-ink-faint">Lịch sử vẫn được lưu trong tài khoản.</p>
+        </div>
+        <button class="h-9 px-4 rounded-lg border border-line-3 text-[13px] font-semibold text-ink inline-flex items-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i>Đăng xuất</button>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
