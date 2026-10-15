@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hội thoại — từ chối</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: câu xã giao → câu mẫu; câu ngoài phạm vi → Từ chối mẫu (mô tả phạm vi bằng lời, ADR-0023) + gợi ý hỏi lại.
+     Cả hai không truy hồi, không gọi generator. Cuối màn: thông báo hết hạn mức. -->
+<body data-active="gia-xang" class="h-screen w-screen overflow-hidden flex">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0">
+    <div data-topbar="Giá xăng hôm nay"></div>
+    <div class="flex-1 overflow-hidden">
+      <div class="max-w-[760px] mx-auto px-6 pt-4 flex flex-col gap-7">
+        <div class="self-end px-4 py-3 rounded-xl rounded-br-md bg-white border border-line-2 text-[14.5px] text-ink">chào bạn</div>
+        <div class="answer">Chào bạn! Mình là Trợ lý luật giao thông, chuyên hỏi đáp pháp luật giao thông đường bộ Việt Nam. Bạn muốn hỏi gì hôm nay?</div>
+
+        <div class="self-end px-4 py-3 rounded-xl rounded-br-md bg-white border border-line-2 text-[14.5px] text-ink">Giá xăng hôm nay bao nhiêu?</div>
+
+        <article class="flex flex-col gap-4">
+          <div class="rounded-xl bg-white/90 border border-line p-4 flex gap-3">
+            <i data-lucide="compass" class="w-5 h-5 text-ink-faint shrink-0 mt-1"></i>
+            <div class="text-[14.5px] leading-[1.75] text-[#34445E]">
+              <p class="font-semibold text-ink">Câu hỏi này nằm ngoài phạm vi của trợ lý</p>
+              <p class="mt-1">Trợ lý chỉ trả lời các câu hỏi về <b class="text-ink">luật giao thông đường bộ Việt Nam</b> — luật, nghị định, thông tư về quy tắc giao thông, xử phạt vi phạm, giấy phép lái xe và trừ điểm, đăng ký xe, đào tạo sát hạch, vận tải đường bộ.</p>
+            </div>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink-faint mb-2">Bạn có thể hỏi</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line bg-white/90 text-[13px] font-medium text-ink-soft"><i data-lucide="pencil-line" class="w-4 h-4 text-ink-faint"></i>Chở hàng cồng kềnh bằng xe máy bị phạt không?</span>
+              <span class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line bg-white/90 text-[13px] font-medium text-ink-soft"><i data-lucide="pencil-line" class="w-4 h-4 text-ink-faint"></i>Đổi giấy phép lái xe cần giấy tờ gì?</span>
+              <span class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line bg-white/90 text-[13px] font-medium text-ink-soft"><i data-lucide="pencil-line" class="w-4 h-4 text-ink-faint"></i>Bị trừ hết điểm GPLX thì làm sao?</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Hết hạn mức (Guest) -->
+        <div class="flex items-center gap-3 rounded-xl border border-line-3 bg-white px-4 py-3">
+          <i data-lucide="hourglass" class="w-5 h-5 text-ink-faint shrink-0"></i>
+          <p class="flex-1 text-[13.5px] text-ink-soft">Bạn đã dùng hết lượt hỏi hôm nay của Khách. Đăng nhập để hỏi tiếp, hoặc quay lại vào ngày mai.</p>
+          <button class="shrink-0 h-9 px-4 rounded-xl bg-brand-400 text-white text-[13px] font-semibold">Đăng nhập</button>
+        </div>
+      </div>
+    </div>
+    <div class="shrink-0 px-6 pb-4 max-w-[760px] mx-auto w-full"><div data-composer></div></div>
+  </main>
+</body>
+</html>

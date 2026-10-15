@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sidebar — mobile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn mobile 412px: bấm menu → sidebar desktop trượt từ trái thành ngăn kéo (cùng nội dung), thêm 2 lối tắt của header desktop. -->
+<body data-sidebar="off" class="h-screen w-screen overflow-hidden relative bg-dot-grid">
+  <header class="h-14 px-4 flex items-center justify-between bg-white border-b border-line">
+    <span class="w-9"></span><span class="text-[14.5px] font-bold text-ink">Trợ lý luật giao thông</span><span class="w-9"></span>
+  </header>
+  <div class="absolute inset-0 bg-[#2E3E58]/30"></div>
+  <div class="absolute inset-y-0 left-0 w-[320px] bg-white border-r border-line flex flex-col">
+    <div id="drawer" class="flex-1 min-h-0 [&>aside]:w-full [&>aside]:h-full [&>aside]:border-0"></div>
+  </div>
+  <script>
+    document.getElementById('drawer').innerHTML = sidebar('vuot-den-do');
+    // Lối tắt của header desktop: chèn ngay trên thẻ Khách
+    document.querySelector('#drawer aside > div:last-child').insertAdjacentHTML('afterbegin', `
+      <a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-ink-mute text-[13px] font-semibold"><i data-lucide="book-open" class="w-4 h-4 text-ink-faint"></i>Văn bản pháp luật</a>
+      <a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-ink-mute text-[13px] font-semibold"><i data-lucide="help-circle" class="w-4 h-4 text-ink-faint"></i>Hướng dẫn</a>`);
+  </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hội thoại — lỗi hệ thống</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn: 3 thông báo cố định do UI render (ticket 07): sự kiện SSE `error` sau timeout 60 s; 429 khi quá số request đồng thời;
+     hết trần ngân sách toàn cục trong ngày → khoá ô nhập. Gom vào một màn để so sánh; thực tế mỗi lượt chỉ gặp một loại. -->
+<body data-active="dung-do" class="h-screen w-screen overflow-hidden flex">
+  <main class="flex-1 h-screen flex flex-col bg-dot-grid min-w-0">
+    <div data-topbar="Dừng đỗ xe sai quy định"></div>
+    <div class="flex-1 overflow-hidden">
+      <div class="max-w-[760px] mx-auto px-6 pt-4 flex flex-col gap-6">
+
+        <!-- 1. Timeout / lỗi khi đang trả lời -->
+        <div class="self-end px-4 py-3 rounded-xl rounded-br-sm bg-white border border-line-2 text-[14.5px] text-ink">Đỗ xe ô tô trên vỉa hè bị phạt bao nhiêu?</div>
+        <div class="flex flex-col gap-3">
+          <ol class="flex items-center gap-2 text-[12.5px] font-semibold">
+            <li class="inline-flex items-center gap-1.5 text-ink-mute"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i>Phân tích</li>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-ink-ghost"></i>
+            <li class="inline-flex items-center gap-1.5 text-ink-mute"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i>Tra cứu</li>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-ink-ghost"></i>
+            <li class="inline-flex items-center gap-1.5 text-ink-mute"><i data-lucide="check" class="w-4 h-4 text-brand-500"></i>Bằng chứng</li>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-ink-ghost"></i>
+            <li class="inline-flex items-center gap-1.5 text-ink"><i data-lucide="circle-x" class="w-4 h-4 text-[#DC2626]"></i>Viết câu trả lời</li>
+          </ol>
+          <div role="alert" class="flex items-start gap-3 rounded-lg border border-line-3 bg-white px-4 py-3">
+            <i data-lucide="circle-alert" class="w-5 h-5 text-[#DC2626] shrink-0 mt-px"></i>
+            <div class="flex-1 text-[13.5px] leading-relaxed">
+              <p class="font-semibold text-ink">Trợ lý chưa trả lời kịp</p>
+              <p class="text-ink-mute">Quá thời gian chờ 60 giây nên câu trả lời bị huỷ. Bạn có thể gửi lại câu hỏi.</p>
+            </div>
+            <button class="shrink-0 h-8 px-3 rounded-lg border border-line-3 text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Gửi lại</button>
+          </div>
+        </div>
+
+        <!-- 2. Quá tải (429) -->
+        <div class="self-end px-4 py-3 rounded-xl rounded-br-sm bg-white border border-line-2 text-[14.5px] text-ink">Đỗ xe ô tô trên vỉa hè bị phạt bao nhiêu?</div>
+        <div role="alert" class="flex items-start gap-3 rounded-lg border border-line-3 bg-white px-4 py-3">
+          <i data-lucide="hourglass" class="w-5 h-5 text-ink-faint shrink-0 mt-px"></i>
+          <div class="flex-1 text-[13.5px] leading-relaxed">
+            <p class="font-semibold text-ink">Hệ thống đang bận</p>
+            <p class="text-ink-mute">Đang có nhiều người hỏi cùng lúc. Vui lòng thử lại sau ít phút.</p>
+          </div>
+          <button class="shrink-0 h-8 px-3 rounded-lg border border-line-3 text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Thử lại</button>
+        </div>
+
+        <!-- 3. Hết ngân sách toàn cục -->
+        <div class="self-end px-4 py-3 rounded-xl rounded-br-sm bg-white border border-line-2 text-[14.5px] text-ink">Đỗ xe ô tô trên vỉa hè bị phạt bao nhiêu?</div>
+        <div role="status" class="flex items-start gap-3 rounded-lg border border-line-3 bg-white px-4 py-3">
+          <i data-lucide="moon" class="w-5 h-5 text-ink-faint shrink-0 mt-px"></i>
+          <div class="text-[13.5px] leading-relaxed">
+            <p class="font-semibold text-ink">Trợ lý tạm ngừng nhận câu hỏi đến hết hôm nay</p>
+            <p class="text-ink-mute">Hệ thống đã đạt giới hạn sử dụng trong ngày. Bạn vẫn xem được các cuộc trò chuyện cũ và trang Văn bản pháp luật. Vui lòng quay lại vào ngày mai.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="shrink-0 px-6 pb-4 max-w-[760px] mx-auto w-full"><div data-composer="locked" data-placeholder="Tạm ngừng nhận câu hỏi đến hết hôm nay"></div></div>
+  </main>
+</body>
+</html>

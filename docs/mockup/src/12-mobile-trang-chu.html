@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trang chủ — mobile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shell.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="shell.js"></script>
+</head>
+<!-- Màn mobile 412px: trang chủ. Header gọn (menu, logo, Hướng dẫn); ô nhập dính đáy; gợi ý ở giữa.
+     Pill "Sắp có" trong ô nhập thu thành icon disabled (tooltip "(Sắp có)") để vừa bề ngang. -->
+<body data-sidebar="off" class="h-screen w-screen overflow-hidden flex flex-col bg-dot-grid">
+  <header class="h-14 px-4 flex items-center justify-between bg-white border-b border-line shrink-0">
+    <button class="w-9 h-9 rounded-lg flex items-center justify-center text-ink-mute"><i data-lucide="menu" class="w-5 h-5"></i></button>
+    <span class="text-[14.5px] font-bold text-ink">Trợ lý luật giao thông</span>
+    <button class="w-9 h-9 rounded-lg flex items-center justify-center text-ink-mute" title="Hướng dẫn"><i data-lucide="help-circle" class="w-5 h-5"></i></button>
+  </header>
+
+  <div class="flex-1 overflow-hidden px-4 flex flex-col">
+    <div class="flex flex-col items-center text-center mt-8 mb-6">
+      <svg fill="none" width="64" height="64" viewBox="0 0 68 68"><rect fill="#2E3E58" height="48" rx="9" width="22" x="23" y="10"/><path d="M19 18H23M19 34H23M19 50H23M45 18H49M45 34H49M45 50H49" stroke="#556682" stroke-linecap="round" stroke-width="2.5"/><circle cx="34" cy="20" fill="#EF4444" r="5"/><circle cx="34" cy="34" fill="#F5B93B" r="5"/><circle cx="34" cy="48" fill="#34D399" r="5"/></svg>
+      <h1 class="mt-3 text-[24px] font-extrabold tracking-tight text-ink leading-tight">Trợ lý luật giao thông</h1>
+      <p class="mt-1.5 text-[14px] text-ink-mute">Hỏi đáp pháp luật giao thông đường bộ Việt Nam.</p>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-ink-faint px-0.5">Xử phạt vi phạm</span>
+      <div class="flex items-center gap-3 px-3 py-3 rounded-lg border border-line bg-white">
+        <i data-lucide="pencil-line" class="w-4 h-4 text-ink-faint shrink-0"></i>
+        <span class="flex-1 text-[13.5px] font-medium text-ink-soft">Vượt đèn đỏ thì bị phạt thế nào?</span>
+      </div>
+      <div class="flex items-center gap-3 px-3 py-3 rounded-lg border border-line bg-white">
+        <i data-lucide="pencil-line" class="w-4 h-4 text-ink-faint shrink-0"></i>
+        <span class="flex-1 text-[13.5px] font-medium text-ink-soft">Đi trong khu dân cư mà cứ bấm còi liên tục có bị phạt không?</span>
+      </div>
+      <span class="text-[11px] font-bold uppercase tracking-wider text-ink-faint px-0.5 mt-2">Thủ tục &amp; phạt nguội</span>
+      <div class="flex items-center gap-3 px-3 py-3 rounded-lg border border-line bg-white">
+        <i data-lucide="pencil-line" class="w-4 h-4 text-ink-faint shrink-0"></i>
+        <span class="flex-1 text-[13.5px] font-medium text-ink-soft">Bị camera ghi hình lỗi giao thông thì làm sao biết để nộp phạt nguội?</span>
+      </div>
+      <div class="flex items-center gap-3 px-3 py-3 rounded-lg border border-line bg-white">
+        <i data-lucide="pencil-line" class="w-4 h-4 text-ink-faint shrink-0"></i>
+        <span class="flex-1 text-[13.5px] font-medium text-ink-soft">Nộp đủ hồ sơ thì mấy ngày có cà vẹt xe đi Campuchia?</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ô nhập dính đáy -->
+  <div class="shrink-0 px-3 pt-2 pb-3 bg-white border-t border-line">
+    <div class="flex items-end gap-2">
+      <button disabled title="(Sắp có)" class="w-10 h-10 rounded-lg border border-line bg-[#F5F9FD] text-[#A5B4C4] flex items-center justify-center shrink-0 cursor-not-allowed"><i data-lucide="paperclip" class="w-4 h-4"></i></button>
+      <button disabled title="(Sắp có)" class="w-10 h-10 rounded-lg border border-line bg-[#F5F9FD] text-[#A5B4C4] flex items-center justify-center shrink-0 cursor-not-allowed"><i data-lucide="search" class="w-4 h-4"></i></button>
+      <div class="flex-1 min-h-10 px-3 py-2.5 rounded-lg border border-line-3 bg-white text-[14.5px] text-ink-ghost">Hỏi về luật giao thông…</div>
+      <button aria-label="Gửi câu hỏi" class="w-10 h-10 rounded-full bg-brand-400 text-white flex items-center justify-center shrink-0"><i data-lucide="arrow-up" class="w-5 h-5 stroke-[2.5]"></i></button>
+    </div>
+    <p class="mt-2 text-center text-[11px] text-ink-faint">Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.</p>
+  </div>
+</body>
+</html>
