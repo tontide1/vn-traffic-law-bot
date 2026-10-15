@@ -1,4 +1,73 @@
-# HANDOFF — 14/10/2026 tối (Ubuntu → **Arch**, P4 đang chạy song song)
+# HANDOFF — 15/10/2026 (Arch → **Ubuntu**; P3 đã đóng, P4 mở đường)
+
+# PHIÊN ARCH 15/10/2026 (đêm) — ticket P3-18 xong, PG dựng lại, full suite xanh, ADR-0022 trên nhánh riêng
+
+Kiến trúc sư + người giao việc: pi `w6:p3` (Arch, cây chính). Worker được spawn trong phiên: pi `w6:pP`
+(worktree `.worktrees/p4-adr0022`). Chủ dự án làm mockup Stitch song song trên `main`
+(3 commit `2c948d8`, `c119493`, `0c05e92`, push cùng phiên này).
+
+## ✅ Đã xong trong phiên (đã commit + push)
+
+1. **Ticket P3-18 pha B — XONG.** Bảng ablation đầy đủ + lưới tune S2; báo cáo ở
+   `.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md` (8/8 ô tick, `Status: done — chờ kiến trúc sư
+   kiểm chứng độc lập`). Số liệu thô + script tái lập: `artifacts/p3-ablation/` (`chay.sh`, `phan-tich.py`, `bang.md`, 19 JSON;
+   thư mục **bị gitignore**, chỉ có trên Arch).
+   - **S1 QUA** quy tắc ADR-0019 trên tầng câu nêu địa chỉ (L1+L1/llm-addr 45 câu: ΔR@5 **+0,7778** [+0,6667;+0,8889]
+     p=.000; ΔMRR +0,8175 p=.000) ⇒ **ADR-0020 giữ nguyên, không phải mở lại**.
+   - **S2 KHÔNG qua** (lớp L3 58 câu: ΔR@5 +0,0517 p=.148; ΔMRR **−0,2367** [−0,3273;−0,1482] p=.000); **cả 9 điểm lưới
+     (m×e) đều âm ở MRR** (−0,155…−0,330, p=.000) ⇒ S2 **tắt**, đóng băng thành **kết quả âm RQ1** (đúng đăng ký trước).
+   - **S3b KHÔNG qua** (L2/colloquial 36 câu: R@5 p=1,000; MRR +0,0856 p=.110) ⇒ tắt. **R2 KHÔNG qua** (128 câu tầng mới:
+     p=.648 / .248) ⇒ tắt.
+   - **R1 QUA chất lượng** trên tầng mới (ΔR@5 +0,0625 [+0,0156;+0,1133] p=.008; ΔMRR +0,0938 p=.000) nhưng **p50 12,8 s/câu**
+     (R2 11,8 s) ⇒ vẫn chỉ ở profile `gpu`, không phải mặc định.
+   - Độ trễ p50/p95 (ms, tổng `ms` các bước trong vết): b0 41/96 · b2 127/251 · b2s1 124/160 · b2s1s2 178/216 · b2r1
+     **12.799/26.069** · b2r2 11.782/19.921. Chi phí tầng truy hồi **0** (không gọi LLM).
+   - Dev set chốt: **6 tệp RỜI NHAU = 256 dòng** (đã kiểm không trùng câu), 255 tính điểm (1 câu bị loại vì gold không thể
+     trúng: `devset-v1-llm-addr:4`). “127” (ticket 12/ADR-0020) = `devset-v1`+`devset-v1-llm`; “256” = cả 6 tệp.
+     **Kiểm chéo**: điểm lưới (m=2,e=3) trùng khít lượt bảng chính trên 58 câu chung, cùng mã băm `7875509fad7bf40b`.
+2. **Harness P3-18** (`scripts/eval_retrieval.py`, `tests/test_eval_retrieval.py`): cờ `--s2-seeds`/`--cap-s2`; `--out` thêm
+   `tiers`/`per_question`/`latency_ms`; `via_retriever` trả thêm độ trễ từng câu; 2 test mới. WIP cũ trong `stash@{0}` được
+   **port tay** (KHÔNG `pop`: `compose.py` đã bị xoá ở `682fb7b`, docstring/đường gold đã đổi).
+3. **PG dev dựng lại theo `.env`** (§B.3): `docker compose down -v postgres` → up → nạp corpus **50 / 32.040 / 4.947**,
+   Bản corpus `2026-10-08@bfc575b04422`, migration `001_corpus` + `002_app`; 11 test `pg` xanh.
+4. **Full suite (cây chính): 879 passed, 0 failed — 16:01** (thay cho 810 passed / 1 failed của phiên trước).
+5. **ADR-0022 cơ chế prompt theo model** — nhánh **`p4-adr0022`**, commit **`424e5aa`** (7 tệp, worktree
+   `.worktrees/p4-adr0022`), worker pi `w6:pP` làm, pi `w6:p3` giao việc + review 2 vòng: `ruff` sạch, 5 tệp test answer
+   **79 passed**. **CHƯA merge vào `main`.** Ghi chú chi tiết ở Comments ticket P4-06.
+
+## Việc tiếp theo (thứ tự đề xuất)
+
+1. **Ubuntu — merge nhánh `p4-adr0022`** (`git merge --no-ff p4-adr0022`; nền đúng `0c05e92`, không xung đột) sau khi kiến
+   trúc sư đọc lại diff. Đây là **điều kiện tiên quyết của ticket P4-06**.
+2. **Ubuntu — ticket P4-06** (`scripts/eval_answer.py`). Ba việc còn lại (đã ghi ở Comments ticket 06): (a) soạn + đóng băng
+   **6 tệp prompt** theo model (3 model × 2 vai) rồi ghi mã băm trước khi chạy gold; (b) chứng minh ghim provider tới được
+   OpenRouter khi chạy thật (mới kiểm ở biên LiteLLM); (c) **báo tỷ lệ fallback analyzer theo từng model** — nếu provider bị
+   ghim từ chối `response_format=json_schema` thì mọi câu rơi về fallback mà số vẫn ra. Cần `.env` có `LLM_PROVIDER_ORDER`
+   và key OpenRouter (chủ dự án thêm; `.env.example` chưa có 2 biến này).
+3. **Arch — truy nguyên độ trễ 15–36 s/lượt** của dev P4 (việc còn treo từ phiên trước): chạy dev với Qdrant thật
+   (`degraded=false`) rồi đọc `trace["ms"]` từng bước. Gợi ý: rerank p50 **12,8 s/câu** ở bảng ablation là nghi phạm chính.
+4. **Chạy gold một lần** (gold đã được duyệt): lệnh đã ghi ở Comments ticket P3-18; KHÔNG dùng để tinh chỉnh (ADR-0009).
+5. Việc của **chủ dự án**: (a) `.env.example` **và** `.mcp.json` đang chứa **key Stitch thật** — trả `.env.example` về
+   `STITCH_API_KEY=` trống và cho `.mcp.json` đọc từ `.env` như `.pi/mcp.json`, nếu không là lộ key khi public;
+   (b) §B.5 purge `reference/` trước khi public (lịch sử đã có 1 khoá Gemini của repo tham khảo ở
+   `reference/Agentic-RAG-Traffic-Law/research/claw.ipynb`); (c) quyết `stash@{0}` — WIP P3-18 cũ đã được thay thế bằng
+   bản port đã kiểm test, có thể `git stash drop`.
+
+## Ghi nhận khác (bài học phiên này)
+
+- **Log `pytest -q > file` bị buffer** nên trông như treo giữa chừng; kiểm bằng `ps`, đừng kết luận từ `tail`.
+- Kiểm chéo rẻ mà mạnh: đo cùng một điểm cấu hình bằng **hai đường** (lượt bảng chính vs điểm lưới) rồi so **từng câu**.
+- Script phân tích phải chịu được biến thể **đổi theo lượt đo** (`b2s1s2` khác nhau ở mỗi điểm lưới): gộp theo tên biến thể
+  là sai, phải tách theo lượt (nó đã báo lệch giả một lần).
+- Spawn worker: `git worktree add -b <nh> .worktrees/<nh> main` + `herdr tab create --cwd … --label …` +
+  `herdr agent start <tên> --kind pi --pane <id>`; giao việc theo phong bì `[herdr-orch]` và **tự chạy lại** khi review
+  (vòng 1 của phiên này bắt được 1 lỗi thật: prompt theo model bị bỏ qua khi `model=None` + `LLM_MODEL` trỏ model có tệp riêng).
+- Cây chính có nhiều người/agent cùng sửa: commit bằng **pathspec** và kiểm `git status` trước mỗi lần commit
+  (`.env.example`/`.mcp.json` của chủ dự án vẫn nằm trong diff).
+
+---
+
+# (cũ) HANDOFF — 14/10/2026 tối (Ubuntu → **Arch**, P4 đang chạy song song)
 
 # PHIÊN UBUNTU 14/10/2026 (tối) — P4 tầng trả lời: 02/03/04/05 code xong, đang vá review 05
 
