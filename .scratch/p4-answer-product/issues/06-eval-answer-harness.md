@@ -20,6 +20,12 @@
 
 ## Comments
 
+- **16/10/2026 — nhánh `p4-adr0022` ĐÃ MERGE vào `main`** (merge commit `4c823b9`, `--no-ff`, không xung đột; nền `e401840`).
+  Kiểm lại **sau** merge trên Arch: `ruff` sạch, 5 tệp test answer **79 passed**, full suite **894 passed** (15m58s;
+  trước merge 879 passed) — tức +15 test do nhánh này thêm.
+  ⇒ điều kiện tiên quyết của ticket này đã xong; ba việc còn lại vẫn như mục Comments 15/10: (1) soạn + đóng băng 6 tệp
+  prompt theo model; (2) chứng minh ghim provider tới được OpenRouter khi chạy thật; (3) báo tỷ lệ fallback analyzer theo
+  model. Nhớ thêm `LLM_PROVIDER_ORDER`/`LLM_ALLOW_FALLBACKS` vào `.env.example` (đang thiếu) trước khi chạy thật.
 - **15/10/2026 — đã có cơ chế chọn prompt theo model (điều kiện tiên quyết của ticket này), chưa commit.**
   Làm trong worktree `.worktrees/p4-adr0022` (nhánh `p4-adr0022` từ `0c05e92`), agent pi `w6:pP`, do pi `w6:p3` (Arch) giao việc và review 2 vòng. 7 tệp: mới
   `src/traffic_law_chatbot/answer/prompts.py` (`prompt_for(role, model)` → `(text, sha256)`; `provider_extra_body(model)`) và `tests/test_generator.py`; sửa
