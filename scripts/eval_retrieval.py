@@ -128,8 +128,10 @@ def via_retriever(
     dense_url: str = "",
     dense_collection: str = "",
     gold: str | Path | None = None,
-) -> tuple[dict[str, list[str]], str]:
-    """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13).
+    s2_seeds: int = 0,
+    cap_s2: int = 0,
+) -> tuple[dict[str, list[str]], str, dict[str, float]]:
+    """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13, P3-18).
 
     Đơn vị đo thống nhất: **k chunk đầu của Bằng chứng**, đổi sang provision rồi
     khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). `rerank_pool` ghi đè
@@ -137,7 +139,9 @@ def via_retriever(
     `dense_url`/`dense_collection` truyền cờ `--url`/`--collection` xuống bước
     `dense` (ticket P3-13: trước đây bị bỏ qua im lặng). `gold` là đường dẫn tệp
     gold của lần đo: dòng có khoá `parts` chạy nhiều phần (ticket P3-17), dòng
-    không có chạy như một phần.
+    không có chạy như một phần. `s2_seeds` (m) và `cap_s2` (e) ghi đè lưới tune S2
+    của ticket P3-18 (`0` = theo cấu hình). Trả thêm **độ trễ từng câu** (tổng `ms`
+    các bước trong vết) để hàng ablation ghi được p50/p95.
     """
     retriever = Retriever.build(
         artifacts, dense_url=dense_url, dense_collection=dense_collection
@@ -147,6 +151,10 @@ def via_retriever(
         config = replace(config, rerank_pool=rerank_pool)
     if r2_weights:
         config = replace(config, r2_weights=r2_weights)
+    if s2_seeds > 0:
+        config = replace(config, s2_seeds=s2_seeds)
+    if cap_s2 > 0:
+        config = replace(config, cap_s2=cap_s2)
     parts_of = _parts_by_qid(gold)
     evidences = {
         q.qid: retriever.search(_query_of(q, parts_of), config) for q in questions
@@ -161,7 +169,14 @@ def via_retriever(
         qid: [chunk.provision_id for chunk in evidence.chunks]
         for qid, evidence in evidences.items()
     }
-    return rankings, f"N={budget} hash={config.config_hash}"
+    # Độ trễ từng câu = tổng `ms` các bước trong vết (không tính lúc dựng bộ truy hồi).
+    latency = {
+        qid: round(
+            sum(step.get("ms", 0.0) for step in evidence.trace["steps"].values()), 3
+        )
+        for qid, evidence in evidences.items()
+    }
+    return rankings, f"N={budget} hash={config.config_hash}", latency
 
 
 def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
@@ -288,6 +303,18 @@ def main(argv: list[str] | None = None) -> int:
         default=os.environ.get("RERANK_R2_WEIGHTS"),
         help="đường dẫn trọng số checkpoint-4500 cho r2/b2r2 (chưa có: nổ rõ ràng)",
     )
+    parser.add_argument(
+        "--s2-seeds",
+        type=int,
+        default=0,
+        help="ghi đè m của S2 (số hạt giống; 0 = theo cấu hình) — lưới tune ticket 18",
+    )
+    parser.add_argument(
+        "--cap-s2",
+        type=int,
+        default=0,
+        help="ghi đè e của S2 (trần ô; 0 = theo cấu hình) — lưới tune ticket 18",
+    )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
     args = parser.parse_args(argv)
 
@@ -336,6 +363,7 @@ def main(argv: list[str] | None = None) -> int:
     rankings: dict[str, dict[str, list[str]]] = {}
     configs: dict[str, str] = {}
     results: dict[str, dict] = {}
+    latencies: dict[str, dict[str, float]] = {}
     rerank_variants = ("b2r1", "b2r2", "r1", "r2")
     for name in [v.strip() for v in args.variant.split(",") if v.strip()]:
         # Mọi biến thể đi qua **bộ truy hồi dùng chung** ở cùng đơn vị (k chunk đầu
@@ -351,7 +379,7 @@ def main(argv: list[str] | None = None) -> int:
                 "rerank_pool": args.rerank_candidates,
                 "r2_weights": args.r2_weights or "",
             }
-        rankings[name], configs[name] = via_retriever(
+        rankings[name], configs[name], latencies[name] = via_retriever(
             questions,
             args.artifacts,
             name,
@@ -359,6 +387,8 @@ def main(argv: list[str] | None = None) -> int:
             dense_url=args.url,
             dense_collection=args.collection,
             gold=args.gold,
+            s2_seeds=args.s2_seeds,
+            cap_s2=args.cap_s2,
             **overrides,
         )
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
@@ -401,6 +431,12 @@ def main(argv: list[str] | None = None) -> int:
                     "bootstrap": args.bootstrap,
                     "configs": configs,
                     "results": {n: r["mean"] for n, r in results.items()},
+                    # Ticket P3-18: điểm **từng câu** + tầng + độ trễ ms, đủ để cắt số
+                    # theo tầng sau **một** lần chạy. Chỉ thêm khoá, không đổi
+                    # `results`/`configs` của bất kỳ lần chạy nào trước đó.
+                    "tiers": {q.qid: q.tier for q in questions},
+                    "per_question": {n: r["per_question"] for n, r in results.items()},
+                    "latency_ms": latencies,
                 },
                 ensure_ascii=False,
                 indent=2,
