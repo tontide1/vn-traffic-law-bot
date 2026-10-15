@@ -1,4 +1,91 @@
-# HANDOFF — 15/10/2026 (Arch → **Ubuntu**; P3 đã đóng, P4 mở đường)
+# HANDOFF — 16/10/2026 (Arch; P3 đóng, P4 còn 07–11, ADR-0024/0025/0026 đã có ticket)
+
+# PHIÊN ARCH 16/10/2026 — kéo code từ Ubuntu, merge `p4-adr0022`, truy nguyên độ trễ, ticket hoá ADR-0024/0025/0026
+
+Một phiên omp trên **Arch** (cây chính). Phiên Ubuntu 15/10 để lại 5 commit docs/config chưa có ở đây.
+
+## ✅ Đã xong trong phiên (đã commit)
+
+1. **`git pull`**: `f003dba` → `e401840` (5 commit: gỡ Stitch, mockup local `docs/mockup/00–18`, đồng bộ ticket 01/08,
+   ADR-0024/0025/0026). Phải xử lý **trước** khi pull: `.env.example` và `.mcp.json` trong cây đang chứa **key Stitch thật**
+   ⇒ khôi phục về HEAD. **Workspace policy chặn `git stash` và `git checkout`** (cây dùng chung) nên phải **sửa tiến**.
+   Bản sao 2 tệp ở `/tmp/vntl-local-backup-1610/` — **còn key thật, nên xoá + rotate key**. Key **chưa từng** vào commit
+   (`git log --all -S'AQ.Ab8RN6L3'` rỗng).
+2. **Merge nhánh `p4-adr0022`** (điều kiện tiên quyết của ticket 06) → **`4c823b9`**, `--no-ff`, 7 tệp +444/−17, **không
+   xung đột** (`git merge-tree --write-tree` kiểm trước). Lần merge đầu bị shell ăn backtick trong `-m` ⇒ đã
+   `commit --amend -F` lại. Kiểm **sau** merge: `ruff` sạch · 5 tệp test answer **79 passed** · **full suite 894 passed
+   (15m58s)** (trước merge: 879).
+3. **Truy nguyên độ trễ 15–36 s/lượt — XONG** (việc Arch treo từ 14/10). Chạy thật 5 câu dev, Qdrant thật,
+   `gemini/gemini-3.5-flash-lite`, đọc `trace["ms"]`:
+
+   | bước | p50 | min | max |
+   |---|---|---|---|
+   | analyzer | 7.005 | 2.573 | 9.361 |
+   | retrieval | **161** | 147 | **11.145** |
+   | generator | 6.989 | 6.109 | 13.187 |
+   | check | 1 | 1 | 1 |
+   | **total** | **16.480** | 9.058 | 30.816 |
+
+   ⇒ **Không phải rerank/truy hồi**: gần hết là **hai lần gọi LLM** (~14 s); 11,1 s truy hồi **chỉ ở lượt đầu** (nạp model
+   lười). Hệ quả cho ticket 07: timeout **60 s đủ cho `mac_dinh`**, **không** đủ nếu chọn profile `gpu` (cộng p50 12,8 s
+   của rerank) hoặc khi gặp 429/503 kèm backoff ⇒ nên **warm-up model lúc khởi động**. Phụ: 1/5 lượt analyzer bị **503** →
+   rơi fallback (`model=null`, `cost_unknown=true`) mà vẫn mất 2,6 s — đúng rủi ro đã ghi cho ticket 06.
+4. **Case "nón bảo hiểm" (§4b phiên trước) — ĐÃ TRẢ LỜI**: trên Arch với dense (`degraded=false`) gold vẫn ở **hạng 6**
+   (`168/2024/NĐ-CP:Điều7.Khoản2.Điểmh`), S3a vẫn đẩy nhiễu `236/2026 Điều3.Khoản3` lên hạng 1 và `238/2026 Điều6`
+   hạng 3. ⇒ (a) dense **không** cứu được; (b) S3a **vẫn** đẩy nhiễu. Nguyên nhân là **từ vựng** ("nón" vs "mũ").
+5. **`.env.example`** (`771360c`): thêm `LLM_PROVIDER_ORDER`/`LLM_ALLOW_FALLBACKS` (hai biến nhánh ADR-0022 đọc — thiếu thì
+   ghim provider **im lặng vô hiệu**), xoá 2 dòng `STITCH_API_KEY` đã chết.
+6. **Ticket hoá ADR-0024/0025/0026** (`d1344ac`) — trước đó **không có ticket nào** cho ba ADR này:
+   - **12** lớp 2 (chỉ dẫn prompt) + **lớp 3 (cổng đầu ra tất định — ĐỔI định nghĩa G1)**;
+   - **13** bộ red-team 30–50 câu (lớp 6);
+   - **14** cổng quyết định Jev (ADR-0024) + lớp 4 — `Blocked by: 07`;
+   - **15** biến thể rerank RJ cho RQ2 (ADR-0026) — dùng chung client với 14, đo trên **Arch**.
+
+   Ghi thêm ràng buộc lớp vào ticket **06** (lớp 2 trước khi đóng băng prompt; đếm số câu bị lớp 3 → Từ chối), **07**
+   (lớp 1: trần 500 ký tự), **08** (lớp 5: render an toàn).
+
+## ⚠️ Hai mốc thứ tự không được phá
+
+1. **Lớp 2 phải vào prompt TRƯỚC** khi ticket 06 đóng băng 6 tệp prompt theo model và ghi mã băm.
+2. **Lớp 3 phải có trong code TRƯỚC lượt chạy gold duy nhất** (ADR-0009): nó đổi định nghĩa G1; chạy gold trước là lượt đo
+   thành vô giá trị.
+
+## Việc tiếp theo (thứ tự đề xuất)
+
+1. **Ticket 12** (nhỏ, gỡ cả hai mốc trên; Ubuntu, LLM giả).
+2. **Ticket 07** (API SSE + lớp 1): đã hết `Blocked by` (03, 05 xong) ⇒ mở khoá 08, 09, 11. Việc dài nhất.
+3. **08** (frontend + lớp 5) → **09** (auth) → 10, 11 (cắt được theo PLAN).
+4. **Ticket 06** (harness `eval_answer.py`): cần **chủ dự án** thêm key OpenRouter + `LLM_PROVIDER_ORDER` vào `.env` và soạn
+   6 tệp prompt (**sau** khi lớp 2 vào prompt); số thật chạy trên Arch.
+5. **Sau 07**: **14** (Jev) → **15** (RJ, đo trên Arch) và **13** (red-team).
+6. **Chạy gold một lần** sau khi 12 + 06 xong (ADR-0009; lệnh ở Comments ticket P3-18).
+
+**Lịch:** freeze 31/10, P5 chiếm 24–31/10 ⇒ P4 phải xong ~24/10 = **8 ngày cho 4 ticket bắt buộc** (07, 08, 09 + 12); chạy
+tuần tự một người thì không kịp ⇒ cần 2–3 agent song song.
+
+## Việc của chủ dự án (còn treo)
+
+- **Rotate key Stitch** + xoá `/tmp/vntl-local-backup-1610/` (bản sao còn key thật).
+- Key OpenRouter + `LLM_PROVIDER_ORDER` trong `.env`; **6 tệp prompt theo model**; duyệt **30 câu** Câu trả lời dựng sẵn
+  (ticket 14).
+- Quyết case **"nón bảo hiểm"**: thêm dòng S3b `nón bảo hiểm → mũ bảo hiểm` vào `docs/corpus/query_normalization.toml`
+  (bảng đang thiếu dòng này) và/hoặc đưa câu vào dev set.
+- `stash@{0}` (WIP P3-18 cũ đã được thay bằng bản port đã kiểm test) — quyết drop.
+- Purge `reference/` (91 MB, có chuỗi giống Gemini key) trước khi public.
+- Worktree đã merge còn trên đĩa: `.worktrees/{p4-adr0022,t10,t11,t13,t14,t15,verify,fullcheck}` + nhánh `p4-adr0022`
+  (đã merge) — dọn khi pane agent không còn dùng.
+
+## Ghi nhận khác (bài học phiên này)
+
+- **Policy chặn `git stash` và `git checkout`** trên cây dùng chung: muốn đưa tệp về HEAD thì **sửa tiến**; `git status`
+  phải sạch trước khi `git pull`.
+- `git commit -m` chứa **backtick** bị shell thực thi ⇒ message mất chữ; message dài dùng `-F <file>`.
+- `git commit -- <đường dẫn>` **không** đưa tệp **untracked** vào commit ⇒ phải `git add` tệp mới trước.
+- Full suite trên Arch **15m58s**; chạy nền thì log bị buffer, đừng kết luận từ phần đầu tệp log.
+
+---
+
+# (cũ) HANDOFF — 15/10/2026 (Arch → **Ubuntu**; P3 đã đóng, P4 mở đường)
 
 # PHIÊN ARCH 15/10/2026 (đêm) — ticket P3-18 xong, PG dựng lại, full suite xanh, ADR-0022 trên nhánh riêng
 
