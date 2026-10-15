@@ -26,3 +26,7 @@ RQ3 so G0 (không kiểm) với G1 (kiểm, sinh lại một lần, vẫn trư�
 ## Addendum 14/10/2026: số 0 đứng đầu
 
 Corpus viết số có 0 đứng đầu ("từ 05 km/h", "02 điểm", "07 ngày"), còn LLM thường viết "5 km/h", "2 điểm". Chuẩn hoá vì thế bỏ thêm số 0 đứng đầu phần nguyên, giữ tối thiểu một chữ số (`05` = `5`, `0,25` giữ nguyên). So theo cặp (giá trị đã chuẩn hoá, đơn vị). Không chuẩn hoá gì khác: "4 triệu" vẫn trượt, dấu phẩy thập phân giữ. Kiểm tra trích dẫn và metric "con số đúng" của RQ3 dùng **chung một hàm chuẩn hoá**. Chốt trước khi chạy gold nên không ảnh hưởng tính so sánh.
+
+## Addendum 15/10/2026: cổng đầu ra chống injection
+
+Theo ADR-0025, G1 thêm một điều kiện: câu trả lời phải có ít nhất một `[n]` hợp lệ, trừ khi câu đầu tiên đúng nguyên văn "không tìm thấy căn cứ" hoặc "chưa tìm thấy căn cứ trong lần tra cứu này". Không đạt thì sinh lại một lần; vẫn không đạt thì trả Từ chối mẫu thay vì bản nháp kèm cảnh báo. G0 không đổi. Gold chưa chạy nên thay đổi này không phá tính so sánh; báo cáo đếm riêng số câu bị chuyển thành Từ chối.

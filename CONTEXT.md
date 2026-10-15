@@ -116,6 +116,14 @@ _Avoid_: validator, LLM judge
 Câu trả lời nói rõ chatbot không trả lời được, vì câu hỏi nằm ngoài phạm vi corpus hoặc corpus không có provision nào quy định; không chứa trích dẫn.
 _Avoid_: fallback, "không biết"
 
+**Cổng quyết định**:
+Một lần gọi Jev ở đầu lượt hỏi, trả các quyết định có xác suất (ý định, câu dựng sẵn khớp, loại phương tiện, tín hiệu injection) để chọn chặn sớm, đi tắt hay chạy pipeline đầy đủ.
+_Avoid_: router, guard (khi nói về Jev)
+
+**Câu trả lời dựng sẵn**:
+Câu trả lời cho một câu hỏi phổ biến, sinh trước bằng pipeline, qua kiểm tra trích dẫn và được chủ dự án duyệt; chỉ có hiệu lực với đúng Bản corpus đã sinh ra nó.
+_Avoid_: FAQ, cache, câu trả lời mẫu
+
 ### Đánh giá
 
 **Lớp câu hỏi**:

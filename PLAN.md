@@ -7,7 +7,7 @@ Thuật ngữ dùng theo `CONTEXT.md`, các quyết định nằm ở `docs/adr/
 
 1. **Đồ án tốt nghiệp** (thay cho VinaLawRAG) với 3 câu hỏi nghiên cứu:
    - **RQ1:** Retrieval hiểu cấu trúc (tra theo địa chỉ pháp lý, mở rộng tham chiếu chéo, ghi chú và ưu tiên theo hiệu lực, chuẩn hoá truy vấn theo loại phương tiện và viết tắt) tăng Recall@k ở mức provision bao nhiêu so với hybrid BM25 + dense?
-   - **RQ2:** Reranker AITeamVN gốc so với checkpoint-4500 của UIT-DSC so với bản fine-tune trên corpus giao thông.
+   - **RQ2:** Reranker AITeamVN gốc so với checkpoint-4500 của UIT-DSC so với bản fine-tune trên corpus giao thông, và so với decision model Jev qua API (RJ, ADR-0026).
    - **RQ3:** Kiểm tra trích dẫn tất định giảm tỷ lệ trích dẫn sai và con số pháp lý sai trong câu trả lời bao nhiêu?
 2. **Sản phẩm thật**: có một bản public (guest và tài khoản) cùng gói tự host bằng docker compose, chọn được LLM qua API hoặc LLM local.
 
@@ -15,7 +15,7 @@ Thuật ngữ dùng theo `CONTEXT.md`, các quyết định nằm ở `docs/adr/
 
 ```
 B0 BM25 → B1 dense → B2 hybrid RRF
- → R1 + reranker gốc → R2 + checkpoint-4500 → R3 + fine-tune traffic          (RQ2)
+ → R1 + reranker gốc → R2 + checkpoint-4500 → R3 + fine-tune traffic → RJ + Jev qua API (ADR-0026)   (RQ2)
  → S1 + tra theo địa chỉ pháp lý → S2 + mở rộng tham chiếu → S3a + hiệu lực (ghi chú, ưu tiên provision mới) → S3b + chuẩn hoá truy vấn (loại phương tiện, viết tắt)  (RQ1)
 Answer: G0 generator → G1 + kiểm tra trích dẫn                                  (RQ3)
 Metric: Recall@5/10, MRR, nDCG@10 theo gold provision; citation P/R; độ đúng con số pháp lý; tỷ lệ từ chối đúng; latency p50/p95; chi phí/câu
