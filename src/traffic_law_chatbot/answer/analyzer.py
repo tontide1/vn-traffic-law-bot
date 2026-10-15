@@ -7,7 +7,8 @@ ADR-0004 + addendum 14/10/2026.
 không ném lỗi.
 
 Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL`, `LLM_API_BASE`,
-`ANALYZER_HISTORY_MAX_CHARS` (trần ký tự mỗi câu trong lịch sử, mặc định 1000).
+`ANALYZER_HISTORY_MAX_CHARS` (trần ký tự mỗi câu trong lịch sử, mặc định 1000),
+`LLM_PROVIDER_ORDER`/`LLM_ALLOW_FALLBACKS` (ghim nhà cung cấp, ADR-0022).
 """
 
 import hashlib
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import litellm
 
+from traffic_law_chatbot.answer import prompts
 from traffic_law_chatbot.retrieval.retriever import Query
 
 INTENTS = ("hoi_luat", "xa_giao", "ngoai_pham_vi")
@@ -26,7 +28,7 @@ MAX_TURNS = 6
 _LIST_FIELDS = ("cau_hoi_con", "loai_phuong_tien", "ten_thuong_goi")
 
 PROMPT = (Path(__file__).with_name("analyzer_prompt.md")).read_text(encoding="utf-8")
-PROMPT_SHA256 = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()
+PROMPT_SHA256 = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()  # prompt mặc định
 
 _SCHEMA = {
     "type": "object",
@@ -49,9 +51,12 @@ class Analysis:
     vehicle_types: tuple[str, ...]
     common_names: tuple[str, ...]
     query: Query
+    prompt_sha256: str  # mã băm của đúng prompt đã gửi (ADR-0022)
     fallback_reason: str | None = None  # None = JSON hợp lệ
     raw_output: str | None = None
     cost: float | None = None  # `response_cost`; None = không biết
+    model: str | None = None  # `resp.model`: model THẬT đã trả lời
+    usage: dict | None = None  # token provider trả (spec yêu cầu token từng lần gọi)
 
 
 def trim_history(
@@ -85,6 +90,14 @@ def _parse(content: str | None) -> dict:
     return data
 
 
+def _usage(resp) -> dict | None:
+    """Token provider trả về; `None` khi provider không trả."""
+    usage = getattr(resp, "usage", None)
+    if not usage:
+        return None
+    return usage.model_dump() if hasattr(usage, "model_dump") else dict(usage)
+
+
 def build_query(
     raw: str,
     rewritten: str,
@@ -110,21 +123,28 @@ async def analyze(
     history: Sequence[tuple[str, str]] = (),
     *,
     always_rewrite: bool = False,
+    model: str | None = None,
+    extra_body: dict | None = None,
 ) -> Analysis:
     """Phân tích một lượt hỏi.
 
     `history`: các lượt (câu hỏi, câu trả lời) trước đó, cũ → mới.
+    `model`: `None` = `LLM_MODEL` trong env; tệp prompt chọn theo model **hiệu dụng**
+    (ADR-0022). `extra_body`: `None` = lấy từ env, chỉ khi model hiệu dụng qua
+    OpenRouter; `{}` = không ghim.
     """
     turns = trim_history(history)
     has_history = bool(turns)
+    effective_model = model or os.environ.get("LLM_MODEL", "")
+    prompt, prompt_sha256 = prompts.prompt_for("analyzer", effective_model)
     payload = {
         "lich_su": [{"hoi": q, "dap": a} for q, a in turns],
         "cau_hoi": question,
     }
     kwargs: dict = {
-        "model": os.environ.get("LLM_MODEL", ""),
+        "model": effective_model,
         "messages": [
-            {"role": "system", "content": PROMPT},
+            {"role": "system", "content": prompt},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
         "response_format": {
@@ -132,14 +152,22 @@ async def analyze(
             "json_schema": {"name": "analyzer", "schema": _SCHEMA},
         },
     }
+    if extra_body is None:
+        extra_body = prompts.provider_extra_body(effective_model)
+    if extra_body:
+        kwargs["extra_body"] = extra_body
     if api_base := os.environ.get("LLM_API_BASE"):
         kwargs["api_base"] = api_base
 
     content: str | None = None
     cost: float | None = None
+    usage: dict | None = None
+    resp_model: str | None = None
     try:
         resp = await litellm.acompletion(**kwargs)
+        resp_model = getattr(resp, "model", None)
         content = resp.choices[0].message.content
+        usage = _usage(resp)
         try:
             cost = litellm.completion_cost(completion_response=resp)
         except Exception:  # model local / không có bảng giá
@@ -153,9 +181,12 @@ async def analyze(
             vehicle_types=(),
             common_names=(),
             query=Query(parts=(question,), has_history=has_history, raw=question),
+            prompt_sha256=prompt_sha256,
             fallback_reason=f"{type(e).__name__}: {e}",
             raw_output=content,
             cost=cost,
+            model=resp_model,
+            usage=usage,
         )
     return Analysis(
         intent=data["y_dinh"],
@@ -170,6 +201,9 @@ async def analyze(
             has_history,
             always_rewrite,
         ),
+        prompt_sha256=prompt_sha256,
         raw_output=content,
         cost=cost,
+        model=resp_model,
+        usage=usage,
     )
