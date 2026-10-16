@@ -39,6 +39,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -50,11 +51,13 @@ from traffic_law_chatbot.answer.citation_check import (
 )
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval import eval as E
+from traffic_law_chatbot.retrieval import rerank
+from traffic_law_chatbot.retrieval.embed_index import EMBED_MODEL
 from traffic_law_chatbot.retrieval.retriever import VARIANTS, Retriever
 
 __all__ = ["FallbackTooHigh", "run", "summarize"]
 
-_CITE = __import__("re").compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+_CITE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 
 
 class FallbackTooHigh(RuntimeError):
@@ -139,6 +142,7 @@ def _score(question, result, ctx) -> dict:
         "qid": question.qid,
         "tier": question.tier,
         "status": result.status,
+        "y_dinh_dung": trace["y_dinh_dung"],
         "n_numbers": len(numbers),
         "n_correct": correct,
         "n_unsupported": unsupported,
@@ -261,6 +265,17 @@ def summarize(rows: list[dict]) -> dict:
     return summary
 
 
+def y_dinh_khac(rows_by_mode: dict[str, list[dict]]) -> int | None:
+    """Số câu có `y_dinh_dung` khác nhau giữa G0 và G1 (analyzer chạy hai lần)."""
+    if "g0" not in rows_by_mode or "g1" not in rows_by_mode:
+        return None
+    g1 = {r["qid"]: r["y_dinh_dung"] for r in rows_by_mode["g1"]}
+    return sum(
+        g1.get(r["qid"], r["y_dinh_dung"]) != r["y_dinh_dung"]
+        for r in rows_by_mode["g0"]
+    )
+
+
 def _fmt(value, spec: str = ".3f") -> str:
     return "—" if value is None else format(value, spec)
 
@@ -272,6 +287,11 @@ def _print(args, questions, results, summaries) -> None:
         f"gold: {args.gold} ({len(questions)} câu) | Bản corpus: {row0['corpus']}"
         f" | biến thể: {row0['variant']} | mã băm cấu hình: {row0['config_hash']}"
     )
+    print(
+        f"embedding: {EMBED_MODEL} revision=? (không ghim) | reranker R1: "
+        f"{rerank.R1_MODEL} revision={rerank.R1_REVISION} | R2: checkpoint-4500 "
+        "cục bộ, không có revision"
+    )
     shas: dict[str, tuple] = {}
     for model, data in results.items():
         row = data["rows"][next(iter(data["rows"]))][0]
@@ -282,6 +302,11 @@ def _print(args, questions, results, summaries) -> None:
             f"{(sha[0] or '?')[:16]} generator={(sha[1] or '?')[:16]}"
             f" | truy hồi gọi thật {data['retrieval_calls']} lần / {len(questions)} câu"
         )
+        khac = y_dinh_khac(data["rows"])
+        if khac is not None:
+            print(
+                f"  câu có y_dinh_dung khác nhau giữa G0 và G1: {khac}/{len(questions)}"
+            )
     if len(shas) > 1 and len(set(shas.values())) == 1:
         print("!! mọi model dùng CHUNG một cặp prompt (chưa có tệp riêng, ADR-0022)")
     degraded = sum(
@@ -331,6 +356,7 @@ def _bootstrap(results, samples: int) -> dict:
             for mode in ("g0", "g1")
         }
         out[model] = E.paired_bootstrap(score["g1"], score["g0"], samples=samples)
+        out[model]["n_paired"] = len(set(score["g0"]) & set(score["g1"]))
     return out
 
 
@@ -399,7 +425,8 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
     boots = _bootstrap(results, args.bootstrap)
     for model, b in boots.items():
         print(
-            f"paired bootstrap G1−G0 (số đúng, trên {b['samples']} mẫu) {model}:"
+            f"paired bootstrap G1−G0 (số đúng, N ghép cặp={b['n_paired']}/"
+            f"{len(questions)} câu, {b['samples']} mẫu) {model}:"
             f" {b['diff']:+.4f} [{b['lo']:+.4f}; {b['hi']:+.4f}] p={b['p_value']:.3f}"
         )
     if args.out:

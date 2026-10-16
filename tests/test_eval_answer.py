@@ -60,7 +60,12 @@ class _Retriever:
         return self.evidence
 
 
-def _llm(monkeypatch, dap: list[str], analyzer_json: str | None = None):
+def _llm(
+    monkeypatch,
+    dap: list[str],
+    analyzer_json: str | None = None,
+    y_dinh_seq: list[str] | None = None,
+):
     """Analyzer trả JSON hợp lệ (hoặc `analyzer_json`); generator trả lần lượt `dap`."""
     ok = json.dumps(
         {
@@ -75,7 +80,12 @@ def _llm(monkeypatch, dap: list[str], analyzer_json: str | None = None):
 
     async def fake(**kwargs):
         is_analyzer = kwargs["messages"][0]["content"] == analyzer.PROMPT
-        content = (analyzer_json or ok) if is_analyzer else dap.pop(0)
+        if is_analyzer and y_dinh_seq:
+            content = json.dumps(
+                {**json.loads(ok), "y_dinh": y_dinh_seq.pop(0)}, ensure_ascii=False
+            )
+        else:
+            content = (analyzer_json or ok) if is_analyzer else dap.pop(0)
         return SimpleNamespace(
             choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
             usage=None,
@@ -122,6 +132,13 @@ def test_dem_rieng_cau_bi_lop_3_chuyen_thanh_tu_choi(monkeypatch):
     assert g1["lop3_tu_choi"] == 1 and g1["tu_choi"] == 1.0
 
 
+def test_dem_cau_co_y_dinh_khac_nhau_giua_g0_va_g1(monkeypatch):
+    # Analyzer chạy hai lần: G0 nhận hoi_luat, G1 nhận xa_giao ⇒ lệch 1 câu.
+    _llm(monkeypatch, [DUNG], y_dinh_seq=["hoi_luat", "xa_giao"])
+    data = _run(_Retriever())
+    assert eval_answer.y_dinh_khac(data["rows"]) == 1
+
+
 def test_dung_khi_analyzer_roi_ve_fallback_qua_nguong(monkeypatch):
     _llm(monkeypatch, [DUNG] * 2, analyzer_json="[]")  # mảng thay vì object
     with pytest.raises(eval_answer.FallbackTooHigh):
@@ -164,4 +181,8 @@ def test_cli_smoke_bo_truy_hoi_that_che_do_han_che(monkeypatch, tmp_path, capsys
     for needle in (CORPUS, "b2s1s3a", "mã băm cấu hình", "prompt sha256", "fake/model"):
         assert needle in text
     assert "truy hồi gọi thật 1 lần / 1 câu" in text
+    assert "y_dinh_dung khác nhau giữa G0 và G1: 0/1" in text
+    assert "embedding: AITeamVN/Vietnamese_Embedding" in text
+    assert "revision=f536976248403314225d7fdfdbc87f0e9516a54e" in text
+    assert "N ghép cặp=1/1" in text
     assert json.loads(out.read_text())["summaries"]["fake/model"]["g1"]["n"] == 1
