@@ -7,7 +7,11 @@ ADR-0002) và `#pN` (chi tiết ID máy, không được lọt ra chuỗi hiển
 
 import pytest
 
-from traffic_law_chatbot.answer.display import natural_address
+from traffic_law_chatbot.answer.display import (
+    doc_metadata,
+    natural_address,
+    split_provision,
+)
 
 # Đối chiếu `docs/corpus/artifacts/documents.jsonl` + `chunks.jsonl` (Bản corpus chốt).
 CASES = [
@@ -39,3 +43,40 @@ def test_dia_chi_thu_tu_tu_nhien(provision_id, expected):
 
 def test_thieu_nhan_van_ban_thi_dung_doc_id():
     assert natural_address("999/2099/NĐ-CP:Điều1") == "Điều 1 999/2099/NĐ-CP"
+
+def test_split_provision():
+    assert split_provision("168/2024/NĐ-CP:Điều6.Khoản5.Điểmb") == {
+        "dieu": "Điều 6",
+        "khoan": "Khoản 5",
+        "diem": "Điểm b",
+    }
+    assert split_provision("168/2024/NĐ-CP:Điều1") == {
+        "dieu": "Điều 1",
+        "khoan": None,
+        "diem": None,
+    }
+    assert split_provision("41/VBHN-BCA@2025-09-11:Điều7.Khoản2") == {
+        "dieu": "Điều 7",
+        "khoan": "Khoản 2",
+        "diem": None,
+    }
+    assert split_provision("151/2024/NĐ-CP:PhụLụcI") == {
+        "dieu": None,
+        "khoan": None,
+        "diem": None,
+    }
+    assert split_provision("khong_co_dau_hai_cham") == {
+        "dieu": None,
+        "khoan": None,
+        "diem": None,
+    }
+
+
+def test_doc_metadata_co_du_truong_tu_artifact():
+    meta = doc_metadata()
+    assert "168/2024/NĐ-CP" in meta
+    doc168 = meta["168/2024/NĐ-CP"]
+    assert doc168["number"] == "168/2024/NĐ-CP"
+    assert doc168["kind"] == "Nghị định"
+    assert doc168["label"] == "Nghị định 168/2024/NĐ-CP"
+    assert doc168["effective"] == "2025-01-01"

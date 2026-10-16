@@ -12,25 +12,51 @@ với VBHN, `label` đã là văn bản gốc kèm ghi chú VBHN (ADR-0002) —
 
 from __future__ import annotations
 
+from typing import Any
+
 from traffic_law_chatbot.corpus import build
 
-__all__ = ["natural_address"]
+__all__ = ["doc_labels", "doc_metadata", "natural_address", "split_provision"]
 
 _KINDS = ("Điều", "Khoản", "Điểm")
 # Thứ tự tự nhiên đi từ cấp nhỏ tới cấp lớn; viết hoa chữ đầu cả chuỗi.
 _LABELS = {"Điều": "Điều", "Khoản": "khoản", "Điểm": "điểm"}
 
-_DOC_LABELS: dict[str, str] | None = None
+_DOC_METADATA: dict[str, dict[str, Any]] | None = None
+
+
+def doc_metadata() -> dict[str, dict[str, Any]]:
+    """`doc_id` → metadata văn bản, đọc lười từ `documents.jsonl` của artifact."""
+    global _DOC_METADATA
+    if _DOC_METADATA is None:
+        rows = build.read_jsonl(build.COMMITTED / "documents.jsonl")
+        _DOC_METADATA = {
+            row["doc_id"]: {
+                "number": row.get("number"),
+                "kind": row.get("kind"),
+                "label": row.get("label") or row["doc_id"],
+                "effective": row.get("effective"),
+            }
+            for row in rows
+        }
+    return _DOC_METADATA
 
 
 def doc_labels() -> dict[str, str]:
     """`doc_id` → nhãn văn bản, đọc lười từ `documents.jsonl` của artifact."""
-    global _DOC_LABELS
-    if _DOC_LABELS is None:
-        rows = build.read_jsonl(build.COMMITTED / "documents.jsonl")
-        _DOC_LABELS = {row["doc_id"]: row.get("label") or row["doc_id"] for row in rows}
-    return _DOC_LABELS
+    return {doc_id: info["label"] for doc_id, info in doc_metadata().items()}
 
+
+def split_provision(provision_id: str) -> dict[str, str | None]:
+    """Tách địa chỉ provision thành các trường Điều, Khoản, Điểm."""
+    _, _, tail = provision_id.partition(":")
+    parts: dict[str, str | None] = {"dieu": None, "khoan": None, "diem": None}
+    for piece in tail.split(".") if tail else ():
+        for kind, key in (("Điều", "dieu"), ("Khoản", "khoan"), ("Điểm", "diem")):
+            if piece.startswith(kind):
+                parts[key] = f"{kind} {piece[len(kind) :]}"
+                break
+    return parts
 
 def natural_address(provision_id: str) -> str:
     """Địa chỉ hiển thị thứ tự tự nhiên của một provision."""

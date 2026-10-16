@@ -89,8 +89,50 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 
 **API và SSE (ADR-0005, ADR-0011)**
 
-- Mỗi request một `asyncio.Queue` riêng. Sự kiện: `analyzing` → `retrieving` → `evidence` → `generating` → `checking` → `answer` | `refusal` | `error` → `done`. Câu trả lời chỉ gửi trong `answer`, một lần.
+- Mỗi request một `asyncio.Queue` riêng. Thứ tự sự kiện: `analyzing` → `retrieving` → `evidence` → `generating` → `checking` → `answer` | `refusal` | `error` → `done`. Câu trả lời chỉ gửi trong `answer`, một lần.
 - Timeout 60 s mỗi request; tối đa N request đồng thời (biến môi trường, mặc định 6; ADR-0022), vượt thì 429. Không dùng hàng đợi job ngoài (Celery/Redis).
+
+### Bảng hợp đồng sự kiện SSE (Ticket P4-16)
+
+| Tên sự kiện | Mô tả & Thời điểm | Các khoá payload | Kiểu dữ liệu & Giá trị mẫu |
+|---|---|---|---|
+| `analyzing` | Bắt đầu phân tích ý định câu hỏi | (rỗng) | `{}` |
+| `retrieving` | Bắt đầu truy hồi căn cứ pháp lý | (rỗng) | `{}` |
+| `evidence` | Trả Bằng chứng sau khi truy hồi | `chunks`<br>`ghi_chu`<br>`degraded`<br>`degraded_reason` | `chunks`: `list[object]` (chi tiết cấu trúc bên dưới)<br>`ghi_chu`: `list[str]` (danh sách phẳng các thông báo)<br>`degraded`: `bool`<br>`degraded_reason`: `str \| null` |
+| `generating` | Bắt đầu sinh câu trả lời bằng LLM | `lan`<br>`retry`<br>`loi` | `lan`: `int` (1 hoặc 2)<br>`retry`: `bool` (`false` ở lần 1, `true` ở lần 2)<br>`loi`: `list[dict]` (danh sách lỗi kiểm trượt ở lần 1, rỗng ở lần 1) |
+| `checking` | Bắt đầu kiểm tra trích dẫn câu trả lời | `lan` | `lan`: `int` (1 hoặc 2) |
+| `answer` | Trả lời thành công / có cảnh báo / xã giao | `text`<br>`status`<br>`degraded`<br>`loi` | `text`: `str` (văn bản câu trả lời; `""` nếu `xa_giao`)<br>`status`: `str` (`"answer"` \| `"answer_warning"` \| `"xa_giao"`)<br>`degraded`: `bool`<br>`loi`: `list[dict]` (danh sách vị trí con số trượt trong text; rỗng nếu đạt) |
+| `refusal` | Từ chối ngoài phạm vi / hết ngân sách / chặn lớp 1 / chặn lớp 3 | `text`<br>`status`<br>`reason` | `text`: `str` (`""`, UI tự render thông báo theo status/reason)<br>`status`: `str` (`"refusal"` \| `"budget"`)<br>`reason`: `str \| null` (`"vuot_tran_do_dai"`, `"het_ngan_sach"`, `"ngoai_pham_vi"`, `"khong_dat_cong"`) |
+| `error` | Lỗi hệ thống hoặc quá thời gian xử lý | `message`<br>`reason` | `message`: `str` (câu thông báo thân thiện chung, KHÔNG chứa tên exception hay stack trace nội bộ)<br>`reason`: `str \| null` (`"timeout"`, `"loi_truy_hoi"`, `"loi_sinh"`, `"loi_he_thong"`) |
+| `done` | Kết thúc stream SSE của request | `status`<br>`trace_id` | `status`: `str` (`"answer"` \| `"answer_warning"` \| `"refusal"` \| `"xa_giao"` \| `"error"` \| `"budget"`)<br>`trace_id`: `int \| null` (ID dòng bản ghi trong bảng `traces`) |
+
+**Cấu trúc mỗi chunk trong `evidence.chunks`:**
+- `n`: `int` (số thứ tự trích dẫn, 1..N)
+- `chunk_id`: `str` (định danh chunk trong index, ví dụ `"168/2024/NĐ-CP:Điều6.Khoản5.Điểmb"`)
+- `dia_chi`: `str` (địa chỉ tự nhiên hiển thị cho người đọc, ví dụ `"Điểm b khoản 5 Điều 6 Nghị định 168/2024/NĐ-CP"`)
+- `noi_dung`: `str` (toàn văn nội dung đoạn luật trong chunk)
+- `doc_id`: `str` (định danh văn bản hoặc part, ví dụ `"168/2024/NĐ-CP"`)
+- `number`: `str | null` (số hiệu văn bản từ `documents.jsonl`, ví dụ `"168/2024/NĐ-CP"`)
+- `kind`: `str | null` (loại văn bản từ `documents.jsonl`, ví dụ `"Nghị định"`, `"Thông tư"`, `"Luật"`)
+- `label`: `str | null` (nhãn văn bản hiển thị từ `documents.jsonl`, ví dụ `"Nghị định 168/2024/NĐ-CP"`)
+- `dieu`: `str | null` (tách từ provision_id theo logic `display.py`, ví dụ `"Điều 6"`)
+- `khoan`: `str | null` (tách từ provision_id theo logic `display.py`, ví dụ `"Khoản 5"`)
+- `diem`: `str | null` (tách từ provision_id theo logic `display.py`, ví dụ `"Điểm b"`)
+- `status`: `str` (trạng thái hiệu lực provision từ `EvidenceChunk.status`, ví dụ `"con_hieu_luc"`, `"bi_sua_doi"`, `"bi_bai_bo"`)
+- `effective`: `str | null` (ngày có hiệu lực của văn bản từ `documents.jsonl`, ví dụ `"2025-01-01"`; thiếu thì `null`)
+- `ghi_chu`: `list[str]` (danh sách ghi chú hiệu lực gắn riêng cho chunk này từ `Evidence.notes`, lọc theo `provision_id`)
+
+### Bảng quy ước lỗi và huỷ (Ticket P4-16)
+
+| Tình huống lỗi / huỷ | Sự kiện SSE tới client | Trạng thái lượt (`status`) | Hành vi hệ thống & Trace |
+|---|---|---|---|
+| Timeout request (vượt `REQUEST_TIMEOUT_SECONDS`, mặc định 60 s) | `error` (`reason="timeout"`) + `done` | `error` | Huỷ đợi tác vụ `answer_turn`, giải phóng semaphore; ghi trace `status="error"`, `timeout=true`, `detail.error="Timeout..."` |
+| Client ngắt kết nối giữa chừng (disconnect / abort stream) | Kết nối đóng (client không nhận thêm SSE) | Theo kết quả thực tế | Tác vụ `run_turn_task` tiếp tục chạy nền tới hết để ghi nhận trace vào DB và cộng chi phí LLM thực tế vào ngân sách ngày (bảo vệ bằng trần ngày $1 và hạn mức IP guest). Semaphore được giải phóng khi tác vụ kết thúc. |
+| Lỗi truy hồi (retrieval error: BM25/Qdrant/database exception) | `error` (`reason="loi_truy_hoi"`) + `done` | `error` | Lượt dừng ngay, không gọi generator; ghi trace `status="error"`, `detail.error` lưu tên và chuỗi exception gốc; client nhận `SAMPLE_LOI`. |
+| Lỗi sinh lần 1 (generator LLM call thất bại sau khi thử router) | `error` (`reason="loi_sinh"`) + `done` | `error` | Ghi trace `status="error"`, `detail.error` lưu tên và chuỗi exception gốc; client nhận `SAMPLE_LOI`. |
+| Lỗi sinh lại (generator LLM call thất bại ở lần 2 khi đã có bản nháp lần 1) | `answer` (`status="answer_warning"`, `text=bản nháp 1`, `loi=lỗi kiểm lần 1`) + `done` (nếu bản nháp đạt cổng lớp 3); HOẶC `refusal` (`status="refusal"`, `reason="khong_dat_cong"`) + `done` (nếu bản nháp không đạt cổng lớp 3) | `answer_warning` hoặc `refusal` | Sử dụng bản nháp lần 1 kèm cờ cảnh báo nếu đạt cổng lớp 3 (ADR-0025); nếu không đạt cổng lớp 3 thì Từ chối (`chan_boi=3`); trace ghi nhận lỗi gọi sinh lại ở `trace["generations"][1]["loi_goi"]`. |
+| Lớp 1: Trần độ dài câu hỏi (câu hỏi > trần độ dài, mặc định 500 ký tự) | `refusal` (`status="refusal"`, `reason="vuot_tran_do_dai"`, `text=""`) + `done` | `refusal` | Chặn ngay tại API, không gọi LLM hay truy hồi, giải phóng semaphore; ghi trace `status="refusal"`, `chan_boi=1`, `intent=None`. |
+| Vượt trần ngân sách ngày (chi phí ngày vượt $1) | `refusal` (`status="budget"`, `reason="het_ngan_sach"`, `text=""`) + `done` | `budget` | Chặn ngay tại API, không gọi LLM hay truy hồi, giải phóng semaphore; ghi trace `status="budget"`, `intent=None`. |
 
 **Giới hạn và ngân sách (lõi)**
 
