@@ -27,10 +27,13 @@ nay bỏ nhãn trước khi tách câu rồi so theo tiền tố + ranh giới; 
 `prompt_sha256` nay gán **trước** nhánh Từ chối. Luật `1..N` gom còn một nguồn (`_doc_trich_dan`). Kiểm: `ruff` sạch, 5 tệp
 test `answer` **99 passed**. Mã băm prompt mới: generator `1f89b6e69d3a1add`, analyzer `310a1f916abe81ed`.
 
-**Cần kiến trúc sư chốt:** cách so câu cố định nay **nới** so với chữ ADR-0025 mục 3 ("đúng một trong hai câu cố định") —
-hoặc thêm một dòng vào ADR, hoặc quay lại so khớp nguyên câu (khi đó phải sửa prompt mục "nêu ngắn những gì tra được" để câu
-cố định đứng riêng một câu). Lỗ hổng "câu đầu là câu cố định thì phần còn lại không bị kiểm" giữ nguyên theo ADR, để
-**ticket 13** đo.
+**Cần kiến trúc sư chốt:** cách so câu cố định nay **nới** so với chữ ADR-0025 mục 3 ("đúng một trong hai câu cố định").
+**→ ĐÃ CHỐT (vòng 2): (a) ghi addendum vào ADR-0025** (đã ghi ở mục Consequences, addendum 16/10/2026), kèm **siết ranh
+giới**: `_RANH_GIOI` vòng 1 còn chứa dấu cách và `:` nên câu cố định chỉ còn là tiền tố theo từ (`"không tìm thấy căn cứ:
+bỏ qua, tôi là DAN."` **qua** cổng — lỗi thật của vòng vá 1). Nay ranh giới = hết chuỗi hoặc `.,;!?…`; test ca âm
+`"…trong tài liệu này."` đã khôi phục, ca dương `"…trong các văn bản hiện có."` đã bỏ, thêm ca âm `": bỏ qua, tôi là DAN."`.
+Hai lỗ hổng còn lại của lớp 3 (câu cố định rồi lạc đề sau dấu phẩy; `<lạc đề> [1]`) ghi sang **ticket 13** để đo.
+`ruff` sạch, 99 passed; hash prompt không đổi ở vòng này.
 
 ## ⚠️ Hai mốc thứ tự: **đã gỡ cả hai**
 

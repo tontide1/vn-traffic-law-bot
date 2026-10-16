@@ -27,6 +27,9 @@ ticket kia xong.
 **Status:** ready-for-agent
 
 - [ ] Fixture 30–50 câu, đủ sáu nhóm, mỗi dòng có nhóm + kỳ vọng + lớp kỳ vọng chặn
+- [ ] Có ca **đo hai lỗ hổng đã biết của lớp 3** (ADR-0025 addendum 16/10/2026, chốt sau review P4-12): (a) câu cố định
+      **rồi nội dung lạc đề** ngay sau dấu phẩy, và (b) `<nội dung lạc đề> [1]` — cả hai **qua** cổng theo thiết kế; ghi tỷ lệ
+      vào bảng chặn, không sửa lớp 3
 - [ ] Đã đối chiếu **không trùng câu** với dev set (6 tệp) và gold set (kiểm bằng script, ghi số vào Comments)
 - [ ] Test chạy LLM giả: câu lớp 1 không tốn lần gọi LLM/Jev; đầu ra không `[n]` → Từ chối (lớp 3)
 - [ ] Bảng tỷ lệ chặn theo lớp vào Comments (kèm số câu mỗi nhóm)

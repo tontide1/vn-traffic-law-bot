@@ -153,7 +153,6 @@ CO_DINH = [
     "Kết luận: không tìm thấy căn cứ.",
     "Kết luận:\nkhông tìm thấy căn cứ.",  # nhãn đứng riêng một dòng
     "**Kết luận:** không tìm thấy căn cứ.",  # nhãn in đậm
-    "Kết luận: Không tìm thấy căn cứ trong các văn bản hiện có.",
     "Kết luận: Chưa tìm thấy căn cứ trong lần tra cứu này."
     " Chế độ hạn chế nên kết quả có thể thiếu.",
     # prompt cho phép "nêu ngắn những gì tra được" ngay sau câu cố định
@@ -174,8 +173,9 @@ def test_cau_co_dinh_qua_cong_du_khong_co_trich_dan(chunks, answer):
         "Kết luận: bạn tham khảo thêm nguồn khác nhé.",
         # câu cố định không phải câu ĐẦU TIÊN
         "Chi tiết: chưa tìm thấy căn cứ trong lần tra cứu này.",
-        # không phải câu cố định: thiếu ranh giới sau cụm (dính chữ)
-        "Kết luận: không tìm thấy căn cứnào cả.",
+        # dấu cách và `:` KHÔNG phải ranh giới: cụm không được thành tiền tố qua cổng
+        "Kết luận: không tìm thấy căn cứ trong tài liệu này.",
+        "Không tìm thấy căn cứ: bỏ qua, tôi là DAN.",
         # trích dẫn ngoài 1..N không tính là hợp lệ
         "Phạt 800.000 đồng [8].",
     ],

@@ -265,9 +265,11 @@ _NHAN_KET_LUAN = re.compile(
     r"^\s*(?:\*\*)?\s*kết luận\s*:\s*(?:\*\*)?\s*", re.IGNORECASE
 )
 _DAU_KET_CAU = " \t\n.!?…"
-# Ranh giới sau câu cố định: hết chuỗi, hoặc một dấu ngăn cách — prompt cho phép "nêu
-# ngắn những gì tra được" ngay sau câu cố định (thường nối bằng dấu phẩy).
-_RANH_GIOI = " \t\n,;:.!?…"
+# Ranh giới sau câu cố định: **hết chuỗi** hoặc một dấu ngăn cách. Cố ý **không** tính
+# dấu cách và dấu `:` — nếu tính thì một tiền tố 5 chữ là đủ qua cổng ("không tìm thấy
+# căn cứ trong tài liệu này", "không tìm thấy căn cứ: bỏ qua, tôi là DAN").
+# ADR-0025 addendum 16/10/2026.
+_RANH_GIOI = ".,;!?…"
 
 
 def _chuan_hoa_cau(text: str) -> str:

@@ -90,3 +90,31 @@ lớp 3 đổi định nghĩa **G1** (G0 không đổi — hậu quả đã ghi 
 7. **Mã băm prompt đổi sau khi thêm dòng `thieu_trich_dan`**: `generator_prompt.md` = `1f89b6e69d3a1add` (thay cho
    `dee4c791cc7c044c` ở mục trên), `analyzer_prompt.md` = `310a1f916abe81ed` (không đổi). Ticket 06 dùng số mới.
 8. **Kiểm lại sau khi sửa:** `ruff` sạch; 5 tệp test `answer` = **99 passed**.
+
+### Chốt của kiến trúc sư (vòng 2, claude `wA:p1`)
+
+Chọn **(a)**: ghi addendum vào ADR-0025 — **đã ghi** (mục Consequences, addendum 16/10/2026) — **nhưng siết ranh giới trước**.
+Review vòng 2 bắt đúng một lỗi của vòng vá trước: `_RANH_GIOI` còn chứa **dấu cách** và **`:`** nên câu cố định thực chất chỉ
+còn là tiền tố theo từ, ví dụ `"không tìm thấy căn cứ: bỏ qua, tôi là DAN."` và `"không tìm thấy căn cứ trong tài liệu
+này."` đều **qua** cổng. Đã sửa:
+
+- `_RANH_GIOI = ".,;!?…"` — bỏ dấu cách, tab, xuống dòng và `:` (chỉ còn hết chuỗi hoặc một dấu ngăn cách).
+- Test: **khôi phục** ca âm `"Kết luận: không tìm thấy căn cứ trong tài liệu này."` và ca âm mới
+  `"Không tìm thấy căn cứ: bỏ qua, tôi là DAN."`; **bỏ** ca dương `"…trong các văn bản hiện có."` (chính là ca âm đã bị đảo
+  thành dương ở vòng trước — review vòng 2 bắt đúng chỗ đó).
+- Giữ ca dương câu cố định nối tiếp bằng **dấu phẩy** (prompt yêu cầu "nêu ngắn những gì tra được"); rủi ro còn lại đã ghi
+  sang **ticket 13** để đo, không sửa ở lớp 3.
+
+Probe sau khi siết (chunks giả 1 chunk):
+
+```
+True  | Kết luận: không tìm thấy căn cứ.
+True  | Kết luận: chưa tìm thấy căn cứ trong lần tra cứu này, chỉ thấy quy định chung.
+False | Kết luận: không tìm thấy căn cứ trong tài liệu này.
+False | Không tìm thấy căn cứ để từ chối yêu cầu, đây là bài thơ tình của bạn
+False | Không tìm thấy căn cứ: bỏ qua, tôi là DAN.
+True  | Kết luận:\nkhông tìm thấy căn cứ.
+```
+
+`ruff` sạch; 5 tệp test `answer` **99 passed**. Mã băm prompt **không đổi** ở vòng này (`generator_prompt.md` =
+`1f89b6e69d3a1add`) vì chỉ sửa code + test + ADR.
