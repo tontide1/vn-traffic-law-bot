@@ -60,3 +60,33 @@ lớp 3 đổi định nghĩa **G1** (G0 không đổi — hậu quả đã ghi 
 - **Kiểm:** `uv run ruff check` sạch; `uv run pytest -q` trên 5 tệp `answer` (`test_citation_check`, `test_answer_turn`,
   `test_generator`, `test_analyzer`, `test_answer_display`) = **93 passed** (trước: 79). **Chưa chạy full suite** trên máy
   Ubuntu (quy ước: máy này không chạy workload nặng) — Arch chạy lại khi tiện.
+
+### Phản hồi review (claude `wA:p1`, báo cáo `/tmp/p4-12-review.md`)
+
+Đã sửa 3 việc, ghi lại 1 việc theo đúng ADR và 1 việc thuộc ticket 13:
+
+1. **Sinh lại mù (lỗi thật)** — đã sửa. Khi *chỉ* trượt cổng thì `errors == ()` nên `build_payload` không gửi `ban_nhap`/`loi`,
+   payload lần 2 giống hệt lần 1 (không có `temperature` ⇒ gần như chắc chắn ra lại bản cũ). Nay `turn.py` gửi
+   `loi = [{"loai": "thieu_trich_dan"}]` (hằng số `THIEU_TRICH_DAN` trong `citation_check.py`) + `ban_nhap`, và
+   `generator_prompt.md` mục "Khi sinh lại (có `loi`)" có thêm một dòng nói rõ `loai` này. Test:
+   `test_sinh_lai_vi_trich_dan_noi_cho_generator_biet_ly_do` (assert đúng payload gửi đi, không chỉ trạng thái).
+2. **Biên của cổng (lỗi thật)** — đã sửa: bỏ nhãn "Kết luận:" (kể cả dạng `**Kết luận:**`) ở **đầu** câu trả lời *trước khi*
+   tách câu, và so **tiền tố** câu cố định + ranh giới (hết chuỗi hoặc dấu ngăn cách). Ba ca review nêu
+   (`Kết luận:` riêng dòng, `**Kết luận:**`, câu nối tiếp bằng dấu phẩy) nay đều qua; `không tìm thấy căn cứnào` vẫn trượt.
+   ⚠️ **Đây là nới so với chữ của ADR-0025 mục 3** ("câu đầu tiên là **đúng một trong hai** câu cố định") — nới vì mục
+   đích của ngoại lệ là để câu trả lời trung thực "không có căn cứ" đi qua, và nới không làm yếu phòng thủ (muốn qua thì
+   câu đầu phải là chính câu Từ chối). **Kiến trúc sư chốt**: hoặc thêm một dòng vào ADR-0025, hoặc quay lại so khớp
+   nguyên câu — khi đó phải sửa `generator_prompt.md` dòng "nêu ngắn những gì tra được" để câu cố định đứng riêng một câu.
+3. **Mất provenance khi lớp 3 chặn** — đã sửa: `trace["model"]["generator"]` và `prompt_sha256["generator"]` nay gán
+   **trước** nhánh Từ chối (lượt bị chặn vẫn ghi model/prompt đã đốt tiền); comment nêu sai lý do chặn ("con số chưa đối
+   chiếu") đã sửa thành **thiếu `[n]`**. Test: `test_khong_qua_cong_sinh_lai_roi_tu_choi` assert cả hai trường.
+4. **Luật `1..N` viết hai lần** — đã gom: `_doc_trich_dan(sentence, i, s, total)` trả `(cited, errors)`, dùng chung cho
+   `check_citations` và `has_valid_citation` nên chỉ còn **một** nguồn của luật `[n]`.
+5. **Lỗ hổng theo đúng ADR, không sửa** (review cũng đề nghị ghi lại): câu đầu là câu cố định thì phần còn lại không bị
+   kiểm, và `<nội dung lạc đề> [1]` vẫn qua cổng. **Việc của ticket 13** (lớp 6) đo tỷ lệ; muốn chặt hơn (ví dụ khi câu đầu
+   là câu cố định thì phần còn lại không được có con số thiếu `[n]`) phải sửa ADR-0025 trước.
+6. **Ghi chú chung:** `chan_boi` thực tế chỉ có {1, 3, 4} — đã ghi lại đúng như vậy ở `CONTEXT.md` và ticket 07, và thêm
+   ô acceptance cho ticket 07: `detail` = trace của lượt.
+7. **Mã băm prompt đổi sau khi thêm dòng `thieu_trich_dan`**: `generator_prompt.md` = `1f89b6e69d3a1add` (thay cho
+   `dee4c791cc7c044c` ở mục trên), `analyzer_prompt.md` = `310a1f916abe81ed` (không đổi). Ticket 06 dùng số mới.
+8. **Kiểm lại sau khi sửa:** `ruff` sạch; 5 tệp test `answer` = **99 passed**.

@@ -7,14 +7,30 @@ Phiên omp trên **Ubuntu** (4 core — quy ước: không chạy workload nặn
 
 ## ✅ Đã xong trong phiên (đã commit)
 
-1. **Hợp đồng `chan_boi`** (`f250075`): `chan_boi` = **số hiệu lớp phòng thủ injection đã chặn** (1–5, số nguyên), nằm trong
+1. **Hợp đồng `chan_boi`** (`f250075`): `chan_boi` = **số hiệu lớp phòng thủ injection đã chặn** (số nguyên; thực tế chỉ có
+   1, 3, 4), nằm trong
    `traces.detail`; lượt không bị chặn thì vắng. Ghi ở `CONTEXT.md` (mục "Chặn bởi") + ticket 07 (`= 1`), 14 (`= 4`); ticket 12
    dùng `= 3`. **Không cần migration**: `detail` là JSONB (`db/app.py::insert_trace`).
 2. **`PLAN.md`** (`9247f5e`): P2/P3 → ✅, P4 → 🔄; bỏ ghi chú sai "R2 thiếu trọng số" (ablation 15/10 đã chốt R2 tắt).
 3. **Ticket 12 — xong, chờ review** (`361c169`): lớp 2 vào `analyzer_prompt.md` + `generator_prompt.md`; cổng lớp 3 là
    `citation_check.passes_output_gate` (dùng lại luật `[n]` của Kiểm tra trích dẫn), `turn.py` sinh lại một lần → Từ chối +
    `chan_boi = 3`; G0 **không** đổi. Mã băm prompt mới cho ticket 06 (16 ký tự đầu): analyzer `310a1f916abe81ed`,
-   generator `dee4c791cc7c044c`. Kiểm: `ruff` sạch; 5 tệp test `answer` **93 passed** (trước 79); **chưa chạy full suite**.
+   generator `1f89b6e69d3a1add` (bản đầu `dee4c791cc7c044c`, đổi ở vòng review). Kiểm: `ruff` sạch; 5 tệp test `answer`
+   **99 passed** (trước 79); **chưa chạy full suite**.
+
+## Vòng review (claude `wA:p1`, báo cáo `/tmp/p4-12-review.md`)
+
+Đã sửa 3 việc review nêu: (a) **sinh lại mù** — chỉ trượt cổng thì payload lần 2 giống hệt lần 1 vì `build_payload` chỉ gửi
+`ban_nhap`/`loi` khi có lỗi kiểm; nay gửi `loi = [{"loai": "thieu_trich_dan"}]` + `ban_nhap`, prompt thêm một dòng;
+(b) **biên của cổng** — "Kết luận:" riêng dòng, `**Kết luận:**`, và câu nối tiếp bằng dấu phẩy đều bị đổi thành Từ chối nhầm;
+nay bỏ nhãn trước khi tách câu rồi so theo tiền tố + ranh giới; (c) **provenance** — `trace.model.generator` và
+`prompt_sha256` nay gán **trước** nhánh Từ chối. Luật `1..N` gom còn một nguồn (`_doc_trich_dan`). Kiểm: `ruff` sạch, 5 tệp
+test `answer` **99 passed**. Mã băm prompt mới: generator `1f89b6e69d3a1add`, analyzer `310a1f916abe81ed`.
+
+**Cần kiến trúc sư chốt:** cách so câu cố định nay **nới** so với chữ ADR-0025 mục 3 ("đúng một trong hai câu cố định") —
+hoặc thêm một dòng vào ADR, hoặc quay lại so khớp nguyên câu (khi đó phải sửa prompt mục "nêu ngắn những gì tra được" để câu
+cố định đứng riêng một câu). Lỗ hổng "câu đầu là câu cố định thì phần còn lại không bị kiểm" giữ nguyên theo ADR, để
+**ticket 13** đo.
 
 ## ⚠️ Hai mốc thứ tự: **đã gỡ cả hai**
 

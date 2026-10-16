@@ -129,7 +129,7 @@ Một trong sáu lớp chặn prompt injection của ADR-0025: 1 trần độ d�
 _Avoid_: `L3` cho lớp phòng thủ — `L1`…`L4` là Lớp câu hỏi
 
 **Chặn bởi** (`chan_boi`):
-Số hiệu lớp phòng thủ injection đã chặn một lượt hỏi (1–5), ghi trong `traces.detail` để trang admin đếm; lượt không bị lớp nào chặn thì trường này vắng.
+Số hiệu lớp phòng thủ injection đã chặn một lượt hỏi, ghi trong `traces.detail` để trang admin đếm; lượt không bị lớp nào chặn thì trường này vắng. Giá trị có trong code: **1** (trần độ dài câu hỏi), **3** (cổng đầu ra), **4** (tín hiệu injection của Cổng quyết định) — lớp 2 và lớp 5 không có điểm chặn ở backend nên không bao giờ xuất hiện.
 
 ### Đánh giá
 

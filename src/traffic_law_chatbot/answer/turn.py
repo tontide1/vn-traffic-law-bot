@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 
 from traffic_law_chatbot.answer import analyzer, generator
 from traffic_law_chatbot.answer.citation_check import (
+    THIEU_TRICH_DAN,
     CitationError,
     check_citations,
     passes_output_gate,
@@ -295,6 +296,11 @@ async def answer_turn(
                     "generating",
                     {"lan": 2, "retry": True, "loi": _error_positions(errors)},
                 )
+                # Chỉ trượt cổng (không có lỗi kiểm) thì phải nói lý do cho generator,
+                # không thì payload lần 2 giống hệt lần 1 (sinh lại mù).
+                loi_gui: tuple[CitationError, ...] = (
+                    tuple(errors) if errors else (THIEU_TRICH_DAN,)
+                )
                 stamp = time.perf_counter()
                 try:
                     retry = await generator.generate(
@@ -302,7 +308,7 @@ async def answer_turn(
                         evidence.chunks,
                         evidence.notes,
                         degraded=evidence.degraded,
-                        errors=errors,
+                        errors=loi_gui,
                         draft=answer.text,
                         model=model,
                         extra_body=extra_body,
@@ -345,16 +351,18 @@ async def answer_turn(
     except Exception as exc:  # lỗi gọi LLM ở lần sinh đầu tiên
         return fail(exc)
 
-    # Cổng lớp 3 không đạt sau cả lần sinh lại ⇒ Từ chối (ADR-0025): bỏ bản nháp, không
-    # gửi con số chưa đối chiếu được cho người dùng.
+    # Model + prompt THẬT của lần sinh cuối (lần 1 nếu lần sinh lại lỗi). Gán **trước**
+    # nhánh Từ chối để lượt bị lớp 3 chặn vẫn còn dấu vết model/prompt đã đốt tiền.
+    trace["model"]["generator"] = answer.model
+    trace["prompt_sha256"]["generator"] = answer.prompt_sha256
+
+    # Cổng lớp 3 không đạt sau cả lần sinh lại ⇒ Từ chối (ADR-0025): bỏ bản nháp vì nó
+    # không có `[n]` hợp lệ, tức không đối chiếu được với Bằng chứng.
     if not dat_cong:
         trace["chan_boi"] = 3
         emit("refusal", {"text": "", "status": "refusal"})
         return _finalize("refusal", "", evidence, (), trace, costs, started, emit)
 
-    # Model + prompt THẬT của lần trả lời được dùng (lần 1 nếu lần sinh lại lỗi).
-    trace["model"]["generator"] = answer.model
-    trace["prompt_sha256"]["generator"] = answer.prompt_sha256
     status = "answer_warning" if errors else "answer"
     emit(
         "answer",

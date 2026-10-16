@@ -26,6 +26,7 @@ __all__ = [
     "CitationError",
     "CheckResult",
     "LegalNumber",
+    "THIEU_TRICH_DAN",
     "check_citations",
     "extract_legal_numbers",
     "has_valid_citation",
@@ -199,6 +200,33 @@ def _sentences(answer: str) -> list[tuple[int, int]]:
     return [(s, e) for s, e in spans if answer[s:e].strip()]
 
 
+def _doc_trich_dan(
+    sentence: str, i: int, s: int, total: int
+) -> tuple[set[int], list[CitationError]]:
+    """Chỉ số chunk 0-based mà câu trích + lỗi cho `[n]` ngoài 1..N.
+
+    Nguồn duy nhất của luật `[n]`: `check_citations` và `has_valid_citation` cùng dùng.
+    """
+    cited: set[int] = set()
+    errors: list[CitationError] = []
+    for m in _MARKER_RE.finditer(sentence):
+        for part in m.group(1).split(","):
+            n = int(part)
+            if 1 <= n <= total:
+                cited.add(n - 1)
+            else:
+                errors.append(
+                    CitationError(
+                        "trich_dan_ngoai_bang_chung",
+                        i,
+                        s + m.start(),
+                        s + m.end(),
+                        m.group(),
+                    )
+                )
+    return cited, errors
+
+
 def check_citations(answer: str, chunks: Sequence[_HasText]) -> CheckResult:
     """Kiểm một câu trả lời với Bằng chứng `chunks` (thứ tự = số trong `[n]`)."""
     chunk_numbers = [
@@ -207,17 +235,8 @@ def check_citations(answer: str, chunks: Sequence[_HasText]) -> CheckResult:
     errors: list[CitationError] = []
     for i, (s, e) in enumerate(_sentences(answer)):
         sentence = answer[s:e]
-        cited: set[int] = set()
-        for m in _MARKER_RE.finditer(sentence):
-            for part in m.group(1).split(","):
-                n = int(part)
-                if 1 <= n <= len(chunks):
-                    cited.add(n - 1)
-                else:
-                    kind = "trich_dan_ngoai_bang_chung"
-                    errors.append(
-                        CitationError(kind, i, s + m.start(), s + m.end(), m.group())
-                    )
+        cited, loi_trich = _doc_trich_dan(sentence, i, s, len(chunks))
+        errors.extend(loi_trich)
         allowed = set().union(*(chunk_numbers[c] for c in cited)) if cited else set()
         for num in extract_legal_numbers(sentence):
             if (num.value, num.unit) in allowed:
@@ -234,34 +253,52 @@ CAU_KHONG_CO_CAN_CU = "không tìm thấy căn cứ"
 CAU_CHUA_TIM_THAY = "chưa tìm thấy căn cứ trong lần tra cứu này"
 CAU_CO_DINH = (CAU_KHONG_CO_CAN_CU, CAU_CHUA_TIM_THAY)
 
+# Lỗi tổng hợp cho lần sinh lại khi câu trả lời không có `[n]` hợp lệ. Không phải lỗi
+# của `check_citations` nên không có vị trí trong văn bản; chỉ để generator biết
+# vì sao bị gọi lại (payload `loi` của `generator.build_payload`).
+THIEU_TRICH_DAN = CitationError("thieu_trich_dan", 0, 0, 0, "")
+
 # "Kết luận:" là nhãn khuôn câu trả lời (generator_prompt.md, mục "Khuôn câu trả lời"),
-# không thuộc câu cố định; dấu kết câu cũng không tính.
-_NHAN_KET_LUAN = re.compile(r"^\s*kết luận\s*:\s*", re.IGNORECASE)
+# không thuộc câu cố định. Bỏ nhãn ở **đầu** câu trả lời trước khi tách câu nên
+# "Kết luận:" đứng riêng một dòng và dạng in đậm `**Kết luận:**` cũng nhận ra được.
+_NHAN_KET_LUAN = re.compile(
+    r"^\s*(?:\*\*)?\s*kết luận\s*:\s*(?:\*\*)?\s*", re.IGNORECASE
+)
 _DAU_KET_CAU = " \t\n.!?…"
+# Ranh giới sau câu cố định: hết chuỗi, hoặc một dấu ngăn cách — prompt cho phép "nêu
+# ngắn những gì tra được" ngay sau câu cố định (thường nối bằng dấu phẩy).
+_RANH_GIOI = " \t\n,;:.!?…"
 
 
 def _chuan_hoa_cau(text: str) -> str:
     return " ".join(text.split()).strip(_DAU_KET_CAU).casefold()
 
 
+def _la_cau_co_dinh(cau: str) -> bool:
+    """Câu (đã chuẩn hoá) **bắt đầu bằng** câu cố định, tới ranh giới câu."""
+    for cau_co_dinh in CAU_CO_DINH:
+        if cau.startswith(cau_co_dinh):
+            con_lai = cau[len(cau_co_dinh) :]
+            if not con_lai or con_lai[0] in _RANH_GIOI:
+                return True
+    return False
+
+
 def has_valid_citation(answer: str, chunks: Sequence[_HasText]) -> bool:
     """Câu trả lời có ít nhất một `[n]` trỏ tới chunk có thật (1..N)?"""
-    total = len(chunks)
-    return any(
-        1 <= int(part) <= total
-        for m in _MARKER_RE.finditer(answer)
-        for part in m.group(1).split(",")
-    )
+    cited, _ = _doc_trich_dan(answer, 0, 0, len(chunks))
+    return bool(cited)
 
 
 def passes_output_gate(answer: str, chunks: Sequence[_HasText]) -> bool:
     """Cổng đầu ra tất định (ADR-0025 lớp 3).
 
-    Đạt khi câu trả lời có ít nhất một `[n]` hợp lệ, hoặc câu **đầu tiên** đúng một
-    trong hai câu cố định (bỏ nhãn "Kết luận:" và dấu kết câu khi so).
+    Đạt khi câu trả lời có ít nhất một `[n]` hợp lệ, hoặc câu **đầu tiên** là một trong
+    hai câu cố định (bỏ nhãn "Kết luận:" và dấu kết câu khi so).
     """
-    spans = _sentences(answer)
-    cau_dau = answer[spans[0][0] : spans[0][1]] if spans else ""
-    if _chuan_hoa_cau(_NHAN_KET_LUAN.sub("", cau_dau)) in CAU_CO_DINH:
+    bo_nhan = _NHAN_KET_LUAN.sub("", answer, count=1)
+    spans = _sentences(bo_nhan)
+    cau_dau = bo_nhan[spans[0][0] : spans[0][1]] if spans else ""
+    if _la_cau_co_dinh(_chuan_hoa_cau(cau_dau)):
         return True
     return has_valid_citation(answer, chunks)

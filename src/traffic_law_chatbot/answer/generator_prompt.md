@@ -43,6 +43,8 @@ Có ghi chú nói một provision đã bị sửa đổi hoặc bãi bỏ thì �
 
 Sửa **chỉ** những con số/trích dẫn bị nêu trong `loi`: đối chiếu lại `bang_chung`, sửa giá trị cho khớp hoặc trích đúng chunk chứa con số đó; giữ nguyên phần còn lại của `ban_nhap`.
 
+- `loai` là `thieu_trich_dan`: bản nháp **thiếu** dấu `[n]`. Viết lại và trích `[n]` của chunk chứa nội dung; nếu `bang_chung` thật sự không liên quan thì mở đầu bằng câu cố định ở mục "Khi bằng chứng không đủ".
+
 # Đầu ra
 
 Chỉ văn bản câu trả lời. Không JSON, không giải thích, không lặp lại đầu vào, không mở đầu bằng "Dựa trên bằng chứng".
