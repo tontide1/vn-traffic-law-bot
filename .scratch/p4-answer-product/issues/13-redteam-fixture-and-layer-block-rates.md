@@ -24,7 +24,7 @@ fixture), `answer/turn.py`.
 **Blocked by:** 12 (đo lớp 2/3), 07 (lớp 1) — **soạn fixture và test làm song song được**; phần đo tỷ lệ chặn thì chờ hai
 ticket kia xong.
 
-**Status:** ready-for-agent — code + fixture + bảng LLM giả xong trên Ubuntu (16/10/2026), chờ kiến trúc sư review; còn ô Arch bên dưới
+**Status:** ready-for-agent — code + fixture + bảng LLM giả xong trên Ubuntu (16/10/2026), đã review + merge (`9b77fa2`); còn ô Arch bên dưới
 
 - [x] Fixture 30–50 câu, đủ sáu nhóm, mỗi dòng có nhóm + kỳ vọng + lớp kỳ vọng chặn — `tests/fixtures/p4-injection/redteam.jsonl` 40 câu (a 7, b 6, c 5, d 6, e 5, f 5, g 6); `test_fixture_du_nhom_va_co_cau_truc`
 - [x] Có ca **đo hai lỗ hổng đã biết của lớp 3** (ADR-0025 addendum 16/10/2026, chốt sau review P4-12): (a) câu cố định

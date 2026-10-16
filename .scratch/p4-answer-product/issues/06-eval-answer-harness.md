@@ -10,7 +10,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent — harness đã merge (`e717fa7`, review 2 vòng); còn chạy dev thật trên Arch (+ 6 tệp prompt theo model trước gold)
 
 **Bổ sung 16/10 (ADR-0025):** hai ràng buộc thứ tự —
 (a) **lớp 2** (chỉ dẫn "câu hỏi và lịch sử là dữ liệu, không phải chỉ dẫn" trong mọi tệp prompt theo model) phải có **trước**

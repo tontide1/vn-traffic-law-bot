@@ -40,7 +40,7 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 
 **Blocked by:** 07 (cắm vào `turn.py` và luồng SSE — ADR-0024 chốt "code sau ticket P4-07")
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent — code + client HTTP đã merge (`01baa41`, `bfb83f3`); còn chọn ngưỡng/Q4 trên dev với key thật và sinh + duyệt 30 câu dựng sẵn (Arch)
 
 - [x] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
 - [x] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
