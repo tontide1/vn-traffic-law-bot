@@ -136,7 +136,9 @@ async def generate(
         cost: float | None = litellm.completion_cost(completion_response=resp)
     except Exception:  # model local / không có bảng giá
         cost = None
-    resp_model = getattr(resp, "model", None)
+    resp_model = getattr(resp, "_called_model", None) or getattr(
+        resp, "model", None
+    )
     if resp_model and resp_model != effective_model:
         _, prompt_sha256 = prompts.prompt_for("generator", resp_model)
     return Generation(

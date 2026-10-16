@@ -3,19 +3,31 @@
 from __future__ import annotations
 
 from typing import Annotated
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-__all__ = ["ChatRequest", "CorpusInfoResponse", "FeedbackRequest"]
+__all__ = ["ChatRequest", "FeedbackRequest"]
 
 
 class ChatRequest(BaseModel):
     """Payload gửi câu hỏi vào endpoint /api/chat."""
 
-    question: str = Field(..., description="Câu hỏi của người dùng")
+    question: str = Field(
+        ...,
+        min_length=1,
+        description="Câu hỏi của người dùng (không được rỗng, m7)",
+    )
     history: list[list[str]] | list[tuple[str, str]] = Field(
         default_factory=list,
         description="Lịch sử hội thoại: các cặp (câu_hỏi, câu_trả_lời) gần nhất",
     )
+
+    @field_validator("question")
+    @classmethod
+    def validate_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Câu hỏi không được chỉ chứa khoảng trắng")
+        return v
+    # ponytail: m7 - Pydantic validator chặn câu hỏi rỗng trước khi vào pipeline
 
 
 class FeedbackRequest(BaseModel):
@@ -27,11 +39,3 @@ class FeedbackRequest(BaseModel):
         Field(description="Đánh giá: 1 (hài lòng) hoặc -1 (không hài lòng)"),
     ]
     note: str | None = Field(default=None, description="Ghi chú chi tiết tuỳ chọn")
-
-
-class CorpusInfoResponse(BaseModel):
-    """Thông tin Bản corpus cho badge/header."""
-
-    corpus_code: str = Field(..., description="Mã Bản corpus đã nạp")
-    num_documents: int = Field(..., description="Số lượng văn bản trong corpus")
-    date: str = Field(..., description="Ngày cập nhật corpus")

@@ -1,15 +1,16 @@
-"""FastAPI Application: SSE chat endpoint, LiteLLM Router, ngân sách, trace, feedback.
+"""FastAPI Application: SSE chat, LiteLLM Router, ngân sách, trace, feedback.
 
+Ticket P4-07:
 - Endpoint POST /api/chat: SSE hỏi–đáp qua Queue riêng từng request
   (ADR-0005, ADR-0011).
-- Truy hồi trong threadpool với khoá toàn cục quanh suy luận model.
-- LiteLLM Router (ADR-0022): model chính + fallback theo thứ tự khi 429/timeout/5xx.
-- Lớp 1 phòng thủ injection (ADR-0025): trần độ dài câu hỏi (mặc định 500 ký tự),
-  ghi nhận chan_boi=1.
-- Trần ngân sách toàn cục/ngày ($1/ngày, env).
+- run_turn_task quản lý trọn vẹn vòng đời: semaphore, timeout, ghi trace, cộng chi phí,
+  và tự phát sự kiện `done` kèm `trace_id` (B1, B2, M1, M2).
+- Truy hồi trong threadpool với khoá toàn cục quanh suy luận model (ADR-0005).
+- LiteLLM Router theo ADR-0022: fallback khi 429/timeout/5xx.
+- Lớp 1 phòng thủ injection (ADR-0025): trần độ dài câu hỏi, chan_boi=1.
+- Trần ngân sách toàn cục theo ngày ($1/ngày, env).
 - Giới hạn guest: 20 câu/giờ/IP; chỉ tin CF-Connecting-IP khi bật BEHIND_CLOUDFLARE.
 - Endpoint POST /api/feedback: ghi 👍/👎 và ghi chú vào DB.
-- Endpoint GET /api/corpus: thông tin Bản corpus cho badge.
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ import asyncio
 from contextlib import asynccontextmanager
 import json
 import logging
-import os
 import threading
 import time
 from typing import Any
@@ -32,25 +32,13 @@ from traffic_law_chatbot.api import config
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
 from traffic_law_chatbot.api.router import setup_llm_router
-from traffic_law_chatbot.api.schemas import (
-    ChatRequest,
-    CorpusInfoResponse,
-    FeedbackRequest,
-)
+from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
 from traffic_law_chatbot.db import app as db_app
 from traffic_law_chatbot.db.dsn import dsn_from_env
 from traffic_law_chatbot.retrieval import startup
 from traffic_law_chatbot.retrieval.retriever import Retriever
 
 logger = logging.getLogger(__name__)
-
-THONG_BAO_LOP_1 = (
-    "Câu hỏi vượt quá giới hạn độ dài cho phép (tối đa 500 ký tự). "
-    "Bạn vui lòng rút ngắn câu hỏi nhé."
-)
-THONG_BAO_HET_NGAN_SACH = (
-    "Hệ thống đã đạt giới hạn ngân sách sử dụng hôm nay. Bạn vui lòng quay lại sau nhé."
-)
 
 
 def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
@@ -63,52 +51,51 @@ def create_app(
     retriever: Retriever | None = None,
     budget_manager: BudgetManager | None = None,
     rate_limiter: GuestRateLimiter | None = None,
+    guest_ip_secret: bytes | None = None,
     db_conn: Any | None = None,
+    llm_model: str | None = None,
+    fallback_models: list[str] | None = None,
 ) -> FastAPI:
-    """Factory tạo FastAPI application."""
+    """Factory tạo FastAPI application (B3: không tạo app ở cấp module)."""
 
     _budget_manager = budget_manager or BudgetManager()
     _rate_limiter = rate_limiter or GuestRateLimiter()
-    _model_inference_lock = threading.Lock()
     _semaphore: asyncio.Semaphore | None = None
 
-    primary_model = config.get_llm_model()
-    fallback_models = config.get_fallback_models()
-    setup_llm_router(primary_model, fallback_models)
+    # Kiểm tra cấu hình bắt buộc (B4, B5)
+    _secret = config.get_guest_ip_secret(explicit=guest_ip_secret)
+    _primary_model = config.get_llm_model(explicit=llm_model)
+    _fallbacks = config.get_fallback_models(explicit=fallback_models)
 
-    if retriever is not None:
-        original_search = retriever.search
+    # Cấu hình Router một lần duy nhất (B3)
+    setup_llm_router(_primary_model, _fallbacks)
+
+    retriever_thread_lock = threading.Lock()
+
+    def _wrap_search_with_lock(target_retriever: Retriever) -> None:
+        raw_search = target_retriever.search
 
         def _locked_search(*args: Any, **kwargs: Any) -> Any:
-            with _model_inference_lock:
-                return original_search(*args, **kwargs)
+            # Khoá suy luận model khi truy hồi trong threadpool (ADR-0005)
+            with retriever_thread_lock:
+                return raw_search(*args, **kwargs)
 
-        retriever.search = _locked_search
+        target_retriever.search = _locked_search
+
+    if retriever is not None:
+        _wrap_search_with_lock(retriever)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         nonlocal retriever, db_conn, _semaphore
-        setup_llm_router(config.get_llm_model(), config.get_fallback_models())
-
         max_concurrent = config.get_max_concurrent()
         _semaphore = asyncio.Semaphore(max_concurrent)
         app.state.semaphore = _semaphore
 
+        # Khởi tạo bộ truy hồi nếu chưa được truyền (M3: không nuốt lỗi kiểm Bản corpus)
         if retriever is None:
-            _profile = os.environ.get("RETRIEVAL_PROFILE", "mac_dinh")
-            try:
-                retriever = Retriever.build(sources=startup.LIVE_SOURCES)
-            except Exception as e:
-                logger.warning("Không thể khởi tạo Retriever với LIVE_SOURCES: %s", e)
-                retriever = Retriever.build(sources={})
-
-            original_search = retriever.search
-
-            def _locked_search_live(*args: Any, **kwargs: Any) -> Any:
-                with _model_inference_lock:
-                    return original_search(*args, **kwargs)
-
-            retriever.search = _locked_search_live
+            retriever = Retriever.build(sources=startup.LIVE_SOURCES)
+            _wrap_search_with_lock(retriever)
 
         app.state.retriever = retriever
 
@@ -139,6 +126,9 @@ def create_app(
     app.state.rate_limiter = _rate_limiter
     app.state.retriever = retriever
     app.state.db_conn = db_conn
+    app.state.guest_ip_secret = _secret
+    app.state.llm_model = _primary_model
+    app.state.background_tasks = set()
 
     def _get_semaphore() -> asyncio.Semaphore:
         sem = getattr(app.state, "semaphore", None)
@@ -156,6 +146,7 @@ def create_app(
         cost_usd: float,
         detail: dict,
     ) -> int | None:
+        # ponytail: m5 - gọi DB đồng bộ trong handler async, chấp nhận cho v1
         conn = app.state.db_conn
         if conn is None:
             return None
@@ -176,194 +167,244 @@ def create_app(
             return None
 
     @app.post("/api/chat")
-    @app.post("/api/v1/chat")
     async def chat_sse(chat_req: ChatRequest, request: Request) -> Response:
         sem = _get_semaphore()
 
-        # 1. Giới hạn tối đa N request đồng thời (mặc định 6). Nếu hết chỗ ⇒ 429
+        # 1. Non-blocking check N request đồng thời
         if sem.locked():
             return Response(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 content=json.dumps({"detail": "Hệ thống đang bận"}),
                 media_type="application/json",
             )
-
-        # 2. Xác định IP và kiểm tra hạn mức guest (20 câu/giờ/IP)
-        client_ip = get_client_ip(
-            request.headers,
-            request.client.host if request.client else None,
-            behind_cloudflare=config.is_behind_cloudflare(),
-        )
-        if not app.state.rate_limiter.check_and_record(
-            client_ip, limit=config.get_guest_limit()
-        ):
-            return Response(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                content=json.dumps({"detail": "Vượt quá giới hạn câu hỏi"}),
-                media_type="application/json",
-            )
-
-        question = chat_req.question
-        ip_hmac_bytes = hmac_ip(client_ip, config.get_guest_ip_secret())
-
-        # 3. Lớp 1 phòng thủ injection: trần độ dài câu hỏi (ADR-0025, trần 500 ký tự)
-        max_q_len = config.get_max_question_length()
-        if len(question) > max_q_len:
-            detail = {
-                "chan_boi": 1,
-                "cau_hoi_tho": question,
-                "error": "vuot_tran_do_dai",
-            }
-            _try_insert_trace(
-                status_str="refusal",
-                latency_ms=0,
-                intent="ngoai_pham_vi",
-                ip_hmac_bytes=ip_hmac_bytes,
-                degraded=False,
-                cost_usd=0.0,
-                detail=detail,
-            )
-
-            async def stream_blocked():
-                yield _format_sse(
-                    "refusal", {"text": THONG_BAO_LOP_1, "status": "refusal"}
-                )
-                yield _format_sse("done", {"status": "refusal"})
-
-            return StreamingResponse(
-                stream_blocked(),
-                media_type="text/event-stream",
-                headers={
-                    "Cache-Control": "no-cache",
-                    "Connection": "keep-alive",
-                    "X-Accel-Buffering": "no",
-                },
-            )
-
-        # 4. Kiểm tra trần ngân sách toàn cục theo ngày ($1/ngày)
-        if app.state.budget_manager.is_exceeded(config.get_daily_budget()):
-            detail = {
-                "cau_hoi_tho": question,
-                "budget_exceeded": True,
-            }
-            _try_insert_trace(
-                status_str="budget",
-                latency_ms=0,
-                intent=None,
-                ip_hmac_bytes=ip_hmac_bytes,
-                degraded=False,
-                cost_usd=0.0,
-                detail=detail,
-            )
-
-            async def stream_budget_exceeded():
-                yield _format_sse(
-                    "refusal", {"text": THONG_BAO_HET_NGAN_SACH, "status": "budget"}
-                )
-                yield _format_sse("done", {"status": "budget"})
-
-            return StreamingResponse(
-                stream_budget_exceeded(),
-                media_type="text/event-stream",
-                headers={
-                    "Cache-Control": "no-cache",
-                    "Connection": "keep-alive",
-                    "X-Accel-Buffering": "no",
-                },
-            )
-
-        # 5. Xử lý hỏi đáp SSE với Queue riêng mỗi request
-        parsed_history: list[tuple[str, str]] = []
-        for item in chat_req.history:
-            if len(item) >= 2:
-                parsed_history.append((str(item[0]), str(item[1])))
-
-        queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
-
-        def on_event(name: str, payload: dict[str, Any]) -> None:
-            queue.put_nowait((name, payload))
-
-        current_retriever = app.state.retriever
-        if current_retriever is None:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Retriever chưa sẵn sàng",
-            )
-
         await sem.acquire()
 
-        async def run_turn_task() -> TurnResult:
-            try:
-                return await answer_turn(
-                    question,
-                    parsed_history,
-                    retriever=current_retriever,
-                    on_event=on_event,
+        acquired = True
+        try:
+            # 2. Rate limit guest IP (chỉ tin CF-Connecting-IP khi bật cờ)
+            client_ip = get_client_ip(
+                request.headers,
+                request.client.host if request.client else None,
+                behind_cloudflare=config.is_behind_cloudflare(),
+            )
+            if not app.state.rate_limiter.check_and_record(
+                client_ip, limit=config.get_guest_limit()
+            ):
+                sem.release()
+                acquired = False
+                return Response(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    content=json.dumps({"detail": "Vượt quá giới hạn câu hỏi"}),
+                    media_type="application/json",
                 )
-            except Exception as exc:
-                logger.exception("Lỗi khi xử lý answer_turn: %s", exc)
-                on_event("error", {"message": f"{type(exc).__name__}: {exc}"})
-                on_event("done", {"status": "error"})
-                raise exc
 
-        task = asyncio.create_task(run_turn_task())
-        timeout_sec = config.get_request_timeout()
+            question = chat_req.question.strip()
+            ip_hmac_bytes = hmac_ip(client_ip, app.state.guest_ip_secret)
 
-        async def sse_event_stream():
-            started_at = time.perf_counter()
-            try:
-                while True:
-                    elapsed = time.perf_counter() - started_at
-                    remaining = max(0.1, timeout_sec - elapsed)
+            # 3. Lớp 1: Trần độ dài câu hỏi (ADR-0025, chan_boi=1)
+            max_q_len = config.get_max_question_length()
+            if len(question) > max_q_len:
+                sem.release()
+                acquired = False
+                detail = {
+                    "chan_boi": 1,
+                    "cau_hoi_tho": question,
+                    "error": "vuot_tran_do_dai",
+                }
+                # m2: intent=None (analyzer chưa chạy), text="" UI render
+                trace_id = _try_insert_trace(
+                    status_str="refusal",
+                    latency_ms=0,
+                    intent=None,
+                    ip_hmac_bytes=ip_hmac_bytes,
+                    degraded=False,
+                    cost_usd=0.0,
+                    detail=detail,
+                )
+
+                async def stream_blocked():
+                    yield _format_sse(
+                        "refusal",
+                        {
+                            "text": "",
+                            "status": "refusal",
+                            "reason": "vuot_tran_do_dai",
+                        },
+                    )
+                    yield _format_sse(
+                        "done", {"status": "refusal", "trace_id": trace_id}
+                    )
+
+                return StreamingResponse(
+                    stream_blocked(),
+                    media_type="text/event-stream",
+                    headers={
+                        "Cache-Control": "no-cache",
+                        "Connection": "keep-alive",
+                        "X-Accel-Buffering": "no",
+                    },
+                )
+
+            # 4. Kiểm tra trần ngân sách toàn cục theo ngày ($1/ngày)
+            if app.state.budget_manager.is_exceeded(config.get_daily_budget()):
+                sem.release()
+                acquired = False
+                detail = {
+                    "cau_hoi_tho": question,
+                    "budget_exceeded": True,
+                }
+                # m2: intent=None, text="" UI render
+                trace_id = _try_insert_trace(
+                    status_str="budget",
+                    latency_ms=0,
+                    intent=None,
+                    ip_hmac_bytes=ip_hmac_bytes,
+                    degraded=False,
+                    cost_usd=0.0,
+                    detail=detail,
+                )
+
+                async def stream_budget_exceeded():
+                    yield _format_sse(
+                        "refusal",
+                        {"text": "", "status": "budget", "reason": "het_ngan_sach"},
+                    )
+                    yield _format_sse(
+                        "done", {"status": "budget", "trace_id": trace_id}
+                    )
+
+                return StreamingResponse(
+                    stream_budget_exceeded(),
+                    media_type="text/event-stream",
+                    headers={
+                        "Cache-Control": "no-cache",
+                        "Connection": "keep-alive",
+                        "X-Accel-Buffering": "no",
+                    },
+                )
+
+            # 5. Xử lý hỏi đáp qua SSE với Queue riêng mỗi request
+            parsed_history: list[tuple[str, str]] = []
+            for item in chat_req.history:
+                if len(item) >= 2:
+                    parsed_history.append((str(item[0]), str(item[1])))
+
+            queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
+
+            # on_event KHÔNG chuyển tiếp done của lõi;
+            # task tự đẩy done kèm trace_id sau khi insert_trace (B1, B2, M1)
+            def on_event(name: str, payload: dict[str, Any]) -> None:
+                if name != "done":
+                    queue.put_nowait((name, payload))
+
+            current_retriever = app.state.retriever
+            if current_retriever is None:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Retriever chưa sẵn sàng",
+                )
+
+            timeout_sec = config.get_request_timeout()
+
+            # B1, B2, M1, M2: run_turn_task quản lý semaphore, timeout, trace và cost
+            async def run_turn_task() -> None:
+                try:
+                    started = time.perf_counter()
+                    turn_res: TurnResult | None = None
+                    error_msg: str | None = None
+                    is_timeout = False
+
                     try:
-                        event_name, payload = await asyncio.wait_for(
-                            queue.get(), timeout=remaining
+                        turn_res = await asyncio.wait_for(
+                            answer_turn(
+                                question,
+                                parsed_history,
+                                retriever=current_retriever,
+                                on_event=on_event,
+                                model=app.state.llm_model,
+                            ),
+                            timeout=timeout_sec,
                         )
                     except asyncio.TimeoutError:
-                        on_event("error", {"message": f"Timeout {timeout_sec} s"})
-                        on_event("done", {"status": "error"})
-                        msg = f"Timeout {timeout_sec} s"
-                        yield _format_sse("error", {"message": msg})
-                        yield _format_sse("done", {"status": "error"})
-                        task.cancel()
-                        break
+                        is_timeout = True
+                        error_msg = f"Timeout {timeout_sec} s"
+                        queue.put_nowait(("error", {"message": error_msg}))
+                    except Exception as exc:
+                        error_msg = f"{type(exc).__name__}: {exc}"
+                        queue.put_nowait(("error", {"message": error_msg}))
 
+                    latency_ms = int((time.perf_counter() - started) * 1000)
+
+                    if turn_res is not None:
+                        cost = (
+                            turn_res.trace.get("chi_phi", {}).get("total_usd", 0.0)
+                        )
+                        app.state.budget_manager.record_cost(cost)
+                        status_str = turn_res.status
+                        intent = turn_res.trace.get("y_dinh")
+                        degraded = (
+                            turn_res.evidence.degraded
+                            if turn_res.evidence
+                            else False
+                        )
+                        detail = turn_res.trace
+                    else:
+                        status_str = "error"
+                        intent = None
+                        degraded = False
+                        detail = {
+                            "error": error_msg,
+                            "cau_hoi_tho": question,
+                            "timeout": is_timeout,
+                            "ms": {"total": latency_ms},
+                        }
+                        # ponytail: Khi timeout/lỗi giữa chừng, turn_res=None nên
+                        # chi phí LLM đã phát sinh tạm thời ghi nhận 0.0; chấp nhận
+                        # giới hạn này để giữ cơ chế xử lý lỗi đơn giản.
+                        cost = 0.0
+
+                    trace_id = _try_insert_trace(
+                        status_str=status_str,
+                        latency_ms=latency_ms,
+                        intent=intent,
+                        ip_hmac_bytes=ip_hmac_bytes,
+                        degraded=degraded,
+                        cost_usd=cost or 0.0,
+                        detail=detail,
+                    )
+
+                    queue.put_nowait(
+                        ("done", {"status": status_str, "trace_id": trace_id})
+                    )
+                finally:
+                    sem.release()
+
+            # Chạy task độc lập trong event loop; giữ tham chiếu tránh GC
+            turn_task = asyncio.create_task(run_turn_task())
+            app.state.background_tasks.add(turn_task)
+            turn_task.add_done_callback(app.state.background_tasks.discard)
+            acquired = False
+
+            async def sse_event_stream():
+                while True:
+                    event_name, payload = await queue.get()
                     yield _format_sse(event_name, payload)
                     if event_name == "done":
                         break
 
-                try:
-                    turn_res = await asyncio.wait_for(task, timeout=2.0)
-                    cost = turn_res.trace.get("chi_phi", {}).get("total_usd", 0.0)
-                    app.state.budget_manager.record_cost(cost)
-                    _try_insert_trace(
-                        status_str=turn_res.status,
-                        latency_ms=int(turn_res.trace.get("ms", {}).get("total", 0)),
-                        intent=turn_res.trace.get("y_dinh"),
-                        ip_hmac_bytes=ip_hmac_bytes,
-                        degraded=(
-                            turn_res.evidence.degraded
-                            if turn_res.evidence
-                            else False
-                        ),
-                        cost_usd=cost or 0.0,
-                        detail=turn_res.trace,
-                    )
-                except Exception as e:
-                    logger.debug("Không thể lấy TurnResult để ghi trace: %s", e)
-
-            finally:
+            return StreamingResponse(
+                sse_event_stream(),
+                media_type="text/event-stream",
+                headers={
+                    "Cache-Control": "no-cache",
+                    "Connection": "keep-alive",
+                    "X-Accel-Buffering": "no",
+                },
+            )
+        except Exception:
+            if acquired:
                 sem.release()
-
-        return StreamingResponse(
-            sse_event_stream(),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",
-            },
-        )
+            raise
 
     @app.post("/api/feedback")
     async def submit_feedback(fb_req: FeedbackRequest) -> dict[str, Any]:
@@ -373,32 +414,21 @@ def create_app(
                 detail="Rating phải là 1 (hài lòng) hoặc -1 (không hài lòng)",
             )
         conn = app.state.db_conn
-        feedback_id = 1
-        if conn is not None:
-            try:
-                feedback_id = db_app.add_feedback(
-                    conn, fb_req.trace_id, fb_req.rating, fb_req.note
-                )
-            except Exception as exc:
-                logger.warning("Ghi feedback vào DB thất bại: %s", exc)
-        return {"status": "ok", "feedback_id": feedback_id}
-
-    @app.get("/api/corpus", response_model=CorpusInfoResponse)
-    @app.get("/api/corpus/info", response_model=CorpusInfoResponse)
-    async def get_corpus_info() -> CorpusInfoResponse:
-        retriever_obj = app.state.retriever
-        corpus_code = (
-            retriever_obj.corpus_code
-            if retriever_obj
-            else "2026-10-08@bfc575b04422"
-        )
-        return CorpusInfoResponse(
-            corpus_code=corpus_code,
-            num_documents=50,
-            date="2026-10-08",
-        )
+        if conn is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Dịch vụ cơ sở dữ liệu không khả dụng",
+            )
+        try:
+            feedback_id = db_app.add_feedback(
+                conn, fb_req.trace_id, fb_req.rating, fb_req.note
+            )
+            return {"status": "ok", "feedback_id": feedback_id}
+        except Exception as exc:
+            logger.warning("Ghi feedback vào DB thất bại: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Không thể lưu feedback (trace_id không hợp lệ hoặc lỗi DB)",
+            )
 
     return app
-
-
-app = create_app()

@@ -1,7 +1,7 @@
 """Cấu hình API từ môi trường (chỉ đọc os.environ, KHÔNG đọc .env).
 
-Mọi thông số (ngân sách, hạn mức, timeout, trần câu hỏi...) đều có giá trị mặc định
-và cho phép ghi đè qua biến môi trường.
+Các giá trị nhạy cảm hoặc phụ thuộc benchmark (LLM_MODEL, GUEST_IP_SECRET)
+bắt buộc phải có trong môi trường, không có giá trị mặc định (B4, B5).
 """
 
 from __future__ import annotations
@@ -11,9 +11,6 @@ import os
 __all__ = [
     "DAILY_BUDGET_USD",
     "GUEST_HOURLY_LIMIT",
-    "GUEST_IP_SECRET",
-    "LLM_FALLBACK_MODELS",
-    "LLM_MODEL",
     "MAX_CONCURRENT_REQUESTS",
     "MAX_QUESTION_LENGTH",
     "REQUEST_TIMEOUT_SECONDS",
@@ -37,13 +34,6 @@ MAX_QUESTION_LENGTH = 500  # ADR-0025 lớp 1
 GUEST_HOURLY_LIMIT = 20
 DAILY_BUDGET_USD = 1.0
 RETRIEVAL_PROFILE = "mac_dinh"
-
-LLM_MODEL = "openrouter/google/gemini-2.0-flash-lite-001"
-LLM_FALLBACK_MODELS = [
-    "openrouter/qwen/qwen-2.5-72b-instruct",
-    "openrouter/deepseek/deepseek-chat",
-]
-GUEST_IP_SECRET = b"traffic-law-chatbot-ip-salt"
 
 
 def get_max_concurrent() -> int:
@@ -90,17 +80,43 @@ def get_daily_budget() -> float:
         return DAILY_BUDGET_USD
 
 
-def get_guest_ip_secret() -> bytes:
+def get_guest_ip_secret(explicit: bytes | None = None) -> bytes:
+    """Secret băm HMAC IP guest.
+    
+    Bắt buộc có GUEST_IP_SECRET trong môi trường, không hardcode giá trị
+    mặc định để tránh rủi ro giải mã IP khi public repo (B5).
+    """
+    if explicit is not None:
+        return explicit
     val = os.environ.get("GUEST_IP_SECRET")
-    return val.encode("utf-8") if val else GUEST_IP_SECRET
+    if not val:
+        raise ValueError(
+            "Thiếu biến môi trường GUEST_IP_SECRET (bắt buộc để băm HMAC IP)"
+        )
+    return val.encode("utf-8")
 
 
-def get_llm_model() -> str:
-    return os.environ.get("LLM_MODEL", LLM_MODEL)
+def get_llm_model(explicit: str | None = None) -> str:
+    """Model LLM chính.
+
+    Bắt buộc phải có LLM_MODEL trong env hoặc truyền tường minh (B4),
+    vì model chính do benchmark ticket 06 quyết định, không được tự bịa.
+    """
+    if explicit:
+        return explicit
+    val = os.environ.get("LLM_MODEL")
+    if not val:
+        raise ValueError(
+            "Thiếu biến môi trường LLM_MODEL (ADR-0022: model do benchmark quyết định)"
+        )
+    return val.strip()
 
 
-def get_fallback_models() -> list[str]:
+def get_fallback_models(explicit: list[str] | None = None) -> list[str]:
+    """Danh sách model dự phòng (ADR-0022)."""
+    if explicit is not None:
+        return list(explicit)
     raw = os.environ.get("LLM_FALLBACK_MODELS")
     if raw is not None:
         return [m.strip() for m in raw.split(",") if m.strip()]
-    return list(LLM_FALLBACK_MODELS)
+    return []

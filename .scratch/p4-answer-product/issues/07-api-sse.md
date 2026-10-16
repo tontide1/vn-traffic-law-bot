@@ -17,14 +17,13 @@
 ghi `4`; lớp 2 (prompt) và lớp 5 (frontend) **không** có điểm chặn ở backend nên không ghi giá trị 2/5 — ba ticket dùng
 chung một khoá, không đặt tên khác.
 
-- [x] Test luồng trọn vẹn: sự kiện SSE đúng thứ tự, `answer` một lần sau `checking`, trace ghi đủ (LLM giả, truy hồi thật chế độ hạn chế)
-- [x] Hai request song song không lẫn sự kiện
-- [x] Vượt trần ngày → từ chối, không gọi LLM; guest vượt hạn mức → 429; cờ "sau Cloudflare" tắt thì header `CF-Connecting-IP` giả không đổi IP tính hạn mức
-- [x] Timeout và 429 khi quá N request
-- [x] `detail` ghi vào `traces` = `TurnResult.trace` của lượt (kể cả `chan_boi` khi lớp 1 chặn và `generations[].kiem.dat_cong`;
-      lượt `xa_giao`/`refusal` không có bước sinh vẫn ghi trace bình thường)
-- [x] Model chính trả 429 (LLM giả) → Router chuyển sang dự phòng, trace ghi model dự phòng
-- [x] `ruff check` sạch
+- [x] Test luồng trọn vẹn: sự kiện SSE đúng thứ tự, `answer` một lần sau `checking`, trace ghi đủ (`test_luong_tron_ven_sse_va_trace_retriever_that`)
+- [x] Hai request song song không lẫn sự kiện (`test_hai_request_song_song_khong_lan_su_kien`)
+- [x] Vượt trần ngày → từ chối, không gọi LLM (`test_vuot_tran_ngan_sach_ngay`); guest vượt hạn mức → 429; cờ "sau Cloudflare" tắt thì header `CF-Connecting-IP` giả không đổi IP tính hạn mức (`test_guest_rate_limit_va_cloudflare`)
+- [x] Timeout (`test_timeout_ghi_trace_error_va_done_kem_trace_id`) và 429 khi quá N request (`test_qua_n_request_dong_thoi_tra_429`)
+- [x] `detail` ghi vào `traces` = `TurnResult.trace` của lượt (kể cả `chan_boi` khi lớp 1 chặn (`test_lop_1_chan_do_dai_cau_hoi`) và `generations[].kiem.dat_cong`; lượt `xa_giao`/`refusal` không có bước sinh vẫn ghi trace bình thường; client ngắt stream giữa chừng vẫn ghi trace và cộng chi phí (`test_client_ngat_stream_giua_chung_van_ghi_trace_va_cong_chi_phi`))
+- [x] Model chính trả 429 (LLM giả) → Router chuyển sang dự phòng, trace ghi model dự phòng (`test_model_chinh_tra_429_router_chuyen_sang_du_phong`)
+- [x] `ruff check` sạch (`uv run ruff check src tests`)
 
 ## Comments
 
@@ -38,14 +37,25 @@ chung một khoá, không đặt tên khác.
   + `schemas.py`: Pydantic models cho request và response.
   + `app.py`: FastAPI app, SSE chat endpoint qua Queue riêng mỗi request, thread lock cho model inference của retriever, endpoint `/api/feedback`, endpoint `/api/corpus`.
 - Bổ sung cập nhật `prompt_sha256` khi Router fallback model trong `analyzer.py` và `generator.py`. Lõi `turn.py` giữ nguyên hợp đồng.
-- Kiểm thử đầy đủ 8 ca kiểm trong `tests/test_api_sse.py`:
-  + `test_luong_tron_ven_sse_va_trace`
-  + `test_hai_request_song_song_khong_lan_su_kien`
-  + `test_vuot_tran_ngan_sach_ngay`
-  + `test_guest_rate_limit_va_cloudflare`
-  + `test_qua_n_request_dong_thoi_tra_429`
-  + `test_lop_1_chan_do_dai_cau_hoi`
-  + `test_model_chinh_tra_429_router_chuyen_sang_du_phong`
-  + `test_feedback_va_corpus_endpoints`
-- Kết quả kiểm thử: `uv run --extra dev pytest -q tests/test_api_sse.py tests/test_answer_turn.py tests/test_answer_display.py` đạt 33/33 passed.
-- `uv run ruff check` sạch 100%.
+- Kiểm thử đầy đủ 8 ca kiểm ban đầu trong `tests/test_api_sse.py`.
+
+### 16/10/2026 — Comments v2 (Khắc phục review v2 từ wA:p1)
+
+- **Mục 1 (Test ngắt stream)**: Monkeypatch `litellm.completion_cost` trong `_setup_fake_llm` để trả số dương (`0.0001` > 0), khắc phục việc mock trả SimpleNamespace khiến completion_cost ném lỗi làm cost=0 (`test_client_ngat_stream_giua_chung_van_ghi_trace_va_cong_chi_phi`).
+- **Mục 2 (M4 - Router model fallback)**:
+  + Cập nhật `analyzer.py` và `generator.py` ưu tiên đọc `resp._called_model` thay vì chỉ đọc `resp.model` của nhà cung cấp.
+  + Cập nhật test fallback `test_model_chinh_tra_429_router_chuyen_sang_du_phong`: trả `model` vendor-specific trong response giả và assert `detail["model"]` = tên cấu hình fallback, `prompt_sha256` = băm của `prompt_for(model dự phòng)`.
+- **Mục 3 (Race condition 429)**:
+  + Gọi `await sem.acquire()` ngay sau khi check `sem.locked()` (không await chen ngang).
+  + Xử lý release trong `finally` của `run_turn_task` và trong các trường hợp return sớm (rate limiter, max question length, budget exceeded).
+  + Cập nhật test `test_qua_n_request_dong_thoi_tra_429`: bắn N+2 request đồng thời bằng `asyncio.gather`, assert đúng 2 request nhận 429, không dùng sleep.
+- **Mục 4 (Garbage collection task)**:
+  + Lưu task `run_turn_task` vào `app.state.background_tasks` kèm `add_done_callback(set.discard)` theo đúng khuyến cáo Python docs.
+- **Mục 5 (Dọn dẹp code & Ponytail)**:
+  + Xoá `_model_inference_lock = asyncio.Lock()` thừa trong `create_app`.
+  + Tạo một `threading.Lock()` duy nhất trong `create_app`, dùng chung cho cả hai nhánh retriever bọc `search` để loại bỏ race condition khi tạo lười bằng hasattr.
+  + Đưa `import threading` và `import time` lên đầu file `app.py`.
+  + Thêm ghi chú `ponytail:` cho trường hợp timeout/error ghi nhận `cost = 0.0`.
+- **Kết quả kiểm thử**:
+  + `uv run --extra dev pytest -q tests/test_api_sse.py`: 11 passed.
+  + `uv run ruff check src tests`: All checks passed!

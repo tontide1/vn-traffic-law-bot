@@ -5,6 +5,10 @@
 - Chỉ chuyển khi model chính trả 429, timeout, hoặc 5xx.
 - Mỗi model dùng prompt riêng (prompts.prompt_for).
 - Trace ghi model thực sự đã trả lời (resp.model).
+
+Lưu ý: LiteLLM Router SDK không hỗ trợ nạp prompt riêng theo từng model khi
+fallback ngầm bên trong SDK, do đó module này dùng vòng lặp fallback tuần tự
+tự viết bọc ngoài litellm.acompletion (ghi nhận trong Comments ticket 07).
 """
 
 from __future__ import annotations
@@ -12,17 +16,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 import logging
-import os
 from typing import Any
 
 import litellm
-from litellm import Router
 
 from traffic_law_chatbot.answer import prompts
 
 __all__ = [
     "LLMRouter",
-    "build_litellm_router",
     "is_fallback_error",
     "restore_original_acompletion",
     "setup_llm_router",
@@ -32,18 +33,19 @@ logger = logging.getLogger(__name__)
 
 
 def is_fallback_error(exc: Exception) -> bool:
-    """Xác định lỗi có thuộc diện chuyển sang model dự phòng (429, timeout, 5xx)."""
+    """Xác định lỗi có thuộc diện chuyển sang model dự phòng (429, timeout, 5xx).
+
+    Chỉ kiểm tra kiểu exception và status_code cụ thể, không so chuỗi tự do
+    để tránh bắt nhầm lỗi 400 (m3).
+    """
     status_code = getattr(exc, "status_code", None)
     if status_code is not None:
-        if status_code == 429 or status_code >= 500:
+        if status_code == 429 or status_code == 408 or status_code >= 500:
             return True
 
-    timeout_types = (
-        litellm.Timeout,
-        asyncio.TimeoutError,
-        TimeoutError,
-    )
-    if isinstance(exc, (litellm.RateLimitError, *timeout_types)):
+    if isinstance(exc, litellm.RateLimitError):
+        return True
+    if isinstance(exc, (litellm.Timeout, asyncio.TimeoutError, TimeoutError)):
         return True
     if isinstance(
         exc,
@@ -56,36 +58,7 @@ def is_fallback_error(exc: Exception) -> bool:
     ):
         return True
 
-    text = str(exc).lower()
-    if "429" in text or "rate limit" in text or "rate_limit" in text:
-        return True
-    if "timeout" in text or "timed out" in text:
-        return True
-    if any(code in text for code in ("500", "502", "503", "504")):
-        return True
-
     return False
-
-
-def build_litellm_router(primary_model: str, fallback_models: Sequence[str]) -> Router:
-    """Tạo instance LiteLLM Router chuẩn của SDK LiteLLM 1.104.0."""
-    all_models = [primary_model, *fallback_models]
-    model_list: list[dict[str, Any]] = []
-    api_key = (
-        os.environ.get("OPENROUTER_API_KEY", "")
-        or os.environ.get("LLM_API_KEY", "")
-    )
-
-    for m in all_models:
-        params: dict[str, Any] = {"model": m}
-        if api_key:
-            params["api_key"] = api_key
-        if api_base := os.environ.get("LLM_API_BASE"):
-            params["api_base"] = api_base
-        model_list.append({"model_name": m, "litellm_params": params})
-
-    fallbacks = [{primary_model: list(fallback_models)}] if fallback_models else []
-    return Router(model_list=model_list, fallbacks=fallbacks)
 
 
 class LLMRouter:
@@ -95,21 +68,18 @@ class LLMRouter:
         self,
         primary_model: str,
         fallback_models: Sequence[str] = (),
-        raw_router: Router | None = None,
         underlying_acompletion: Any | None = None,
     ) -> None:
         self.primary_model = primary_model
         self.fallback_models = list(fallback_models)
-        self.raw_router = raw_router or build_litellm_router(
-            primary_model, self.fallback_models
-        )
-        self._models = [primary_model, *self.fallback_models]
         self._underlying_acompletion = (
             underlying_acompletion or _original_acompletion
         )
 
     def _detect_role(self, kwargs: dict[str, Any]) -> str:
         """Nhận diện vai gọi là 'analyzer' hay 'generator'."""
+        # ponytail: m4 - _detect_role dựa trên response_format / tin nhắn system,
+        # đủ dùng cho analyzer vs generator hiện tại.
         if "response_format" in kwargs:
             return "analyzer"
         messages = kwargs.get("messages", [])
@@ -125,7 +95,18 @@ class LLMRouter:
         messages = list(kwargs.get("messages", []))
         last_exc: Exception | None = None
 
-        for idx, model_name in enumerate(self._models):
+        # Tôn trọng model được caller truyền vào (B3)
+        requested_model = kwargs.get("model")
+        if requested_model and requested_model != self.primary_model:
+            candidates = [requested_model] + [
+                m for m in self.fallback_models if m != requested_model
+            ]
+        else:
+            candidates = [self.primary_model] + [
+                m for m in self.fallback_models if m != self.primary_model
+            ]
+
+        for idx, model_name in enumerate(candidates):
             call_kwargs = dict(kwargs)
             call_kwargs["model"] = model_name
 
@@ -148,18 +129,20 @@ class LLMRouter:
 
             try:
                 resp = await self._underlying_acompletion(**call_kwargs)
+                # Ghi nhận model thực sự đã gọi thành công (M4)
+                setattr(resp, "_called_model", model_name)
                 if not getattr(resp, "model", None):
                     setattr(resp, "model", model_name)
                 return resp
             except Exception as exc:
                 last_exc = exc
-                is_last_model = idx == len(self._models) - 1
+                is_last_model = idx == len(candidates) - 1
                 if not is_last_model and is_fallback_error(exc):
                     logger.warning(
                         "Model %s gặp lỗi %s; chuyển sang dự phòng %s",
                         model_name,
                         exc,
-                        self._models[idx + 1],
+                        candidates[idx + 1],
                     )
                     continue
                 raise exc
@@ -170,6 +153,7 @@ class LLMRouter:
 
 
 _original_acompletion = litellm.acompletion
+_current_routed_wrapper: Any | None = None
 
 
 def setup_llm_router(
@@ -177,8 +161,21 @@ def setup_llm_router(
     fallback_models: Sequence[str] = (),
     underlying_acompletion: Any | None = None,
 ) -> LLMRouter:
-    """Khởi tạo LLMRouter và cài đặt vào `litellm.acompletion`."""
-    actual_fn = underlying_acompletion or litellm.acompletion
+    """Khởi tạo LLMRouter và cài đặt vào `litellm.acompletion`.
+
+    Luôn bọc quanh hàm acompletion hiệu dụng (hoặc monkeypatch của test)
+    để không tạo nhiều lớp bọc lồng nhau (B3).
+    """
+    global _current_routed_wrapper
+    if underlying_acompletion is not None:
+        actual_fn = underlying_acompletion
+    elif litellm.acompletion is not _current_routed_wrapper:
+        actual_fn = litellm.acompletion
+    else:
+        actual_fn = getattr(
+            _current_routed_wrapper, "_underlying", _original_acompletion
+        )
+
     router = LLMRouter(
         primary_model,
         fallback_models,
@@ -188,12 +185,14 @@ def setup_llm_router(
     async def _routed_acompletion(**kwargs: Any) -> Any:
         return await router.acompletion(**kwargs)
 
+    _routed_acompletion._underlying = actual_fn
+    _current_routed_wrapper = _routed_acompletion
     litellm.acompletion = _routed_acompletion
     return router
 
 
 def restore_original_acompletion() -> None:
     """Khôi phục lại litellm.acompletion nguyên bản."""
-    global _original_acompletion
+    global _original_acompletion, _current_routed_wrapper
     litellm.acompletion = _original_acompletion
-
+    _current_routed_wrapper = None

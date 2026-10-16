@@ -165,7 +165,9 @@ async def analyze(
     resp_model: str | None = None
     try:
         resp = await litellm.acompletion(**kwargs)
-        resp_model = getattr(resp, "model", None)
+        resp_model = getattr(resp, "_called_model", None) or getattr(
+            resp, "model", None
+        )
         content = resp.choices[0].message.content
         usage = _usage(resp)
         try:
