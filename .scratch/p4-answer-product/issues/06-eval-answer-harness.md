@@ -18,11 +18,11 @@ khi đóng băng 6 tệp prompt và ghi mã băm, nếu không mã băm đóng b
 (b) **lớp 3** (cổng đầu ra tất định, đổi định nghĩa G1) phải có **trong code trước lượt chạy gold duy nhất** → ticket **12**.
 Harness này phải đếm riêng **số câu bị lớp 3 chuyển thành Từ chối** (ADR-0025, Consequences).
 
-- [ ] Smoke CLI trên vài câu dev với LLM giả; đầu ra có đủ mã định danh
-- [ ] Cache bằng chứng dùng chung G0/G1 (kiểm bằng số lần gọi truy hồi)
+- [x] Smoke CLI trên vài câu dev với LLM giả; đầu ra có đủ mã định danh — `tests/test_eval_answer.py::test_cli_smoke_bo_truy_hoi_that_che_do_han_che` (bộ truy hồi thật chế độ hạn chế, LLM giả); đầu ra mẫu ở Comments 16/10
+- [x] Cache bằng chứng dùng chung G0/G1 (kiểm bằng số lần gọi truy hồi) — `test_g0_g1_dung_chung_bang_chung_va_g1_sua_con_so`: `len(retriever.queries) == 1` cho 2 chế độ; đột biến tắt cache ⇒ test đỏ (2 lần gọi)
 - [ ] Kiểm từng hàng số của một lần chạy dev thật trước khi báo (MEMORY.md)
 - [ ] Chạy dev thật trên Arch, bảng G0/G1 vào Comments; gold chỉ chạy khi kiến trúc sư cho phép
-- [ ] `ruff check` sạch
+- [x] `ruff check` sạch — `uv run --extra dev ruff check .` → `All checks passed!`
 
 ## Comments
 
@@ -49,4 +49,17 @@ Harness này phải đếm riêng **số câu bị lớp 3 chuyển thành Từ 
     (3) **báo tỷ lệ fallback analyzer theo từng model** — rủi ro HANDOFF đã ghi: provider bị ghim từ chối `response_format=json_schema` thì mọi câu rơi về fallback mà số vẫn ra.
 
 - **16/10/2026 — trace chưa ghi phiên bản model embedding/reranker (kiến trúc sư; kiểm bằng code).** `Evidence.trace` (`retrieval/retriever.py:1337`) chỉ có `corpus`, `variant`, `config_hash`, `degraded`, `startup`, `steps`; `steps["rerank"]` chỉ ghi khoá `r1`/`r2` (`retriever.py:560`), không ghi id/revision. `EMBED_MODEL = "AITeamVN/Vietnamese_Embedding"` (`embed_index.py:67`) không ghim revision; reranker R1 có `R1_REVISION` (`rerank.py:24`) nhưng không vào trace. ⇒ báo cáo RQ3 chưa tự chứng minh được "cùng embedding/reranker" giữa các lượt; harness nên ghi các giá trị này vào đầu ra (không đổi code truy hồi nếu ngoài phạm vi).
+
+- **16/10/2026 — harness code xong trên Ubuntu (nhánh `p4-06-eval-answer`, worktree `.worktrees/p4-06`), CHƯA chạy dev/gold thật.**
+  `scripts/eval_answer.py` + `tests/test_eval_answer.py` (4 test, LLM giả ở `litellm.acompletion`). `uv run --extra dev pytest tests/test_eval_answer.py tests/test_answer_turn.py tests/test_generator.py tests/test_analyzer.py tests/test_citation_check.py tests/test_answer_display.py -q` → `105 passed`.
+  - Truy hồi gọi thật **một lần/(model, câu)**, G0 và G1 dùng chung Bằng chứng (bọc bộ truy hồi bằng bộ nhớ đệm); analyzer vẫn chạy hai lần (một lần mỗi chế độ) nên câu viết lại có thể khác giữa hai chế độ.
+  - In: mã Bản corpus, biến thể + mã băm cấu hình, mã băm prompt analyzer/generator và model thật từng model, số lần truy hồi thật; mỗi (model × chế độ): số đúng, ngoài-chunk-trích, cite P/R, từ chối, tỷ lệ sinh lại, **số câu bị lớp 3 → Từ chối** (`chan_boi == 3`), tỷ lệ analyzer fallback, p50/p95, $/câu; nhóm SỐ (tầng có `SỐ`) riêng; paired bootstrap G1−G0 trên số đúng. `--max-fallback-rate` (mặc định 0,2) dừng chạy (exit 2) khi analyzer rơi fallback quá ngưỡng.
+  - Mã băm prompt in ra khi chạy là `310a1f916abe81ed` (analyzer) / `1f89b6e69d3a1add` (generator) — trùng mã ghi ở ticket 12 (chỉ có bản prompt chung).
+  - **Chưa làm (cần người/Arch):** (a) **6 tệp prompt theo model** — không có căn cứ trong ticket để soạn nội dung, nên không tự bịa; khi hai model trở lên dùng chung cặp prompt, harness in cảnh báo; (b) chạy dev thật + kiểm từng hàng số (hai ô còn trống); (c) chứng minh ghim provider tới được OpenRouter.
+  - **Quyết định mở cho kiến trúc sư:** (1) "con số đúng" tính gold provision + cha + **con** (ADR-0021 chỉ nêu cha; thêm con vì gold cấp Khoản/Điều mà số nằm ở Điểm) — nới hơn chữ ADR, đã ghi trong docstring; (2) gold "không thể trúng" (55, 56, 96, 97, 98) **không** bị loại khỏi mẫu RQ3 như ở harness truy hồi; (3) cite R tính 0 cho câu không trích dẫn; cite P chỉ trên câu có trích dẫn.
+
+- **16/10/2026 — kiến trúc sư chốt (review vòng 1) + sửa theo review.**
+  - **Chốt:** (1) "con số đúng" tính cả provision **con**: chấp nhận, nhất quán với luật trúng theo nhánh ADR-0013; **giới hạn:** gold cấp Điều (39/135 gold trong gold-100) làm metric lỏng (gần như mọi con số trong Điều đều "đúng"); addendum ADR-0021 do kiến trúc sư viết. (2) Gold "không thể trúng" **không** loại khỏi mẫu RQ3: chấp nhận (G0/G1 so trên cùng Bằng chứng; trượt truy hồi là chuyện RQ1/RQ2). (3) cite P/R như hiện tại: chấp nhận.
+  - **Đã sửa:** harness in số câu có `y_dinh_dung` khác nhau giữa G0 và G1 theo từng model (analyzer chạy hai lần; lượt đơn generator nhận câu thô nên khác biệt chỉ còn đến từ `y_dinh_dung`) và **N câu ghép cặp** trong dòng paired bootstrap (câu bị Từ chối/không có số ở một chế độ rơi khỏi mẫu); in id embedding + id/revision reranker R1 ở dòng tiêu đề. Test mới `test_dem_cau_co_y_dinh_khac_nhau_giua_g0_va_g1`.
+  - **Ghi nhận:** `embed_index.py` không có hằng revision cho embedding (`EMBED_MODEL` chỉ có tên) nên harness in `revision=?`; R2 (checkpoint-4500) là trọng số cục bộ, không có hằng revision. Muốn báo cáo RQ3 chứng minh được cùng embedding giữa các lượt thì phải ghim revision ở `embed_index` (ngoài phạm vi ticket này).
 
