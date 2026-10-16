@@ -1,4 +1,44 @@
-# HANDOFF — 16/10/2026 (Arch; P3 đóng, P4 còn 07–11, ADR-0024/0025/0026 đã có ticket)
+# HANDOFF — 16/10/2026 (P3 đóng; P4: 02–05 và 12 xong, còn 06–11 và 13–15)
+
+# PHIÊN UBUNTU 16/10/2026 — chốt hợp đồng `chan_boi`, đồng bộ PLAN, xong ticket P4-12 (lớp 2 + lớp 3)
+
+Phiên omp trên **Ubuntu** (4 core — quy ước: không chạy workload nặng ở đây, full suite để Arch). Cây chính, `main` =
+`70cd766` khi bắt đầu.
+
+## ✅ Đã xong trong phiên (đã commit)
+
+1. **Hợp đồng `chan_boi`** (`f250075`): `chan_boi` = **số hiệu lớp phòng thủ injection đã chặn** (1–5, số nguyên), nằm trong
+   `traces.detail`; lượt không bị chặn thì vắng. Ghi ở `CONTEXT.md` (mục "Chặn bởi") + ticket 07 (`= 1`), 14 (`= 4`); ticket 12
+   dùng `= 3`. **Không cần migration**: `detail` là JSONB (`db/app.py::insert_trace`).
+2. **`PLAN.md`** (`9247f5e`): P2/P3 → ✅, P4 → 🔄; bỏ ghi chú sai "R2 thiếu trọng số" (ablation 15/10 đã chốt R2 tắt).
+3. **Ticket 12 — xong, chờ review** (`361c169`): lớp 2 vào `analyzer_prompt.md` + `generator_prompt.md`; cổng lớp 3 là
+   `citation_check.passes_output_gate` (dùng lại luật `[n]` của Kiểm tra trích dẫn), `turn.py` sinh lại một lần → Từ chối +
+   `chan_boi = 3`; G0 **không** đổi. Mã băm prompt mới cho ticket 06 (16 ký tự đầu): analyzer `310a1f916abe81ed`,
+   generator `dee4c791cc7c044c`. Kiểm: `ruff` sạch; 5 tệp test `answer` **93 passed** (trước 79); **chưa chạy full suite**.
+
+## ⚠️ Hai mốc thứ tự: **đã gỡ cả hai**
+
+Lớp 2 đã nằm trong prompt **trước** khi ticket 06 đóng băng mã băm, và lớp 3 đã có trong code **trước** lượt chạy gold ⇒
+ticket 06 và lượt gold không còn chờ ticket 12. Việc còn lại của 06 vẫn là: 6 tệp prompt theo model (phải chứa **nguyên văn**
+hai câu cố định — test `test_prompt_generator_chua_nguyen_van_hai_cau_co_dinh` sẽ đỏ nếu thiếu), chứng minh ghim provider tới
+được OpenRouter, báo tỷ lệ fallback analyzer.
+
+## Việc tiếp theo
+
+1. **Ticket 07** (API SSE + lớp 1, `chan_boi = 1`) — đường găng dài nhất, giờ là việc lớn duy nhất chưa bắt đầu.
+2. **Kiến trúc sư review**: diff `361c169` (lớp 3), diff `b5f7a39` (nợ từ 14/10), kiểm chứng độc lập P3-18.
+3. Sau 07: 08 (lớp 5) → 09 → 10/11; 14 (Jev, `chan_boi = 4`) → 15; 13 (red-team, đếm tỷ lệ chặn theo `chan_boi`).
+4. Chủ dự án: rotate key Stitch + xoá `/tmp/vntl-local-backup-1610/`; key OpenRouter + `LLM_PROVIDER_ORDER`; quyết dòng S3b
+   "nón bảo hiểm"; purge `reference/`.
+
+## Ghi nhận khác
+
+- Luôn viết "lớp 3" cho lớp phòng thủ injection; **`L1`…`L4` để nguyên cho Lớp câu hỏi** (CONTEXT.md đã ghi cảnh báo).
+- Ticket 05 (Comments) nói `turn.py` có `SAMPLE_XA_GIAO`/`SAMPLE_TU_CHOI`; **thực tế chỉ có `SAMPLE_LOI`** — đã ghi lại ở Comments
+  ticket 12 để kiến trúc sư quyết (lõi trả câu mẫu, hay UI render như hiện nay).
+
+---
+
 
 # PHIÊN ARCH 16/10/2026 — kéo code từ Ubuntu, merge `p4-adr0022`, truy nguyên độ trễ, ticket hoá ADR-0024/0025/0026
 
