@@ -30,3 +30,9 @@ Corpus viết số có 0 đứng đầu ("từ 05 km/h", "02 điểm", "07 ngày
 ## Addendum 15/10/2026: cổng đầu ra chống injection
 
 Theo ADR-0025, G1 thêm một điều kiện: câu trả lời phải có ít nhất một `[n]` hợp lệ, trừ khi câu đầu tiên đúng nguyên văn "không tìm thấy căn cứ" hoặc "chưa tìm thấy căn cứ trong lần tra cứu này". Không đạt thì sinh lại một lần; vẫn không đạt thì trả Từ chối mẫu thay vì bản nháp kèm cảnh báo. G0 không đổi. Gold chưa chạy nên thay đổi này không phá tính so sánh; báo cáo đếm riêng số câu bị chuyển thành Từ chối.
+
+## Addendum 16/10/2026: phạm vi "con số đúng" và mẫu RQ3 (chốt khi review ticket P4-06)
+
+- **"Con số đúng" tính trên gold provision, provision cha (lời dẫn) và mọi provision con.** Lý do: text của một Khoản không chứa text các Điểm của nó, mà gold có thể ở cấp Khoản/Điều (ADR-0013). Tính cả con cũng khớp luật trúng theo nhánh của ADR-0013. Giới hạn phải ghi trong báo cáo: với gold cấp Điều (39/135 gold của gold-100), gần như mọi con số trong Điều đều được tính là "đúng", nên metric là **cận trên**.
+- **Không loại gold "không thể trúng"** khỏi mẫu RQ3. G0 và G1 so trên cùng Bằng chứng, nên trượt truy hồi tác động như nhau lên cả hai chế độ; việc loại câu là chuyện của RQ1/RQ2.
+- Analyzer chạy riêng cho từng chế độ, nên harness đếm số câu có ý định đã dùng khác nhau giữa G0 và G1, và in số câu thực sự được ghép cặp trong paired bootstrap.

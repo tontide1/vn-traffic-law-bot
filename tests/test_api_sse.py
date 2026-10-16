@@ -33,8 +33,8 @@ from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter
 from traffic_law_chatbot.api.router import restore_original_acompletion
+from traffic_law_chatbot.answer.turn import SAMPLE_LOI
 from traffic_law_chatbot.retrieval.retriever import Retriever
-
 TEST_SECRET = b"test-secret-salt-12345"
 TEST_PRIMARY_MODEL = "openrouter/google/gemini-3.5-flash-lite"
 TEST_FALLBACK_MODELS = [
@@ -279,8 +279,8 @@ def test_timeout_ghi_trace_error_va_done_kem_trace_id(monkeypatch):
         assert "done" in event_names
 
         error_event = [e[1] for e in events if e[0] == "error"][0]
-        assert "Timeout" in error_event["message"]
-
+        assert error_event["reason"] == "timeout"
+        assert "Timeout" not in error_event["message"]
         done_event = [e[1] for e in events if e[0] == "done"][0]
         assert done_event["status"] == "error"
         assert "trace_id" in done_event
@@ -487,6 +487,7 @@ def test_guest_rate_limit_va_cloudflare(monkeypatch):
                 headers={"CF-Connecting-IP": "10.0.0.99"},
             )
             assert res_limit.status_code == 429
+            assert res_limit.json()["code"] == "vuot_han_muc"
 
         monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
         rate_limiter.reset()
@@ -508,6 +509,7 @@ def test_guest_rate_limit_va_cloudflare(monkeypatch):
                 headers={"CF-Connecting-IP": "1.1.1.1"},
             )
             assert res_a_blocked.status_code == 429
+            assert res_a_blocked.json()["code"] == "vuot_han_muc"
 
             res_b_ok = await client.post(
                 "/api/chat",
@@ -575,6 +577,9 @@ def test_qua_n_request_dong_thoi_tra_429(monkeypatch):
 
             statuses = [r.status_code for r in responses]
             assert statuses.count(429) == 2
+            assert {r.json()["code"] for r in responses if r.status_code == 429} == {
+                "he_thong_ban"
+            }
             assert statuses.count(200) == 2
 
     asyncio.run(_test())
@@ -824,5 +829,371 @@ def test_cau_hoi_rong_tra_422():
             # Chỉ khoảng trắng
             res2 = await client.post("/api/chat", json={"question": "   \n  "})
             assert res2.status_code == 422
+
+
+
+def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
+    """Test 12 (P4-16): Test owner khoá đúng tập khoá payload từng sự kiện SSE.
+
+    Đổi hợp đồng (thêm/bớt/đổi tên khoá) mà không sửa spec + test ⇒ đỏ.
+    """
+    EXPECTED_EVENT_KEYS = {
+        "analyzing": set(),
+        "retrieving": set(),
+        "evidence": {"chunks", "ghi_chu", "degraded", "degraded_reason"},
+        "generating": {"lan", "retry", "loi"},
+        "checking": {"lan"},
+        "answer": {"text", "status", "degraded", "loi"},
+        "refusal": {"text", "status", "reason"},
+        "error": {"message", "reason"},
+        "done": {"status", "trace_id"},
+    }
+    EXPECTED_CHUNK_KEYS = {
+        "n",
+        "chunk_id",
+        "dia_chi",
+        "noi_dung",
+        "doc_id",
+        "so_hieu",
+        "loai_van_ban",
+        "nhan",
+        "dieu",
+        "khoan",
+        "diem",
+        "hieu_luc",
+        "ngay_hieu_luc",
+        "ghi_chu",
+    }
+
+    async def _test():
+        # 1. Luồng bình thường có sinh lại lần 2
+        calls_count = 0
+
+        async def fake_acompletion(**kwargs: Any) -> Any:
+            nonlocal calls_count
+            calls_count += 1
+            messages = kwargs.get("messages", [])
+            system = messages[0]["content"] if messages else ""
+            is_analyzer = (
+                "analyzer" in str(kwargs.get("response_format", ""))
+                or "y_dinh" in system
+            )
+            if is_analyzer:
+                content = json.dumps(
+                    {
+                        "y_dinh": "hoi_luat",
+                        "cau_viet_lai": "Vượt đèn đỏ xe máy phạt bao nhiêu?",
+                        "cau_hoi_con": [],
+                        "loai_phuong_tien": ["xe máy"],
+                        "ten_thuong_goi": [],
+                    },
+                    ensure_ascii=False,
+                )
+            elif calls_count == 2:
+                # Lần sinh 1: con số không có trong trích dẫn để trượt kiểm
+                content = "Người vi phạm bị phạt 99.000.000 đồng [1]."
+            else:
+                # Lần sinh 2: đạt cổng
+                content = "Người tham gia giao thông tuân thủ đèn tín hiệu [1]."
+
+            msg = SimpleNamespace(content=content)
+            choice = SimpleNamespace(message=msg)
+            return SimpleNamespace(
+                choices=[choice],
+                model=kwargs.get("model", TEST_PRIMARY_MODEL),
+                usage={
+                    "prompt_tokens": 50,
+                    "completion_tokens": 30,
+                    "total_tokens": 80,
+                },
+                _hidden_params={"response_cost": 0.0001},
+            )
+
+        monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
+        monkeypatch.setattr(
+            litellm,
+            "completion_cost",
+            lambda completion_response=None, **kwargs: 0.0001,
+        )
+
+        db = _MockDBConn()
+        retriever = Retriever.build(sources={})
+        app = create_app(
+            retriever=retriever,
+            db_conn=db,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+        transport = ASGITransport(app=app)
+
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            resp = await client.post("/api/chat", json={"question": "vượt đèn đỏ"})
+        assert resp.status_code == 200
+        events = _parse_sse(resp.text)
+
+        event_names = [e[0] for e in events]
+        assert "analyzing" in event_names
+        assert "retrieving" in event_names
+        assert "evidence" in event_names
+        assert "generating" in event_names
+        assert "checking" in event_names
+        assert "answer" in event_names
+        assert "done" in event_names
+
+        for ev_name, payload in events:
+            msg = f"Sự kiện {ev_name} sai tập khoá: {set(payload.keys())}"
+            assert set(payload.keys()) == EXPECTED_EVENT_KEYS[ev_name], msg
+            if ev_name == "evidence":
+                assert len(payload["chunks"]) > 0
+                for chunk in payload["chunks"]:
+                    msg = f"Chunk trong evidence sai khoá: {set(chunk.keys())}"
+                    assert set(chunk.keys()) == EXPECTED_CHUNK_KEYS, msg
+
+        # 2. Luồng xã giao
+        async def fake_xa_giao(**kwargs: Any) -> Any:
+            content = json.dumps(
+                {
+                    "y_dinh": "xa_giao",
+                    "cau_viet_lai": "chào bạn",
+                    "cau_hoi_con": [],
+                    "loai_phuong_tien": [],
+                    "ten_thuong_goi": [],
+                },
+                ensure_ascii=False,
+            )
+            msg = SimpleNamespace(content=content)
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=msg)],
+                model=TEST_PRIMARY_MODEL,
+                usage={
+                    "prompt_tokens": 10,
+                    "completion_tokens": 10,
+                    "total_tokens": 20,
+                },
+                _hidden_params={"response_cost": 0.0001},
+            )
+
+        monkeypatch.setattr(litellm, "acompletion", fake_xa_giao)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            resp_xg = await client.post("/api/chat", json={"question": "chào bạn"})
+        assert resp_xg.status_code == 200
+        events_xg = _parse_sse(resp_xg.text)
+        for ev_name, payload in events_xg:
+            assert set(payload.keys()) == EXPECTED_EVENT_KEYS[ev_name]
+
+        # 3. Luồng từ chối lớp 1 (trần độ dài)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            resp_ref = await client.post("/api/chat", json={"question": "a" * 600})
+        assert resp_ref.status_code == 200
+        events_ref = _parse_sse(resp_ref.text)
+        assert [e[0] for e in events_ref] == ["refusal", "done"]
+        for ev_name, payload in events_ref:
+            assert set(payload.keys()) == EXPECTED_EVENT_KEYS[ev_name]
+        assert events_ref[0][1]["reason"] == "vuot_tran_do_dai"
+
+        # 4. Luồng hết ngân sách (budget exceeded)
+        budget_mgr = BudgetManager()
+        budget_mgr.record_cost(2.0)
+        app_budget = create_app(
+            retriever=retriever,
+            budget_manager=budget_mgr,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+        transport_budget = ASGITransport(app=app_budget)
+        async with httpx.AsyncClient(
+            transport=transport_budget, base_url="http://test"
+        ) as client:
+            resp_bg = await client.post("/api/chat", json={"question": "vượt đèn đỏ"})
+        assert resp_bg.status_code == 200
+        events_bg = _parse_sse(resp_bg.text)
+        assert [e[0] for e in events_bg] == ["refusal", "done"]
+        for ev_name, payload in events_bg:
+            assert set(payload.keys()) == EXPECTED_EVENT_KEYS[ev_name]
+        assert events_bg[0][1]["status"] == "budget"
+        assert events_bg[0][1]["reason"] == "het_ngan_sach"
+
+    asyncio.run(_test())
+
+
+def test_evidence_bang_chung_co_cau_truc_tren_artifact_that(monkeypatch):
+    """Test 13 (P4-16): evidence có đủ trường cấu trúc trên artifact thật.
+
+    - Một chunk có effective ⇒ có ngày (151/2024/NĐ-CP có 2025-01-01).
+    - Chunk có Ghi chú hiệu lực ⇒ ghi chú nằm ở đúng chunk đó (Điều 17).
+    - Địa chỉ tách trường Điều/Khoản/Điểm khớp logic display.py.
+    - Thiếu dữ liệu thì để null, không bịa.
+    """
+
+    async def _test():
+        _setup_fake_llm(monkeypatch)
+        db = _MockDBConn()
+        retriever = Retriever.build(sources={})
+        app = create_app(
+            retriever=retriever,
+            db_conn=db,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+        transport = ASGITransport(app=app)
+
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            resp = await client.post("/api/chat", json={"question": "vượt đèn đỏ"})
+        assert resp.status_code == 200
+        events = _parse_sse(resp.text)
+        evidence_event = [e[1] for e in events if e[0] == "evidence"][0]
+
+        chunks = evidence_event["chunks"]
+        assert len(chunks) > 0
+
+        # Kiểm tra chunk 151/2024/NĐ-CP:Điều17 (có ngày hiệu lực và có ghi chú sửa đổi)
+        chunk_151 = next(
+            (c for c in chunks if c["chunk_id"] == "151/2024/NĐ-CP:Điều17"), None
+        )
+        assert chunk_151 is not None, "Phải tìm thấy chunk 151 Điều 17"
+        assert chunk_151["ngay_hieu_luc"] == "2025-01-01"
+        assert chunk_151["doc_id"] == "151/2024/NĐ-CP"
+        assert chunk_151["so_hieu"] == "151/2024/NĐ-CP"
+        assert chunk_151["loai_van_ban"] == "Nghị định"
+        assert chunk_151["nhan"] == "Nghị định 151/2024/NĐ-CP"
+        assert chunk_151["dieu"] == "Điều 17"
+        assert chunk_151["khoan"] is None
+        assert chunk_151["diem"] is None
+        assert chunk_151["hieu_luc"] == "bi_sua_doi"
+        assert len(chunk_151["ghi_chu"]) > 0
+        assert any("sửa đổi" in msg for msg in chunk_151["ghi_chu"])
+
+        # Kiểm tra chunk không có ghi chú (ví dụ 236/2026/NĐ-CP:Điều6)
+        chunk_236 = next(
+            (c for c in chunks if c["chunk_id"] == "236/2026/NĐ-CP:Điều6"), None
+        )
+        if chunk_236 is not None:
+            assert chunk_236["ghi_chu"] == []
+            assert chunk_236["ngay_hieu_luc"] == "2026-07-01"
+            assert chunk_236["dieu"] == "Điều 6"
+            assert chunk_236["khoan"] is None
+
+    asyncio.run(_test())
+
+
+def test_error_khong_lo_chi_tiet_noi_bo_va_trace_giu_nguyen(monkeypatch):
+    """Test 14 (P4-16): error không lộ exception gốc; trace giữ chi tiết."""
+
+    async def _test():
+        _setup_fake_llm(monkeypatch)
+        db = _MockDBConn()
+
+        # 1. Lỗi truy hồi
+        retriever = Retriever.build(sources={})
+        secret_error_retrieval = "SecretInternalDatabaseConnectionFailure_4048"
+
+        def failing_search(*args: Any, **kwargs: Any) -> Any:
+            raise ConnectionError(secret_error_retrieval)
+
+        retriever.search = failing_search
+
+        app = create_app(
+            retriever=retriever,
+            db_conn=db,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+        transport = ASGITransport(app=app)
+
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            resp = await client.post("/api/chat", json={"question": "hỏi luật"})
+        assert resp.status_code == 200
+        events = _parse_sse(resp.text)
+        error_event = [e[1] for e in events if e[0] == "error"][0]
+
+        # Client nhận thông báo thân thiện chung + reason
+        assert error_event["message"] == SAMPLE_LOI
+        assert error_event["reason"] == "loi_truy_hoi"
+        assert secret_error_retrieval not in error_event["message"]
+        assert "ConnectionError" not in error_event["message"]
+
+        # Trace trong DB giữ nguyên tên exception và thông điệp lỗi gốc
+        assert len(db.traces) == 1
+        tr = db.traces[0]
+        assert tr["status"] == "error"
+        assert secret_error_retrieval in tr["detail"]["error"]
+        assert "ConnectionError" in tr["detail"]["error"]
+
+        # 2. Lỗi LLM lần sinh đầu (loi_sinh)
+        retriever_ok = Retriever.build(sources={})
+        secret_error_llm = "SecretLLMAPIKeyQuotaExhausted_9988"
+
+        async def fake_llm_failing(**kwargs: Any) -> Any:
+            messages = kwargs.get("messages", [])
+            system = messages[0]["content"] if messages else ""
+            is_analyzer = (
+                "analyzer" in str(kwargs.get("response_format", ""))
+                or "y_dinh" in system
+            )
+            if is_analyzer:
+                content = json.dumps(
+                    {
+                        "y_dinh": "hoi_luat",
+                        "cau_viet_lai": "câu viết lại",
+                        "cau_hoi_con": [],
+                        "loai_phuong_tien": [],
+                        "ten_thuong_goi": [],
+                    },
+                    ensure_ascii=False,
+                )
+                msg = SimpleNamespace(content=content)
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(message=msg)],
+                    model=TEST_PRIMARY_MODEL,
+                    usage={
+                        "prompt_tokens": 10,
+                        "completion_tokens": 10,
+                        "total_tokens": 20,
+                    },
+                    _hidden_params={"response_cost": 0.0001},
+                )
+            # Generator thất bại
+            raise RuntimeError(secret_error_llm)
+
+        monkeypatch.setattr(litellm, "acompletion", fake_llm_failing)
+        db2 = _MockDBConn()
+        app2 = create_app(
+            retriever=retriever_ok,
+            db_conn=db2,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+        transport2 = ASGITransport(app=app2)
+
+        async with httpx.AsyncClient(
+            transport=transport2, base_url="http://test"
+        ) as client:
+            resp2 = await client.post("/api/chat", json={"question": "hỏi luật"})
+        assert resp2.status_code == 200
+        events2 = _parse_sse(resp2.text)
+        error_event2 = [e[1] for e in events2 if e[0] == "error"][0]
+
+        # Client nhận thông báo thân thiện chung + reason
+        assert error_event2["message"] == SAMPLE_LOI
+        assert error_event2["reason"] == "loi_sinh"
+        assert secret_error_llm not in error_event2["message"]
+        assert "RuntimeError" not in error_event2["message"]
+
+        # Trace trong DB giữ nguyên tên exception và thông điệp lỗi gốc
+        assert len(db2.traces) == 1
+        tr2 = db2.traces[0]
+        assert tr2["status"] == "error"
+        assert secret_error_llm in tr2["detail"]["error"]
+        assert "RuntimeError" in tr2["detail"]["error"]
 
     asyncio.run(_test())

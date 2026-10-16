@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Token màu: sáng = v6 blue pastel; tối = cùng tỷ lệ 90/10 (nguồn: docs/mockup/src/shell.css). */
+:root {
+  --paper: #FAFCFE; --surface: #FFFFFF; --surface-2: #F5F9FD; --dot: #E3EBF6;
+  --ink: #2E3E58; --ink-soft: #4A5A72; --ink-mute: #68788E; --ink-faint: #8296A9; --ink-ghost: #AEBDCC; --ink-body: #34445E;
+  --line: #EDF3FB; --line-2: #E3EBF6; --line-3: #D5E3F5;
+  --brand-50: #F2F7FE; --brand-100: #E7F0FC; --brand-200: #DCE8FA; --brand-400: #60A5FA; --brand-500: #4D94F2; --brand-600: #3B7DD8;
+  --cite-bg: #EAF2FE; --cite-line: #D3E4FB; --cite-text: #3B7DD8;
+  --warn-bg: #FFFBEB; --warn-line: #FDE68A; --warn-title: #92400E; --warn-text: #A16207;
+  --ok: #15803D; --err: #DC2626;
+}
+[data-theme="dark"] {
+  --paper: #0F1520; --surface: #161D2A; --surface-2: #1B2331; --dot: #1E2735;
+  --ink: #E6ECF5; --ink-soft: #C3CEDD; --ink-mute: #9AA8BC; --ink-faint: #7C8AA0; --ink-ghost: #566377; --ink-body: #D3DCE8;
+  --line: #222B3A; --line-2: #2A3446; --line-3: #33405A;
+  --brand-50: #17263B; --brand-100: #1C2F4A; --brand-200: #26406A; --brand-400: #60A5FA; --brand-500: #7DB5FB; --brand-600: #93C2FC;
+  --cite-bg: #1A2A42; --cite-line: #2A4369; --cite-text: #93C2FC;
+  --warn-bg: #2A2312; --warn-line: #5C4A17; --warn-title: #FCD34D; --warn-text: #E5C158;
+  --ok: #4ADE80; --err: #F87171;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--paper); color: var(--ink-soft); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; overflow-x: hidden; }
+
+@layer components {
+  .code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .92em; letter-spacing: -.01em; }
+  .bg-dot-grid { background-color: var(--paper); background-image: radial-gradient(var(--dot) 1.1px, transparent 1.1px); background-size: 22px 22px; }
+  .status { @apply inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft whitespace-nowrap; }
+  .status .dot { @apply w-1.5 h-1.5 rounded-full; background: #60A5FA; }
+  /* Câu trả lời: văn bản thuần, giữ xuống dòng; chỉ [n] thành chip (ADR-0025 lớp 5) */
+  .answer { font-size: 15px; line-height: 1.8; color: var(--ink-body); max-width: 70ch; overflow-wrap: anywhere; }
+  .answer .para + .para, .answer .para + .bullets, .answer .bullets + .para { margin-top: 10px; }
+  .answer .bullets { list-style: disc; padding-left: 20px; }
+  .answer .bullets li + li { margin-top: 6px; }
+  .cite { display: inline-flex; align-items: center; gap: 4px; vertical-align: 2px; margin: 0 2px; padding: 0 7px; height: 20px; border-radius: 4px; background: var(--cite-bg); border: 1px solid var(--cite-line); color: var(--cite-text); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
+  .cite .n { font-weight: 800; }
+  .cite.is-active { background: #60A5FA; border-color: #60A5FA; color: #fff; }
+  .num-warn { background: #FEF3C7; padding: 0 2px; border-radius: 3px; color: #92400E; font-weight: 700; text-decoration: underline dotted #D97706; text-underline-offset: 3px; }
+  .hl { background: var(--cite-bg); border-left: 3px solid #60A5FA; border-radius: 0 8px 8px 0; padding: 8px 12px; color: var(--ink); }
+  .skeleton { background: var(--line); border-radius: 6px; animation: pulse-soft 1.6s infinite ease-in-out; }
+}
+@keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }

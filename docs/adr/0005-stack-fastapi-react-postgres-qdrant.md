@@ -18,3 +18,7 @@ Backend FastAPI chạy in-process cả BM25, embedding (AITeamVN/Vietnamese_Embe
 - Mỗi request có hàng đợi stream SSE riêng (Agentic-RAG-Traffic-Law từng có lỗi dùng hàng đợi global, làm lẫn token giữa các request đồng thời).
 - Truy cập model trên GPU được tuần tự hoá qua một hàng đợi.
 - Backend chạy đúng một worker, để mỗi model chỉ nạp vào VRAM một lần.
+- **Addendum 16/10/2026 (stack frontend, chủ dự án chốt):** React + Vite + TypeScript + Tailwind CSS + Vitest, build tĩnh và
+  serve bằng Nginx. Tailwind ghim **3.4** để chép thẳng class và token (`shell.css`) từ mockup `docs/mockup/src/` (mockup
+  dùng Tailwind 3.4.16). Package manager là npm (commit `package-lock.json`). SSE gọi bằng `fetch` + ReadableStream vì
+  endpoint chat là POST (`EventSource` chỉ hỗ trợ GET); không thêm thư viện SSE.

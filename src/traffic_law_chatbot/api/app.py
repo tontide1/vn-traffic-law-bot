@@ -27,7 +27,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import StreamingResponse
 import psycopg
 
-from traffic_law_chatbot.answer.turn import TurnResult, answer_turn
+from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
 from traffic_law_chatbot.api import config
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
@@ -174,7 +174,10 @@ def create_app(
         if sem.locked():
             return Response(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                content=json.dumps({"detail": "Hệ thống đang bận"}),
+                content=json.dumps(
+                    {"detail": "Hệ thống đang bận", "code": "he_thong_ban"},
+                    ensure_ascii=False,
+                ),
                 media_type="application/json",
             )
         await sem.acquire()
@@ -194,7 +197,10 @@ def create_app(
                 acquired = False
                 return Response(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content=json.dumps({"detail": "Vượt quá giới hạn câu hỏi"}),
+                    content=json.dumps(
+                        {"detail": "Vượt quá giới hạn câu hỏi", "code": "vuot_han_muc"},
+                        ensure_ascii=False,
+                    ),
                     media_type="application/json",
                 )
 
@@ -328,10 +334,14 @@ def create_app(
                     except asyncio.TimeoutError:
                         is_timeout = True
                         error_msg = f"Timeout {timeout_sec} s"
-                        queue.put_nowait(("error", {"message": error_msg}))
+                        queue.put_nowait(
+                            ("error", {"message": SAMPLE_LOI, "reason": "timeout"})
+                        )
                     except Exception as exc:
                         error_msg = f"{type(exc).__name__}: {exc}"
-                        queue.put_nowait(("error", {"message": error_msg}))
+                        queue.put_nowait(
+                            ("error", {"message": SAMPLE_LOI, "reason": "loi_he_thong"})
+                        )
 
                     latency_ms = int((time.perf_counter() - started) * 1000)
 

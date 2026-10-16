@@ -39,7 +39,11 @@ from traffic_law_chatbot.answer.citation_check import (
     check_citations,
     passes_output_gate,
 )
-from traffic_law_chatbot.answer.display import natural_address
+from traffic_law_chatbot.answer.display import (
+    doc_metadata,
+    natural_address,
+    split_provision,
+)
 from traffic_law_chatbot.retrieval.retriever import (
     PROFILES,
     VARIANTS,
@@ -200,9 +204,12 @@ async def answer_turn(
         # Sự kiện cuối vẫn thuộc tập của spec (`answer` | `refusal`); trạng thái của
         # trace/DB mới là `xa_giao` (câu chữ do UI render).
         if analysis.intent == "xa_giao":
-            emit("answer", {"text": "", "status": "xa_giao"})
+            emit(
+                "answer",
+                {"text": "", "status": "xa_giao", "degraded": False, "loi": []},
+            )
             return _finalize("xa_giao", "", None, (), trace, costs, started, emit)
-        emit("refusal", {"text": "", "status": "refusal"})
+        emit("refusal", {"text": "", "status": "refusal", "reason": "ngoai_pham_vi"})
         return _finalize("refusal", "", None, (), trace, costs, started, emit)
 
     # Lượt nối tiếp: generator phải nhận **câu viết lại** ("Còn xe máy thì sao?" một
@@ -217,7 +224,7 @@ async def answer_turn(
     except Exception as exc:  # lỗi truy hồi: kết thúc lượt bằng sự kiện `error`
         ms["retrieval"] = _ms(stamp)
         trace["error"] = f"{type(exc).__name__}: {exc}"
-        emit("error", {"message": trace["error"]})
+        emit("error", {"message": SAMPLE_LOI, "reason": "loi_truy_hoi"})
         return _finalize("error", SAMPLE_LOI, None, (), trace, costs, started, emit)
     ms["retrieval"] = _ms(stamp)
     trace["evidence"] = evidence.trace
@@ -231,18 +238,38 @@ async def answer_turn(
         for chunk in evidence.chunks
     ]
     trace["so_chunk"] = len(evidence.chunks)
+    doc_meta = doc_metadata()
+    chunks_payload = []
+    for n, chunk in enumerate(evidence.chunks, 1):
+        base_doc_id = chunk.doc_id.split("#", 1)[0]
+        meta = doc_meta.get(base_doc_id, {})
+        parts = split_provision(chunk.provision_id)
+        chunks_payload.append(
+            {
+                "n": n,
+                "chunk_id": chunk.chunk_id,
+                "dia_chi": natural_address(chunk.provision_id),
+                "noi_dung": chunk.text,
+                "doc_id": chunk.doc_id,
+                "so_hieu": meta.get("number"),
+                "loai_van_ban": meta.get("kind"),
+                "nhan": meta.get("label"),
+                "dieu": parts["dieu"],
+                "khoan": parts["khoan"],
+                "diem": parts["diem"],
+                "hieu_luc": chunk.status,
+                "ngay_hieu_luc": meta.get("effective"),
+                "ghi_chu": [
+                    note.get("message", "")
+                    for note in evidence.notes
+                    if note.get("provision_id") == chunk.provision_id
+                ],
+            }
+        )
     emit(
         "evidence",
         {
-            "chunks": [
-                {
-                    "n": n,
-                    "chunk_id": chunk.chunk_id,
-                    "dia_chi": natural_address(chunk.provision_id),
-                    "noi_dung": chunk.text,
-                }
-                for n, chunk in enumerate(evidence.chunks, 1)
-            ],
+            "chunks": chunks_payload,
             "ghi_chu": [note.get("message", "") for note in evidence.notes],
             "degraded": evidence.degraded,
             "degraded_reason": evidence.degraded_reason,
@@ -253,13 +280,13 @@ async def answer_turn(
 
     def fail(exc: Exception) -> TurnResult:
         trace["error"] = f"{type(exc).__name__}: {exc}"
-        emit("error", {"message": trace["error"]})
+        emit("error", {"message": SAMPLE_LOI, "reason": "loi_sinh"})
         return _finalize("error", SAMPLE_LOI, evidence, (), trace, costs, started, emit)
 
     # Cổng đầu ra lớp 3 (ADR-0025) chỉ áp cho G1; G0 giữ định nghĩa cũ để đo RQ3.
     dat_cong = True
     try:
-        emit("generating", {"lan": 1})
+        emit("generating", {"lan": 1, "retry": False, "loi": []})
         stamp = time.perf_counter()
         answer = await generator.generate(
             cau_hoi_generator,
@@ -360,7 +387,10 @@ async def answer_turn(
     # không có `[n]` hợp lệ, tức không đối chiếu được với Bằng chứng.
     if not dat_cong:
         trace["chan_boi"] = 3
-        emit("refusal", {"text": "", "status": "refusal"})
+        emit(
+            "refusal",
+            {"text": "", "status": "refusal", "reason": "khong_dat_cong"},
+        )
         return _finalize("refusal", "", evidence, (), trace, costs, started, emit)
 
     status = "answer_warning" if errors else "answer"
