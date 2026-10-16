@@ -42,14 +42,37 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 
 **Status:** ready-for-agent
 
-- [ ] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
-- [ ] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
-- [ ] Đi tắt: test từng điều kiện — thiếu **một** điều kiện bất kỳ ⇒ rơi về pipeline
-- [ ] Jev lỗi **và** Jev timeout: pipeline, trace ghi nhánh + lý do; không có lượt nào hỏng vì Jev
+- [x] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
+- [x] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
+- [x] Đi tắt: test từng điều kiện — thiếu **một** điều kiện bất kỳ ⇒ rơi về pipeline
+- [x] Jev lỗi **và** Jev timeout: pipeline, trace ghi nhánh + lý do; không có lượt nào hỏng vì Jev
 - [ ] Q4: câu injection ≥ ngưỡng ⇒ Từ chối mẫu; **không** từ chối nhầm câu hỏi thật (số trên dev ghi vào Comments)
 - [ ] Câu trả lời dựng sẵn: 30 câu, có mã Bản corpus + model + mã băm prompt; đổi mã Bản corpus ⇒ không câu nào được dùng
-- [ ] `trace["jev"]` đủ trường; chi phí Jev vào trần ngân sách ngày
+- [x] `trace["jev"]` đủ trường; chi phí Jev vào trần ngân sách ngày
 - [ ] Docs API Jev đã tra bằng ctx7 và ghi nguồn + ngày vào Comments
-- [ ] `uv run ruff check` sạch
+- [x] `uv run ruff check` sạch
 
 ## Comments
+
+### 16/10/2026 — làm trên Ubuntu với Jev giả (nhánh `p4-14-jev-gate`)
+- **Chưa viết HTTP tới TypeSafe**: `ctx7` lỗi `Invalid API key` (cả khi bỏ `CONTEXT7_API_KEY`), nên `jev.ask_jev` cố ý
+  `raise NotImplementedError("chờ docs ctx7")`; chữ ký + kiểu `JevResult`/`JevError` đã cố định, ticket 15 dùng lại.
+  Ô "Docs API Jev đã tra bằng ctx7" **để trống**.
+- Code: `answer/jev.py` (kiểu, `decide`, `JevGate`, env), `answer/prebuilt.py` (định dạng lưu, `top_k`, `record_from_turn`),
+  cắm ở `answer/turn.py` (`answer_turn(jev_gate=...)`; `None` ⇒ theo env, mặc định tắt), `scripts/gen_prebuilt.py`.
+- Chi phí Jev vào `trace["chi_phi"]["total_usd"]` ⇒ `api/app.py` cộng vào `BudgetManager` như mọi chi phí LLM (test ở mức `answer_turn`).
+- Ngưỡng **tạm** (`Thresholds`: Q1 0,9 · Q2 0,9 · Q4 0,5 · sàn điểm khớp 0,6) và danh sách loại xe Q3 `VEHICLE_CHOICES` chưa
+  đối chiếu corpus: chọn trên dev set có cặp gần giống cố ý cần key TypeSafe + Arch.
+- Còn trống: Q4 "không từ chối nhầm" trên dev; 30 câu dựng sẵn (cần LLM thật + chủ dự án duyệt, đặt `approved=true`; kiểm
+  rời gold set ADR-0009 bằng tay); `top_k` với tín hiệu dense thật (mới có điểm BM25 + hook `dense`); số vận hành thật.
+- Lưu ý: turn bị chặn sớm / đi tắt không có `trace["analyzer"]` (`scripts/eval_answer.py` đọc khoá này) — harness chạy Jev tắt nên không đụng.
+
+### 16/10/2026 — sửa theo review vòng 1
+- `answer_turn(jev_gate=None)` ⇒ **không Jev** (không đọc env): harness RQ3/gold luôn tắt Jev. `create_app` dựng `JevGate`
+  **một lần** (`jev.from_env()`, hoặc tham số `jev_gate` cho test) và truyền vào mỗi lượt ⇒ bộ câu dựng sẵn + BM25 nạp một lần.
+- **Quyết định (ADR im lặng về lịch sử):** lượt có `history` thì chỉ Q4 được chặn; chặn sớm và đi tắt rơi về pipeline, trace
+  `jev.ly_do = "co_lich_su"` (Jev chỉ thấy câu thô, analyzer mới có lịch sử).
+- Spec bảng SSE: thêm `reason: "injection"` cho `refusal` (lớp 4). Frontend `TurnView.tsx:169-173` chưa có nhánh riêng cho
+  `injection`: rơi vào thông báo "ngoài phạm vi" mặc định (hiển thị được, chưa sửa frontend). Nên cân nhắc một câu riêng.
+- Test SSE: `chan_q4` (refusal.reason, `chan_boi=4`, 0 lần gọi LLM, `trace_id`), `di_tat` (thứ tự sự kiện, chunk cùng bộ trường
+  với pipeline, 0 lần gọi LLM), `create_app` dựng bank một lần qua 3 request.

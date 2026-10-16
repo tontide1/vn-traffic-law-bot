@@ -1,0 +1,291 @@
+"""Cổng quyết định Jev đầu lượt (ADR-0024) + tín hiệu injection lớp 4 (ADR-0025 mục 4).
+
+Một lần gọi Jev (TypeSafe) trả xác suất cho bốn câu hỏi: Q1 ý định, Q2 khớp Câu trả lời
+dựng sẵn (top-k + "không khớp"), Q3 loại phương tiện, Q4 injection.
+`decide` là hàm thuần chọn nhánh: `chan_q4` | `chan_som` | `di_tat` | `pipeline`.
+Jev không bao giờ chặn đường chính: lỗi/timeout/hết quota ⇒ `pipeline` (xử ở
+`JevGate.run`, không ném lỗi).
+
+**Chưa có HTTP thật**: `ask_jev` chờ docs API TypeSafe tra bằng ctx7 (key ctx7 hỏng ở
+16/10/2026) nên cố ý `raise NotImplementedError`; không đoán endpoint/payload/schema.
+Mọi thứ khác nhận hàm gọi qua tham số `ask` để test bơm Jev giả; ticket 15 dùng lại
+`ask_jev` + `JevResult`.
+
+Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY`,
+`JEV_TIMEOUT_SECONDS` (mặc định 1), các ngưỡng `JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`.
+Ngưỡng dưới đây là **giá trị tạm** chưa chọn trên dev set (cần key + Arch).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import time
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+
+from traffic_law_chatbot.answer.prebuilt import PrebuiltBank, Prebuilt
+
+__all__ = [
+    "KHONG_KHOP",
+    "KHONG_RO",
+    "VEHICLE_CHOICES",
+    "Decision",
+    "JevGate",
+    "JevError",
+    "JevResult",
+    "Thresholds",
+    "ask_jev",
+    "decide",
+    "from_env",
+]
+
+logger = logging.getLogger(__name__)
+
+ENABLED_ENV = "JEV_ENABLED"
+API_KEY_ENV = "JEV_API_KEY"
+TIMEOUT_ENV = "JEV_TIMEOUT_SECONDS"
+TOP_K = 5
+KHONG_KHOP = "khong_khop"
+KHONG_RO = "khong_ro"
+INTENTS = ("hoi_luat", "xa_giao", "ngoai_pham_vi")
+# ponytail: danh sách tạm; đối chiếu với loại xe trong corpus khi chọn ngưỡng trên dev.
+VEHICLE_CHOICES = ("xe máy", "ô tô", "xe đạp", "xe đạp máy", "xe máy chuyên dùng")
+_TRUE = {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
+class Thresholds:
+    """Ngưỡng tạm (chưa chọn trên dev set); ghi đè bằng env `JEV_THRESHOLD_*`."""
+
+    intent: float = 0.9  # Q1 chặn sớm
+    match: float = 0.9  # Q2 đi tắt
+    injection: float = 0.5  # Q4 Từ chối
+    match_floor: float = 0.6  # sàn điểm khớp truy hồi (0–1)
+
+    @classmethod
+    def from_env(cls) -> Thresholds:
+        def get(name: str, default: float) -> float:
+            try:
+                return float(os.environ.get(name, default))
+            except ValueError:
+                return default
+
+        d = cls()
+        return cls(
+            intent=get("JEV_THRESHOLD_INTENT", d.intent),
+            match=get("JEV_THRESHOLD_MATCH", d.match),
+            injection=get("JEV_THRESHOLD_INJECTION", d.injection),
+            match_floor=get("JEV_MATCH_FLOOR", d.match_floor),
+        )
+
+
+@dataclass(frozen=True)
+class JevResult:
+    """Kết quả một lần gọi Jev: xác suất Q1–Q3 theo lựa chọn, xác suất Q4, ms, phí."""
+
+    intent: Mapping[str, float]  # Q1: INTENTS
+    match: Mapping[str, float]  # Q2: id câu dựng sẵn + KHONG_KHOP
+    vehicle: Mapping[str, float]  # Q3: VEHICLE_CHOICES + KHONG_RO
+    injection: float  # Q4
+    ms: float = 0.0
+    cost_usd: float | None = None
+
+
+class JevError(Exception):
+    """Lỗi Jev có lý do định danh: `loi` | `het_quota` | `timeout`."""
+
+    def __init__(self, reason: str, detail: str = "") -> None:
+        super().__init__(detail or reason)
+        self.reason = reason
+
+
+async def ask_jev(
+    question: str,
+    *,
+    candidates: Sequence[tuple[str, str]],
+    timeout: float,
+    api_key: str,
+) -> JevResult:
+    """Gọi TypeSafe/Jev một lần cho Q1–Q4.
+
+    `candidates` = [(id, câu hỏi dựng sẵn)] là các lựa chọn của Q2.
+
+    Ném `JevError` (`het_quota`, `loi`) khi API lỗi; timeout do `JevGate` cắt.
+    """
+    raise NotImplementedError(
+        "chờ docs ctx7: chưa tra được docs TypeSafe/Jev, không đoán endpoint/payload"
+    )
+
+
+Ask = Callable[..., Awaitable[JevResult]]
+
+
+@dataclass(frozen=True)
+class Decision:
+    """Nhánh đã chọn + lý do; `record` có khi nhánh là `di_tat`."""
+
+    branch: str  # chan_q4 | chan_som | di_tat | pipeline
+    reason: str
+    record: Prebuilt | None = None
+    q2_prob: float | None = None
+    match_score: float | None = None
+
+
+def _argmax(probs: Mapping[str, float]) -> tuple[str | None, float]:
+    if not probs:
+        return None, 0.0
+    key = max(probs, key=probs.__getitem__)
+    return key, probs[key]
+
+
+def decide(
+    result: JevResult,
+    scores: Mapping[str, float],
+    bank: PrebuiltBank,
+    *,
+    corpus_code: str,
+    co_dia_chi: bool,
+    co_lich_su: bool = False,
+    th: Thresholds,
+) -> Decision:
+    """Chọn nhánh theo ADR-0024; `scores` = điểm khớp truy hồi (0–1) theo id."""
+    # Lớp 4: Q4 cao ⇒ Từ chối. Q4 thấp KHÔNG là bằng chứng an toàn, chỉ là không chặn.
+    if result.injection >= th.injection:
+        return Decision("chan_q4", "q4_vuot_nguong")
+
+    # Jev chỉ thấy câu thô: "Còn xe máy thì sao?" cần lịch sử mà chỉ analyzer có.
+    if co_lich_su:
+        return Decision("pipeline", "co_lich_su")
+
+    y_dinh, p_y = _argmax(result.intent)
+    if y_dinh in ("xa_giao", "ngoai_pham_vi") and p_y >= th.intent:
+        if co_dia_chi:  # ADR-0004: tra theo cấu trúc không phụ thuộc ý định
+            return Decision("pipeline", "co_dia_chi")
+        return Decision("chan_som", y_dinh)
+
+    chon, p_chon = _argmax(result.match)
+    if chon is None or chon == KHONG_KHOP:
+        return Decision("pipeline", "q2_khong_khop", q2_prob=p_chon)
+    if p_chon < th.match:
+        return Decision("pipeline", "q2_duoi_nguong", q2_prob=p_chon)
+    record = bank.get(chon)
+    if record is None:
+        return Decision("pipeline", "q2_id_la", q2_prob=p_chon)
+    score = scores.get(chon, 0.0)
+    if score < th.match_floor:
+        return Decision(
+            "pipeline", "diem_khop_duoi_san", q2_prob=p_chon, match_score=score
+        )
+    if record.corpus != corpus_code:
+        return Decision(
+            "pipeline", "khac_ban_corpus", q2_prob=p_chon, match_score=score
+        )
+    if record.vehicle != "tat_ca":
+        loai, _ = _argmax(result.vehicle)
+        if loai != record.vehicle:
+            return Decision(
+                "pipeline", "q3_khac_loai_xe", q2_prob=p_chon, match_score=score
+            )
+    return Decision("di_tat", "du_dieu_kien", record, p_chon, score)
+
+
+@dataclass
+class JevGate:
+    """Gói client + bộ câu dựng sẵn + ngưỡng; `run` không bao giờ ném lỗi Jev."""
+
+    bank: PrebuiltBank
+    ask: Ask = ask_jev
+    api_key: str = ""
+    timeout: float = 1.0
+    thresholds: Thresholds = field(default_factory=Thresholds)
+    top_k: int = TOP_K
+
+    async def run(
+        self,
+        question: str,
+        *,
+        corpus_code: str,
+        co_dia_chi: bool,
+        co_lich_su: bool = False,
+    ) -> tuple[Decision, dict, float | None]:
+        """Trả (quyết định, `trace["jev"]`, chi phí USD hoặc None khi không có)."""
+        top = self.bank.top_k(question, self.top_k)
+        scores = {c.record.id: c.score for c in top}
+        trace: dict = {
+            "ung_vien": [c.record.id for c in top],
+            "diem_khop": scores,
+            "nguong": vars(self.thresholds),
+        }
+        started = time.perf_counter()
+        try:
+            result = await asyncio.wait_for(
+                self.ask(
+                    question,
+                    candidates=[(c.record.id, c.record.question) for c in top],
+                    timeout=self.timeout,
+                    api_key=self.api_key,
+                ),
+                timeout=self.timeout,
+            )
+        except asyncio.TimeoutError:
+            ly_do = "timeout"
+        except JevError as exc:
+            ly_do = exc.reason
+        except (
+            Exception
+        ) as exc:  # không lượt nào hỏng vì Jev (kể cả NotImplementedError)
+            ly_do = "loi"
+            trace["loi"] = f"{type(exc).__name__}: {exc}"
+        else:
+            ms = round((time.perf_counter() - started) * 1000, 3)
+            decision = decide(
+                result,
+                scores,
+                self.bank,
+                corpus_code=corpus_code,
+                co_dia_chi=co_dia_chi,
+                co_lich_su=co_lich_su,
+                th=self.thresholds,
+            )
+            trace.update(
+                q1=dict(result.intent),
+                q2=dict(result.match),
+                q3=dict(result.vehicle),
+                q4=result.injection,
+                nhanh=decision.branch,
+                ly_do=decision.reason,
+                ms=ms,
+                cost_usd=result.cost_usd,
+            )
+            if decision.record:
+                trace["cau_dung_san"] = decision.record.id
+            return decision, trace, result.cost_usd
+        trace.update(
+            nhanh="pipeline",
+            ly_do=ly_do,
+            ms=round((time.perf_counter() - started) * 1000, 3),
+            cost_usd=None,
+        )
+        return Decision("pipeline", ly_do), trace, None
+
+
+def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
+    """`JevGate` theo env; `None` khi `JEV_ENABLED` tắt (mặc định) hoặc thiếu khoá."""
+    if os.environ.get(ENABLED_ENV, "").strip().lower() not in _TRUE:
+        return None
+    key = os.environ.get(API_KEY_ENV, "")
+    if not key:
+        logger.warning("%s bật nhưng thiếu %s: bỏ qua Jev", ENABLED_ENV, API_KEY_ENV)
+        return None
+    try:
+        timeout = float(os.environ.get(TIMEOUT_ENV, "1"))
+    except ValueError:
+        timeout = 1.0
+    return JevGate(
+        bank=bank if bank is not None else PrebuiltBank.from_env(),
+        api_key=key,
+        timeout=timeout,
+        thresholds=Thresholds.from_env(),
+    )

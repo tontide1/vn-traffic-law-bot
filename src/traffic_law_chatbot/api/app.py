@@ -27,6 +27,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import StreamingResponse
 import psycopg
 
+from traffic_law_chatbot.answer import jev
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
 from traffic_law_chatbot.api import config
 from traffic_law_chatbot.api.budget import BudgetManager
@@ -55,6 +56,7 @@ def create_app(
     db_conn: Any | None = None,
     llm_model: str | None = None,
     fallback_models: list[str] | None = None,
+    jev_gate: jev.JevGate | None = None,
 ) -> FastAPI:
     """Factory tạo FastAPI application (B3: không tạo app ở cấp module)."""
 
@@ -128,6 +130,8 @@ def create_app(
     app.state.db_conn = db_conn
     app.state.guest_ip_secret = _secret
     app.state.llm_model = _primary_model
+    # Cổng Jev dựng một lần (nạp bộ dựng sẵn + BM25 một lần); tắt mặc định (ADR-0024).
+    app.state.jev_gate = jev_gate or jev.from_env()
     app.state.background_tasks = set()
 
     def _get_semaphore() -> asyncio.Semaphore:
@@ -328,6 +332,7 @@ def create_app(
                                 retriever=current_retriever,
                                 on_event=on_event,
                                 model=app.state.llm_model,
+                                jev_gate=app.state.jev_gate,
                             ),
                             timeout=timeout_sec,
                         )
