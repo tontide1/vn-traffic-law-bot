@@ -59,8 +59,8 @@ http.createServer(async (req, res) => {
   const body = JSON.parse(raw || "{}");
   console.log("chat", JSON.stringify({ question: body.question, history: (body.history ?? []).length }));
   const q = body.question ?? "";
-  if (q.toLowerCase().includes("bận")) return json(res, 429, { detail: "Hệ thống đang bận" });
-  if (q.toLowerCase().includes("hạn mức")) return json(res, 429, { detail: "Vượt quá giới hạn câu hỏi" });
+  if (q.toLowerCase().includes("bận")) return json(res, 429, { detail: "Hệ thống đang bận", code: "he_thong_ban" });
+  if (q.toLowerCase().includes("hạn mức")) return json(res, 429, { detail: "Vượt quá giới hạn câu hỏi", code: "vuot_han_muc" });
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
   const hold = q.toLowerCase().includes("chậm"); // dừng ở bước "viết" để chụp trạng thái đang chạy
   for (const { name, data } of scenario(q)) {

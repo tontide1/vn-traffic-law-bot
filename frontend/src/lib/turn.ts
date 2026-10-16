@@ -1,3 +1,4 @@
+import { ApiError } from "./sse";
 import type { Turn, SseEvent } from "./types";
 
 export function newTurn(question: string): Turn {
@@ -34,4 +35,11 @@ export function historyPayload(turns: Turn[]): [string, string][] {
     .filter((t) => (t.status === "answer" || t.status === "answer_warning") && t.text)
     .slice(-6)
     .map((t) => [t.question, t.text]);
+}
+
+/** Lỗi HTTP trước khi mở stream → lý do hiển thị. 429 phân biệt bằng `code` (spec: "Response HTTP trước khi mở stream"). */
+export function httpErrorReason(e: unknown): "busy" | "limit" | "mat_ket_noi" {
+  if (!(e instanceof ApiError)) return "mat_ket_noi";
+  if (e.status !== 429) return "mat_ket_noi";
+  return e.code === "vuot_han_muc" ? "limit" : "busy"; // 429 không rõ mã: coi là bận, thử lại sau
 }

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { applyEvent, historyPayload, newTurn } from "./turn";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyEvent, historyPayload, httpErrorReason, newTurn } from "./turn";
+import { ApiError, postChat } from "./sse";
 import { groupByDay } from "./history";
 import type { SseEvent, Turn } from "./types";
 
@@ -33,5 +34,27 @@ describe("lượt hỏi–đáp", () => {
     expect(g.map(([k, v]) => [k, v.map((x) => x.id)])).toEqual([
       ["Hôm nay", ["a"]], ["Hôm qua", ["b"]], ["7 ngày trước", ["c"]], ["Cũ hơn", ["d"]],
     ]);
+  });
+});
+
+describe("429 trước khi mở stream", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const respond = (status: number, body: unknown) =>
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+
+  it.each([
+    ["he_thong_ban", "busy"],
+    ["vuot_han_muc", "limit"],
+  ])("code %s → %s, bất kể câu chữ detail", async (code, reason) => {
+    respond(429, { detail: "câu chữ bất kỳ", code });
+    const err = await postChat({ question: "q", history: [] }).next().catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(httpErrorReason(err)).toBe(reason);
+  });
+
+  it("429 không có code → busy; lỗi khác → mất kết nối", async () => {
+    expect(httpErrorReason(new ApiError(429, "Vượt quá giới hạn câu hỏi"))).toBe("busy");
+    expect(httpErrorReason(new ApiError(500, ""))).toBe("mat_ket_noi");
+    expect(httpErrorReason(new TypeError("Failed to fetch"))).toBe("mat_ket_noi");
   });
 });

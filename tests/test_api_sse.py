@@ -487,6 +487,7 @@ def test_guest_rate_limit_va_cloudflare(monkeypatch):
                 headers={"CF-Connecting-IP": "10.0.0.99"},
             )
             assert res_limit.status_code == 429
+            assert res_limit.json()["code"] == "vuot_han_muc"
 
         monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
         rate_limiter.reset()
@@ -508,6 +509,7 @@ def test_guest_rate_limit_va_cloudflare(monkeypatch):
                 headers={"CF-Connecting-IP": "1.1.1.1"},
             )
             assert res_a_blocked.status_code == 429
+            assert res_a_blocked.json()["code"] == "vuot_han_muc"
 
             res_b_ok = await client.post(
                 "/api/chat",
@@ -575,6 +577,9 @@ def test_qua_n_request_dong_thoi_tra_429(monkeypatch):
 
             statuses = [r.status_code for r in responses]
             assert statuses.count(429) == 2
+            assert {r.json()["code"] for r in responses if r.status_code == 429} == {
+                "he_thong_ban"
+            }
             assert statuses.count(200) == 2
 
     asyncio.run(_test())

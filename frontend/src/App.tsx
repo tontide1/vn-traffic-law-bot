@@ -7,8 +7,8 @@ import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { TurnView } from "./components/TurnView";
 import { loadHistory, saveHistory } from "./lib/history";
-import { ApiError, postChat } from "./lib/sse";
-import { abortTurn, applyEvent, historyPayload, newTurn } from "./lib/turn";
+import { postChat } from "./lib/sse";
+import { abortTurn, applyEvent, historyPayload, httpErrorReason, newTurn } from "./lib/turn";
 import type { Conversation, Turn } from "./lib/types";
 
 const THEME_KEY = "tlc.theme";
@@ -66,9 +66,7 @@ export function App() {
       patchTurn(id, turn.id, (t) => abortTurn(t, "mat_ket_noi")); // hết stream mà chưa có `done`
     } catch (e) {
       if (ac.signal.aborted) patchTurn(id, turn.id, (t) => abortTurn(t, "da_dung"));
-      else if (e instanceof ApiError && e.status === 429)
-        patchTurn(id, turn.id, (t) => ({ ...abortTurn(t, "mat_ket_noi"), errorReason: /bận/i.test(e.detail) ? "busy" : "limit" }));
-      else patchTurn(id, turn.id, (t) => abortTurn(t, "mat_ket_noi"));
+      else patchTurn(id, turn.id, (t) => ({ ...abortTurn(t, "mat_ket_noi"), errorReason: httpErrorReason(e) }));
     } finally {
       abortRef.current = null;
       setBusy(false);

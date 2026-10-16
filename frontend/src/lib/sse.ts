@@ -51,7 +51,7 @@ export function createSseParser(onMessage: (event: string, data: string) => void
 
 /** HTTP lỗi trước khi mở stream (vd. 429 hệ thống bận / vượt hạn mức guest). */
 export class ApiError extends Error {
-  constructor(public status: number, public detail: string) {
+  constructor(public status: number, public detail: string, public code: string | null = null) {
     super(`HTTP ${status}: ${detail}`);
   }
 }
@@ -100,12 +100,15 @@ export async function* postChat(body: ChatBody, signal?: AbortSignal): AsyncGene
   });
   if (!res.ok || !res.body) {
     let detail = "";
+    let code: string | null = null;
     try {
-      detail = String((await res.json()).detail ?? "");
+      const j = await res.json();
+      detail = typeof j.detail === "string" ? j.detail : "";
+      code = typeof j.code === "string" ? j.code : null;
     } catch {
       /* không phải JSON */
     }
-    throw new ApiError(res.status, detail);
+    throw new ApiError(res.status, detail, code);
   }
   yield* readSse(res.body);
 }

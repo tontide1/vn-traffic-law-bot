@@ -174,7 +174,10 @@ def create_app(
         if sem.locked():
             return Response(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                content=json.dumps({"detail": "Hệ thống đang bận"}),
+                content=json.dumps(
+                    {"detail": "Hệ thống đang bận", "code": "he_thong_ban"},
+                    ensure_ascii=False,
+                ),
                 media_type="application/json",
             )
         await sem.acquire()
@@ -194,7 +197,10 @@ def create_app(
                 acquired = False
                 return Response(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content=json.dumps({"detail": "Vượt quá giới hạn câu hỏi"}),
+                    content=json.dumps(
+                        {"detail": "Vượt quá giới hạn câu hỏi", "code": "vuot_han_muc"},
+                        ensure_ascii=False,
+                    ),
                     media_type="application/json",
                 )
 

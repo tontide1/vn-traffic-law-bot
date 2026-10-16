@@ -122,6 +122,18 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 - `ngay_hieu_luc`: `str | null` (ngày có hiệu lực của văn bản từ `documents.jsonl`, ví dụ `"2025-01-01"`; thiếu thì `null`)
 - `ghi_chu`: `list[str]` (danh sách ghi chú hiệu lực gắn riêng cho chunk này từ `Evidence.notes`, lọc theo `provision_id`)
 
+### Response HTTP trước khi mở stream (POST `/api/chat`)
+
+Các lỗi này trả JSON thường (không phải SSE), nên client xử lý theo mã HTTP, không chờ sự kiện `error`/`done`.
+
+| HTTP | Tình huống | Body JSON | Ghi chú |
+|---|---|---|---|
+| 429 | Quá N request đồng thời (`MAX_CONCURRENT_REQUESTS`) | `{"detail": "Hệ thống đang bận", "code": "he_thong_ban"}` | Client phân biệt bằng `code`, không dò `detail`; thử lại sau ít phút. |
+| 429 | Guest vượt hạn mức theo giờ theo IP (`GUEST_HOURLY_LIMIT`) | `{"detail": "Vượt quá giới hạn câu hỏi", "code": "vuot_han_muc"}` | Như trên. |
+| 422 | Câu hỏi rỗng / chỉ khoảng trắng, hoặc sai schema `ChatRequest` | `{"detail": [...]}` (chuẩn FastAPI, không có `code`) | Frontend chặn gửi câu rỗng nên không gặp trong luồng thường. |
+
+`detail` giữ nguyên để hiển thị/gỡ lỗi; mã ổn định là `code`.
+
 ### Bảng quy ước lỗi và huỷ (Ticket P4-16)
 
 | Tình huống lỗi / huỷ | Sự kiện SSE tới client | Trạng thái lượt (`status`) | Hành vi hệ thống & Trace |
