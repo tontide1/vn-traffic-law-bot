@@ -173,6 +173,8 @@ async def analyze(
         except Exception:  # model local / không có bảng giá
             cost = None
         data = _parse(content)
+        if resp_model and resp_model != effective_model:
+            _, prompt_sha256 = prompts.prompt_for("analyzer", resp_model)
     except Exception as e:  # lỗi gọi hoặc sai schema → hoi_luat + câu thô
         return Analysis(
             intent="hoi_luat",
