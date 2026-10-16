@@ -49,7 +49,7 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 - [ ] Q4: câu injection ≥ ngưỡng ⇒ Từ chối mẫu; **không** từ chối nhầm câu hỏi thật (số trên dev ghi vào Comments)
 - [ ] Câu trả lời dựng sẵn: 30 câu, có mã Bản corpus + model + mã băm prompt; đổi mã Bản corpus ⇒ không câu nào được dùng
 - [x] `trace["jev"]` đủ trường; chi phí Jev vào trần ngân sách ngày
-- [ ] Docs API Jev đã tra bằng ctx7 và ghi nguồn + ngày vào Comments
+- [x] Docs API Jev đã tra bằng ctx7 và ghi nguồn + ngày vào Comments
 - [x] `uv run ruff check` sạch
 
 ## Comments
@@ -76,3 +76,15 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
   `injection`: rơi vào thông báo "ngoài phạm vi" mặc định (hiển thị được, chưa sửa frontend). Nên cân nhắc một câu riêng.
 - Test SSE: `chan_q4` (refusal.reason, `chan_boi=4`, 0 lần gọi LLM, `trace_id`), `di_tat` (thứ tự sự kiện, chunk cùng bộ trường
   với pipeline, 0 lần gọi LLM), `create_app` dựng bank một lần qua 3 request.
+
+### 16/10/2026 — thân `ask_jev` (nhánh `p4-14-jev-http`)
+- **Nguồn docs (ctx7, 16/10/2026):** `/typesafe-docs/typesafeai` (docs chính thức; `docs/09-api-reference.md`,
+  `14-cheatsheet.md`, `15-faq.md`, `10-sdk-python.md`). Cũng có `/websites/typesafe_ai`, `/typesafe-ai/typesafe-sdk-python` (không dùng).
+- Hợp đồng: `POST https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer <key>`, body `{state, model:"jev-latest",
+  questions:{id:{type, instructions, criteria}}}`; choice trả `probabilities` (tổng ≈ 1), noul trả `noul` ∈ [0,1],
+  `usage.input_tokens`. Lỗi: 401/422/429/529; giá $0,042/triệu token đầu vào, đầu ra miễn phí; giới hạn 255 lựa chọn, 64k token.
+- Dùng **httpx** (một request JSON; SDK Python không đáng thêm phụ thuộc). `httpx==0.28.1` chuyển từ `dev` sang `dependencies`
+  (đã là phụ thuộc của litellm). Chi phí = `input_tokens × 0,042e-6` (API không trả chi phí). 429/529 ⇒ `het_quota`
+  (docs **không có mã riêng cho hết quota**, chỉ có 429 rate limit); timeout httpx ⇒ `timeout`; còn lại ⇒ `loi`.
+- Chưa chạy thật với key (không đọc `.env`); độ trễ/ngưỡng/số thật vẫn cần máy có key + mạng. Ô Q4 "không từ chối nhầm"
+  trên dev và 30 câu dựng sẵn vẫn để trống.

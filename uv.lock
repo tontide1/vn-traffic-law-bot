@@ -1717,6 +1717,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "litellm" },
     { name = "pdfminer-six" },
     { name = "psycopg", extra = ["binary"] },
@@ -1726,7 +1727,6 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -1741,7 +1741,7 @@ embed = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = "==0.143.2" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = "==0.28.1" },
+    { name = "httpx", specifier = "==0.28.1" },
     { name = "litellm", specifier = "==1.104.0" },
     { name = "pdfminer-six", specifier = "==20260107" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.2.10" },
