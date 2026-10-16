@@ -66,3 +66,13 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 - Còn trống: Q4 "không từ chối nhầm" trên dev; 30 câu dựng sẵn (cần LLM thật + chủ dự án duyệt, đặt `approved=true`; kiểm
   rời gold set ADR-0009 bằng tay); `top_k` với tín hiệu dense thật (mới có điểm BM25 + hook `dense`); số vận hành thật.
 - Lưu ý: turn bị chặn sớm / đi tắt không có `trace["analyzer"]` (`scripts/eval_answer.py` đọc khoá này) — harness chạy Jev tắt nên không đụng.
+
+### 16/10/2026 — sửa theo review vòng 1
+- `answer_turn(jev_gate=None)` ⇒ **không Jev** (không đọc env): harness RQ3/gold luôn tắt Jev. `create_app` dựng `JevGate`
+  **một lần** (`jev.from_env()`, hoặc tham số `jev_gate` cho test) và truyền vào mỗi lượt ⇒ bộ câu dựng sẵn + BM25 nạp một lần.
+- **Quyết định (ADR im lặng về lịch sử):** lượt có `history` thì chỉ Q4 được chặn; chặn sớm và đi tắt rơi về pipeline, trace
+  `jev.ly_do = "co_lich_su"` (Jev chỉ thấy câu thô, analyzer mới có lịch sử).
+- Spec bảng SSE: thêm `reason: "injection"` cho `refusal` (lớp 4). Frontend `TurnView.tsx:169-173` chưa có nhánh riêng cho
+  `injection`: rơi vào thông báo "ngoài phạm vi" mặc định (hiển thị được, chưa sửa frontend). Nên cân nhắc một câu riêng.
+- Test SSE: `chan_q4` (refusal.reason, `chan_boi=4`, 0 lần gọi LLM, `trace_id`), `di_tat` (thứ tự sự kiện, chunk cùng bộ trường
+  với pipeline, 0 lần gọi LLM), `create_app` dựng bank một lần qua 3 request.

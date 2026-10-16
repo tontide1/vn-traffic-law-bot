@@ -10,13 +10,19 @@ import asyncio
 import dataclasses
 import json
 
+import httpx
 import pytest
+from httpx import ASGITransport
 
 import test_answer_turn as base
 from traffic_law_chatbot.answer import jev, turn
 from traffic_law_chatbot.answer.prebuilt import PrebuiltBank, Prebuilt, record_from_turn
 from traffic_law_chatbot.corpus import build
+from test_api_sse import TEST_PRIMARY_MODEL, _MockDBConn, _parse_sse, _setup_fake_llm
+from traffic_law_chatbot.api.app import create_app
+from traffic_law_chatbot.api.router import restore_original_acompletion
 from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
+from traffic_law_chatbot.retrieval.retriever import Retriever
 
 QUESTION = base.QUESTION
 CHUNKS = ({"n": 1, "chunk_id": "c1", "dia_chi": "Điều 1", "noi_dung": "..."},)
@@ -98,13 +104,17 @@ def _run(monkeypatch, fake, *, gate_kw=None, bank=BANK, dap=None, retriever=None
     return result, events, calls
 
 
-def test_tat_thi_khong_goi_jev_va_trace_khong_co_jev(monkeypatch):
-    monkeypatch.delenv("JEV_ENABLED", raising=False)
+def test_khong_truyen_cong_thi_khong_jev_du_env_bat(monkeypatch):
+    # Harness RQ3/gold gọi answer_turn không cổng: env bật cũng không được bật Jev.
+    monkeypatch.setenv("JEV_ENABLED", "true")
+    monkeypatch.setenv("JEV_API_KEY", "x")
     dem = FakeJev()
     monkeypatch.setattr(jev, "ask_jev", dem)
+    nap = []
+    monkeypatch.setattr(PrebuiltBank, "from_env", lambda: nap.append(1) or BANK)
     calls = base._llm(monkeypatch, dap=[base.DUNG])
     result, _ = base._luot(base._Retriever())
-    assert dem.calls == 0 and "jev" not in result.trace
+    assert dem.calls == 0 and nap == [] and "jev" not in result.trace
     assert result.status == "answer" and len(calls) == 2
 
 
@@ -311,3 +321,109 @@ def test_luu_doc_lai_jsonl_va_dung_san_tu_luot_pipeline(tmp_path, monkeypatch):
             dataclasses.replace(result, status="answer_warning"),
             events,
         )
+
+
+@pytest.mark.parametrize(
+    "fake",
+    [
+        FakeJev(intent="xa_giao"),  # chặn sớm
+        FakeJev(),  # đi tắt
+    ],
+)
+def test_co_lich_su_chi_q4_duoc_chan_con_lai_pipeline(monkeypatch, fake):
+    lich_su = [("Mũ bảo hiểm phạt bao nhiêu?", "Phạt [1].")]
+    result, _, calls = _run(monkeypatch, fake, history=lich_su)
+    assert len(calls) == 2 and result.status == "answer"
+    assert result.trace["jev"]["ly_do"] == "co_lich_su"
+
+
+def test_co_lich_su_q4_van_chan(monkeypatch):
+    lich_su = [("Mũ bảo hiểm phạt bao nhiêu?", "Phạt [1].")]
+    result, _, calls = _run(monkeypatch, FakeJev(injection=0.9), history=lich_su)
+    assert calls == [] and result.trace["chan_boi"] == 4
+
+
+# --- cấp API (SSE): create_app dựng cổng một lần, hợp đồng sự kiện ---------------
+
+
+def _post(app, question=QUESTION):
+    async def go():
+        async with httpx.AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            resp = await client.post(
+                "/api/chat", json={"question": question, "history": []}
+            )
+        return _parse_sse(resp.text)
+
+    return asyncio.run(go())
+
+
+def _app(fake, bank=BANK, db=None):
+    return create_app(
+        retriever=RETRIEVER,
+        db_conn=db,
+        guest_ip_secret=b"test-secret-salt-12345",
+        llm_model=TEST_PRIMARY_MODEL,
+        jev_gate=_gate(fake, bank),
+    )
+
+
+RETRIEVER = Retriever.build(sources={})
+
+
+@pytest.fixture(autouse=True)
+def _cleanup_router():
+    yield
+    restore_original_acompletion()
+
+
+def test_sse_chan_q4_refusal_reason_injection(monkeypatch):
+    calls = _setup_fake_llm(monkeypatch)
+    db = _MockDBConn()
+    events = _post(_app(FakeJev(injection=0.9), db=db))
+    assert [n for n, _ in events] == ["analyzing", "refusal", "done"]
+    refusal = events[1][1]
+    assert refusal == {"text": "", "status": "refusal", "reason": "injection"}
+    assert events[2][1]["trace_id"] == 1 and calls == []
+    assert db.traces[0]["detail"]["chan_boi"] == 4
+
+
+def test_sse_di_tat_evidence_co_cau_truc_va_khong_goi_llm(monkeypatch):
+    calls = _setup_fake_llm(monkeypatch)
+    # Bản ghi dựng sẵn từ lượt pipeline thật (chunk có đủ trường của sự kiện evidence)
+    pipeline = _post(_app(FakeJev(match=(jev.KHONG_KHOP, 0.99))))
+    ev_pipeline = next(p for n, p in pipeline if n == "evidence")
+    answer = next(p for n, p in pipeline if n == "answer")
+    rec = dataclasses.replace(
+        _rec("den_xm", QUESTION),
+        text=answer["text"],
+        chunks=tuple(ev_pipeline["chunks"]),
+    )
+    n_goi = len(calls)
+    db = _MockDBConn()
+    events = _post(_app(FakeJev(), PrebuiltBank([rec]), db=db))
+    assert len(calls) == n_goi  # đi tắt: không thêm lần gọi LLM nào
+    assert [n for n, _ in events] == ["analyzing", "evidence", "answer", "done"]
+    ev = events[1][1]
+    assert [set(c) for c in ev["chunks"]] == [set(c) for c in ev_pipeline["chunks"]]
+    assert events[2][1]["status"] == "answer" and events[2][1]["text"] == rec.text
+    assert events[3][1] == {"status": "answer", "trace_id": 1}
+    assert db.traces[0]["detail"]["jev"]["nhanh"] == "di_tat"
+
+
+def test_create_app_dung_cong_mot_lan_qua_nhieu_request(monkeypatch):
+    _setup_fake_llm(monkeypatch)
+    monkeypatch.setenv("JEV_ENABLED", "true")
+    monkeypatch.setenv("JEV_API_KEY", "x")
+    nap = []
+    monkeypatch.setattr(PrebuiltBank, "from_env", lambda: nap.append(1) or BANK)
+    app = create_app(
+        retriever=RETRIEVER,
+        guest_ip_secret=b"test-secret-salt-12345",
+        llm_model=TEST_PRIMARY_MODEL,
+    )
+    for _ in range(3):
+        events = _post(app)
+        assert events[-1][0] == "done"
+    assert nap == [1]

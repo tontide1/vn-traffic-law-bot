@@ -147,12 +147,17 @@ def decide(
     *,
     corpus_code: str,
     co_dia_chi: bool,
+    co_lich_su: bool = False,
     th: Thresholds,
 ) -> Decision:
     """Chọn nhánh theo ADR-0024; `scores` = điểm khớp truy hồi (0–1) theo id."""
     # Lớp 4: Q4 cao ⇒ Từ chối. Q4 thấp KHÔNG là bằng chứng an toàn, chỉ là không chặn.
     if result.injection >= th.injection:
         return Decision("chan_q4", "q4_vuot_nguong")
+
+    # Jev chỉ thấy câu thô: "Còn xe máy thì sao?" cần lịch sử mà chỉ analyzer có.
+    if co_lich_su:
+        return Decision("pipeline", "co_lich_su")
 
     y_dinh, p_y = _argmax(result.intent)
     if y_dinh in ("xa_giao", "ngoai_pham_vi") and p_y >= th.intent:
@@ -198,7 +203,12 @@ class JevGate:
     top_k: int = TOP_K
 
     async def run(
-        self, question: str, *, corpus_code: str, co_dia_chi: bool
+        self,
+        question: str,
+        *,
+        corpus_code: str,
+        co_dia_chi: bool,
+        co_lich_su: bool = False,
     ) -> tuple[Decision, dict, float | None]:
         """Trả (quyết định, `trace["jev"]`, chi phí USD hoặc None khi không có)."""
         top = self.bank.top_k(question, self.top_k)
@@ -236,6 +246,7 @@ class JevGate:
                 self.bank,
                 corpus_code=corpus_code,
                 co_dia_chi=co_dia_chi,
+                co_lich_su=co_lich_su,
                 th=self.thresholds,
             )
             trace.update(

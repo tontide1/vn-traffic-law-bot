@@ -151,6 +151,7 @@ def _score(question, result, ctx) -> dict:
         "cite_r": len(hit_gold) / len(question.golds) if question.golds else None,
         "regen": len(trace.get("generations", ())) > 1,
         "chan_boi": trace.get("chan_boi"),
+        # Jev luôn tắt khi đo (answer_turn không truyền cổng): trace luôn có "analyzer".
         "fallback": trace["analyzer"]["fallback_reason"] is not None,
         "ms_total": trace["ms"]["total"],
         "cost_usd": trace["chi_phi"]["total_usd"],

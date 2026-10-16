@@ -199,8 +199,9 @@ async def answer_turn(
 ) -> TurnResult:
     """Trả lời một lượt hỏi; `mode="g0"` bỏ bước kiểm (chỉ dùng cho đo RQ3).
 
-    `jev_gate` = `None` ⇒ lấy theo env (`jev.from_env`, mặc định tắt: không gọi Jev
-    lần nào, đường đi như trước ADR-0024). Test bơm cổng với Jev giả qua tham số này.
+    `jev_gate` = `None` ⇒ **không Jev** (harness RQ1–RQ3 và gold, ADR-0024);
+    API dựng cổng một lần từ env (`jev.from_env`) rồi truyền vào mỗi lượt. Lượt có
+    `history` chỉ để Q4 chặn: Jev chỉ thấy câu thô nên chặn sớm/đi tắt rơi về pipeline.
     """
     if mode not in MODES:
         raise ValueError(f"mode không hợp lệ: {mode!r} (có: {list(MODES)})")
@@ -227,13 +228,14 @@ async def answer_turn(
         "ms": ms,
     }
 
-    gate = jev_gate or jev.from_env()
+    gate = jev_gate
     if gate is not None:
         stamp = time.perf_counter()
         decision, trace["jev"], jev_cost = await gate.run(
             question,
             corpus_code=retriever.corpus_code,
             co_dia_chi=_co_dia_chi(retriever, question),
+            co_lich_su=bool(history),
         )
         ms["jev"] = _ms(stamp)
         if jev_cost is not None:

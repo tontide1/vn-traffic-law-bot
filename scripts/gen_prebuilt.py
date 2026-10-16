@@ -5,7 +5,8 @@
 
 `in.jsonl`: mỗi dòng `{"id", "question", "vehicle"}` (`vehicle` = loại xe hoặc
 `"tat_ca"`).
-Chạy `answer_turn` G1 mặc định (Jev **tắt**, model = `LLM_MODEL`); chỉ ghi lượt `answer`
+Chạy `answer_turn` G1 mặc định (không truyền cổng ⇒ Jev **tắt**, model =
+`LLM_MODEL`); chỉ ghi lượt `answer`
 (Kiểm tra trích dẫn không cảnh báo). Bản ghi ra có `approved=false`: chủ dự án đọc từng
 câu rồi tự sửa `approved` thành `true` — chưa duyệt thì `PrebuiltBank` không nạp.
 Câu hỏi phải rời gold set (ADR-0009): kiểm tay trước khi duyệt. Cần LLM + Qdrant thật.
@@ -18,12 +19,10 @@ import json
 import os
 from pathlib import Path
 
-os.environ["JEV_ENABLED"] = "false"  # dựng sẵn luôn đi pipeline, không đi tắt
-
-from traffic_law_chatbot.answer import turn  # noqa: E402
-from traffic_law_chatbot.answer.prebuilt import record_from_turn  # noqa: E402
-from traffic_law_chatbot.corpus import build  # noqa: E402
-from traffic_law_chatbot.retrieval.retriever import Retriever  # noqa: E402
+from traffic_law_chatbot.answer import turn
+from traffic_law_chatbot.answer.prebuilt import record_from_turn
+from traffic_law_chatbot.corpus import build
+from traffic_law_chatbot.retrieval.retriever import Retriever
 
 
 def main() -> int:
