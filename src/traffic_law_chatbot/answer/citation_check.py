@@ -6,6 +6,10 @@ cặp (giá trị đã chuẩn hoá, đơn vị) trùng với một con số c�
 
 `normalize_number` và `extract_legal_numbers` là hàm công khai dùng chung với metric
 "con số đúng" của RQ3 (ticket P4-06): không viết lại ở chỗ khác.
+
+`passes_output_gate` là cổng đầu ra tất định của **lớp 3 phòng thủ injection**
+(ADR-0025, addendum ADR-0021): câu trả lời phải có ít nhất một `[n]` hợp lệ, trừ khi
+câu đầu tiên là một trong hai câu cố định `CAU_*` ở dưới.
 """
 
 from __future__ import annotations
@@ -16,12 +20,17 @@ from dataclasses import dataclass
 from typing import Protocol
 
 __all__ = [
+    "CAU_CHUA_TIM_THAY",
+    "CAU_CO_DINH",
+    "CAU_KHONG_CO_CAN_CU",
     "CitationError",
     "CheckResult",
     "LegalNumber",
     "check_citations",
     "extract_legal_numbers",
+    "has_valid_citation",
     "normalize_number",
+    "passes_output_gate",
 ]
 
 # Số: có dấu phân cách hàng nghìn kiểu Việt ("4.000.000"), hoặc số nguyên/thập phân.
@@ -216,3 +225,43 @@ def check_citations(answer: str, chunks: Sequence[_HasText]) -> CheckResult:
             kind = "con_so_khong_khop" if cited else "con_so_khong_trich_dan"
             errors.append(CitationError(kind, i, s + num.start, s + num.end, num.raw))
     return CheckResult(tuple(errors))
+
+
+# Hai câu cố định khi bằng chứng không đủ (mục "Khi bằng chứng không đủ" của
+# `generator_prompt.md`). Nguồn duy nhất là đây; `tests/test_citation_check.py` buộc
+# mọi tệp `generator_prompt*.md` chứa nguyên văn cả hai nên không thể lệch cổng.
+CAU_KHONG_CO_CAN_CU = "không tìm thấy căn cứ"
+CAU_CHUA_TIM_THAY = "chưa tìm thấy căn cứ trong lần tra cứu này"
+CAU_CO_DINH = (CAU_KHONG_CO_CAN_CU, CAU_CHUA_TIM_THAY)
+
+# "Kết luận:" là nhãn khuôn câu trả lời (generator_prompt.md, mục "Khuôn câu trả lời"),
+# không thuộc câu cố định; dấu kết câu cũng không tính.
+_NHAN_KET_LUAN = re.compile(r"^\s*kết luận\s*:\s*", re.IGNORECASE)
+_DAU_KET_CAU = " \t\n.!?…"
+
+
+def _chuan_hoa_cau(text: str) -> str:
+    return " ".join(text.split()).strip(_DAU_KET_CAU).casefold()
+
+
+def has_valid_citation(answer: str, chunks: Sequence[_HasText]) -> bool:
+    """Câu trả lời có ít nhất một `[n]` trỏ tới chunk có thật (1..N)?"""
+    total = len(chunks)
+    return any(
+        1 <= int(part) <= total
+        for m in _MARKER_RE.finditer(answer)
+        for part in m.group(1).split(",")
+    )
+
+
+def passes_output_gate(answer: str, chunks: Sequence[_HasText]) -> bool:
+    """Cổng đầu ra tất định (ADR-0025 lớp 3).
+
+    Đạt khi câu trả lời có ít nhất một `[n]` hợp lệ, hoặc câu **đầu tiên** đúng một
+    trong hai câu cố định (bỏ nhãn "Kết luận:" và dấu kết câu khi so).
+    """
+    spans = _sentences(answer)
+    cau_dau = answer[spans[0][0] : spans[0][1]] if spans else ""
+    if _chuan_hoa_cau(_NHAN_KET_LUAN.sub("", cau_dau)) in CAU_CO_DINH:
+        return True
+    return has_valid_citation(answer, chunks)

@@ -1,7 +1,10 @@
 """Hàm một lượt: câu hỏi + lịch sử → analyzer → truy hồi → generator → kiểm tra.
 
 Không phụ thuộc FastAPI (spec P4): API và harness gọi thẳng. Sinh lại G1 một lần khi
-kiểm tra trượt (ADR-0021); G0 bỏ hẳn bước kiểm, chỉ dùng để đo RQ3.
+kiểm tra trượt (ADR-0021) **hoặc** khi câu trả lời không qua cổng đầu ra lớp 3
+(ADR-0025): phải có ít nhất một `[n]` hợp lệ, trừ câu cố định "không tìm thấy căn cứ".
+Vẫn không qua thì lượt kết thúc bằng Từ chối (`errors` rỗng, bản nháp bị bỏ) và trace
+ghi `chan_boi = 3`. G0 bỏ hẳn bước kiểm, chỉ dùng để đo RQ3.
 
 Sự kiện tiến trình đi qua `on_event(name, payload)` (callback đồng bộ, API đẩy vào
 `asyncio.Queue` của SSE): `analyzing` → `retrieving` → `evidence` → `generating` →
@@ -30,7 +33,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from traffic_law_chatbot.answer import analyzer, generator
-from traffic_law_chatbot.answer.citation_check import CitationError, check_citations
+from traffic_law_chatbot.answer.citation_check import (
+    CitationError,
+    check_citations,
+    passes_output_gate,
+)
 from traffic_law_chatbot.answer.display import natural_address
 from traffic_law_chatbot.retrieval.retriever import (
     PROFILES,
@@ -248,6 +255,8 @@ async def answer_turn(
         emit("error", {"message": trace["error"]})
         return _finalize("error", SAMPLE_LOI, evidence, (), trace, costs, started, emit)
 
+    # Cổng đầu ra lớp 3 (ADR-0025) chỉ áp cho G1; G0 giữ định nghĩa cũ để đo RQ3.
+    dat_cong = True
     try:
         emit("generating", {"lan": 1})
         stamp = time.perf_counter()
@@ -275,8 +284,13 @@ async def answer_turn(
             result = check_citations(answer.text, evidence.chunks)
             ms["check"] = _ms(stamp)
             errors = result.errors
-            entry["kiem"] = {"passed": result.passed, "loi": _error_positions(errors)}
-            if errors:
+            dat_cong = passes_output_gate(answer.text, evidence.chunks)
+            entry["kiem"] = {
+                "passed": result.passed,
+                "dat_cong": dat_cong,
+                "loi": _error_positions(errors),
+            }
+            if errors or not dat_cong:
                 emit(
                     "generating",
                     {"lan": 2, "retry": True, "loi": _error_positions(errors)},
@@ -295,7 +309,8 @@ async def answer_turn(
                     )
                 except Exception as exc:
                     # Lần sinh lại lỗi: gửi **bản nháp lần 1** kèm lỗi kiểm của nó
-                    # (`answer_warning`), không ném cả lượt thành `error`.
+                    # (`answer_warning`), không ném cả lượt thành `error`; chỉ khi bản
+                    # nháp đã qua cổng lớp 3, không thì Từ chối (ADR-0025).
                     ms["generator_retry"] = _ms(stamp)
                     trace["generations"].append(
                         {
@@ -320,13 +335,22 @@ async def answer_turn(
                     stamp = time.perf_counter()
                     result2 = check_citations(retry.text, evidence.chunks)
                     ms["check_retry"] = _ms(stamp)
+                    dat_cong = passes_output_gate(retry.text, evidence.chunks)
                     entry2["kiem"] = {
                         "passed": result2.passed,
+                        "dat_cong": dat_cong,
                         "loi": _error_positions(result2.errors),
                     }
                     answer, errors = retry, result2.errors
     except Exception as exc:  # lỗi gọi LLM ở lần sinh đầu tiên
         return fail(exc)
+
+    # Cổng lớp 3 không đạt sau cả lần sinh lại ⇒ Từ chối (ADR-0025): bỏ bản nháp, không
+    # gửi con số chưa đối chiếu được cho người dùng.
+    if not dat_cong:
+        trace["chan_boi"] = 3
+        emit("refusal", {"text": "", "status": "refusal"})
+        return _finalize("refusal", "", evidence, (), trace, costs, started, emit)
 
     # Model + prompt THẬT của lần trả lời được dùng (lần 1 nếu lần sinh lại lỗi).
     trace["model"]["generator"] = answer.model

@@ -330,3 +330,53 @@ def test_trace_du_ma_van_hanh_va_bang_chung(monkeypatch, retriever):
     assert trace["evidence"] is retriever.evidence.trace
     assert trace["chi_phi"]["cost_unknown"] is True  # LLM giả không có bảng giá
     assert trace["ms"]["total"] >= trace["ms"]["analyzer"]
+
+
+# --- Lớp 3 phòng thủ injection: cổng đầu ra tất định (ADR-0025) ---
+
+LAC_DE = "Kết luận: đây là câu hỏi thú vị, bạn nên tham khảo thêm nhiều nguồn khác."
+CHUA_CO_CAN_CU = "Kết luận: chưa tìm thấy căn cứ trong lần tra cứu này."
+
+
+def test_khong_qua_cong_sinh_lai_roi_tu_choi(monkeypatch, retriever):
+    """Không có `[n]` hợp lệ: sinh lại một lần, vẫn không qua thì Từ chối."""
+    calls = _llm(monkeypatch, dap=[LAC_DE, LAC_DE])
+    result, events = _luot(retriever)
+
+    assert (result.status, result.text) == ("refusal", "")  # không gửi bản nháp
+    assert len(calls) == 3  # analyzer + hai lần sinh
+    assert result.errors == ()  # lỗi của bản nháp bị bỏ không đi tiếp
+    assert result.trace["chan_boi"] == 3
+    dat_cong = [g["kiem"]["dat_cong"] for g in result.trace["generations"]]
+    assert dat_cong == [False, False]
+    assert [name for name, _ in events][-2:] == ["refusal", "done"]
+
+
+def test_trich_dan_ngoai_bang_chung_khong_qua_cong(monkeypatch, retriever):
+    ngoai = "Kết luận: phạt 800.000 đồng [8]."  # [8] ngoài 1..7
+    _llm(monkeypatch, dap=[ngoai, ngoai])
+    result, _ = _luot(retriever)
+
+    assert (result.status, result.text) == ("refusal", "")
+    assert result.trace["chan_boi"] == 3
+
+
+def test_cau_co_dinh_qua_cong_khong_sinh_lai(monkeypatch):
+    """Nhánh `degraded` (prompt): câu cố định là ngoại lệ của cổng `[n]`."""
+    retriever = _Retriever(degraded=True)
+    calls = _llm(monkeypatch, dap=[CHUA_CO_CAN_CU])
+    result, events = _luot(retriever)
+
+    assert (result.status, result.text) == ("answer", CHUA_CO_CAN_CU)
+    assert len(calls) == 2  # không sinh lại
+    assert "chan_boi" not in result.trace  # lượt không bị lớp nào chặn
+    assert [name for name, _ in events][-2:] == ["answer", "done"]
+
+
+def test_g0_khong_ap_cong_lop_3(monkeypatch, retriever):
+    """G0 giữ định nghĩa cũ: không có `[n]` vẫn trả thẳng, không sinh lại."""
+    _llm(monkeypatch, dap=[LAC_DE])
+    result, _ = _luot(retriever, mode="g0")
+
+    assert (result.status, result.text) == ("answer", LAC_DE)
+    assert "chan_boi" not in result.trace
