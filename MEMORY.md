@@ -44,6 +44,10 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Thấy ` D` trong `git status` là **thay đổi của người dùng**, không phải tác dụng phụ của công cụ: 14/10/2026 tôi `git checkout -- .agents/skills/ui-ux` để "khôi phục skill bị mất" sau khi cài skill stitch, nhưng chính chủ đã xoá skill đó có chủ ý. Trước khi hoàn tác/khôi phục bất kỳ tệp nào trong working tree, hỏi hoặc kiểm ý định trước; đừng suy ra "công cụ vừa xoá".
 - Pi **không tự đọc `.env`** (không có dotenv loader): muốn MCP header dùng key trong `.env` thì viết dạng `!command` — `"X-Goog-Api-Key": "!sed -n 's/^STITCH_API_KEY=//p' .env"` trong `.pi/mcp.json` (cwd là gốc project; đã kiểm bằng HTTP server giả, pi gửi đúng header). `.pi/mcp.json` chỉ được đọc khi project **trusted**. Kiểm MCP sống bằng một tool read-only: gọi không key trả HTTP 401 + `isError:true`, còn có key trả 200 → kết quả rỗng (`{}`) là **thành công**, đừng đọc thành lỗi.
 
+- Cây dùng chung: workspace policy chặn `git stash`/`git checkout`, muốn đưa tệp về HEAD thì sửa tiến; `git status` phải sạch trước `git pull`. Commit bằng pathspec (`git commit -F <msg> -- <path>`); tệp **untracked** phải `git add` trước, nếu không pathspec không đưa vào commit.
+- `git commit -m "..."` có backtick bị shell thực thi làm mất chữ trong message; message dài/có backtick dùng `-F <tệp>`.
+- `pytest -q > log` bị buffer nên trông như treo; kiểm bằng `ps`, đừng kết luận từ `tail` của log đang chạy.
+
 ## Conventions
 
 - Chạy Python qua `uv run`. Fine-tune reranker (R3) chạy trên Kaggle; nhúng, Qdrant, rerank và đo hybrid chạy trên máy Arch; Ubuntu chỉ việc nhẹ và test nhắm đích (AGENTS.md, HANDOFF §7).

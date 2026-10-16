@@ -30,3 +30,8 @@ lời dựng sẵn (ticket 14).
 **Ảnh chụp — TẤT CẢ chụp với MOCK SSE** (`frontend/dev/mock-sse.mjs`, phát đúng chuỗi sự kiện theo bảng hợp đồng; nội dung chunk là minh hoạ), không có ảnh nào từ backend thật. Thư mục `.scratch/p4-answer-product/screenshots/p4-08/`: `01` trang chủ · `02` đang trả lời (tiến trình + bằng chứng) · `02b` đã dừng · `03` đã trả lời · `04`/`04b` panel + feedback · `05` sau reload · `06` cảnh báo con số · `07` chế độ hạn chế · `08` từ chối ngoài phạm vi · `09` từ chối không đạt cổng · `10` timeout · `11` lỗi hệ thống · `12` 429 bận · `13` 429 hết hạn mức · `14` xã giao · `15` hết ngân sách · `16` câu quá dài · `17` hướng dẫn · `18` dark + panel · mobile `20`–`26`.
 
 **Chưa chạy backend thật:** cần khoá LLM trong `.env` (không đọc) và retriever nặng (Qdrant/embedding) — cấm trên Ubuntu. Chờ chủ dự án quyết (chạy trên Arch?).
+
+### 16/10/2026 — Việc mở chuyển từ HANDOFF (kiến trúc sư)
+
+- **HTTP 422 bị hiển thị như "mất kết nối".** Khi server từ chối câu quá dài/không hợp lệ bằng 422, frontend coi như lỗi mạng thay vì báo "câu hỏi quá dài/không hợp lệ" (cần phân biệt theo status/`code`, như đã làm với 429 ở `d58acb5`). Chưa sửa; kiểm lại trên `frontend/src` trước khi làm.
+

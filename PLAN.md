@@ -35,6 +35,17 @@ Ngân sách: mọi biến thể so ở cùng N chunk bằng chứng (ADR-0018); 
 
 **Đường găng:** P1. Những việc chỉ chủ dự án làm được: kiểm chứng và tải văn bản (P1), duyệt gold set (P2, khoảng 4–5 giờ).
 
+## Việc của chủ dự án (còn treo, ghi 16/10/2026)
+
+Agent không làm thay được các việc này.
+
+- [ ] **Rotate key Stitch** (key thật từng nằm trong `.env.example`/`.mcp.json` cục bộ, chưa vào commit; bản sao `/tmp/vntl-local-backup-1610/` đã không còn, kiểm 16/10/2026).
+- [ ] **Key OpenRouter + `LLM_PROVIDER_ORDER` trong `.env`** (`.env.example` đã có tên biến `LLM_PROVIDER_ORDER`/`LLM_ALLOW_FALLBACKS`; thiếu thì ghim provider im lặng vô hiệu). Cần cho ticket 06 chạy thật trên Arch.
+- [ ] **Soạn 6 tệp prompt theo model** (3 model × 2 vai, ADR-0022) và duyệt **30 câu Câu trả lời dựng sẵn** (ticket 14).
+- [ ] **Quyết dòng S3b "nón bảo hiểm → mũ bảo hiểm"** trong `docs/corpus/query_normalization.toml` (hiện thiếu; Arch 16/10: dense không cứu, gold `168/2024/NĐ-CP:Điều7.Khoản2.Điểmh` vẫn hạng 6 vì khác từ vựng) và/hoặc đưa câu "không đội nón bảo hiểm thì bị phạt bao nhiêu tiền" vào dev set.
+- [ ] **Purge `reference/`** (91 MB, có chuỗi giống Gemini key) trước khi public repo (xem Rủi ro).
+- [x] `stash@{0}` (WIP P3-18 cũ): `git stash list` rỗng, đã drop.
+
 ## Tham khảo
 
 Mọi code của dự án được viết mới. VinaLawRAG (dự án đã dừng) và hai repo trong `reference/` chỉ được đọc để mượn ý tưởng, rút bài học, rồi đề xuất cách tốt hơn cho dự án này; không port code.

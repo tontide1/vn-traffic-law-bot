@@ -47,3 +47,6 @@ Harness này phải đếm riêng **số câu bị lớp 3 chuyển thành Từ 
   - **Còn lại cho ticket này:** (1) soạn + đóng băng **6 tệp prompt** theo model (3 model × 2 vai) và ghi mã băm trước khi chạy gold — ADR-0022 đòi "một prompt cho mỗi
     model"; hiện mới có cơ chế, chưa có nội dung prompt riêng; (2) chứng minh ghim provider tới được OpenRouter khi chạy thật (mới kiểm ở biên LiteLLM);
     (3) **báo tỷ lệ fallback analyzer theo từng model** — rủi ro HANDOFF đã ghi: provider bị ghim từ chối `response_format=json_schema` thì mọi câu rơi về fallback mà số vẫn ra.
+
+- **16/10/2026 — trace chưa ghi phiên bản model embedding/reranker (kiến trúc sư; kiểm bằng code).** `Evidence.trace` (`retrieval/retriever.py:1337`) chỉ có `corpus`, `variant`, `config_hash`, `degraded`, `startup`, `steps`; `steps["rerank"]` chỉ ghi khoá `r1`/`r2` (`retriever.py:560`), không ghi id/revision. `EMBED_MODEL = "AITeamVN/Vietnamese_Embedding"` (`embed_index.py:67`) không ghim revision; reranker R1 có `R1_REVISION` (`rerank.py:24`) nhưng không vào trace. ⇒ báo cáo RQ3 chưa tự chứng minh được "cùng embedding/reranker" giữa các lượt; harness nên ghi các giá trị này vào đầu ra (không đổi code truy hồi nếu ngoài phạm vi).
+

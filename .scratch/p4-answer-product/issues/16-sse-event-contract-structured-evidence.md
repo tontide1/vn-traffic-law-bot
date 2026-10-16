@@ -25,7 +25,7 @@ Không đổi: thứ tự sự kiện, quyết định "câu chữ Từ chối d
 
 **Chạy trên:** Ubuntu (LLM giả, artifact thật với `sources={}`).
 
-**Blocked by:** 07 (code trên nhánh `p4-07-api`, chưa merge)
+**Blocked by:** 07 (xong, đã merge vào `main`)
 
 **Status:** done
 
