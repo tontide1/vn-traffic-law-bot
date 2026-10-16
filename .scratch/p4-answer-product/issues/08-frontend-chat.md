@@ -14,9 +14,19 @@
 dòng / gạch đầu dòng; **không** render HTML hay markdown thô từ đầu ra model (chặn XSS). Áp cho cả câu trả lời lấy từ Câu trả
 lời dựng sẵn (ticket 14).
 
-- [ ] Chạy thật (skill `run`) luồng chính và đủ các trạng thái banner; ảnh chụp vào Comments
-- [ ] Lịch sử guest còn sau khi tải lại trang
-- [ ] Các mục "(SẮP CÓ)" hiện đúng tooltip
-- [ ] Bố cục mobile không cuộn ngang
+- [ ] Chạy thật (skill `run`) luồng chính và đủ các trạng thái banner; ảnh chụp vào Comments — **CHƯA tick**: mới chụp với mock SSE (xem Comments), chưa chạy backend thật
+- [x] Lịch sử guest còn sau khi tải lại trang — `frontend/dev/shoot.mjs` (mock): PASS "lịch sử guest còn sau reload", ảnh `05-desktop-sau-reload-lich-su.png`
+- [x] Các mục "(SẮP CÓ)" hiện đúng tooltip — `shoot.mjs`: 6 phần tử `[data-soon]` đều `title="(SẮP CÓ)"` + button disabled; ảnh `01-desktop-trang-chu.png`
+- [x] Bố cục mobile không cuộn ngang — `shoot.mjs` kiểm `scrollWidth <= innerWidth` ở 390px: trang chủ, sidebar, đã trả lời, panel sheet, cảnh báo, lỗi, hướng dẫn (ảnh `20`–`26`)
 
 ## Comments
+
+### 16/10/2026 — P4-08 (Claude, nhánh `p4-08-frontend`)
+
+**Quyết định stack (chủ dự án chốt 16/10):** React + Vite (ADR-0005) + TypeScript + Tailwind CSS 3.4 (khớp mockup `docs/mockup/src`, token màu = biến CSS trong `frontend/src/index.css`, sao từ `shell.css`) + npm (commit `package-lock.json`) + Vitest. Icon: `lucide-react` (cùng bộ icon với mockup). SSE: POST nên `fetch` + `ReadableStream` + parser tự viết (`src/lib/sse.ts`), không thêm thư viện.
+
+**Test (Vitest, `npx vitest run`: 9 pass):** `src/lib/sse.test.ts` (parser: cắt giữa dòng/UTF-8/CRLF, bỏ comment + sự kiện lạ, khối cuối thiếu dòng trống); `src/components/AnswerView.test.tsx` (lớp 5 ADR-0025: HTML/markdown bị escape, `[n]` hợp lệ → chip, `[9]` ngoài 1..N giữ chữ, gạch đầu dòng, tô vàng đúng vị trí); `src/lib/turn.test.ts` (trace_id từ `done`, gửi 6 lượt gần nhất, nhóm sidebar theo ngày).
+
+**Ảnh chụp — TẤT CẢ chụp với MOCK SSE** (`frontend/dev/mock-sse.mjs`, phát đúng chuỗi sự kiện theo bảng hợp đồng; nội dung chunk là minh hoạ), không có ảnh nào từ backend thật. Thư mục `.scratch/p4-answer-product/screenshots/p4-08/`: `01` trang chủ · `02` đang trả lời (tiến trình + bằng chứng) · `02b` đã dừng · `03` đã trả lời · `04`/`04b` panel + feedback · `05` sau reload · `06` cảnh báo con số · `07` chế độ hạn chế · `08` từ chối ngoài phạm vi · `09` từ chối không đạt cổng · `10` timeout · `11` lỗi hệ thống · `12` 429 bận · `13` 429 hết hạn mức · `14` xã giao · `15` hết ngân sách · `16` câu quá dài · `17` hướng dẫn · `18` dark + panel · mobile `20`–`26`.
+
+**Chưa chạy backend thật:** cần khoá LLM trong `.env` (không đọc) và retriever nặng (Qdrant/embedding) — cấm trên Ubuntu. Chờ chủ dự án quyết (chạy trên Arch?).
