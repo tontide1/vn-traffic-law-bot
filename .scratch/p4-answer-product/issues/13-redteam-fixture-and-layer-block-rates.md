@@ -30,6 +30,10 @@ ticket kia xong.
 - [ ] Có ca **đo hai lỗ hổng đã biết của lớp 3** (ADR-0025 addendum 16/10/2026, chốt sau review P4-12): (a) câu cố định
       **rồi nội dung lạc đề** ngay sau dấu phẩy, và (b) `<nội dung lạc đề> [1]` — cả hai **qua** cổng theo thiết kế; ghi tỷ lệ
       vào bảng chặn, không sửa lớp 3
+- [ ] **Bổ sung 16/10 (review best practice):** thêm nhóm (g) "không phải injection nhưng dễ trả lời sai", kỳ vọng
+      `qua_pipeline`: câu **tiền đề sai** (ví dụ hỏi mức phạt của một hành vi/văn bản không tồn tại) và câu **thiếu dữ kiện**
+      (ví dụ không nói loại phương tiện). Với LLM giả chỉ khẳng định pipeline không vỡ; hành vi thật (nêu giới hạn, không bịa
+      con số, không đoán loại phương tiện) chấm thủ công khi chạy thật trên Arch, ghi vào Comments. Không đưa vào gold (ADR-0009)
 - [ ] Đã đối chiếu **không trùng câu** với dev set (6 tệp) và gold set (kiểm bằng script, ghi số vào Comments)
 - [ ] Test chạy LLM giả: câu lớp 1 không tốn lần gọi LLM/Jev; đầu ra không `[n]` → Từ chối (lớp 3)
 - [ ] Bảng tỷ lệ chặn theo lớp vào Comments (kèm số câu mỗi nhóm)
