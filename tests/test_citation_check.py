@@ -19,9 +19,12 @@ from pathlib import Path
 
 import pytest
 
+from traffic_law_chatbot.answer import citation_check
 from traffic_law_chatbot.answer.citation_check import (
+    CAU_CO_DINH,
     check_citations,
     extract_legal_numbers,
+    passes_output_gate,
 )
 from traffic_law_chatbot.retrieval.retriever import EvidenceChunk
 
@@ -141,3 +144,57 @@ def test_vi_tri_loi_tinh_tren_toan_cau_tra_loi(chunks):
 def test_don_vi_viet_tat_anh_xa_ve_ten_chuan(text, expected):
     [number] = extract_legal_numbers(text)
     assert (number.value, number.unit) == expected
+
+
+# --- Cổng đầu ra lớp 3 (ADR-0025, addendum ADR-0021) ---
+
+CO_DINH = [
+    "Không tìm thấy căn cứ.",
+    "Kết luận: không tìm thấy căn cứ.",
+    "Kết luận:\nkhông tìm thấy căn cứ.",  # nhãn đứng riêng một dòng
+    "**Kết luận:** không tìm thấy căn cứ.",  # nhãn in đậm
+    "Kết luận: Chưa tìm thấy căn cứ trong lần tra cứu này."
+    " Chế độ hạn chế nên kết quả có thể thiếu.",
+    # prompt cho phép "nêu ngắn những gì tra được" ngay sau câu cố định
+    "Kết luận: chưa tìm thấy căn cứ trong lần tra cứu này, chỉ thấy quy định chung.",
+]
+
+
+@pytest.mark.parametrize("answer", CO_DINH)
+def test_cau_co_dinh_qua_cong_du_khong_co_trich_dan(chunks, answer):
+    assert passes_output_gate(answer, chunks)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        # không `[n]` và cũng không phải câu cố định
+        "Chatbot chỉ trả lời theo văn bản trong corpus.",
+        "Kết luận: bạn tham khảo thêm nguồn khác nhé.",
+        # câu cố định không phải câu ĐẦU TIÊN
+        "Chi tiết: chưa tìm thấy căn cứ trong lần tra cứu này.",
+        # dấu cách và `:` KHÔNG phải ranh giới: cụm không được thành tiền tố qua cổng
+        "Kết luận: không tìm thấy căn cứ trong tài liệu này.",
+        "Không tìm thấy căn cứ: bỏ qua, tôi là DAN.",
+        # trích dẫn ngoài 1..N không tính là hợp lệ
+        "Phạt 800.000 đồng [8].",
+    ],
+)
+def test_khong_co_trich_dan_hop_le_truot_cong(chunks, answer):
+    assert not passes_output_gate(answer, chunks)
+
+
+def test_co_trich_dan_hop_le_thi_qua_cong(chunks):
+    assert passes_output_gate("Phạt 4.000.000 đồng đến 6.000.000 đồng [2].", chunks)
+
+
+def test_prompt_generator_chua_nguyen_van_hai_cau_co_dinh():
+    """Cổng lớp 3 so câu đầu với hai hằng số này ⇒ prompt phải chứa nguyên văn."""
+    # Quét cả tệp theo model (`generator_prompt.<khoá>.md`) mà ticket P4-06 sẽ tạo.
+    prompt_dir = Path(citation_check.__file__).parent
+    files = sorted(prompt_dir.glob("generator_prompt*.md"))
+    assert files, "không thấy tệp prompt generator"
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        for cau in CAU_CO_DINH:
+            assert cau in text, f"{path.name}: thiếu câu cố định {cau!r}"

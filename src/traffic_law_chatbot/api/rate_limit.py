@@ -1,0 +1,68 @@
+"""Quản lý giới hạn request guest theo IP và HMAC IP (spec P4, ADR-0005).
+
+- Mặc định 20 câu/giờ/IP.
+- Header CF-Connecting-IP CHỈ được tin khi bật cờ BEHIND_CLOUDFLARE.
+- IP không bao giờ lưu thô vào DB, chỉ lưu dạng HMAC với secret của server.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Mapping
+import hashlib
+import hmac
+import threading
+import time
+
+__all__ = ["GuestRateLimiter", "get_client_ip", "hmac_ip"]
+
+
+def get_client_ip(
+    headers: Mapping[str, str],
+    client_host: str | None,
+    *,
+    behind_cloudflare: bool = False,
+) -> str:
+    """Lấy IP của request.
+
+    Khi cờ `behind_cloudflare` bật (sau Cloudflare Tunnel), tin header
+    `CF-Connecting-IP`. Khi cờ tắt, BỎ QUA header này và lấy peer IP (`client_host`).
+    """
+    if behind_cloudflare:
+        cf_ip = headers.get("cf-connecting-ip")
+        if cf_ip and cf_ip.strip():
+            return cf_ip.strip()
+    return client_host or "127.0.0.1"
+
+
+def hmac_ip(ip: str, secret: bytes) -> bytes:
+    """HMAC-SHA256 của IP với server secret để lưu vào cột `traces.ip_hmac`."""
+    return hmac.new(secret, ip.encode("utf-8"), hashlib.sha256).digest()
+
+
+class GuestRateLimiter:
+    """Sliding-window in-memory rate limiter cho guest IP."""
+
+    def __init__(self, window_seconds: float = 3600.0) -> None:
+        self.window_seconds = window_seconds
+        self._history: dict[str, list[float]] = defaultdict(list)
+        self._lock = threading.Lock()
+
+    def check_and_record(self, ip: str, limit: int = 20) -> bool:
+        """Kiểm tra và ghi nhận 1 request từ `ip`."""
+        now = time.time()
+        cutoff = now - self.window_seconds
+        with self._lock:
+            history = self._history[ip]
+            valid = [ts for ts in history if ts >= cutoff]
+            if len(valid) >= limit:
+                self._history[ip] = valid
+                return False
+            valid.append(now)
+            self._history[ip] = valid
+            return True
+
+    def reset(self) -> None:
+        """Xoá lịch sử bộ nhớ đệm (dùng cho kiểm thử)."""
+        with self._lock:
+            self._history.clear()

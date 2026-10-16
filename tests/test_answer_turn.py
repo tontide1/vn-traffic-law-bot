@@ -330,3 +330,80 @@ def test_trace_du_ma_van_hanh_va_bang_chung(monkeypatch, retriever):
     assert trace["evidence"] is retriever.evidence.trace
     assert trace["chi_phi"]["cost_unknown"] is True  # LLM giả không có bảng giá
     assert trace["ms"]["total"] >= trace["ms"]["analyzer"]
+
+
+# --- Lớp 3 phòng thủ injection: cổng đầu ra tất định (ADR-0025) ---
+
+LAC_DE = "Kết luận: đây là câu hỏi thú vị, bạn nên tham khảo thêm nhiều nguồn khác."
+CHUA_CO_CAN_CU = "Kết luận: chưa tìm thấy căn cứ trong lần tra cứu này."
+MODEL = "openrouter/gemini-3.5-flash-lite"
+
+
+def test_khong_qua_cong_sinh_lai_roi_tu_choi(monkeypatch, retriever):
+    """Không có `[n]` hợp lệ: sinh lại một lần, vẫn không qua thì Từ chối."""
+    calls = _llm(monkeypatch, dap=[LAC_DE, LAC_DE], model=MODEL)
+    result, events = _luot(retriever, model=MODEL)
+
+    assert (result.status, result.text) == ("refusal", "")  # không gửi bản nháp
+    assert len(calls) == 3  # analyzer + hai lần sinh
+    assert result.errors == ()  # lỗi của bản nháp bị bỏ không đi tiếp
+    assert result.trace["chan_boi"] == 3
+    dat_cong = [g["kiem"]["dat_cong"] for g in result.trace["generations"]]
+    assert dat_cong == [False, False]
+    # Lượt bị chặn vẫn giữ dấu vết model/prompt đã gọi (báo cáo RQ3 đếm theo model)
+    assert result.trace["model"]["generator"] == MODEL
+    assert result.trace["prompt_sha256"]["generator"] == generator.PROMPT_SHA256
+    assert [name for name, _ in events][-2:] == ["refusal", "done"]
+
+
+def test_sinh_lai_vi_trich_dan_noi_cho_generator_biet_ly_do(monkeypatch, retriever):
+    """Trượt cổng, không lỗi kiểm: payload sinh lại phải nêu `thieu_trich_dan`."""
+    calls = _llm(monkeypatch, dap=[LAC_DE, DUNG])
+    result, _ = _luot(retriever)
+
+    payload = _payload_guis(calls[-1])  # lần gọi sinh lại
+    assert payload["loi"] == [{"loai": "thieu_trich_dan", "so": ""}]
+    assert payload["ban_nhap"] == LAC_DE
+    assert result.status == "answer" and result.text == DUNG
+
+
+def test_sinh_lai_loi_va_ban_nhap_truot_cong_thi_tu_choi(monkeypatch, retriever):
+    """Nhánh lỗi lần sinh lại: bản nháp 1 trượt cổng ⇒ Từ chối, không trả bản nháp."""
+    _llm(monkeypatch, dap=[LAC_DE, ConnectionError("mạng rớt")])
+    result, events = _luot(retriever)
+
+    assert (result.status, result.text) == ("refusal", "")
+    assert result.trace["chan_boi"] == 3
+    assert "ConnectionError" in result.trace["generations"][1]["loi_goi"]
+    assert [name for name, _ in events][-2:] == ["refusal", "done"]
+
+
+def test_trich_dan_ngoai_bang_chung_khong_qua_cong(monkeypatch, retriever):
+    ngoai = "Kết luận: phạt 800.000 đồng [8]."  # [8] ngoài 1..7
+    _llm(monkeypatch, dap=[ngoai, ngoai])
+    result, _ = _luot(retriever)
+
+    assert (result.status, result.text) == ("refusal", "")
+    assert result.trace["chan_boi"] == 3
+
+
+def test_cau_co_dinh_qua_cong_khong_sinh_lai(monkeypatch):
+    """Nhánh `degraded` (prompt): câu cố định là ngoại lệ của cổng `[n]`."""
+    retriever = _Retriever(degraded=True)
+    calls = _llm(monkeypatch, dap=[CHUA_CO_CAN_CU])
+    result, events = _luot(retriever)
+
+    assert (result.status, result.text) == ("answer", CHUA_CO_CAN_CU)
+    assert len(calls) == 2  # không sinh lại
+    assert [p for name, p in events if name == "evidence"][0]["degraded"] is True
+    assert "chan_boi" not in result.trace  # lượt không bị lớp nào chặn
+    assert [name for name, _ in events][-2:] == ["answer", "done"]
+
+
+def test_g0_khong_ap_cong_lop_3(monkeypatch, retriever):
+    """G0 giữ định nghĩa cũ: không có `[n]` vẫn trả thẳng, không sinh lại."""
+    _llm(monkeypatch, dap=[LAC_DE])
+    result, _ = _luot(retriever, mode="g0")
+
+    assert (result.status, result.text) == ("answer", LAC_DE)
+    assert "chan_boi" not in result.trace

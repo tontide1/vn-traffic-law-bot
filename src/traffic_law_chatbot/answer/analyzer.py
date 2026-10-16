@@ -165,7 +165,9 @@ async def analyze(
     resp_model: str | None = None
     try:
         resp = await litellm.acompletion(**kwargs)
-        resp_model = getattr(resp, "model", None)
+        resp_model = getattr(resp, "_called_model", None) or getattr(
+            resp, "model", None
+        )
         content = resp.choices[0].message.content
         usage = _usage(resp)
         try:
@@ -173,6 +175,8 @@ async def analyze(
         except Exception:  # model local / không có bảng giá
             cost = None
         data = _parse(content)
+        if resp_model and resp_model != effective_model:
+            _, prompt_sha256 = prompts.prompt_for("analyzer", resp_model)
     except Exception as e:  # lỗi gọi hoặc sai schema → hoi_luat + câu thô
         return Analysis(
             intent="hoi_luat",

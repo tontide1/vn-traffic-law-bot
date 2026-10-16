@@ -56,3 +56,10 @@ ra lạc đề thay vì chặn ở ý định.
 - Ticket P4-06: lớp 2 trước khi đóng băng prompt; lớp 3 trong `answer/citation_check.py` / `answer/turn.py`. Ticket P4-07:
   lớp 1. Ticket P4-08: lớp 5. Lớp 4 đi cùng việc tích hợp Jev (ADR-0024).
 - Trace ghi lớp nào đã chặn lượt hỏi, để đếm trên trang admin.
+- **Addendum 16/10/2026 (cách so câu cố định của lớp 3, chốt sau review P4-12):** trước khi tách câu, bỏ nhãn "Kết luận:" ở
+  **đầu** câu trả lời (kể cả dạng in đậm `**Kết luận:**`, vì model hay in đậm); cổng đạt khi câu **đầu tiên** bắt đầu bằng
+  một trong hai câu cố định và ngay sau đó là **hết chuỗi hoặc một dấu** `.` `,` `;` `!` `?` `…`. Không tính dấu cách và
+  dấu `:` là ranh giới — nếu tính, chỉ cần một tiền tố 5 chữ ("không tìm thấy căn cứ trong tài liệu này…") là qua cổng.
+  Nới "đúng một câu" thành "bắt đầu bằng + ranh giới" vì mục 3 của ADR này yêu cầu chính `generator_prompt.md` nêu ngắn
+  "những gì tra được" ngay sau câu cố định, thường nối bằng dấu phẩy; không nới để câu lạc đề đi qua. Rủi ro còn lại — câu
+  cố định rồi nội dung lạc đề sau dấu phẩy — do **bộ red-team lớp 6 đo** (ticket P4-13), không xử ở lớp 3.
