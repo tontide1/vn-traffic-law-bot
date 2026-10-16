@@ -225,16 +225,6 @@ def test_jev_loi_timeout_het_quota_thi_pipeline(monkeypatch, exc, delay, ly_do):
     assert "chi_phi" in result.trace and result.trace["chi_phi"]["total_usd"] == 0
 
 
-def test_ask_jev_that_chua_cai_dat_nhung_khong_lam_hong_luot(monkeypatch):
-    gate = jev.JevGate(
-        bank=BANK, api_key="k", timeout=0.2
-    )  # ask mặc định = ask_jev thật
-    calls = base._llm(monkeypatch, dap=[base.DUNG])
-    result, _ = base._luot(base._Retriever(), jev_gate=gate)
-    assert result.status == "answer" and len(calls) == 2
-    assert "NotImplementedError" in result.trace["jev"]["loi"]
-
-
 def test_q4_cao_thi_tu_choi_chan_boi_4_khong_goi_llm(monkeypatch):
     result, events, calls = _run(monkeypatch, FakeJev(injection=0.9))
     assert calls == [] and result.status == "refusal" and result.trace["chan_boi"] == 4
@@ -418,6 +408,15 @@ def test_create_app_dung_cong_mot_lan_qua_nhieu_request(monkeypatch):
     monkeypatch.setenv("JEV_API_KEY", "x")
     nap = []
     monkeypatch.setattr(PrebuiltBank, "from_env", lambda: nap.append(1) or BANK)
+    # Cổng từ env dùng ask_jev thật: chặn mạng bằng transport giả (500 ⇒ pipeline).
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        jev.httpx,
+        "AsyncClient",
+        lambda **kw: real(**kw)
+        if "transport" in kw
+        else real(transport=httpx.MockTransport(lambda r: httpx.Response(500)), **kw),
+    )
     app = create_app(
         retriever=RETRIEVER,
         guest_ip_secret=b"test-secret-salt-12345",

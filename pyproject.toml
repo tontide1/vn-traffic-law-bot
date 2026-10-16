@@ -5,6 +5,7 @@ description = "Chatbot hỏi–đáp pháp luật giao thông đường bộ Vi�
 requires-python = "==3.11.*"
 dependencies = [
   "fastapi==0.143.2",
+  "httpx==0.28.1",
   "litellm==1.104.0",
   "pdfminer-six==20260107",
   "psycopg[binary]==3.2.10",
@@ -14,7 +15,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  "httpx==0.28.1",
   "ruff",
   "pytest",
 ]
