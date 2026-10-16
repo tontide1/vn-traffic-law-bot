@@ -31,7 +31,7 @@ model + mã băm prompt; mint Bản corpus mới ⇒ mọi câu cũ **tự vô h
 
 **Trace/quan sát:** `trace["jev"]` ghi xác suất từng câu hỏi, nhánh đã chọn, `ms`, chi phí; chi phí Jev cộng vào **trần ngân
 sách ngày**. Báo cáo Jev như **số vận hành sản phẩm** (tỷ lệ chặn sớm, tỷ lệ đi tắt, tỷ lệ khớp nhầm, độ trễ), không phải
-một RQ. Bản tự host / profile `local-llm`: Jev **mặc định tắt**.
+một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` ở `CONTEXT.md`). Bản tự host / profile `local-llm`: Jev **mặc định tắt**.
 
 **Đọc trước:** **ADR-0024**, ADR-0025 (mục 4), ADR-0004 + addendum, ADR-0022, ADR-0021, `answer/turn.py`, `retrieval/`
 (BM25 + dense để tìm top-k câu dựng sẵn), [spec](../spec.md).

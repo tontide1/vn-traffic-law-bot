@@ -124,6 +124,13 @@ _Avoid_: router, guard (khi nói về Jev)
 Câu trả lời cho một câu hỏi phổ biến, sinh trước bằng pipeline, qua kiểm tra trích dẫn và được chủ dự án duyệt; chỉ có hiệu lực với đúng Bản corpus đã sinh ra nó.
 _Avoid_: FAQ, cache, câu trả lời mẫu
 
+**Lớp phòng thủ injection**:
+Một trong sáu lớp chặn prompt injection của ADR-0025: 1 trần độ dài câu hỏi; 2 chỉ dẫn trong prompt; 3 cổng đầu ra tất định (câu trả lời phải có ít nhất một Trích dẫn hợp lệ, trừ câu cố định "không tìm thấy căn cứ"); 4 tín hiệu injection của Cổng quyết định; 5 render an toàn ở frontend; 6 bộ red-team. Luôn viết kèm số: "lớp 3".
+_Avoid_: `L3` cho lớp phòng thủ — `L1`…`L4` là Lớp câu hỏi
+
+**Chặn bởi** (`chan_boi`):
+Số hiệu lớp phòng thủ injection đã chặn một lượt hỏi (1–5), ghi trong `traces.detail` để trang admin đếm; lượt không bị lớp nào chặn thì trường này vắng.
+
 ### Đánh giá
 
 **Lớp câu hỏi**:

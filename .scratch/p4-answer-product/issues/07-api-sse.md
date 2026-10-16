@@ -11,7 +11,10 @@
 **Status:** ready-for-agent
 
 **Bổ sung 16/10 (ADR-0025, lớp 1):** trần độ dài câu hỏi ở API (biến môi trường, **mặc định 500 ký tự**); vượt trần thì trả
-**thông báo cố định**, **không** gọi LLM và **không** gọi Jev (ticket 14). Trace ghi lớp 1 đã chặn để trang admin đếm được.
+**thông báo cố định**, **không** gọi LLM và **không** gọi Jev (ticket 14). Trace ghi lớp 1 đã chặn để trang admin đếm được
+⇒ `chan_boi = 1`. Hợp đồng chung (`CONTEXT.md`, mục "Chặn bởi"): `chan_boi` = **số hiệu lớp phòng thủ injection đã chặn**
+(1–5, số nguyên), nằm trong `traces.detail`; lượt không bị chặn thì trường này vắng. Ticket 12 ghi `chan_boi = 3`, ticket 14
+ghi `4` — ba ticket dùng chung một khoá, không đặt tên khác.
 
 - [ ] Test luồng trọn vẹn: sự kiện SSE đúng thứ tự, `answer` một lần sau `checking`, trace ghi đủ (LLM giả, truy hồi thật chế độ hạn chế)
 - [ ] Hai request song song không lẫn sự kiện
