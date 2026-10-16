@@ -47,29 +47,35 @@ def doc_labels() -> dict[str, str]:
     return {doc_id: info["label"] for doc_id, info in doc_metadata().items()}
 
 
-def split_provision(provision_id: str) -> dict[str, str | None]:
-    """Tách địa chỉ provision thành các trường Điều, Khoản, Điểm."""
-    _, _, tail = provision_id.partition(":")
-    parts: dict[str, str | None] = {"dieu": None, "khoan": None, "diem": None}
+def _parse_provision(
+    provision_id: str,
+) -> tuple[str, dict[str, str | None], list[str]]:
+    """Tách provision_id thành (doc_id, named_parts, natural_parts)."""
+    doc, _, tail = provision_id.partition(":")
+    doc_id = doc.split("#", 1)[0]  # `#pN` là chi tiết ID máy của VBHN
+    named: dict[str, str | None] = {"dieu": None, "khoan": None, "diem": None}
+    natural_parts: list[str] = []
     for piece in tail.split(".") if tail else ():
         for kind, key in (("Điều", "dieu"), ("Khoản", "khoan"), ("Điểm", "diem")):
             if piece.startswith(kind):
-                parts[key] = f"{kind} {piece[len(kind) :]}"
+                val = piece[len(kind) :]
+                named[key] = f"{kind} {val}"
+                natural_parts.append(f"{_LABELS[kind]} {val}")
                 break
-    return parts
+        else:
+            natural_parts.append(piece)
+    return doc_id, named, natural_parts
+
+
+def split_provision(provision_id: str) -> dict[str, str | None]:
+    """Tách địa chỉ provision thành các trường Điều, Khoản, Điểm."""
+    _, named, _ = _parse_provision(provision_id)
+    return named
+
 
 def natural_address(provision_id: str) -> str:
     """Địa chỉ hiển thị thứ tự tự nhiên của một provision."""
-    doc, _, tail = provision_id.partition(":")
-    doc_id = doc.split("#", 1)[0]  # `#pN` là chi tiết ID máy của VBHN
-    parts: list[str] = []
-    for piece in tail.split(".") if tail else ():
-        for kind in _KINDS:
-            if piece.startswith(kind):
-                parts.append(f"{_LABELS[kind]} {piece[len(kind) :]}")
-                break
-        else:
-            parts.append(piece)
+    doc_id, _, natural_parts = _parse_provision(provision_id)
     label = doc_labels().get(doc_id, doc_id)
-    text = " ".join([*reversed(parts), label])
+    text = " ".join([*reversed(natural_parts), label])
     return text[:1].upper() + text[1:]

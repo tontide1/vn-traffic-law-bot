@@ -251,14 +251,14 @@ async def answer_turn(
                 "dia_chi": natural_address(chunk.provision_id),
                 "noi_dung": chunk.text,
                 "doc_id": chunk.doc_id,
-                "number": meta.get("number"),
-                "kind": meta.get("kind"),
-                "label": meta.get("label"),
+                "so_hieu": meta.get("number"),
+                "loai_van_ban": meta.get("kind"),
+                "nhan": meta.get("label"),
                 "dieu": parts["dieu"],
                 "khoan": parts["khoan"],
                 "diem": parts["diem"],
-                "status": chunk.status,
-                "effective": meta.get("effective"),
+                "hieu_luc": chunk.status,
+                "ngay_hieu_luc": meta.get("effective"),
                 "ghi_chu": [
                     note.get("message", "")
                     for note in evidence.notes

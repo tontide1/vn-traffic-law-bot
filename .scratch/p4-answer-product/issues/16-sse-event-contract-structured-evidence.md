@@ -41,9 +41,10 @@ Không đổi: thứ tự sự kiện, quyết định "câu chữ Từ chối d
 ### 16/10/2026 — Triển khai hoàn tất bởi agent
 
 1. **Hợp đồng sự kiện SSE & Quy ước lỗi/huỷ:** Đã thêm 2 bảng chi tiết vào `spec.md` (mục "API và SSE"). Test owner `test_hop_dong_su_kien_sse_khoa_khoa_payload` khoá chặt tập khoá payload của 9 sự kiện (`analyzing`, `retrieving`, `evidence`, `generating`, `checking`, `answer`, `refusal`, `error`, `done`) và 14 trường của từng chunk trong `evidence`.
-2. **Bằng chứng có cấu trúc:** `display.py` bổ sung `doc_metadata()` (đọc lười từ `documents.jsonl`, không đọc thừa) và `split_provision()` (tách `dieu`, `khoan`, `diem` từ `provision_id`). `turn.py` gán đầy đủ `doc_id`, `number`, `kind`, `label`, `dieu`, `khoan`, `diem`, `status`, `effective` và `ghi_chu` (lọc từ `evidence.notes` theo `provision_id`). Thiếu trường để `null`, không bịa.
+2. **Bằng chứng có cấu trúc:** `display.py` dùng chung hàm tách `_parse_provision()` cho cả `split_provision()` và `natural_address()` (bỏ hoàn toàn parser thứ hai). `turn.py` gán đầy đủ 14 trường chunk: `doc_id`, `so_hieu`, `loai_van_ban`, `nhan`, `dieu`, `khoan`, `diem`, `hieu_luc`, `ngay_hieu_luc` và `ghi_chu` (lọc từ `evidence.notes` theo `provision_id`). Thiếu trường để `null`, không bịa.
 3. **Khử lộ lỗi nội bộ:** `turn.py` và `api/app.py` không còn gửi exception class/chuỗi lỗi gốc ra client; client chỉ nhận `SAMPLE_LOI` và `reason` (`"timeout"`, `"loi_truy_hoi"`, `"loi_sinh"`, `"loi_he_thong"`). Chi tiết lỗi và exception traceback vẫn được lưu trọn vẹn trong `traces.detail["error"]`.
-4. **Cập nhật Ticket 08:** Mục "Đọc trước" đã cập nhật trỏ tới Bảng hợp đồng sự kiện SSE và Bảng quy ước lỗi/huỷ trong `spec.md`.
+4. **Đổi tên trường theo review kiến trúc sư & chủ dự án chốt:** `number` → `so_hieu`, `kind` → `loai_van_ban`, `label` → `nhan`, `status` → `hieu_luc`, `effective` → `ngay_hieu_luc` đồng bộ trên `turn.py`, `spec.md` và `tests/test_api_sse.py`.
+5. **Cập nhật Ticket 08:** Mục "Đọc trước" đã cập nhật trỏ tới Bảng hợp đồng sự kiện SSE và Bảng quy ước lỗi/huỷ trong `spec.md`.
 
 **Output ruff check:**
 ```

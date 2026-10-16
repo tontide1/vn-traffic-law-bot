@@ -849,14 +849,14 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
         "dia_chi",
         "noi_dung",
         "doc_id",
-        "number",
-        "kind",
-        "label",
+        "so_hieu",
+        "loai_van_ban",
+        "nhan",
         "dieu",
         "khoan",
         "diem",
-        "status",
-        "effective",
+        "hieu_luc",
+        "ngay_hieu_luc",
         "ghi_chu",
     }
 
@@ -1054,15 +1054,15 @@ def test_evidence_bang_chung_co_cau_truc_tren_artifact_that(monkeypatch):
             (c for c in chunks if c["chunk_id"] == "151/2024/NĐ-CP:Điều17"), None
         )
         assert chunk_151 is not None, "Phải tìm thấy chunk 151 Điều 17"
-        assert chunk_151["effective"] == "2025-01-01"
+        assert chunk_151["ngay_hieu_luc"] == "2025-01-01"
         assert chunk_151["doc_id"] == "151/2024/NĐ-CP"
-        assert chunk_151["number"] == "151/2024/NĐ-CP"
-        assert chunk_151["kind"] == "Nghị định"
-        assert chunk_151["label"] == "Nghị định 151/2024/NĐ-CP"
+        assert chunk_151["so_hieu"] == "151/2024/NĐ-CP"
+        assert chunk_151["loai_van_ban"] == "Nghị định"
+        assert chunk_151["nhan"] == "Nghị định 151/2024/NĐ-CP"
         assert chunk_151["dieu"] == "Điều 17"
         assert chunk_151["khoan"] is None
         assert chunk_151["diem"] is None
-        assert chunk_151["status"] == "bi_sua_doi"
+        assert chunk_151["hieu_luc"] == "bi_sua_doi"
         assert len(chunk_151["ghi_chu"]) > 0
         assert any("sửa đổi" in msg for msg in chunk_151["ghi_chu"])
 
@@ -1072,7 +1072,7 @@ def test_evidence_bang_chung_co_cau_truc_tren_artifact_that(monkeypatch):
         )
         if chunk_236 is not None:
             assert chunk_236["ghi_chu"] == []
-            assert chunk_236["effective"] == "2026-07-01"
+            assert chunk_236["ngay_hieu_luc"] == "2026-07-01"
             assert chunk_236["dieu"] == "Điều 6"
             assert chunk_236["khoan"] is None
 
