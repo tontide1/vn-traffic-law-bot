@@ -44,7 +44,7 @@ def _answers(body: dict, *, q2="den_xm", q3="xe máy", noul=0.02) -> dict:
     return out
 
 
-def _call(handler, candidates=CAND, question="vượt đèn đỏ xe máy"):
+def _call(handler, candidates=CAND, question="vượt đèn đỏ xe máy", model="jev-latest"):
     seen = []
 
     def wrapped(req: httpx.Request) -> httpx.Response:
@@ -54,7 +54,12 @@ def _call(handler, candidates=CAND, question="vượt đèn đỏ xe máy"):
     client = httpx.AsyncClient(transport=httpx.MockTransport(wrapped))
     result = asyncio.run(
         jev.ask_jev(
-            question, candidates=candidates, timeout=1, api_key="KHOA", client=client
+            question,
+            candidates=candidates,
+            timeout=1,
+            api_key="KHOA",
+            model=model,
+            client=client,
         )
     )
     return result, seen
@@ -66,6 +71,7 @@ def _ok(req, usage=None, **kw):
         200,
         json={
             "model": "jev-1.13.0",
+            "provider": "TypeSafe",
             "answers": _answers(body, **kw),
             "usage": {"input_tokens": 1000, "output_tokens": 5}
             if usage is None
@@ -112,6 +118,51 @@ def test_parse_ket_qua_va_chi_phi_theo_token():
 
 def test_usage_thieu_thi_cost_none():
     assert _call(lambda r: _ok(r, usage={"input_tokens": None}))[0].cost_usd is None
+
+
+def test_base_url_tu_env_goi_jev_qua_openrouter(monkeypatch):
+    """Cùng request/response, chỉ đổi base URL (docs OpenRouter 18/10/2026)."""
+    monkeypatch.delenv("JEV_BASE_URL", raising=False)
+    assert jev.endpoint() == "https://api.typesafe.ai/v1/systemone"
+    monkeypatch.setenv("JEV_BASE_URL", "https://openrouter.ai/api/")
+    assert jev.endpoint() == "https://openrouter.ai/api/v1/systemone"
+
+    result, (req,) = _call(_ok)
+    assert str(req.url) == "https://openrouter.ai/api/v1/systemone"
+    assert result.base_url == "https://openrouter.ai/api/v1/systemone"
+    assert result.provider == "TypeSafe"  # OpenRouter trả thêm `provider`
+
+
+def test_cost_lay_tu_usage_cost_cua_openrouter(monkeypatch):
+    """OpenRouter trả `usage.cost` ⇒ dùng số đó, không tự nhân token × giá."""
+    monkeypatch.delenv("JEV_BASE_URL", raising=False)
+    handler = lambda r: httpx.Response(  # noqa: E731
+        200,
+        json={
+            "id": "gen-1",
+            "model": "typesafe/jev-1.13-20260917",
+            "provider": "TypeSafe",
+            "answers": _answers(json.loads(r.content)),
+            "usage": {"input_tokens": 1000, "output_tokens": 20, "cost": 0.000031},
+        },
+    )
+    result, _ = _call(handler)
+    assert result.cost_usd == pytest.approx(0.000031)
+    assert result.cost_usd != pytest.approx(1000 * 0.042e-6)
+
+
+def test_jev_model_ghim_phien_ban_va_ghi_model_tra_ve(monkeypatch):
+    """`jev-latest` là alias trượt phiên bản: ghim `JEV_MODEL` khi đã chốt ngưỡng."""
+    monkeypatch.setenv("JEV_ENABLED", "true")
+    monkeypatch.setenv("JEV_API_KEY", "k")
+    monkeypatch.delenv("JEV_MODEL", raising=False)
+    assert jev.from_env(PrebuiltBank([])).model == "jev-latest"
+    monkeypatch.setenv("JEV_MODEL", "jev-1.13.0")
+    assert jev.from_env(PrebuiltBank([])).model == "jev-1.13.0"
+
+    result, (req,) = _call(_ok, model="jev-1.13.0")
+    assert json.loads(req.content)["model"] == "jev-1.13.0"
+    assert result.model == "jev-1.13.0"
 
 
 def test_khong_co_ung_vien_thi_bo_q2_va_coi_la_khong_khop():
@@ -191,5 +242,6 @@ def test_qua_cong_jev_den_di_tat_va_loi_http_thanh_pipeline():
     decision, trace, cost = run(gate(_ok))
     assert decision.branch == "di_tat" and cost == pytest.approx(1000 * 0.042e-6)
     assert trace["q2"]["den_xm"] > 0.8
+    assert trace["model"] == "jev-1.13.0"  # phiên bản thật, không phải alias
     decision, trace, cost = run(gate(lambda r: httpx.Response(429)))
     assert (decision.branch, trace["ly_do"], cost) == ("pipeline", "het_quota", None)

@@ -6,12 +6,15 @@ dựng sẵn (top-k + "không khớp"), Q3 loại phương tiện, Q4 injection.
 Jev không bao giờ chặn đường chính: lỗi/timeout/hết quota ⇒ `pipeline` (xử ở
 `JevGate.run`, không ném lỗi).
 
-`ask_jev` gọi thẳng `POST https://api.typesafe.ai/v1/systemone` bằng httpx (docs tra
-bằng ctx7 ngày 16/10/2026, `/typesafe-docs/typesafeai`; không dùng SDK: một request
-JSON, httpx đã có). Mọi thứ khác nhận hàm gọi qua tham số `ask` để test bơm Jev giả;
-ticket 15 dùng lại `ask_jev` + `JevResult`.
+`ask_jev` gọi thẳng `POST https://api.typesafe.ai/v1/systemone` bằng httpx (docs sống
+`https://docs.typesafe.ai`, đọc 18/10/2026 qua skill `.agents/skills/typesafe-ai`; không
+dùng SDK: một request JSON, httpx đã có). Mọi thứ khác nhận hàm gọi qua tham số
+`ask` để test bơm Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
 
-Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY`,
+Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY`, `JEV_MODEL`
+(mặc định `jev-latest` — **alias trượt phiên bản**; ghim `jev-1.13.0` khi chốt ngưỡng),
+`JEV_BASE_URL` (để trống = gọi thẳng TypeSafe; `https://openrouter.ai/api` = gọi qua
+OpenRouter System One API — cùng request/response, docs OpenRouter 18/10/2026),
 `JEV_TIMEOUT_SECONDS` (mặc định 1), các ngưỡng `JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`.
 Ngưỡng dưới đây là **giá trị tạm** chưa chọn trên dev set (cần key + Arch).
 """
@@ -40,6 +43,7 @@ __all__ = [
     "Thresholds",
     "ask_jev",
     "decide",
+    "endpoint",
     "from_env",
 ]
 
@@ -48,6 +52,8 @@ logger = logging.getLogger(__name__)
 ENABLED_ENV = "JEV_ENABLED"
 API_KEY_ENV = "JEV_API_KEY"
 TIMEOUT_ENV = "JEV_TIMEOUT_SECONDS"
+MODEL_ENV = "JEV_MODEL"
+BASE_ENV = "JEV_BASE_URL"
 TOP_K = 5
 KHONG_KHOP = "khong_khop"
 KHONG_RO = "khong_ro"
@@ -93,6 +99,9 @@ class JevResult:
     injection: float  # Q4
     ms: float = 0.0
     cost_usd: float | None = None
+    model: str | None = None  # phiên bản thật đã trả lời (`model` trong response)
+    provider: str | None = None  # OpenRouter trả `provider`; TypeSafe trực tiếp: None
+    base_url: str | None = None  # endpoint đã gọi (TypeSafe hay OpenRouter)
 
 
 class JevError(Exception):
@@ -103,9 +112,11 @@ class JevError(Exception):
         self.reason = reason
 
 
-_URL = "https://api.typesafe.ai/v1/systemone"
+_URL_PATH = "/v1/systemone"
+_BASE = "https://api.typesafe.ai"
+# Alias trượt phiên bản (18/10/2026: `jev-latest` → jev-1.13.0, `jev-preview` → 1.14.0).
 _MODEL = "jev-latest"
-_USD_PER_INPUT_TOKEN = 0.042 / 1_000_000  # đầu ra miễn phí; API không trả chi phí
+_USD_PER_INPUT_TOKEN = 0.042 / 1_000_000  # chỉ dùng khi response không trả `usage.cost`
 _Q = ("q1_y_dinh", "q2_khop", "q3_loai_xe", "q4_injection")
 _INTENT_CRITERIA = {
     "hoi_luat": "Hỏi về luật giao thông đường bộ: mức phạt, quy tắc, giấy tờ, trừ điểm",
@@ -156,21 +167,37 @@ def _choice(answers: dict, qid: str, options: Sequence[str]) -> dict[str, float]
     return {o: float(probs.get(o, 0.0)) for o in options}
 
 
+def endpoint(base_url: str | None = None) -> str:
+    """URL System One API: `JEV_BASE_URL` (OpenRouter: `https://openrouter.ai/api`).
+
+    Mặc định gọi thẳng TypeSafe. Hai nguồn dùng **cùng** request/response (docs
+    OpenRouter 18/10/2026), chỉ khác khoá API và chỗ tính tiền; OpenRouter trả thêm
+    `provider` và `usage.cost`.
+    """
+    base = base_url if base_url is not None else os.environ.get(BASE_ENV, "")
+    return (base.strip().rstrip("/") or _BASE) + _URL_PATH
+
+
 async def ask_jev(
     question: str,
     *,
     candidates: Sequence[tuple[str, str]],
     timeout: float,
     api_key: str,
+    model: str = _MODEL,
+    base_url: str | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> JevResult:
-    """Gọi TypeSafe/Jev một lần cho Q1–Q4 (`POST /v1/systemone`, ctx7 16/10/2026).
+    """Gọi TypeSafe/Jev một lần cho Q1–Q4 (`POST /v1/systemone`, docs 18/10/2026).
 
     `candidates` = [(id, câu hỏi dựng sẵn)] là các lựa chọn của Q2 (rỗng ⇒ bỏ Q2,
-    coi như "không khớp"). Ném `JevError`: `het_quota` (429/529: docs không có mã
-    riêng cho hết quota), `timeout`, `loi` (còn lại). `client`: test bơm transport giả.
+    coi như "không khớp"). `base_url`: `None` = `JEV_BASE_URL` trong env, để trống là
+    gọi thẳng TypeSafe; đặt `https://openrouter.ai/api` là gọi qua OpenRouter (khoá
+    OpenRouter). Ném `JevError`: `het_quota` (429/529: docs không có mã riêng cho hết
+    quota), `timeout`, `loi` (còn lại). `client`: test bơm transport giả.
     """
-    body = {"state": question, "model": _MODEL, "questions": _questions(candidates)}
+    body = {"state": question, "model": model, "questions": _questions(candidates)}
+    url = endpoint(base_url)
     started = time.perf_counter()
     try:
         # ponytail: client mới mỗi lượt (bắt tay TLS lại); dùng chung theo vòng đời
@@ -178,7 +205,7 @@ async def ask_jev(
         http = client or httpx.AsyncClient(timeout=timeout)
         try:
             resp = await http.post(
-                _URL, json=body, headers={"Authorization": f"Bearer {api_key}"}
+                url, json=body, headers={"Authorization": f"Bearer {api_key}"}
             )
         finally:
             if client is None:
@@ -202,13 +229,24 @@ async def ask_jev(
             else {KHONG_KHOP: 1.0}
         )
         tokens = (data.get("usage") or {}).get("input_tokens")
+        usage = data.get("usage") or {}
+        cost = usage.get("cost")
+        if cost is None:
+            cost = (
+                tokens * _USD_PER_INPUT_TOKEN
+                if isinstance(tokens, (int, float))
+                else None
+            )
         return JevResult(
             intent=_choice(answers, _Q[0], INTENTS),
             match=match,
             vehicle=_choice(answers, _Q[2], (*VEHICLE_CHOICES, KHONG_RO)),
             injection=float(answers[_Q[3]]["noul"]),
             ms=ms,
-            cost_usd=tokens * _USD_PER_INPUT_TOKEN if tokens is not None else None,
+            cost_usd=float(cost) if cost is not None else None,
+            model=data.get("model"),
+            provider=data.get("provider"),
+            base_url=url,
         )
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise JevError("loi", f"body sai schema: {exc!r} request_id={rid}") from exc
@@ -294,6 +332,7 @@ class JevGate:
     ask: Ask = ask_jev
     api_key: str = ""
     timeout: float = 1.0
+    model: str = _MODEL
     thresholds: Thresholds = field(default_factory=Thresholds)
     top_k: int = TOP_K
 
@@ -321,6 +360,7 @@ class JevGate:
                     candidates=[(c.record.id, c.record.question) for c in top],
                     timeout=self.timeout,
                     api_key=self.api_key,
+                    model=self.model,
                 ),
                 timeout=self.timeout,
             )
@@ -353,6 +393,9 @@ class JevGate:
                 ly_do=decision.reason,
                 ms=ms,
                 cost_usd=result.cost_usd,
+                model=result.model or self.model,
+                provider=result.provider,
+                base_url=result.base_url,
             )
             if decision.record:
                 trace["cau_dung_san"] = decision.record.id
@@ -382,5 +425,6 @@ def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
         bank=bank if bank is not None else PrebuiltBank.from_env(),
         api_key=key,
         timeout=timeout,
+        model=os.environ.get(MODEL_ENV, "").strip() or _MODEL,
         thresholds=Thresholds.from_env(),
     )
