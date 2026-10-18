@@ -971,6 +971,17 @@ def test_s3b_chay_truoc_hybrid_cung_chuoi_vao_bm25_va_dense(
     assert [c.chunk_id for c in evidence.chunks] == [c.chunk_id for c in same.chunks]
 
 
+def test_dense_url_doc_env_qdrant(monkeypatch):
+    """`QDRANT_URL` phải thật sự được đọc ở bước dense.
+
+    Trước 18/10/2026 URL hardcode nên biến trong `.env.example` là biến chết.
+    """
+    monkeypatch.setenv("QDRANT_URL", "http://qdrant:6333")
+    assert RT._dense_url_collection()[0] == "http://qdrant:6333"
+    monkeypatch.delenv("QDRANT_URL")
+    assert RT._dense_url_collection()[0] == "http://127.0.0.1:6333"
+
+
 def test_s3b_co_ten_bat_va_dat_truoc_hybrid():
     """Box 1+4: biến thể có tên bật S3b và đặt bước TRƯỚC hybrid."""
     assert RT.VARIANTS["b2s3b"].steps == ("s3b", "bm25", "dense", "rrf")

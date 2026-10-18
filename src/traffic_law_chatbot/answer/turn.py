@@ -32,7 +32,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-from traffic_law_chatbot.answer import analyzer, generator
+from traffic_law_chatbot.answer import analyzer, generator, jev
 from traffic_law_chatbot.answer.citation_check import (
     THIEU_TRICH_DAN,
     CitationError,
@@ -135,6 +135,55 @@ def _finalize(
     )
 
 
+def _jev_branch(
+    decision: jev.Decision,
+    trace: dict,
+    emit: Callable[[str, dict], None],
+) -> tuple[str, str] | None:
+    """Áp nhánh Cổng quyết định: (status, text) khi lượt kết thúc, `None` ⇒ pipeline."""
+    if decision.branch == "chan_q4":  # lớp 4 (ADR-0025)
+        trace.update(y_dinh=None, y_dinh_dung=None, chan_boi=4)
+        emit("refusal", {"text": "", "status": "refusal", "reason": "injection"})
+        return "refusal", ""
+    if decision.branch == "chan_som":
+        trace.update(y_dinh=decision.reason, y_dinh_dung=decision.reason)
+        if decision.reason == "xa_giao":
+            emit(
+                "answer",
+                {"text": "", "status": "xa_giao", "degraded": False, "loi": []},
+            )
+            return "xa_giao", ""
+        emit("refusal", {"text": "", "status": "refusal", "reason": "ngoai_pham_vi"})
+        return "refusal", ""
+    if decision.branch == "di_tat":
+        record = decision.record
+        trace.update(
+            y_dinh="hoi_luat",
+            y_dinh_dung="hoi_luat",
+            cau_dung_san={
+                "id": record.id,
+                "corpus": record.corpus,
+                "model": record.model,
+                "prompt_sha256": record.prompt_sha256,
+            },
+        )
+        emit(
+            "evidence",
+            {
+                "chunks": list(record.chunks),
+                "ghi_chu": [],
+                "degraded": False,
+                "degraded_reason": None,
+            },
+        )
+        emit(
+            "answer",
+            {"text": record.text, "status": "answer", "degraded": False, "loi": []},
+        )
+        return "answer", record.text
+    return None
+
+
 async def answer_turn(
     question: str,
     history: Sequence[tuple[str, str]] = (),
@@ -142,12 +191,18 @@ async def answer_turn(
     retriever: Retriever,
     config: VariantConfig | None = None,
     mode: str = "g1",
+    jev_gate: jev.JevGate | None = None,
     always_rewrite: bool = False,
     model: str | None = None,
     extra_body: dict | None = None,
     on_event: Callable[[str, dict], None] | None = None,
 ) -> TurnResult:
-    """Trả lời một lượt hỏi; `mode="g0"` bỏ bước kiểm (chỉ dùng cho đo RQ3)."""
+    """Trả lời một lượt hỏi; `mode="g0"` bỏ bước kiểm (chỉ dùng cho đo RQ3).
+
+    `jev_gate` = `None` ⇒ **không Jev** (harness RQ1–RQ3 và gold, ADR-0024);
+    API dựng cổng một lần từ env (`jev.from_env`) rồi truyền vào mỗi lượt. Lượt có
+    `history` chỉ để Q4 chặn: Jev chỉ thấy câu thô nên chặn sớm/đi tắt rơi về pipeline.
+    """
     if mode not in MODES:
         raise ValueError(f"mode không hợp lệ: {mode!r} (có: {list(MODES)})")
     cfg = config or default_config()
@@ -158,6 +213,38 @@ async def answer_turn(
 
     started = time.perf_counter()
     emit("analyzing")
+    ms: dict = {}
+    costs: list[float | None] = []
+    trace: dict = {
+        "corpus": retriever.corpus_code,
+        "variant": cfg.name,
+        "config_hash": cfg.config_hash,
+        "model": {"analyzer": None, "generator": None},
+        "prompt_sha256": {"analyzer": None, "generator": None},
+        "mode": mode,
+        "cau_hoi_tho": question,
+        "so_chunk": 0,
+        "generations": [],
+        "ms": ms,
+    }
+
+    gate = jev_gate
+    if gate is not None:
+        stamp = time.perf_counter()
+        decision, trace["jev"], jev_cost = await gate.run(
+            question,
+            corpus_code=retriever.corpus_code,
+            co_dia_chi=_co_dia_chi(retriever, question),
+            co_lich_su=bool(history),
+        )
+        ms["jev"] = _ms(stamp)
+        if jev_cost is not None:
+            costs.append(jev_cost)  # vào chi_phi.total_usd ⇒ trần ngân sách ngày
+        done = _jev_branch(decision, trace, emit)
+        if done is not None:
+            status, text = done
+            return _finalize(status, text, None, (), trace, costs, started, emit)
+
     stamp = time.perf_counter()
     analysis = await analyzer.analyze(
         question,
@@ -166,35 +253,26 @@ async def answer_turn(
         model=model,
         extra_body=extra_body,
     )
-    ms = {"analyzer": _ms(stamp)}
-    costs: list[float | None] = [analysis.cost]
-    trace: dict = {
-        "corpus": retriever.corpus_code,
-        "variant": cfg.name,
-        "config_hash": cfg.config_hash,
-        "model": {"analyzer": analysis.model, "generator": None},
-        "prompt_sha256": {
-            "analyzer": analysis.prompt_sha256,
-            "generator": None,
-        },
-        "mode": mode,
-        "cau_hoi_tho": question,
-        "y_dinh": analysis.intent,
-        "y_dinh_dung": analysis.intent,
-        "analyzer": {
-            "cau_viet_lai": analysis.rewritten,
-            "cau_hoi_con": list(analysis.sub_questions),
-            "loai_phuong_tien": list(analysis.vehicle_types),
-            "ten_thuong_goi": list(analysis.common_names),
-            "fallback_reason": analysis.fallback_reason,
-            "raw_output": analysis.raw_output,
-            "usage": analysis.usage,
-        },
-        "truy_van": list(analysis.query.parts),
-        "so_chunk": 0,
-        "generations": [],
-        "ms": ms,
-    }
+    ms["analyzer"] = _ms(stamp)
+    costs.append(analysis.cost)
+    trace["model"]["analyzer"] = analysis.model
+    trace["prompt_sha256"]["analyzer"] = analysis.prompt_sha256
+    trace.update(
+        {
+            "y_dinh": analysis.intent,
+            "y_dinh_dung": analysis.intent,
+            "analyzer": {
+                "cau_viet_lai": analysis.rewritten,
+                "cau_hoi_con": list(analysis.sub_questions),
+                "loai_phuong_tien": list(analysis.vehicle_types),
+                "ten_thuong_goi": list(analysis.common_names),
+                "fallback_reason": analysis.fallback_reason,
+                "raw_output": analysis.raw_output,
+                "usage": analysis.usage,
+            },
+            "truy_van": list(analysis.query.parts),
+        }
+    )
 
     # Câu có địa chỉ pháp lý phân giải được thì chạy tiếp như `hoi_luat` dù analyzer
     # xếp ngoài phạm vi (ADR-0004); trace ghi cả ý định analyzer và ý định đã dùng.

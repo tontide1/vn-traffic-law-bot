@@ -366,10 +366,14 @@ def _dense_backend(url: str, collection: str) -> dict:
 
 
 def _dense_url_collection() -> tuple[str, str]:
-    """URL Qdrant + collection mặc định (harness đo truyền cờ riêng, ticket 11)."""
-    from traffic_law_chatbot.retrieval import embed_index as EI
+    """URL Qdrant + collection mặc định (harness đo truyền cờ riêng, ticket 11).
 
-    return "http://127.0.0.1:6333", EI.COLLECTION
+    URL đọc từ env `QDRANT_URL` (compose P5 đặt Qdrant ở service riêng); trước
+    18/10/2026 biến này hardcode ở đây nên `.env` không có tác dụng.
+    """
+    from traffic_law_chatbot.retrieval import embed_index as EI, startup
+
+    return startup.qdrant_url(), EI.COLLECTION
 
 
 def _dense_endpoint(state: _Pipeline) -> tuple[str, str]:

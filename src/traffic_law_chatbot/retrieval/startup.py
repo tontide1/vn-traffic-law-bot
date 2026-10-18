@@ -34,21 +34,27 @@ from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunk
 
 __all__ = [
     "ALLOW_MISMATCH_ENV",
+    "DEFAULT_QDRANT_URL",
     "LIVE_SOURCES",
     "QDRANT_URL",
+    "QDRANT_URL_ENV",
     "CorpusMismatchError",
     "SourceFacts",
     "SourceUnavailable",
     "pg_facts",
     "qdrant_facts",
+    "qdrant_url",
     "verify",
 ]
 
 # Cờ dev cho phép bỏ qua kiểm (mặc định tắt; chỉ dùng khi phát triển).
 ALLOW_MISMATCH_ENV = "TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH"
 
-# Qdrant mặc định (khớp `embed_index._client`/`Retriever._dense_url_collection`).
-QDRANT_URL = "http://127.0.0.1:6333"
+# Qdrant mặc định (khớp `embed_index._client`). Compose P5 đặt Qdrant ở service
+# riêng nên phải đọc env, không hardcode.
+QDRANT_URL_ENV = "QDRANT_URL"
+DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
+QDRANT_URL = DEFAULT_QDRANT_URL  # tên cũ; đọc động qua `qdrant_url()`
 
 _TRUTHY = {"1", "true", "yes", "on", "bật"}
 _ARTIFACT_FILES = ("documents.jsonl", "provisions.jsonl")
@@ -73,8 +79,19 @@ class SourceFacts:
 Reader = Callable[[], SourceFacts]
 
 
+def qdrant_url(env: Mapping[str, str] | None = None) -> str:
+    """URL Qdrant: env `QDRANT_URL`, mặc định localhost.
+
+    Trước 18/10/2026 biến này có trong `.env.example` mà **không ai đọc** (URL
+    hardcode ở đây và `retriever._dense_url_collection`), nên compose đặt Qdrant ở
+    service riêng vẫn trỏ vào localhost. Cả hai chỗ dùng chung hàm này.
+    """
+    environ = os.environ if env is None else env
+    return environ.get(QDRANT_URL_ENV) or DEFAULT_QDRANT_URL
+
+
 def qdrant_facts(
-    *, url: str = QDRANT_URL, collection: str | None = None
+    *, url: str | None = None, collection: str | None = None
 ) -> SourceFacts:
     """Mã Bản corpus trong payload + số điểm của collection Qdrant.
 
@@ -86,6 +103,7 @@ def qdrant_facts(
     except ImportError as exc:  # pragma: no cover - thiếu extra embed
         raise SourceUnavailable(f"thiếu extra `embed`: {exc}") from exc
     name = collection or EI.COLLECTION
+    url = url or qdrant_url()
     try:
         client = EI._client(url)
         points = EI.count_points(client, collection=name)
