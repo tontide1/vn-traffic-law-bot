@@ -205,6 +205,19 @@ def test_artifact_tu_lan_hai_ma_thi_tu_choi(tmp_path):
         startup.verify(directory)
 
 
+# --- Qdrant URL từ env (compose P5) ----------------------------------------
+
+
+def test_qdrant_url_doc_env_va_mac_dinh(monkeypatch):
+    """`.env.example` từng có `QDRANT_URL` mà không ai đọc; biến này là đường duy nhất
+    để compose trỏ Qdrant."""
+    monkeypatch.delenv("QDRANT_URL", raising=False)
+    assert startup.qdrant_url() == "http://127.0.0.1:6333"
+    monkeypatch.setenv("QDRANT_URL", "http://qdrant:6333")
+    assert startup.qdrant_url() == "http://qdrant:6333"
+    assert startup.qdrant_url({"QDRANT_URL": ""}) == "http://127.0.0.1:6333"
+
+
 # --- tích hợp: Qdrant thật (máy Arch) ---------------------------------------
 
 
