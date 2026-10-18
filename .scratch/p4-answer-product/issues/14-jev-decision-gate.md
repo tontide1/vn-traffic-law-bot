@@ -3,8 +3,10 @@
 **What to build:** client **TypeSafe/Jev** và Cổng quyết định ở đầu mỗi lượt hỏi, theo **ADR-0024** (và mục 4 của ADR-0025).
 
 **Client:** gọi API TypeSafe **trực tiếp, không đi qua LiteLLM Router** (Jev không sinh văn bản ⇒ không đổi ADR-0022). Khi
-viết code phải **đọc docs API Jev hiện hành bằng ctx7**, không viết theo trí nhớ. Env: `JEV_ENABLED` (**mặc định tắt** —
-harness RQ1–RQ3 và lượt chạy gold chạy với Jev tắt), khoá API, timeout (mặc định **1 s**).
+viết code phải **đọc docs API Jev hiện hành bằng ctx7 hoặc docs sống `https://docs.typesafe.ai`** (skill `.agents/skills/typesafe-ai`),
+không viết theo trí nhớ. Env: `JEV_ENABLED` (**mặc định tắt** —
+harness RQ1–RQ3 và lượt chạy gold chạy với Jev tắt), khoá API, `JEV_BASE_URL` (để trống = TypeSafe; `https://openrouter.ai/api`
+= OpenRouter), `JEV_MODEL`, timeout (mặc định **1 s**).
 
 **Một lần gọi Jev đầu lượt**, bốn câu hỏi chạy song song trên cùng câu của người dùng:
 - **Q1 Choice — ý định:** `hoi_luat` / `xa_giao` / `ngoai_pham_vi` (cùng ba giá trị với analyzer, ADR-0004).
@@ -80,9 +82,10 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 ### 16/10/2026 — thân `ask_jev` (nhánh `p4-14-jev-http`)
 - **Nguồn docs (ctx7, 16/10/2026):** `/typesafe-docs/typesafeai` (docs chính thức; `docs/09-api-reference.md`,
   `14-cheatsheet.md`, `15-faq.md`, `10-sdk-python.md`). Cũng có `/websites/typesafe_ai`, `/typesafe-ai/typesafe-sdk-python` (không dùng).
-- Hợp đồng: `POST https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer <key>`, body `{state, model:"jev-latest",
-  questions:{id:{type, instructions, criteria}}}`; choice trả `probabilities` (tổng ≈ 1), noul trả `noul` ∈ [0,1],
-  `usage.input_tokens`. Lỗi: 401/422/429/529; giá $0,042/triệu token đầu vào, đầu ra miễn phí; giới hạn 255 lựa chọn, 64k token.
+- Hợp đồng: `POST {base}/v1/systemone` (`base` = `JEV_BASE_URL` hoặc `https://api.typesafe.ai`), `Authorization: Bearer <key>`, body `{state, model, questions:{id:{type, instructions, criteria}}}`
+  (`model` = `JEV_MODEL`, mặc định alias `jev-latest`); choice trả `probabilities` (tổng ≈ 1), noul trả `noul` ∈ [0,1],
+  response trả `model` (phiên bản thật, ghi vào trace), `usage.input_tokens`; qua OpenRouter thêm `provider` + `usage.cost`
+  (dùng `cost` khi có, xem addendum ADR-0024 18/10/2026). Lỗi: 401/422/429/529; giá $0,042/triệu token đầu vào, đầu ra miễn phí; giới hạn 255 lựa chọn, 64k token/request + 32k/câu.
 - Dùng **httpx** (một request JSON; SDK Python không đáng thêm phụ thuộc). `httpx==0.28.1` chuyển từ `dev` sang `dependencies`
   (đã là phụ thuộc của litellm). Chi phí = `input_tokens × 0,042e-6` (API không trả chi phí). 429/529 ⇒ `het_quota`
   (docs **không có mã riêng cho hết quota**, chỉ có 429 rate limit); timeout httpx ⇒ `timeout`; còn lại ⇒ `loi`.

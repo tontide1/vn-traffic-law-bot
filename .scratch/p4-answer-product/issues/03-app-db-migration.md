@@ -32,7 +32,7 @@
 
 - Xoá chủ sở hữu: account xoá → conversations/messages cascade; trace **giữ lại** (`account_id` = NULL) để đếm thống kê; trace xoá → feedback cascade, `messages.trace_id` = NULL.
 - **Index `traces` (4, thay 8 index đơn cũ)**: `traces_created_idx (created_at)`, `traces_ip_hmac_created_idx (ip_hmac, created_at)`, `traces_account_created_idx (account_id, created_at)`, `traces_status_created_idx (status, created_at)`. Bỏ index đơn `degraded`/`cost_usd`/`latency_ms`/`intent` (truy vấn thống kê luôn có cửa sổ thời gian nên ghép là đủ; cột lọc dùng chung index ghép).
-- **IP thô không tồn tại**: chỉ `ip_hmac BYTEA`. Secret HMAC tên biến `IP_HMAC_SECRET`, đã có trong `.env.example` (ticket 07 đọc); hash ở tầng ứng dụng, `db/app.py` không bao giờ nhận IP thô.
+- **IP thô không tồn tại**: chỉ `ip_hmac BYTEA`. Secret HMAC tên biến **`GUEST_IP_SECRET`** (code đọc ở `api/config.py:83-96`; tên `IP_HMAC_SECRET` trong bản nháp đầu là sai, sửa 18/10/2026), đã có trong `.env.example`; hash ở tầng ứng dụng, `db/app.py` không bao giờ nhận IP thô.
 
 **Xoá trace quá 90 ngày** (một câu, chưa cần lịch chạy):
 

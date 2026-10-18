@@ -17,3 +17,18 @@ Bản public chạy trên PC của chủ dự án (Ryzen 5600, 32GB, GTX 1660S 6
 - Deploy chạy thủ công; không chạy lệnh dọn volume (`docker system prune --volumes`).
 - Reranker chạy trên CPU quá chậm (khoảng 47 s/câu theo đo của TRAFFIC_LAW_LLM_RAG_AGENTIC), nên profile `cpu` tắt reranker.
 - **Addendum 08/10/2026 (artifact):** artifact gồm snapshot Qdrant, corpus jsonl và `chunks.jsonl` (chunk sẵn sàng index, đã áp trạng thái hiệu lực, mang mã Bản corpus); **không còn thư mục index BM25**: chỉ mục BM25 được dựng lại lúc khởi động từ `chunks.jsonl`. Đo trên Ubuntu 4 nhân, dựng lại cả chunk hoá mất khoảng 5,6 s và RAM đỉnh 524 MB (khởi động từ `chunks.jsonl` đo được khoảng 0,8 s và RAM đỉnh 156 MB, ticket P3-02); nạp pickle chỉ nhanh hơn khoảng 5 s nhưng gắn với phiên bản code và `pickle.load` không an toàn với file tải về. Nhờ `chunks.jsonl`, ranh giới chunk và ID chunk trong snapshot Qdrant không đổi theo phiên bản mã chunker hay tokenizer. `tokenizer.json` của model nhúng không nằm trong artifact mà được tải cùng model (kiểm SHA như hiện nay).
+
+## Addendum 18/10/2026: hạn mức guest khi nhiều người dùng chung một mạng (demo)
+
+Hạn mức guest tính **thuần theo IP** (`api/rate_limit.py`, `GUEST_HOURLY_LIMIT`, mặc định 20 câu/giờ/IP) và app chưa có định danh phiên nào
+khác: frontend chỉ lưu lịch sử ở localStorage, không gửi id. Hệ quả: buổi demo 4–5 người ngồi cùng wifi/4G (một IP egress) chia nhau 20 câu/giờ,
+mỗi người hết hạn mức sau khoảng 4 câu. Đây là nút thắt của demo, không phải token.
+
+Chốt: **nới hạn mức theo IP là an toàn**, vì chốt chặn tiền là `DAILY_BUDGET_USD` chứ không phải số lượt. Với model rẻ (cỡ $0,002/lượt), trần
+$5/ngày ≈ 2.500 lượt, hơn mười lần một buổi demo (~150 lượt); trường hợp xấu nhất chỉ làm hết ngân sách sớm chứ không tạo hoá đơn lớn.
+
+- Ngày demo: nới `GUEST_HOURLY_LIMIT` (đề xuất 100) và nâng `DAILY_BUDGET_USD` (đề xuất 5); các biến khác giữ mặc định.
+- Bản public: giữ `DAILY_BUDGET_USD` ở mức thấp và coi hạn mức theo IP là trần thô chống lạm dụng, **không** phải công cụ công bằng.
+- Muốn công bằng giữa người dùng (mỗi người một hạn mức thay vì chia nhau một bucket IP) thì phải có định danh phiên: sinh `guest_id` (UUID ở
+  localStorage, gửi qua header) và hạn mức theo `(ip, guest_id)`, IP giữ trần thô cao. Việc này làm **cùng ticket tài khoản P4-09**, không làm
+  riêng; nếu bản public đông người thì đây là việc bắt buộc trước khi coi phần guest là xong.
