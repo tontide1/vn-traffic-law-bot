@@ -1,16 +1,18 @@
 """Một lần gọi LLM cho một vai (`analyzer` | `generator`) — ADR-0022.
 
-Mọi quyết định của một lần gọi nằm ở đây: model hiệu dụng, prompt theo model, ghim nhà
-cung cấp (`extra_body`), `api_base`, chuyển model dự phòng tuần tự, usage và chi phí.
+Mọi quyết định của một lần gọi nằm ở đây: model hiệu dụng, prompt theo model, chuyển
+model dự phòng tuần tự, usage và chi phí.
 Đổi model thì đổi luôn prompt (chỉ app biết prompt theo model, ADR-0022), nên không dùng
 fallback ngầm của LiteLLM Router.
 
 `fallbacks` rỗng (mặc định) = single-model: harness đo RQ1–RQ3 gọi đúng một model; chỉ
 API truyền `LLM_FALLBACK_MODELS`.
 
-Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL` (khi `model` để trống),
-`LLM_API_BASE` (chỉ áp cho model chính — endpoint riêng của nó, không phải của model dự
-phòng), `LLM_PROVIDER_ORDER`/`LLM_ALLOW_FALLBACKS` (qua `prompts.provider_extra_body`).
+Mọi model đi qua CLIProxyAPI dưới dạng `openai/<alias>` (litellm đọc `OPENAI_BASE_URL`,
+`OPENAI_API_KEY`); ghim nhà cung cấp nằm ở `payload.override` của proxy theo alias
+(`cliproxy/config.example.yaml`), không ở app.
+
+Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL` (khi `model` để trống).
 """
 
 from __future__ import annotations
@@ -36,7 +38,8 @@ class Completion:
 
     `model`: `resp.model` — model THẬT đã trả lời (vd bản snapshot theo ngày, RQ3 cần);
     `None` khi provider không trả. Prompt chọn theo tên đã gọi, không theo trường này
-    (qua gateway, `resp.model` có thể bị ghi đè).
+    (qua CLIProxyAPI, `resp.model` là slug upstream, vd `qwen/qwen3.7-flash`, không
+    phải alias).
     """
 
     text: str
@@ -89,6 +92,11 @@ def _usage(resp) -> dict | None:
 
 
 def _cost(resp) -> float | None:
+    # `openai/<alias>` qua proxy không có trong bảng giá litellm; OpenRouter tự trả
+    # `usage.cost` (số đã tính tiền thật) nên ưu tiên nó.
+    cost = getattr(getattr(resp, "usage", None), "cost", None)
+    if cost is not None:
+        return cost
     try:
         return litellm.completion_cost(completion_response=resp)
     except Exception:  # model local / không có bảng giá
@@ -101,14 +109,11 @@ async def complete(
     *,
     model: str | None = None,
     fallbacks: Sequence[str] = (),
-    extra_body: dict | None = None,
     response_format: dict | None = None,
 ) -> Completion:
     """Gọi LLM với prompt hệ thống của `role`; thử `model` rồi từng `fallbacks`.
 
-    `extra_body`/`api_base` tường minh chỉ áp cho model chính; model dự phòng lấy ghim
-    nhà cung cấp từ env. `extra_body`: `None` = từ env, `{}` = không ghim. Lỗi không
-    thuộc `is_fallback_error`, hoặc lỗi ở model cuối, thì ném ra ngoài.
+    Lỗi không thuộc `is_fallback_error`, hoặc lỗi ở model cuối, thì ném ra ngoài.
     """
     primary = resolve_model(model)
     candidates = [primary, *(m for m in fallbacks if m != primary)]
@@ -123,13 +128,6 @@ async def complete(
         }
         if response_format is not None:
             kwargs["response_format"] = response_format
-        extra = extra_body if idx == 0 and extra_body is not None else None
-        if extra is None:
-            extra = prompts.provider_extra_body(name)
-        if extra:
-            kwargs["extra_body"] = extra
-        if idx == 0 and (api_base := os.environ.get("LLM_API_BASE")):
-            kwargs["api_base"] = api_base
         try:
             resp = await litellm.acompletion(**kwargs)
         except Exception as exc:

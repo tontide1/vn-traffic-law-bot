@@ -1,0 +1,38 @@
+# CLIProxyAPI v8 (kiểm trên 8.0.33): cổng LLM duy nhất của app. Copy ra ngoài repo, điền khoá thật.
+# Chạy: cli-proxy-api -config <đường dẫn>. App trỏ OPENAI_BASE_URL=http://127.0.0.1:8317/v1, model `openai/<alias>`.
+#
+# Ràng buộc (spike 19/10/2026):
+# - Một alias = đúng một model upstream. Lặp alias cho nhiều model upstream thì proxy xoay vòng và tự
+#   chuyển giữa chúng ⇒ prompt theo model (ADR-0022) và trace sai mà không báo lỗi.
+# - Model đo (RQ1–RQ3) ghim nhà cung cấp OpenRouter ở `requests.payload.override-raw` theo alias; sản
+#   phẩm dùng cùng alias làm model chính ⇒ đường chính của sản phẩm = cấu hình đã đo.
+# - Không gửi `max_tokens` thì OpenRouter giữ chỗ credit theo max của model (65536 với qwen3.7-flash).
+# - Một lỗi 402/429 làm proxy cho credential nghỉ (cooldown): request sau trả 503 ngay. Upstream chỉ
+#   có một key mà dùng để đo thì đặt `disable-cooling: true` cho nó.
+
+server:
+  host: "127.0.0.1"  # mặc định "" = nghe mọi interface
+  port: 8317
+
+access:
+  api-keys:
+    - "<khoá app dùng, = OPENAI_API_KEY trong .env>"  # openssl rand -hex 24
+
+requests:
+  payload:
+    override-raw:
+      - models:
+          - name: "qwen3.7-flash"
+        params:
+          "provider.order": "[\"alibaba\"]"
+          "provider.allow_fallbacks": "false"
+
+api-keys:
+  openai-compatibility:
+    - name: "openrouter"
+      base-url: "https://openrouter.ai/api/v1"
+      keys:
+        - api-key: "<OPENROUTER_API_KEY>"
+      models:
+        - name: "qwen/qwen3.7-flash"
+          alias: "qwen3.7-flash"

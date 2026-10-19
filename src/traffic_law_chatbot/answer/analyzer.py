@@ -114,12 +114,11 @@ async def analyze(
     always_rewrite: bool = False,
     model: str | None = None,
     fallbacks: Sequence[str] = (),
-    extra_body: dict | None = None,
 ) -> Analysis:
     """Phân tích một lượt hỏi.
 
     `history`: các lượt (câu hỏi, câu trả lời) trước đó, cũ → mới.
-    `model`/`fallbacks`/`extra_body`: xem `llm.complete` (ADR-0022).
+    `model`/`fallbacks`: xem `llm.complete` (ADR-0022).
     """
     turns = trim_history(history)
     has_history = bool(turns)
@@ -134,7 +133,6 @@ async def analyze(
             json.dumps(payload, ensure_ascii=False),
             model=model,
             fallbacks=fallbacks,
-            extra_body=extra_body,
             response_format={
                 "type": "json_schema",
                 "json_schema": {"name": "analyzer", "schema": _SCHEMA},

@@ -51,10 +51,18 @@ def test_loi_400_khong_chuyen(monkeypatch):
         _run(monkeypatch, _status_error(400))
 
 
-def test_api_base_chi_ap_cho_model_chinh(monkeypatch):
-    """`LLM_API_BASE` là endpoint của model chính; model dự phòng đi provider của nó."""
-    monkeypatch.setenv("LLM_API_BASE", "http://127.0.0.1:8000/v1")
-    _, calls = _run(monkeypatch, _status_error(503))
+def test_chi_phi_lay_tu_usage_cost_khi_litellm_khong_co_bang_gia(monkeypatch):
+    """Qua CLIProxyAPI model là `openai/<alias>`: litellm không định giá được, chỉ
+    `usage.cost` OpenRouter trả mới có. Mất số này thì trần ngân sách ngày vô hiệu."""
 
-    assert calls[0]["api_base"] == "http://127.0.0.1:8000/v1"
-    assert "api_base" not in calls[1]
+    async def fake_acompletion(**kwargs):
+        return litellm.ModelResponse(
+            model="qwen/qwen3.7-flash",
+            choices=[{"message": {"role": "assistant", "content": "ok"}}],
+            usage={"prompt_tokens": 20, "completion_tokens": 5, "cost": 2.66e-05},
+        )
+
+    monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
+    result = asyncio.run(llm.complete("generator", "{}", model="openai/qwen3.7-flash"))
+
+    assert result.cost == 2.66e-05

@@ -18,8 +18,8 @@ Câu hỏi có địa chỉ pháp lý phân giải được trong corpus thì **
 xếp `ngoai_pham_vi`: tra theo cấu trúc không phụ thuộc ý định (ADR-0004).
 
 Env: `RETRIEVAL_PROFILE` (`mac_dinh` | `gpu`, mặc định `mac_dinh` — ADR-0020) chọn
-Biến thể khi `config` để trống; `LLM_MODEL`/`LLM_API_BASE` cho hai lần gọi LLM.
-`model`/`fallbacks`/`extra_body` (ADR-0022) truyền thẳng xuống analyzer và generator
+Biến thể khi `config` để trống; `LLM_MODEL` cho hai lần gọi LLM.
+`model`/`fallbacks` (ADR-0022) truyền thẳng xuống analyzer và generator
 (`answer/llm.py`; `fallbacks` rỗng = single-model cho harness); trace ghi
 `model` + `prompt_sha256` **thật** của từng lần gọi. `generator` = `None` là bình
 thường khi lượt không gọi generator (xa_giao / refusal / lỗi trước bước sinh).
@@ -196,7 +196,6 @@ async def answer_turn(
     always_rewrite: bool = False,
     model: str | None = None,
     fallbacks: Sequence[str] = (),
-    extra_body: dict | None = None,
     on_event: Callable[[str, dict], None] | None = None,
 ) -> TurnResult:
     """Trả lời một lượt hỏi; `mode="g0"` bỏ bước kiểm (chỉ dùng cho đo RQ3).
@@ -254,7 +253,6 @@ async def answer_turn(
         always_rewrite=always_rewrite,
         model=model,
         fallbacks=fallbacks,
-        extra_body=extra_body,
     )
     ms["analyzer"] = _ms(stamp)
     costs.append(analysis.cost)
@@ -376,7 +374,6 @@ async def answer_turn(
             degraded=evidence.degraded,
             model=model,
             fallbacks=fallbacks,
-            extra_body=extra_body,
         )
         ms["generator"] = _ms(stamp)
         costs.append(answer.cost)
@@ -421,7 +418,6 @@ async def answer_turn(
                         draft=answer.text,
                         model=model,
                         fallbacks=fallbacks,
-                        extra_body=extra_body,
                     )
                 except Exception as exc:
                     # Lần sinh lại lỗi: gửi **bản nháp lần 1** kèm lỗi kiểm của nó
