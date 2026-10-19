@@ -41,7 +41,7 @@ Agent không làm thay được các việc này.
 
 - [ ] **Rotate key Stitch** (key thật từng nằm trong `.env.example`/`.mcp.json` cục bộ, chưa vào commit; bản sao `/tmp/vntl-local-backup-1610/` đã không còn, kiểm 16/10/2026).
 - [ ] **Key TypeSafe (`JEV_API_KEY`, `JEV_ENABLED`) trong `.env`** cho ticket 14 (chọn ngưỡng, Q4 trên dev) và 15.
-- [ ] **Nạp credit OpenRouter + cấu hình CLIProxyAPI** (19/10/2026: mọi model đi qua CLIProxyAPI; key OpenRouter và ghim provider nằm trong config proxy theo `cliproxy/config.example.yaml`, `.env` app chỉ còn `OPENAI_BASE_URL`/`OPENAI_API_KEY`/`LLM_MODEL=openai/<alias>`). Chốt `max_tokens` và bật/tắt reasoning trước gold. ADR-0007/0022 chưa có addendum cho thay đổi này. Cần cho ticket 06 chạy thật trên Arch.
+- [ ] **Nạp credit OpenRouter + cấu hình CLIProxyAPI** (19/10/2026: mọi model đi qua CLIProxyAPI; key OpenRouter và ghim provider nằm trong config proxy theo `cliproxy/config.example.yaml`, `.env` app chỉ còn `OPENAI_BASE_URL`/`OPENAI_API_KEY`/`LLM_MODEL=openai/<alias>`). Chốt `max_tokens` và bật/tắt reasoning trước gold. Quyết định ở ADR-0027. Cần cho ticket 06 chạy thật trên Arch.
 - [ ] **Soạn 6 tệp prompt theo model** (3 model × 2 vai, ADR-0022) và duyệt **30 câu Câu trả lời dựng sẵn** (ticket 14).
 - [ ] **Quyết dòng S3b "nón bảo hiểm → mũ bảo hiểm"** trong `docs/corpus/query_normalization.toml` (hiện thiếu; Arch 16/10: dense không cứu, gold `168/2024/NĐ-CP:Điều7.Khoản2.Điểmh` vẫn hạng 6 vì khác từ vựng) và/hoặc đưa câu "không đội nón bảo hiểm thì bị phạt bao nhiêu tiền" vào dev set.
 - [ ] **Purge `reference/`** (91 MB, có chuỗi giống Gemini key) trước khi public repo (xem Rủi ro).

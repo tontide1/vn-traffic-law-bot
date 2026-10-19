@@ -37,3 +37,9 @@ Khi dựng thì bắt buộc:
 - key thật chỉ nằm trong env, không vào repo.
 
 **Harness, gold và 6 tệp prompt theo model luôn trỏ thẳng provider**, không bao giờ đi qua gateway (ADR-0009, ADR-0022).
+
+## Addendum 19/10/2026: CLIProxyAPI thay gateway, harness cũng đi qua proxy
+
+Xem ADR-0027. Không dựng LiteLLM Gateway; mọi lần gọi (kể cả harness/gold) đi qua CLIProxyAPI, model đo được ghim nhà cung cấp
+theo alias trong config proxy. `LLM_API_BASE` và `LLM_ALLOW_FALLBACKS` đã bỏ; câu "harness luôn trỏ thẳng provider" ở trên
+không còn đúng. SDK LiteLLM in-process và ràng buộc pin phiên bản + hash vẫn giữ nguyên.

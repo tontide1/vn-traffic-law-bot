@@ -6,9 +6,8 @@ Mục tiêu phiên Arch: kiểm chứng trạng thái `main` sau loạt merge 06
 
 ## 0. Cập nhật 19/10 (Ubuntu): mọi model đi qua CLIProxyAPI — thay §3.1–§3.3 và mục gateway ở §4/§7
 
-**Chủ dự án chốt:** bỏ LiteLLM Gateway; **mọi model** (cả profile đo lẫn sản phẩm) đi qua CLIProxyAPI. **ADR chưa viết**
-(chủ dự án bảo khoan) ⇒ ADR-0007 (addendum 18/10) và ADR-0022 (ghim provider bằng `LLM_PROVIDER_ORDER` trong app) đang
-**lệch code**; cần addendum khi chủ dự án cho phép.
+**Chủ dự án chốt:** bỏ LiteLLM Gateway; **mọi model** (cả profile đo lẫn sản phẩm) đi qua CLIProxyAPI. Ghi ở **ADR-0027**,
+kèm addendum 19/10 ở ADR-0007 và ADR-0022.
 
 - **Code (commit `refactor(llm)` phiên này):** app gọi `openai/<alias>`, litellm đọc `OPENAI_BASE_URL`/`OPENAI_API_KEY`
   (khoá vào proxy). Đã xoá `prompts.provider_extra_body`, `LLM_PROVIDER_ORDER`, `LLM_ALLOW_FALLBACKS`, `LLM_API_BASE`,
@@ -162,7 +161,7 @@ giá trị ghim (harness hiện chưa có bảng `model → provider order`).
    (`scripts/gen_prebuilt.py`) → chủ dự án duyệt.
 6. **Ticket 13 model thật**: bảng tỷ lệ chặn (đo lớp 2) + chấm tay nhóm (g). **Ticket 15** (biến thể RJ, RQ2).
 7. **P5-01** (hạn mức demo, 0 code) — chủ dự án chốt là việc bắt buộc cho demo.
-8. ~~Gateway~~ (bỏ, §0). Còn: addendum ADR-0007/0022 cho CLIProxyAPI khi chủ dự án cho phép; ticket P5 đưa CLIProxyAPI vào
+8. ~~Gateway~~ (bỏ, §0; ADR-0027). Còn: ticket P5 đưa CLIProxyAPI vào
    compose (ghim digest, bind `127.0.0.1`); chốt `max_tokens` + reasoning trước gold; dọn config proxy (§0).
 
 ## 8. Còn mở (nhỏ)
