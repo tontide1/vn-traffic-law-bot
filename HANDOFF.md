@@ -1,6 +1,49 @@
-# HANDOFF — 19/10/2026 (Arch, phiên brainstorm + kiểm chứng)
+# HANDOFF — 19/10/2026 (Arch → Ubuntu → Arch)
 
-Phiên trên máy Arch (omp), cập nhật cùng ngày trên Ubuntu (§0). Đọc `git status` trước khi làm gì; đừng commit thay chủ dự án.
+Phiên trên máy Arch (omp), cập nhật cùng ngày trên Ubuntu (§0, §0b). Phiên kế tiếp chạy trên **Arch**: đọc §0b trước.
+Đọc `git status` trước khi làm gì; đừng commit thay chủ dự án.
+
+## 0b. Chiều 19/10 (Ubuntu) → việc cần làm khi sang Arch
+
+**Trạng thái `main` (đã push):** frontend có câu riêng cho `refusal.reason="injection"`; mẫu proxy thêm alias
+`gemini-3.8-flash-low` và sửa mô tả nhãn log; ADR-0027 ranh giới (3) sửa theo nhãn thật.
+
+**Đã kiểm trên Ubuntu (chỉ truy hồi BM25 `b0`, không dense — Ubuntu không có Qdrant/embedding):**
+
+| Model qua proxy | Nguồn | Một lượt `answer_turn` | Ghi chú |
+|---|---|---|---|
+| `xing4.0-29b-a4b` | OpenRouter `:free` | 160 s | chỉ để test |
+| `gemini-3.5-flash-lite` | key AI Studio | 2,4 s | `cost=None` (Gemini không trả `usage.cost`) ⇒ trace `cost_unknown` |
+| `gemini-3.8-flash-high` | OAuth Antigravity | 14,5 s | `resp.model=gemini-3.8-flash-n` |
+| `gemini-3.8-flash-low` | OAuth Antigravity | 6,1–7,5 s | alias tự đặt; log proxy xác nhận `thinkingLevel: low` |
+
+Cả 4 `status=answer`, `errors=()`, analyzer `fallback_reason=None` (`json_schema` đi xuyên). Câu "vượt đèn đỏ xe máy" đều ra
+"không tìm thấy căn cứ" vì BM25 `b0` không lấy Điều 7 168/2024 — lỗi truy hồi profile thử, **không** kết luận chất lượng.
+Chủ dự án tạm chọn **`LLM_MODEL=openai/gemini-3.8-flash-low` để test** (không phải model đo).
+
+**Phát hiện:**
+- Antigravity cũng có `gemini-3.5-flash-lite` ⇒ trùng tên alias AI Studio, proxy gộp nguồn (4/4 lượt thử đi AI Studio nhờ
+  `priority: 1`). Ổn cho alias dự phòng; nếu model này vào bộ đo RQ3 thì đổi alias (ADR-0027 ranh giới 1).
+- Thinking mức low cho model OAuth: `oauth.model-alias` (`fork: true`) + `requests.payload.override` theo alias, đường dẫn
+  **không** có tiền tố `request.` (có thì 400). Trace không ghi mức thinking (chỉ `gemini-3.8-flash-n`).
+- Log proxy: nhóm `gemini` luôn `label=gemini-apikey` (không ghi `name`); `openai-compatibility` ghi `label=<name>`; OAuth ghi email.
+- HTTP 422 → "mất kết nối" (HANDOFF §8 cũ): không sửa, UI không thể gây 422 (ticket 08 Comments).
+- Postgres trên **Ubuntu** đã thông (`traffic-law-chatbot-postgres-1`, 32040 provision, `.env` có `POSTGRES_PASSWORD` khớp
+  container; `tests/test_db_*` 11 passed). §1 là chuyện container **trên Arch** — vẫn phải gỡ ở đó.
+
+**Khi sang Arch, theo thứ tự:**
+1. **Dựng CLIProxyAPI trên Arch** — config và OAuth chỉ nằm trên máy Ubuntu (`~/cliproxyapi/config.yaml`,
+   `~/.cli-proxy-api/`), không vào repo. Copy `cliproxy/config.example.yaml` ra ngoài repo, điền khoá, đăng nhập lại
+   (`cli-proxy-api -antigravity-login`), bind `127.0.0.1`, `request-log: false`. Cập nhật `.env` trên Arch
+   (`OPENAI_BASE_URL`, `OPENAI_API_KEY` = khoá **vào proxy**, `LLM_MODEL`, `LLM_FALLBACK_MODELS`).
+2. **Gỡ chặn PG trên Arch (§1)** rồi chạy **full suite** + `ruff check .` cho tới khi xanh.
+3. **Truy hồi đầy đủ** (Qdrant + embedding, profile `mac_dinh`) rồi chạy lại một lượt thử câu "vượt đèn đỏ xe máy" để thấy
+   Điều 7 168/2024 trong bằng chứng ⇒ mở được ticket 06 dev (`--limit 5`), ticket 08 chạy thật (API + frontend), 13, 14.
+4. **Kiểm fallback thật** (ô P5-01): model chính hỏng ⇒ vẫn có đáp án, `trace.model` = model dự phòng.
+5. Chủ dự án vẫn còn chặn gold: bộ model RQ3 + `max_tokens`/reasoning (§5.1), 6 tệp prompt, credit OpenRouter.
+
+**Còn treo trên máy Ubuntu (chủ dự án):** dòng 1216 `~/cliproxyapi/config.yaml` là dòng chú thích cũ mất `#`, chứa khoá
+truy cập proxy thật (đã lộ trong output agent) ⇒ xoá dòng + rotate khoá; tắt `request-log`; bỏ rule tạm `max_tokens: 700`.
 
 Mục tiêu phiên Arch: kiểm chứng trạng thái `main` sau loạt merge 06/13/14, và brainstorm kiến trúc nguồn LLM cho sản phẩm (§3–§5).
 
@@ -118,7 +161,7 @@ rồi nạp lại corpus từ artifact — **xoá** dữ liệu PG hiện có.
    thể cùng family.
 2. **Model chính của sản phẩm**: model rẻ (⇒ khớp model đã đo, hết divergence) hay model mạnh qua CLI/OAuth (⇒ phải đưa đúng
    model đó vào bộ đo, hoặc chấp nhận tuyên bố "sản phẩm khác cấu hình đo" trong báo cáo).
-3. **Credential PG** (§1) và các key trong `.env` (agent không đọc `.env`).
+3. **Credential PG** (§1, máy Arch; Ubuntu đã gỡ — §0b) và các key trong `.env` (agent không đọc `.env`).
 
 ## 6. Số liệu brainstorm (đo 18–19/10/2026, để phiên sau không phải đo lại)
 
@@ -153,6 +196,7 @@ giá trị ghim (harness hiện chưa có bảng `model → provider order`).
 
 ## 7. Việc tiếp theo theo thứ tự
 
+0. **Thứ tự mới cho phiên Arch ở §0b** (dựng proxy → PG → truy hồi đầy đủ → fallback); danh sách dưới giữ để tham chiếu.
 1. Gỡ chặn PG (§1) rồi chạy lại full suite + ruff cho tới khi xanh — trước mọi việc khác.
 2. Chủ dự án chốt bộ model (§5.1) + chủ dự án/agent soạn và đóng băng **6 tệp prompt** theo model (ADR-0022).
 3. **Ticket 06 dev thật**: `uv run python scripts/eval_answer.py --gold docs/gold/devset-v1.jsonl --model <m> --limit 5` rồi cả
@@ -168,8 +212,8 @@ giá trị ghim (harness hiện chưa có bảng `model → provider order`).
 
 ## 8. Còn mở (nhỏ)
 
-- Frontend: HTTP 422 hiện như "mất kết nối" (ticket 08 Comments); `refusal.reason="injection"` rơi vào câu "ngoài phạm vi"
-  mặc định (`frontend/src/components/TurnView.tsx:169-173`).
+- ~~Frontend: HTTP 422 hiện như "mất kết nối"; `refusal.reason="injection"` rơi vào câu "ngoài phạm vi"~~ (19/10: injection có
+  câu riêng; 422 không xảy ra từ UI, xem ticket 08 Comments).
 - Embedding chưa ghim revision (`embed_index.EMBED_MODEL`); harness in `revision=?`.
 - `ask_jev` tạo `httpx.AsyncClient` mỗi lượt (`ponytail:`).
 - Ticket chưa làm: 09, 10, 11 (giới hạn thời gian thì làm sau), 15. P5 mới có ticket 01.
