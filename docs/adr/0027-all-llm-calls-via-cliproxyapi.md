@@ -28,8 +28,9 @@ và app đọc nó trước `litellm.completion_cost` (litellm không định gi
 **Pool nguồn cho sản phẩm.** Sản phẩm được pool key free và CLI/OAuth của chủ dự án và của bạn bè có đồng ý, kể cả nhiều
 tài khoản cùng nhà cung cấp; chủ dự án chấp nhận rủi ro điều khoản dịch vụ và rủi ro bị khoá. Ranh giới: (1) alias đo chỉ có
 upstream OpenRouter trả phí, không bao giờ pool, và tên alias không trùng model nào của kênh OAuth; (2) nguồn pool chỉ nằm sau
-alias dự phòng, mỗi alias đúng một model upstream; (3) mỗi credential mang nhãn chủ sở hữu (`name` của nhóm key, email của
-file OAuth); (4) tài khoản của người khác phải có đồng ý rõ ràng (biết câu hỏi của người lạ đi qua tài khoản họ, rủi ro bị
+alias dự phòng, mỗi alias đúng một model upstream; (3) mỗi credential truy được về chủ sở hữu (`name` của nhóm key, email của
+file OAuth; log proxy không ghi `name` của nhóm `gemini`, xem mẫu config); (4) tài khoản của người khác phải
+có đồng ý rõ ràng (biết câu hỏi của người lạ đi qua tài khoản họ, rủi ro bị
 khoá, cách rút) và rút được bất kỳ lúc nào; (5) luôn giữ một kênh trả phí làm chốt cuối.
 
 ## Considered Options

@@ -12,9 +12,14 @@
 # - Pool (ADR-0027): key free + CLI/OAuth của chủ dự án và bạn bè có đồng ý, chỉ sau alias DỰ PHÒNG. Alias đo
 #   (vd `qwen3.7-flash`) chỉ có upstream OpenRouter trả phí và phải là tên duy nhất: model OAuth gộp vào cùng danh
 #   sách /v1 theo tên, trùng tên là proxy trộn nguồn.
-# - Nhãn chủ sở hữu: nhóm key đặt `name` theo người (log ghi `label=<name>`); credential OAuth (đăng nhập bằng
-#   `cli-proxy-api -login`, `-codex-login`, …) mang email account trong file ở `oauth.auth-dir`. Rút account: chủ
-#   account thu hồi phiên phía nhà cung cấp, chủ dự án xoá file credential.
+# - Nhãn chủ sở hữu: nhóm key đặt `name` theo người. Log ghi `label=<name>` chỉ với `openai-compatibility`; nhóm
+#   `gemini` luôn ghi `label=gemini-apikey`, phân biệt chủ bằng `auth_id=gemini:apikey:<hash>` và 4 ký tự cuối khoá
+#   (`value=`) ⇒ giữ bảng đối chiếu ngoài repo. Credential OAuth (`cli-proxy-api -login`, `-codex-login`,
+#   `-antigravity-login`, …) ghi `label=<email>`. Rút account: chủ account thu hồi phiên phía nhà cung cấp, chủ dự
+#   án xoá file credential trong `oauth.auth-dir`.
+# - Model OAuth (vd Antigravity) không có biến thể mức thinking theo tên: đặt alias ở `oauth.model-alias` rồi ép mức
+#   bằng `requests.payload.override` theo alias. Đường dẫn tính trong `request` của payload Antigravity: viết
+#   `generationConfig…`, KHÔNG có tiền đầu `request.` (có thì upstream trả 400).
 # - `priority` lớn hơn được chọn trước: nguồn của chủ dự án trước, của bạn sau.
 
 server:
@@ -25,8 +30,21 @@ access:
   api-keys:
     - "<khoá app dùng, = OPENAI_API_KEY trong .env>"  # openssl rand -hex 24
 
+oauth:
+  model-alias:
+    antigravity:
+      - name: "gemini-3.8-flash-high"
+        alias: "gemini-3.8-flash-low"
+        fork: true  # giữ cả gemini-3.8-flash-high trong danh sách /v1
+
 requests:
   payload:
+    override:
+      - models:
+          - name: "gemini-3.8-flash-low"
+            protocol: "antigravity"
+        params:
+          "generationConfig.thinkingConfig.thinkingLevel": "low"
     override-raw:
       - models:
           - name: "qwen3.7-flash"
