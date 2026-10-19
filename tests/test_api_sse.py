@@ -27,12 +27,10 @@ from typing import Any
 import httpx
 from httpx import ASGITransport
 import litellm
-import pytest
 
 from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter
-from traffic_law_chatbot.api.router import restore_original_acompletion
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI
 from traffic_law_chatbot.retrieval.retriever import Retriever
 TEST_SECRET = b"test-secret-salt-12345"
@@ -162,12 +160,6 @@ def _setup_fake_llm(
         lambda completion_response=None, **kwargs: 0.0001,
     )
     return calls
-
-
-@pytest.fixture(autouse=True)
-def _cleanup_router():
-    yield
-    restore_original_acompletion()
 
 
 def test_luong_tron_ven_sse_va_trace_retriever_that(monkeypatch):
@@ -680,7 +672,7 @@ def test_model_chinh_tra_429_router_chuyen_sang_du_phong(monkeypatch):
             choice = SimpleNamespace(message=msg)
             return SimpleNamespace(
                 choices=[choice],
-                model="provider-returned-internal-model",
+                model=kwargs["model"],  # provider trả lại tên model đã gọi
                 usage={"total_tokens": 40},
                 _hidden_params={"response_cost": 0.0002},
             )

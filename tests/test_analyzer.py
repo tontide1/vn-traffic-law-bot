@@ -41,7 +41,7 @@ def _run(monkeypatch, content, history=(), *, resp_model=None, usage=None, **kwa
             usage=usage,
         )
 
-    monkeypatch.setattr(analyzer.litellm, "acompletion", fake_acompletion)
+    monkeypatch.setattr(analyzer.llm.litellm, "acompletion", fake_acompletion)
     result = asyncio.run(analyzer.analyze(RAW, history, **kwargs))
     return result, calls
 
@@ -191,42 +191,3 @@ def test_model_van_ghi_khi_sai_schema(monkeypatch):
     assert result.fallback_reason
     assert result.model == that
     assert result.usage is None
-
-
-def test_extra_body_ghim_nha_cung_cap_tu_env(monkeypatch):
-    model = "openrouter/gemini-3.5-flash-lite"
-    monkeypatch.setenv("LLM_PROVIDER_ORDER", "google-vertex, google")
-    monkeypatch.delenv("LLM_ALLOW_FALLBACKS", raising=False)
-    _, calls = _run(monkeypatch, _ok(), model=model)
-
-    assert calls[0]["extra_body"] == {
-        "provider": {"order": ["google-vertex", "google"], "allow_fallbacks": False}
-    }
-
-    monkeypatch.setenv("LLM_ALLOW_FALLBACKS", "true")
-    _, calls = _run(monkeypatch, _ok(), model=model)
-    assert calls[0]["extra_body"]["provider"]["allow_fallbacks"] is True
-
-
-def test_chi_ghim_provider_cho_model_qua_openrouter(monkeypatch):
-    """Gửi trường `provider` cho Google gọi thẳng dễ bị 400 (ADR-0022)."""
-    monkeypatch.setenv("LLM_PROVIDER_ORDER", "google")
-
-    _, calls = _run(monkeypatch, _ok(), model="gemini/gemini-3.5-flash-lite")
-    assert "extra_body" not in calls[0]
-
-    _, calls = _run(monkeypatch, _ok(), model="openrouter/gemini-3.5-flash-lite")
-    assert calls[0]["extra_body"] == {
-        "provider": {"order": ["google"], "allow_fallbacks": False}
-    }
-
-
-def test_extra_body_tuong_minh_thang_env_va_env_rong_khong_ghim(monkeypatch):
-    monkeypatch.setenv("LLM_PROVIDER_ORDER", "google")
-    rieng = {"provider": {"order": ["deepinfra"], "allow_fallbacks": False}}
-    _, calls = _run(monkeypatch, _ok(), model="openrouter/x", extra_body=rieng)
-    assert calls[0]["extra_body"] == rieng
-
-    monkeypatch.delenv("LLM_PROVIDER_ORDER", raising=False)
-    _, calls = _run(monkeypatch, _ok(), model="openrouter/x")
-    assert "extra_body" not in calls[0]

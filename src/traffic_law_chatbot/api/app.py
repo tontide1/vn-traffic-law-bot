@@ -32,7 +32,6 @@ from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
 from traffic_law_chatbot.api import config
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
-from traffic_law_chatbot.api.router import setup_llm_router
 from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
 from traffic_law_chatbot.db import app as db_app
 from traffic_law_chatbot.db.dsn import dsn_from_env
@@ -68,9 +67,6 @@ def create_app(
     _secret = config.get_guest_ip_secret(explicit=guest_ip_secret)
     _primary_model = config.get_llm_model(explicit=llm_model)
     _fallbacks = config.get_fallback_models(explicit=fallback_models)
-
-    # Cấu hình Router một lần duy nhất (B3)
-    setup_llm_router(_primary_model, _fallbacks)
 
     retriever_thread_lock = threading.Lock()
 
@@ -130,6 +126,7 @@ def create_app(
     app.state.db_conn = db_conn
     app.state.guest_ip_secret = _secret
     app.state.llm_model = _primary_model
+    app.state.llm_fallbacks = _fallbacks
     # Cổng Jev dựng một lần (nạp bộ dựng sẵn + BM25 một lần); tắt mặc định (ADR-0024).
     app.state.jev_gate = jev_gate or jev.from_env()
     app.state.background_tasks = set()
@@ -332,6 +329,7 @@ def create_app(
                                 retriever=current_retriever,
                                 on_event=on_event,
                                 model=app.state.llm_model,
+                                fallbacks=app.state.llm_fallbacks,
                                 jev_gate=app.state.jev_gate,
                             ),
                             timeout=timeout_sec,

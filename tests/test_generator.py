@@ -21,7 +21,6 @@ def _run(
     monkeypatch,
     *,
     model=None,
-    extra_body=None,
     resp_model=None,
     text=DAP,
 ) -> tuple:
@@ -35,13 +34,12 @@ def _run(
             usage=None,
         )
 
-    monkeypatch.setattr(generator.litellm, "acompletion", fake_acompletion)
+    monkeypatch.setattr(generator.llm.litellm, "acompletion", fake_acompletion)
     result = asyncio.run(
         generator.generate(
             "vượt đèn đỏ xe máy phạt bao nhiêu",
             [CHUNK],
             model=model,
-            extra_body=extra_body,
         )
     )
     return result, calls
@@ -66,7 +64,7 @@ def test_model_hieu_dung_tu_env_van_chon_prompt_rieng(monkeypatch, tmp_path):
     (tmp_path / "generator_prompt.gemini-3.5-flash-lite.md").write_text(
         rieng, encoding="utf-8"
     )
-    monkeypatch.setattr(generator.prompts, "_DIR", tmp_path)
+    monkeypatch.setattr(generator.llm.prompts, "_DIR", tmp_path)
     monkeypatch.setenv("LLM_MODEL", gemini)
 
     result, calls = _run(monkeypatch)
@@ -83,7 +81,7 @@ def test_chon_prompt_theo_model_va_fallback_ve_ban_chung(monkeypatch, tmp_path):
     (tmp_path / "generator_prompt.gemini-3.5-flash-lite.md").write_text(
         rieng, encoding="utf-8"
     )
-    monkeypatch.setattr(generator.prompts, "_DIR", tmp_path)
+    monkeypatch.setattr(generator.llm.prompts, "_DIR", tmp_path)
 
     co_tep, calls = _run(monkeypatch, model="openrouter/gemini-3.5-flash-lite")
     assert calls[0]["messages"][0]["content"] == rieng
@@ -104,31 +102,3 @@ def test_model_ghi_model_that_tra_loi_khong_phai_tham_so(monkeypatch):
 
     assert calls[0]["model"] == "openrouter/qwen3.7-flash"
     assert result.model == "openrouter/alibaba/qwen3.7-flash-20260101"
-
-
-def test_extra_body_ghim_nha_cung_cap_tu_env(monkeypatch):
-    model = "openrouter/gemini-3.5-flash-lite"
-    monkeypatch.setenv("LLM_PROVIDER_ORDER", "google-vertex, google")
-    monkeypatch.setenv("LLM_ALLOW_FALLBACKS", "false")
-    _, calls = _run(monkeypatch, model=model)
-
-    assert calls[0]["extra_body"] == {
-        "provider": {"order": ["google-vertex", "google"], "allow_fallbacks": False}
-    }
-
-    monkeypatch.delenv("LLM_PROVIDER_ORDER", raising=False)
-    _, calls = _run(monkeypatch, model=model)
-    assert "extra_body" not in calls[0]  # không ghim gì khi env rỗng
-
-
-def test_chi_ghim_provider_cho_model_qua_openrouter(monkeypatch):
-    """Gửi trường `provider` cho Google gọi thẳng dễ bị 400 (ADR-0022)."""
-    monkeypatch.setenv("LLM_PROVIDER_ORDER", "google")
-
-    _, calls = _run(monkeypatch, model="gemini/gemini-3.5-flash-lite")
-    assert "extra_body" not in calls[0]
-
-    _, calls = _run(monkeypatch, model="openrouter/gemini-3.5-flash-lite")
-    assert calls[0]["extra_body"] == {
-        "provider": {"order": ["google"], "allow_fallbacks": False}
-    }

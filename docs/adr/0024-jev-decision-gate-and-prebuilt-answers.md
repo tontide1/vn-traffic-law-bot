@@ -61,3 +61,24 @@ câu hỏi của bộ phải **rời gold set** (ADR-0009).
 - Rủi ro nhà cung cấp (waitlist, giá chưa ổn định): sản phẩm vẫn chạy đủ khi Jev tắt, chỉ mất phần chặn sớm và đi tắt.
 - Lịch: code sau ticket P4-07 (cắm vào `turn.py` và luồng SSE). Câu hỏi Jev kiểm loại phương tiện trong câu trả lời
   (khoảng hở "con số đúng nhưng sai loại xe" của ADR-0004) **ngoài phạm vi** ADR này, xét sau freeze như một biến thể G2.
+
+## Addendum 18/10/2026: gọi Jev qua OpenRouter (System One API) là một lựa chọn hợp lệ
+
+Jev có trên OpenRouter, và OpenRouter mở **đúng** System One API ở `POST https://openrouter.ai/api/v1/systemone`
+(docs OpenRouter 18/10/2026, trang *Jev SDK for TypeScript and Python*): cùng `model`, `state`, `questions` và cùng
+`answers`/`usage`; khác là dùng khoá OpenRouter, tiền tính vào tài khoản OpenRouter, và response trả thêm `id`,
+`provider`, `usage.cost`. Vì vậy chuyển nguồn Jev chỉ là **đổi base URL** (`JEV_BASE_URL`), không đổi code, không qua
+LiteLLM router (ADR-0007 vẫn nguyên: LiteLLM chỉ dùng cho model sinh văn bản).
+
+- Đặt `JEV_BASE_URL=https://openrouter.ai/api` ⇒ gọi qua OpenRouter; để trống ⇒ gọi thẳng TypeSafe. `JEV_API_KEY` là
+  khoá tương ứng của nguồn đang dùng.
+- **Chi phí:** OpenRouter trả `usage.cost` ⇒ dùng số đó; chỉ khi nguồn không trả thì mới tự tính
+  `input_tokens × $0,042/1M` (giá cả hai nguồn giống nhau, output miễn phí).
+- **Model id:** System One API nhận cả id trần (`jev-latest`, `jev-1.13`) và id có tiền tố (`typesafe/jev-1.13`);
+  `model` trong response là id OpenRouter thật (kèm hậu tố ngày) và được ghi vào trace cùng `provider`.
+- **Không dùng `typesafe/jev-router`**: đó là router chọn model + reasoning effort cho một lượt chat, trả **text** và
+  giá biến động theo model được chọn. Dùng nó cho Q1–Q4 là mất toàn bộ câu trả lời có kiểu (probabilities).
+- **Hệ quả cần đo:** thêm một hop ⇒ phải đo lại độ trễ thật so với `JEV_TIMEOUT_SECONDS` (mặc định 1 s) trên Arch; hết
+  credit OpenRouter thì Jev tắt theo — `JevGate` fail-open về `pipeline` nên lượt hỏi không hỏng.
+- **Ràng buộc học thuật giữ nguyên:** khi chốt ngưỡng Q1/Q2/Q4 và khi đo, ghim **model + nguồn**; đổi nguồn Jev là đổi
+  điều kiện đo, phải ghi ngày đo và model trong báo cáo (ticket 14/15).

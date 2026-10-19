@@ -19,3 +19,10 @@ Chủ dự án chốt ba model, cả ba gọi qua OpenRouter: Gemini 3.5 Flash-L
 - Một prompt cho mỗi model × hai vai (analyzer, generator) thành sáu tệp prompt. Trace và đầu ra harness ghi mã băm của đúng cặp prompt đã dùng.
 - Khi model dự phòng trả lời, chất lượng có thể thấp hơn số đã báo cáo. Trace ghi đúng model để phân biệt được.
 - OpenRouter là một điểm hỏng chung cho cả ba model; dự phòng ngoài OpenRouter (nếu thêm) giảm rủi ro này.
+
+## Addendum 19/10/2026: ghim nhà cung cấp chuyển sang CLIProxyAPI
+
+Xem ADR-0027. Ghim `provider.order` + `allow_fallbacks: false` không còn do app gửi (`LLM_PROVIDER_ORDER` đã bỏ) mà do
+`payload.override-raw` của proxy theo alias của từng model đo. Sản phẩm không còn dùng LiteLLM `Router`: chuyển model dự
+phòng tuần tự nằm ở `answer/llm.py` (`LLM_FALLBACK_MODELS`). Phần còn lại của ADR này (3 model, prompt riêng, gold một lần,
+một key mỗi nhà cung cấp) giữ nguyên.
