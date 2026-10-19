@@ -63,7 +63,9 @@ rồi nạp lại corpus từ artifact — **xoá** dữ liệu PG hiện có.
 
 ## 4. Lỗi/lỗ hổng phát hiện trong phiên (chưa sửa)
 
-- **`is_fallback_error` (`api/router.py:41-44`) thiếu 402/401/403.** Chỉ nhận 429/408/≥500. Theo bảng map của litellm trong
+- ~~**`is_fallback_error` (`api/router.py:41-44`) thiếu 402/401/403.**~~ **Đã sửa 19/10 (Ubuntu):** `api/router.py` (monkeypatch
+  `litellm.acompletion`) được thay bằng `answer/llm.py` (`complete`); fallback nhận 401/402/403, `LLM_API_BASE` chỉ áp
+  cho model chính, `answer_turn(..., fallbacks=)` — harness để rỗng ⇒ single-model. Ghi chú gốc: Chỉ nhận 429/408/≥500. Theo bảng map của litellm trong
   `.venv`, OpenRouter hết credit (402) rơi vào nhánh mặc định ⇒ `APIError`, không khớp danh sách ⇒ lượt **gãy cứng**, không
   nhảy sang CLI/OAuth. Đây đúng là kịch bản "OpenRouter lỗi thì route qua CLI". Kiểm nhanh: đặt key OpenRouter sai và xem
   litellm ném loại nào, rồi nới danh sách + test từng mã.

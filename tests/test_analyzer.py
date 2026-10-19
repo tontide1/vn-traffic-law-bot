@@ -41,7 +41,7 @@ def _run(monkeypatch, content, history=(), *, resp_model=None, usage=None, **kwa
             usage=usage,
         )
 
-    monkeypatch.setattr(analyzer.litellm, "acompletion", fake_acompletion)
+    monkeypatch.setattr(analyzer.llm.litellm, "acompletion", fake_acompletion)
     result = asyncio.run(analyzer.analyze(RAW, history, **kwargs))
     return result, calls
 

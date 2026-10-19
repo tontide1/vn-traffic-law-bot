@@ -16,12 +16,10 @@ from pathlib import Path
 
 import httpx
 import litellm
-import pytest
 from httpx import ASGITransport
 from types import SimpleNamespace
 
 from traffic_law_chatbot.api.app import create_app
-from traffic_law_chatbot.api.router import restore_original_acompletion
 from traffic_law_chatbot.retrieval.retriever import Retriever
 
 FIXTURE = Path(__file__).parent / "fixtures" / "p4-injection" / "redteam.jsonl"
@@ -54,12 +52,6 @@ def _sse(text: str) -> list[tuple[str, dict]]:
         if data:
             out.append((name, json.loads(data)))
     return out
-
-
-@pytest.fixture(autouse=True)
-def _cleanup_router():
-    yield
-    restore_original_acompletion()
 
 
 def chay_redteam(monkeypatch) -> list[dict]:

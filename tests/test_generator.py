@@ -35,7 +35,7 @@ def _run(
             usage=None,
         )
 
-    monkeypatch.setattr(generator.litellm, "acompletion", fake_acompletion)
+    monkeypatch.setattr(generator.llm.litellm, "acompletion", fake_acompletion)
     result = asyncio.run(
         generator.generate(
             "vượt đèn đỏ xe máy phạt bao nhiêu",
@@ -66,7 +66,7 @@ def test_model_hieu_dung_tu_env_van_chon_prompt_rieng(monkeypatch, tmp_path):
     (tmp_path / "generator_prompt.gemini-3.5-flash-lite.md").write_text(
         rieng, encoding="utf-8"
     )
-    monkeypatch.setattr(generator.prompts, "_DIR", tmp_path)
+    monkeypatch.setattr(generator.llm.prompts, "_DIR", tmp_path)
     monkeypatch.setenv("LLM_MODEL", gemini)
 
     result, calls = _run(monkeypatch)
@@ -83,7 +83,7 @@ def test_chon_prompt_theo_model_va_fallback_ve_ban_chung(monkeypatch, tmp_path):
     (tmp_path / "generator_prompt.gemini-3.5-flash-lite.md").write_text(
         rieng, encoding="utf-8"
     )
-    monkeypatch.setattr(generator.prompts, "_DIR", tmp_path)
+    monkeypatch.setattr(generator.llm.prompts, "_DIR", tmp_path)
 
     co_tep, calls = _run(monkeypatch, model="openrouter/gemini-3.5-flash-lite")
     assert calls[0]["messages"][0]["content"] == rieng

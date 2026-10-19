@@ -19,7 +19,8 @@ xếp `ngoai_pham_vi`: tra theo cấu trúc không phụ thuộc ý định (ADR
 
 Env: `RETRIEVAL_PROFILE` (`mac_dinh` | `gpu`, mặc định `mac_dinh` — ADR-0020) chọn
 Biến thể khi `config` để trống; `LLM_MODEL`/`LLM_API_BASE` cho hai lần gọi LLM.
-`model`/`extra_body` (ADR-0022) truyền thẳng xuống analyzer và generator; trace ghi
+`model`/`fallbacks`/`extra_body` (ADR-0022) truyền thẳng xuống analyzer và generator
+(`answer/llm.py`; `fallbacks` rỗng = single-model cho harness); trace ghi
 `model` + `prompt_sha256` **thật** của từng lần gọi. `generator` = `None` là bình
 thường khi lượt không gọi generator (xa_giao / refusal / lỗi trước bước sinh).
 """
@@ -194,6 +195,7 @@ async def answer_turn(
     jev_gate: jev.JevGate | None = None,
     always_rewrite: bool = False,
     model: str | None = None,
+    fallbacks: Sequence[str] = (),
     extra_body: dict | None = None,
     on_event: Callable[[str, dict], None] | None = None,
 ) -> TurnResult:
@@ -251,6 +253,7 @@ async def answer_turn(
         history,
         always_rewrite=always_rewrite,
         model=model,
+        fallbacks=fallbacks,
         extra_body=extra_body,
     )
     ms["analyzer"] = _ms(stamp)
@@ -372,6 +375,7 @@ async def answer_turn(
             evidence.notes,
             degraded=evidence.degraded,
             model=model,
+            fallbacks=fallbacks,
             extra_body=extra_body,
         )
         ms["generator"] = _ms(stamp)
@@ -416,6 +420,7 @@ async def answer_turn(
                         errors=loi_gui,
                         draft=answer.text,
                         model=model,
+                        fallbacks=fallbacks,
                         extra_body=extra_body,
                     )
                 except Exception as exc:

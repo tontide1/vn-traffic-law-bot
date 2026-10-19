@@ -23,7 +23,7 @@ Nguồn token cho demo/public là `LLM_FALLBACK_MODELS` (fallback theo **model**
   app (addendum ADR-0008 18/10/2026), mà chỉ thêm một service phải sống (+ image 1,69 GB, + DB riêng cho virtual key) đúng lúc demo/bảo vệ.
 - Gateway tự route/fallback giữa các nhà cung cấp làm một lượt có thể do model khác trả lời so với lượt đo, phá ghim model và nhà cung cấp
   upstream (ADR-0022) ⇒ số RQ2/RQ3 mất nghĩa.
-- `LLM_FALLBACK_MODELS` đã cho đúng thứ cần cho "không lo hết quota": chuyển model khi model chính 429/timeout/5xx (`api/router.py`), không
+- `LLM_FALLBACK_MODELS` đã cho đúng thứ cần cho "không lo hết quota": chuyển model khi model chính 401/402/403/408/429/5xx/timeout (`answer/llm.py`, trước 19/10/2026 là `api/router.py`), không
   cần xoay key vì mỗi provider chỉ có một key.
 
 **Điều kiện dựng lại** (chỉ khi có ít nhất một điều): (a) cần **pool ≥ 2 key cùng một provider** để xoay khi hết quota — thứ

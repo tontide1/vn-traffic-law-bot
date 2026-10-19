@@ -20,7 +20,6 @@ from traffic_law_chatbot.answer.prebuilt import PrebuiltBank, Prebuilt, record_f
 from traffic_law_chatbot.corpus import build
 from test_api_sse import TEST_PRIMARY_MODEL, _MockDBConn, _parse_sse, _setup_fake_llm
 from traffic_law_chatbot.api.app import create_app
-from traffic_law_chatbot.api.router import restore_original_acompletion
 from traffic_law_chatbot.retrieval.address_lookup import AddressIndex
 from traffic_law_chatbot.retrieval.retriever import Retriever
 
@@ -360,12 +359,6 @@ def _app(fake, bank=BANK, db=None):
 
 
 RETRIEVER = Retriever.build(sources={})
-
-
-@pytest.fixture(autouse=True)
-def _cleanup_router():
-    yield
-    restore_original_acompletion()
 
 
 def test_sse_chan_q4_refusal_reason_injection(monkeypatch):
