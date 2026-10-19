@@ -1,10 +1,40 @@
 # HANDOFF — 19/10/2026 (Arch, phiên brainstorm + kiểm chứng)
 
-Phiên trên máy Arch (omp). `HEAD` = `origin/main` = `6ec012a`. **Working tree có 15 tệp sửa + 3 mục chưa track, CHƯA commit**
-(bảng dưới). Đọc `git status` trước khi làm gì; đừng commit thay chủ dự án.
+Phiên trên máy Arch (omp), cập nhật cùng ngày trên Ubuntu (§0). Đọc `git status` trước khi làm gì; đừng commit thay chủ dự án.
 
-Mục tiêu phiên này: kiểm chứng trạng thái `main` sau loạt merge 06/13/14, và brainstorm kiến trúc nguồn LLM cho sản phẩm.
-**Chưa có dòng code nào của phần brainstorm được viết** — mới là quyết định/đề xuất, xem §3–§5.
+Mục tiêu phiên Arch: kiểm chứng trạng thái `main` sau loạt merge 06/13/14, và brainstorm kiến trúc nguồn LLM cho sản phẩm (§3–§5).
+
+## 0. Cập nhật 19/10 (Ubuntu): mọi model đi qua CLIProxyAPI — thay §3.1–§3.3 và mục gateway ở §4/§7
+
+**Chủ dự án chốt:** bỏ LiteLLM Gateway; **mọi model** (cả profile đo lẫn sản phẩm) đi qua CLIProxyAPI. **ADR chưa viết**
+(chủ dự án bảo khoan) ⇒ ADR-0007 (addendum 18/10) và ADR-0022 (ghim provider bằng `LLM_PROVIDER_ORDER` trong app) đang
+**lệch code**; cần addendum khi chủ dự án cho phép.
+
+- **Code (commit `refactor(llm)` phiên này):** app gọi `openai/<alias>`, litellm đọc `OPENAI_BASE_URL`/`OPENAI_API_KEY`
+  (khoá vào proxy). Đã xoá `prompts.provider_extra_body`, `LLM_PROVIDER_ORDER`, `LLM_ALLOW_FALLBACKS`, `LLM_API_BASE`,
+  tham số `extra_body`. `llm._cost` đọc `usage.cost` trước (litellm không định giá được `openai/<alias>`).
+  `.env.example` rút gọn; mẫu proxy ở `cliproxy/config.example.yaml`.
+- **Ghim provider nằm ở proxy:** mỗi model đo một alias (trùng đoạn cuối slug ⇒ khớp tệp prompt riêng), một upstream,
+  `requests.payload.override-raw` đặt `provider.order` + `provider.allow_fallbacks: false`. Sản phẩm dùng cùng alias làm model
+  chính ⇒ đường chính = cấu hình đo. Profile đo = chạy harness (không fallback, không Jev), không cần cơ chế profile riêng.
+- **Fallback giữa model khác nhau vẫn ở app** (`LLM_FALLBACK_MODELS`): CLIProxyAPI chỉ xoay credential của cùng model,
+  không có policy đổi model. **Một alias = một model upstream**: lặp alias cho nhiều upstream thì proxy tự xoay/chuyển model
+  ⇒ prompt và trace sai mà không báo.
+- **Spike thật qua proxy (CLIProxyAPI 8.0.33, `~/cliproxyapi`, systemd user `cliproxyapi.service`):** body gửi OpenRouter có
+  `provider` đúng (rule khớp cả alias lẫn tên upstream); `json_schema` đi xuyên (analyzer `fallback_reason=None`);
+  `resp.model` = slug upstream thật; `usage.cost` có trong body và app giờ đọc được (`cost=0` với model free); độ trễ
+  `qwen3.7-flash` 3,3 s gọi thẳng, analyzer free model 8,9–42 s.
+- **Phát hiện:** (a) không gửi `max_tokens` ⇒ OpenRouter giữ chỗ credit theo max của model (65536) ⇒ 402 khi credit thấp
+  (OpenRouter **chưa nạp credit**); (b) một 402/429 ⇒ proxy cho credential nghỉ, request sau 503 ngay ⇒ upstream đo một key
+  đặt `disable-cooling: true`; (c) `qwen3.7-flash` mặc định reasoning (200/200 token ra là reasoning). `max_tokens` và bật/tắt
+  reasoning là **tham số đo, chủ dự án chốt trước gold**.
+- **Config proxy trên máy (ngoài repo, backup `config.yaml.bak-20261019`):** đã bind `127.0.0.1`, xoá khoá mẫu
+  `your-api-key-3`, thêm alias `qwen3.7-flash` (ghim `alibaba`) và `xing4.0-29b-a4b` (free, chỉ để test, ghim `phala`).
+  **Còn phải dọn:** tắt `request-log` (ghi cả prompt), bỏ rule tạm `payload.default max_tokens: 700`, rotate 2 khoá
+  `access.api-keys` (đã lộ trong output lệnh của agent).
+- **`.env` thật cần đổi:** thêm `OPENAI_BASE_URL`, `OPENAI_API_KEY`; `LLM_MODEL=openai/<alias>`. Để `openrouter/...` thì
+  litellm gọi thẳng OpenRouter **không ghim provider**.
+- Kiểm: `pytest` 10 tệp chạm đường LLM `168 passed`; `ruff check .` sạch. Full suite chưa chạy (Ubuntu).
 
 ## 1. Đã kiểm trong phiên (số thật)
 
@@ -24,17 +54,11 @@ Hai cách gỡ, chờ chủ dự án chọn: (a) sửa `.env` khớp container �
 '{{range .Config.Env}}{{println .}}{{end}}'`, giữ nguyên corpus + trace cũ; (b) `docker compose down -v && docker compose up -d`
 rồi nạp lại corpus từ artifact — **xoá** dữ liệu PG hiện có.
 
-## 2. Chưa commit trong working tree (việc của phiên 18–19/10)
+## 2. Working tree của phiên Arch
 
-| Nhóm | Tệp | Nội dung |
-|---|---|---|
-| Jev | `answer/jev.py`, `tests/test_jev_http.py` | thêm `JEV_MODEL` (ghim phiên bản), `JEV_BASE_URL` (`https://openrouter.ai/api` ⇒ OpenRouter System One), `endpoint()`, ghi `model`/`provider`/`base_url` vào trace, dùng `usage.cost` khi nguồn trả |
-| Truy hồi | `retrieval/retriever.py`, `retrieval/startup.py`, `tests/test_retriever.py`, `tests/test_startup.py` | nối `QDRANT_URL` từ env (trước đó hardcode ⇒ compose P5 trỏ sai) |
-| `.env.example` | — | điền **giá trị demo** cho mọi biến không phải bí mật (model, fallback, provider order, hạn mức, Jev); 4 khoá bí mật để trống có chủ ý |
-| Docs | `docs/adr/{0007,0008,0024}`, `AGENTS.md`, `MEMORY.md`, `PLAN.md`, ticket `03`, `14` | addendum 18/10: không dựng LiteLLM Gateway (thay đổi ở §3), nới hạn mức IP cho demo, Jev qua OpenRouter; sửa tên biến `IP_HMAC_SECRET` → `GUEST_IP_SECRET` |
-| Chưa track | `.scratch/p5-deploy/` (ticket 01), `.agents/` (skill typesafe-ai), `skills-lock.json` | cần `git add` trước khi commit bằng pathspec |
+Đã commit hết (`6d0f3d9`, `f603399`, `c322024`, `b2d7cd7`); phần LLM được thay tiếp ở `26cc461` và §0.
 
-## 3. Quyết định brainstorm 18–19/10 (chưa thành ADR/ticket)
+## 3. Quyết định brainstorm 18–19/10 (chưa thành ADR/ticket; mục 1–3 đã được §0 thay phần gateway)
 
 1. **Hai profile tách bạch** — chủ dự án chốt hướng:
    - **Profile đo** (harness, gold, RQ1–RQ3): model đi **thẳng** OpenRouter, ghim provider (`LLM_PROVIDER_ORDER`), không
@@ -69,12 +93,12 @@ rồi nạp lại corpus từ artifact — **xoá** dữ liệu PG hiện có.
   `.venv`, OpenRouter hết credit (402) rơi vào nhánh mặc định ⇒ `APIError`, không khớp danh sách ⇒ lượt **gãy cứng**, không
   nhảy sang CLI/OAuth. Đây đúng là kịch bản "OpenRouter lỗi thì route qua CLI". Kiểm nhanh: đặt key OpenRouter sai và xem
   litellm ném loại nào, rồi nới danh sách + test từng mã.
-- **Proxy restamp body `model`** (docs LiteLLM *Response Headers*): qua gateway, `resp.model` không còn là model thật ⇒ chọn
+- ~~Gateway~~ (bỏ, §0) — **Proxy restamp body `model`** (docs LiteLLM *Response Headers*): qua gateway, `resp.model` không còn là model thật ⇒ chọn
   prompt và trace sai. Phải đọc `x-litellm-model-group` / `x-litellm-model-id`.
-- **Chi phí qua gateway**: SDK có đường lấy `x-litellm-response-cost` (`cost_calculator.py:1907-1921`, dùng ở `:1988`); với
+- ~~Gateway~~ (bỏ, §0) — **Chi phí qua gateway**: SDK có đường lấy `x-litellm-response-cost` (`cost_calculator.py:1907-1921`, dùng ở `:1988`); với
   tên model lạ (group name) chưa chắc chạm tới đường đó ⇒ tiêu chí nghiệm thu: một lượt thật qua gateway phải có
   `trace.chi_phi.cost_unknown == false`, nếu không thì `budget.py` (trần `DAILY_BUDGET_USD`) bị vô hiệu.
-- **Ba điều kiện phải kiểm bằng 1 lượt thật qua CLIProxyAPI** trước khi tin: (a) `response_format: json_schema` đi xuyên qua
+- **Đã kiểm 19/10 (§0): cả (a)(b)(c) đạt, chi phí sau khi sửa `_cost`.** Ghi chú gốc — **Ba điều kiện phải kiểm bằng 1 lượt thật qua CLIProxyAPI** trước khi tin: (a) `response_format: json_schema` đi xuyên qua
   (analyzer ép schema ở `answer/analyzer.py:150-152`; bỏ rơi ⇒ mọi câu rơi `hoi_luat` + câu thô, harness dừng ở
   `--max-fallback-rate`); (b) model thật đọc được từ header; (c) chi phí như trên. Thêm: đo độ trễ 2 hop so với
   `REQUEST_TIMEOUT_SECONDS=60`.
@@ -138,8 +162,8 @@ giá trị ghim (harness hiện chưa có bảng `model → provider order`).
    (`scripts/gen_prebuilt.py`) → chủ dự án duyệt.
 6. **Ticket 13 model thật**: bảng tỷ lệ chặn (đo lớp 2) + chấm tay nhóm (g). **Ticket 15** (biến thể RJ, RQ2).
 7. **P5-01** (hạn mức demo, 0 code) — chủ dự án chốt là việc bắt buộc cho demo.
-8. Nếu chủ dự án chốt dựng gateway: addendum ADR-0007 + ticket P5 (compose profile `product`, config `model_list`) + sửa
-   `is_fallback_error` (§4) + 3 hạng mục kiểm CLIProxyAPI.
+8. ~~Gateway~~ (bỏ, §0). Còn: addendum ADR-0007/0022 cho CLIProxyAPI khi chủ dự án cho phép; ticket P5 đưa CLIProxyAPI vào
+   compose (ghim digest, bind `127.0.0.1`); chốt `max_tokens` + reasoning trước gold; dọn config proxy (§0).
 
 ## 8. Còn mở (nhỏ)
 
