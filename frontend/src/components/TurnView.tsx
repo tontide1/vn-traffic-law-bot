@@ -170,6 +170,9 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
           ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Câu hỏi hơi dài">Bạn hãy rút gọn câu hỏi, mỗi lần hỏi một vấn đề nhé.</Notice>
           : t.refusalReason === "khong_dat_cong"
           ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Mình chưa đưa ra được câu trả lời đủ tin cậy">Câu trả lời chưa đạt kiểm tra trích dẫn nên mình không hiển thị. Bạn thử nêu rõ loại xe và hành vi rồi hỏi lại nhé.</Notice>
+          : t.refusalReason === "injection"
+          // Không nói lý do chặn: báo "bị nghi injection" là gợi ý cho người dò cách lách.
+          ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Mình không xử lý được yêu cầu này">Bạn hãy hỏi trực tiếp một câu về luật giao thông đường bộ, ví dụ mức phạt một hành vi hoặc thủ tục giấy phép lái xe.</Notice>
           : (
             <>
               <div className="rounded-xl bg-surface/90 border border-line p-4 flex gap-3">

@@ -75,7 +75,8 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 - **Quyết định (ADR im lặng về lịch sử):** lượt có `history` thì chỉ Q4 được chặn; chặn sớm và đi tắt rơi về pipeline, trace
   `jev.ly_do = "co_lich_su"` (Jev chỉ thấy câu thô, analyzer mới có lịch sử).
 - Spec bảng SSE: thêm `reason: "injection"` cho `refusal` (lớp 4). Frontend `TurnView.tsx:169-173` chưa có nhánh riêng cho
-  `injection`: rơi vào thông báo "ngoài phạm vi" mặc định (hiển thị được, chưa sửa frontend). Nên cân nhắc một câu riêng.
+  `injection`: rơi vào thông báo "ngoài phạm vi" mặc định (hiển thị được, chưa sửa frontend). Nên cân nhắc một câu riêng. **19/10: đã có câu riêng**,
+  không nêu lý do chặn (ticket 08 Comments).
 - Test SSE: `chan_q4` (refusal.reason, `chan_boi=4`, 0 lần gọi LLM, `trace_id`), `di_tat` (thứ tự sự kiện, chunk cùng bộ trường
   với pipeline, 0 lần gọi LLM), `create_app` dựng bank một lần qua 3 request.
 

@@ -35,3 +35,12 @@ lời dựng sẵn (ticket 14).
 
 - **HTTP 422 bị hiển thị như "mất kết nối".** Khi server từ chối câu quá dài/không hợp lệ bằng 422, frontend coi như lỗi mạng thay vì báo "câu hỏi quá dài/không hợp lệ" (cần phân biệt theo status/`code`, như đã làm với 429 ở `d58acb5`). Chưa sửa; kiểm lại trên `frontend/src` trước khi làm.
 
+### 19/10/2026 — Hai việc mở từ HANDOFF §8
+
+- **`refusal.reason="injection"`:** `TurnView.tsx` có nhánh riêng "Mình không xử lý được yêu cầu này" + gợi ý hỏi thẳng về luật
+  giao thông; không nói lý do chặn (khỏi gợi ý cho người dò cách lách), không hiện danh sách "ngoài phạm vi". Kiểm: `tsc --noEmit`
+  sạch, `vitest run` 12 passed; chưa chạy thật trên trình duyệt.
+- **HTTP 422 → "mất kết nối": không sửa, không xảy ra từ UI.** Câu quá dài **không** trả 422: API trả SSE
+  `refusal.reason="vuot_tran_do_dai"` (`api/app.py:211-238`), UI đã có câu riêng. 422 chỉ đến từ Pydantic (`api/schemas.py`): câu
+  rỗng/chỉ khoảng trắng (Composer đã `trim()` và khoá nút gửi) hoặc `history` sai kiểu (UI tự dựng từ các lượt). Gặp 422 nghĩa là
+  lỗi client, hiện "mất kết nối" chấp nhận được.
