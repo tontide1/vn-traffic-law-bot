@@ -25,6 +25,13 @@ Kiểm bằng lượt gọi thật qua CLIProxyAPI 8.0.33 (19/10/2026): body g�
 json_schema` đi xuyên qua (analyzer parse được); `resp.model` là slug upstream thật, không phải alias; body có `usage.cost`
 và app đọc nó trước `litellm.completion_cost` (litellm không định giá được `openai/<alias>`).
 
+**Pool nguồn cho sản phẩm.** Sản phẩm được pool key free và CLI/OAuth của chủ dự án và của bạn bè có đồng ý, kể cả nhiều
+tài khoản cùng nhà cung cấp; chủ dự án chấp nhận rủi ro điều khoản dịch vụ và rủi ro bị khoá. Ranh giới: (1) alias đo chỉ có
+upstream OpenRouter trả phí, không bao giờ pool, và tên alias không trùng model nào của kênh OAuth; (2) nguồn pool chỉ nằm sau
+alias dự phòng, mỗi alias đúng một model upstream; (3) mỗi credential mang nhãn chủ sở hữu (`name` của nhóm key, email của
+file OAuth); (4) tài khoản của người khác phải có đồng ý rõ ràng (biết câu hỏi của người lạ đi qua tài khoản họ, rủi ro bị
+khoá, cách rút) và rút được bất kỳ lúc nào; (5) luôn giữ một kênh trả phí làm chốt cuối.
+
 ## Considered Options
 
 - **LiteLLM Gateway** (điều kiện dựng lại (a) của addendum ADR-0007 đã thoả: pool nhiều nguồn cho cùng model). Bỏ: hai việc
@@ -34,12 +41,16 @@ và app đọc nó trước `litellm.completion_cost` (litellm không định gi
 - **Chỉ sản phẩm đi qua proxy, harness gọi thẳng OpenRouter** (hướng ban đầu, khớp addendum ADR-0007). Bỏ: hai đường gọi
   khác nhau thì sản phẩm có thể lệch cấu hình đo mà không ai thấy. Đi chung một đường, ghim theo alias, thì đường chính
   của sản phẩm chính là thứ đã đo.
+- **Mỗi nhà cung cấp một tài khoản của chủ dự án** (ràng buộc cũ của ADR-0022). Bỏ theo quyết định của chủ dự án: muốn tận
+  dụng hết nguồn free/OAuth sẵn có. Giá trị của ràng buộc cũ (không đặt cược nguồn vào tài khoản có thể bị khoá) được giữ
+  bằng ranh giới (1) và (5).
 
 ## Consequences
 
 - **Thay một phần ADR-0007 và ADR-0022:** bỏ `LLM_API_BASE`, `LLM_PROVIDER_ORDER`, `LLM_ALLOW_FALLBACKS`. Câu "harness, gold
   và 6 tệp prompt luôn trỏ thẳng provider" của addendum ADR-0007 không còn đúng: chúng đi qua proxy, nhưng alias đo luôn
-  được ghim. Ràng buộc "mỗi nhà cung cấp chỉ một key của chủ dự án" của ADR-0022 **giữ nguyên**.
+  được ghim. Ràng buộc "mỗi nhà cung cấp chỉ một key của chủ dự án; không lập nhiều tài khoản để cộng dồn quota free"
+  của ADR-0022 **bị bỏ** (xem "Pool nguồn cho sản phẩm").
 - **Tái lập số đo cần cả config proxy:** commit mẫu config (không khoá); ghim phiên bản/digest CLIProxyAPI; trước mỗi đợt đo
   kiểm lại slug provider (`/api/v1/models/<slug>/endpoints`). Bằng chứng ghim là log request của proxy, không còn là code app.
 - **Proxy là điểm hỏng chung:** proxy chết thì mọi lượt chết. Proxy bind `127.0.0.1`, không expose qua Cloudflare Tunnel
@@ -48,6 +59,8 @@ và app đọc nó trước `litellm.completion_cost` (litellm không định gi
   dùng để đo mà chỉ có một key thì đặt `disable-cooling: true`, kẻo một lần lỗi làm hỏng cả loạt câu.
 - **`max_tokens` và bật/tắt reasoning thành tham số đo:** không gửi `max_tokens` thì OpenRouter giữ chỗ credit theo max của
   model; một số model (vd Qwen3.7 Flash) mặc định reasoning. Cả hai phải chốt và ghi lại cùng cấu hình **trước** gold.
-- **Nguồn OAuth CLI:** chủ dự án chấp nhận rủi ro điều khoản dịch vụ và dùng làm nguồn sản phẩm. Nguồn này có thể bị thu hồi
-  không báo trước, nên giữ một kênh trả phí làm chốt cuối. Nguồn OAuth và key free **không** dùng cho số đo.
+- **Nguồn pool có thể mất bất kỳ lúc nào** (bị khoá, bạn rút tài khoản): chỉ ảnh hưởng alias dự phòng. Câu hỏi của người
+  dùng có thể tới tài khoản của bạn bè và các nhà cung cấp tương ứng ⇒ trang giới thiệu liệt kê đủ nhà cung cấp (ADR-0022).
+  Token OAuth của bạn bè nằm trên máy chủ dự án (`oauth.auth-dir`), không vào repo. Nguồn OAuth và key free **không** dùng
+  cho số đo.
 - Trace vẫn ghi model thật đã trả lời (ADR-0022). Lượt do model dự phòng trả lời nằm ngoài phạm vi số đã báo cáo.

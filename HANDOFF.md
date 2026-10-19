@@ -8,6 +8,8 @@ Mục tiêu phiên Arch: kiểm chứng trạng thái `main` sau loạt merge 06
 
 **Chủ dự án chốt:** bỏ LiteLLM Gateway; **mọi model** (cả profile đo lẫn sản phẩm) đi qua CLIProxyAPI. Ghi ở **ADR-0027**,
 kèm addendum 19/10 ở ADR-0007 và ADR-0022.
+Chủ dự án cũng chốt **pool key free + CLI/OAuth của mình và bạn bè có đồng ý** (bỏ ràng buộc một tài khoản mỗi nhà cung cấp
+của ADR-0022), chỉ sau alias dự phòng; alias đo không bao giờ pool. Ví dụ cấu hình ở `cliproxy/config.example.yaml`.
 
 - **Code (commit `refactor(llm)` phiên này):** app gọi `openai/<alias>`, litellm đọc `OPENAI_BASE_URL`/`OPENAI_API_KEY`
   (khoá vào proxy). Đã xoá `prompts.provider_extra_body`, `LLM_PROVIDER_ORDER`, `LLM_ALLOW_FALLBACKS`, `LLM_API_BASE`,

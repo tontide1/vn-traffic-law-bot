@@ -9,6 +9,13 @@
 # - Không gửi `max_tokens` thì OpenRouter giữ chỗ credit theo max của model (65536 với qwen3.7-flash).
 # - Một lỗi 402/429 làm proxy cho credential nghỉ (cooldown): request sau trả 503 ngay. Upstream chỉ
 #   có một key mà dùng để đo thì đặt `disable-cooling: true` cho nó.
+# - Pool (ADR-0027): key free + CLI/OAuth của chủ dự án và bạn bè có đồng ý, chỉ sau alias DỰ PHÒNG. Alias đo
+#   (vd `qwen3.7-flash`) chỉ có upstream OpenRouter trả phí và phải là tên duy nhất: model OAuth gộp vào cùng danh
+#   sách /v1 theo tên, trùng tên là proxy trộn nguồn.
+# - Nhãn chủ sở hữu: nhóm key đặt `name` theo người (log ghi `label=<name>`); credential OAuth (đăng nhập bằng
+#   `cli-proxy-api -login`, `-codex-login`, …) mang email account trong file ở `oauth.auth-dir`. Rút account: chủ
+#   account thu hồi phiên phía nhà cung cấp, chủ dự án xoá file credential.
+# - `priority` lớn hơn được chọn trước: nguồn của chủ dự án trước, của bạn sau.
 
 server:
   host: "127.0.0.1"  # mặc định "" = nghe mọi interface
@@ -36,3 +43,20 @@ api-keys:
       models:
         - name: "qwen/qwen3.7-flash"
           alias: "qwen3.7-flash"
+
+  # Alias dự phòng gom nhiều nguồn của CÙNG một model; app gọi `openai/gemini-2.5-flash` qua LLM_FALLBACK_MODELS.
+  gemini:
+    - name: "chu-du-an-gemini-free"
+      priority: 1
+      models:
+        - name: "gemini-2.5-flash"
+          alias: "gemini-2.5-flash"
+      keys:
+        - api-key: "<GEMINI_API_KEY của chủ dự án>"
+    - name: "ban-a-gemini-free"
+      priority: 0
+      models:
+        - name: "gemini-2.5-flash"
+          alias: "gemini-2.5-flash"
+      keys:
+        - api-key: "<GEMINI_API_KEY của bạn A>"
