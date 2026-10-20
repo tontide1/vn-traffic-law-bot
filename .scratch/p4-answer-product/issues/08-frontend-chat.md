@@ -35,6 +35,36 @@ lời dựng sẵn (ticket 14).
 
 - **HTTP 422 bị hiển thị như "mất kết nối".** Khi server từ chối câu quá dài/không hợp lệ bằng 422, frontend coi như lỗi mạng thay vì báo "câu hỏi quá dài/không hợp lệ" (cần phân biệt theo status/`code`, như đã làm với 429 ở `d58acb5`). Chưa sửa; kiểm lại trên `frontend/src` trước khi làm.
 
+### 21/10/2026 — Chạy thật trên Arch (backend + frontend thật, không mock)
+
+Hạ tầng: PostgreSQL (32040 provisions) + Qdrant (`traffic_law_chunks`) + CLIProxyAPI `127.0.0.1:8317` + `uvicorn
+--factory traffic_law_chatbot.api:create_app` (:8000) + `npm run dev` (:5173, proxy `/api` → :8000). Lượt thật: 2 câu
+(1 câu gợi ý trong trang chủ + 1 câu có địa chỉ pháp lý), không dùng mock SSE.
+
+**Ảnh thật** (`.scratch/p4-answer-product/screenshots/p4-08/`): `27-real-trang-chu.png` · `28-real-dang-tra-loi.png`
+(tiến trình + "Đã tìm thấy 10 điều khoản" + danh sách có "Hiệu lực từ") · `29-real-da-tra-loi.png` ("không tìm thấy
+căn cứ") · `30-real-bang-chung-dang-viet.png` · `31-real-da-tra-loi-co-trich-dan.png` (chip `[3]` + "Căn cứ pháp lý" +
+"Đã kiểm tra 1 trích dẫn với nguyên văn") · `32-real-panel-nguyen-van.png` (panel phải: địa chỉ pháp lý, hiệu lực
+01/01/2025, nguyên văn, 3/10) · `33-real-sau-reload-lich-su-khach.png` (lịch sử khách còn sau reload, nhóm "Hôm nay").
+
+**Đạt:** SSE tiến trình 5 bước; bằng chứng hiện ngay khi có (kèm "Hiệu lực từ"); `[n]` bấm được → panel nguyên văn;
+Căn cứ pháp lý do UI render; 👍/👎/sao chép; tooltip `(SẮP CÓ)` + button disabled; lịch sử khách ở localStorage còn sau
+reload; trace ghi vào PG thật (`traces` 1 dòng, `detail.cau_hoi_tho` + `model` + `chi_phi`, `latency_ms=24918`).
+
+**Chưa có điều kiện chụp** (cần lượt gọi đắt hoặc dữ liệu đặc biệt, để lần sau): banner tô vàng số trượt, banner chế
+độ hạn chế, 429 bận/hết hạn mức, hết ngân sách. ⇒ **ô "Chạy thật" vẫn CHƯA tick** (mới đạt luồng chính + banner
+timeout).
+
+**Phát hiện (không sửa ở ticket này):**
+1. **Luồng chính có thể timeout thật:** `gemini-3.8-flash-low` (OAuth Antigravity) mất 57–131 s cho 1 lượt; log proxy ghi
+   `499` ở 56–57 s hai lần ⇒ `REQUEST_TIMEOUT_SECONDS=60` (`api/config.py:32`) cắt lượt, UI hiện "Trợ lý chưa trả lời kịp"
+   + "Gửi lại" (đã chụp). Đổi tạm sang `gemini-3.5-flash-lite` thì lượt xong ~40 s và có trích dẫn.
+2. **Câu gợi ý "cà vẹt xe đi Campuchia" không có căn cứ trong corpus:** trace cho thấy `rrf` trộn `bm25`+`dense` ra
+   `58/VBHN-BXD`, `41/VBHN-BCA`, `71/2025/TT-BXD`… và corpus **không có** Thông tư 24/2023/TT-BCA (đăng ký, cấp biển số).
+   "không tìm thấy căn cứ" ở đây là **đúng** theo thiết kế, nhưng câu gợi ý đang dạy người dùng hỏi thứ hệ không trả lời được.
+3. **Trích dẫn đúng định dạng nhưng sai khoản:** câu hỏi về `Điều 7 khoản 7 điểm c` 168/2024 nhận câu trả lời trích
+   `[3] Khoản 13 Điều 7` (bảng trừ điểm GPLX) — generator chọn căn cứ sai trong 10 điều khoản đã lấy.
+
 ### 19/10/2026 — Hai việc mở từ HANDOFF §8
 
 - **`refusal.reason="injection"`:** `TurnView.tsx` có nhánh riêng "Mình không xử lý được yêu cầu này" + gợi ý hỏi thẳng về luật
