@@ -123,8 +123,7 @@ def test_thu_tu_ly_do_diem_truoc_khoan_truoc_dieu(index):
     ],
 )
 def test_dia_chi_viet_tu_dieu_xuong_diem(index, question):
-    """Ticket 17: người dùng viết "Điều → khoản → điểm" (ngược thứ tự văn bản luật)
-    và viết tắt "NĐ" ⇒ ứng viên đầu vẫn là đúng Điểm, không rơi về cả Điều."""
+    """Ticket 17: thứ tự "Điều → khoản → điểm" (ngược văn bản luật) và viết tắt "NĐ"."""
     result = index.lookup(question)
     assert result.provision_ids[0] == "168/2024/NĐ-CP:Điều7.Khoản7.Điểmc", (
         result.resolution,

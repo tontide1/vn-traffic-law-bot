@@ -83,7 +83,7 @@ _KIND_TYPE = {
 
 # Người dùng hay viết "Điều 7 khoản 7 điểm c" (lớn → nhỏ); `legal_address` chỉ ghép
 # chuỗi theo thứ tự văn bản luật ("điểm c khoản 7 Điều 7") nên tách ra 3 mẩu rời và
-# S1 rơi về cả Điều (ticket 17). Đảo về thứ tự luật trước khi phân tích.
+# S1 rơi về cả Điều (ticket 17).
 _BIG_FIRST_RE = re.compile(
     r"\bđiều\s+(\d+[a-z]?)\s*,?\s*khoản\s+(\d+[a-z]?)"
     r"(?:\s*,?\s*điểm\s+([a-zđ]))?(?!\w)",
