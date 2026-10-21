@@ -87,3 +87,10 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
 - Trang lược đồ quan hệ văn bản cho người dùng (tham chiếu, sửa đổi, thay thế), dựng từ view `relations_both` (chủ dự án chốt 08/10/2026).
 - Trục trần chunk 1024: phải mint Bản corpus mới và so theo token (ADR-0018); không mở trước freeze.
 - Tra theo địa chỉ không kèm số hiệu (ưu tiên provision thuộc văn bản "xử phạt" khi câu có từ khoá phạt hoặc trừ điểm): chỉ mở khi log thật cho thấy nhu cầu (ADR-0004, addendum 08/10/2026).
+- Biến thể agentic (LangGraph hoặc vòng tool-calling tự viết): hỏi lại khi câu mơ hồ, hội thoại nhiều lượt, tự tra thêm văn bản liên quan. Chạy **song song** với pipeline tất định làm baseline, so trên cùng gold (chất lượng, latency, chi phí/câu); không thay pipeline chính. Cần ADR mới hoặc addendum ADR-0004 trước khi làm (chủ dự án nêu 21/10/2026).
+- **Liên hệ luật sư** (chủ dự án chốt hướng 21/10/2026; thuyết trình là "hướng mô hình kinh doanh", không khẳng định đã hợp lệ về môi giới dịch vụ pháp lý/phí giới thiệu):
+  - Mục ở sidebar + nút gợi ý dưới câu trả lời khi "không tìm thấy căn cứ", kiểm tra trích dẫn cảnh báo, hoặc câu về tai nạn/tạm giữ xe/khiếu nại. "Mô tả vụ việc" điền sẵn từ câu hỏi + provision đã trích. Lĩnh vực thu hẹp về giao thông (xử phạt, tai nạn và bồi thường, GPLX/đăng ký xe, khiếu nại).
+  - Dữ liệu cá nhân (Nghị định 13/2023 — chưa kiểm chứng điều khoản cụ thể): ô đồng ý chia sẻ cho luật sư, thời hạn lưu, cách xoá.
+  - Role `lawyer`: khi đăng ký nộp giấy tờ nghiệp vụ (thẻ luật sư, Đoàn luật sư) + CCCD; admin duyệt thủ công trước khi nhận yêu cầu. Ảnh giấy tờ là dữ liệu nhạy cảm: lưu ngoài repo/trace, giới hạn quyền xem.
+  - Admin nhiều vai (RBAC: quản lý admin, user, luật sư, yêu cầu liên hệ) — chủ dự án chấp nhận phần mở rộng này.
+  - Thứ tự: (1) form + bảng `lawyer_requests` + admin đổi trạng thái → (2) role `lawyer` có duyệt hồ sơ → (3) RBAC nhiều admin, thanh toán/phí giới thiệu.
