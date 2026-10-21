@@ -8,11 +8,12 @@ fallback ngầm của LiteLLM Router.
 `fallbacks` rỗng (mặc định) = single-model: harness đo RQ1–RQ3 gọi đúng một model; chỉ
 API truyền `LLM_FALLBACK_MODELS`.
 
-Mọi model đi qua CLIProxyAPI dưới dạng `openai/<alias>` (litellm đọc `OPENAI_BASE_URL`,
-`OPENAI_API_KEY`); ghim nhà cung cấp nằm ở `payload.override` của proxy theo alias
-(`cliproxy/config.example.yaml`), không ở app.
+Mọi model đi qua CLIProxyAPI (endpoint OpenAI-compatible) bằng httpx, không qua SDK
+(ticket 18, addendum ADR-0007); ghim nhà cung cấp nằm ở `payload.override` của proxy
+theo alias (`cliproxy/config.example.yaml`), không ở app.
 
-Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL` (khi `model` để trống).
+Env (chỉ đọc `os.environ`, không tự đọc `.env`): `OPENAI_BASE_URL`, `OPENAI_API_KEY`,
+`LLM_MODEL` (khi `model` để trống; dạng `openai/<alias>` được giữ từ thời LiteLLM).
 """
 
 from __future__ import annotations
@@ -23,13 +24,52 @@ import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-import litellm
+import httpx
 
 from traffic_law_chatbot.answer import prompts
 
-__all__ = ["Completion", "complete", "is_fallback_error", "resolve_model"]
+__all__ = [
+    "Completion",
+    "LLMHTTPError",
+    "chat_completion",
+    "complete",
+    "is_fallback_error",
+    "resolve_model",
+]
 
 logger = logging.getLogger(__name__)
+
+# Trần an toàn, không phải độ dài câu trả lời (prompt lo việc đó). Gemini tính cả token
+# thinking vào trần nên đặt rộng; thiếu trần thì OpenRouter giữ chỗ credit theo max của
+# model (ADR-0027 addendum 21/10/2026). Chỉnh về ~2 × p95 `completion_tokens` từ trace.
+MAX_TOKENS = {"analyzer": 2048, "generator": 4096}
+
+
+# Ngang mặc định 600 s của LiteLLM trước đây; API tự cắt lượt theo
+# REQUEST_TIMEOUT_SECONDS.
+_HTTP_TIMEOUT = httpx.Timeout(600.0, connect=10.0)
+
+
+class LLMHTTPError(RuntimeError):
+    """Proxy trả mã HTTP lỗi; `status_code` quyết định có chuyển model hay không."""
+
+    def __init__(self, status_code: int, body: str) -> None:
+        super().__init__(f"HTTP {status_code}: {body[:500]}")
+        self.status_code = status_code
+
+
+async def chat_completion(*, base_url: str | None = None, **payload) -> dict:
+    """`POST /chat/completions` của CLIProxyAPI; trả JSON dạng OpenAI."""
+    base = (base_url or os.environ.get("OPENAI_BASE_URL", "")).rstrip("/")
+    payload["model"] = payload["model"].removeprefix("openai/")
+    headers = {"Authorization": f"Bearer {os.environ.get('OPENAI_API_KEY', '')}"}
+    async with httpx.AsyncClient(timeout=_HTTP_TIMEOUT) as http:
+        resp = await http.post(
+            f"{base}/chat/completions", json=payload, headers=headers
+        )
+    if resp.status_code >= 400:
+        raise LLMHTTPError(resp.status_code, resp.text)
+    return resp.json()
 
 
 @dataclass(frozen=True)
@@ -45,7 +85,7 @@ class Completion:
     text: str
     model: str | None
     prompt_sha256: str  # mã băm của đúng prompt đã gửi
-    cost: float | None = None  # None = không có bảng giá
+    cost: float | None = None  # None = nguồn không trả `usage.cost`
     usage: dict | None = None
 
 
@@ -66,41 +106,16 @@ def is_fallback_error(exc: Exception) -> bool:
         status_code in (401, 402, 403, 408, 429) or status_code >= 500
     ):
         return True
-    return isinstance(
-        exc,
-        (
-            litellm.RateLimitError,
-            litellm.Timeout,
-            asyncio.TimeoutError,
-            TimeoutError,
-            litellm.AuthenticationError,
-            litellm.PermissionDeniedError,
-            litellm.InternalServerError,
-            litellm.ServiceUnavailableError,
-            litellm.BadGatewayError,
-            litellm.APIConnectionError,
-        ),
-    )
+    return isinstance(exc, (httpx.TransportError, asyncio.TimeoutError, TimeoutError))
 
 
-def _usage(resp) -> dict | None:
-    """Token provider trả về; `None` khi provider không trả."""
-    usage = getattr(resp, "usage", None)
+def _usage(resp: dict) -> dict | None:
+    """Token provider trả về kèm `finish_reason` (`length` = chạm `MAX_TOKENS`);
+    `None` khi provider không trả usage."""
+    usage = resp.get("usage")
     if not usage:
         return None
-    return usage.model_dump() if hasattr(usage, "model_dump") else dict(usage)
-
-
-def _cost(resp) -> float | None:
-    # `openai/<alias>` qua proxy không có trong bảng giá litellm; OpenRouter tự trả
-    # `usage.cost` (số đã tính tiền thật) nên ưu tiên nó.
-    cost = getattr(getattr(resp, "usage", None), "cost", None)
-    if cost is not None:
-        return cost
-    try:
-        return litellm.completion_cost(completion_response=resp)
-    except Exception:  # model local / không có bảng giá
-        return None
+    return {**usage, "finish_reason": resp["choices"][0].get("finish_reason")}
 
 
 async def complete(
@@ -121,6 +136,7 @@ async def complete(
         prompt, prompt_sha256 = prompts.prompt_for(role, name)
         kwargs: dict = {
             "model": name,
+            "max_tokens": MAX_TOKENS[role],
             "messages": [
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": user_content},
@@ -129,7 +145,7 @@ async def complete(
         if response_format is not None:
             kwargs["response_format"] = response_format
         try:
-            resp = await litellm.acompletion(**kwargs)
+            resp = await chat_completion(**kwargs)
         except Exception as exc:
             if idx == len(candidates) - 1 or not is_fallback_error(exc):
                 raise
@@ -141,10 +157,11 @@ async def complete(
             )
             continue
         return Completion(
-            text=resp.choices[0].message.content or "",
-            model=getattr(resp, "model", None),
+            text=resp["choices"][0]["message"].get("content") or "",
+            model=resp.get("model"),
             prompt_sha256=prompt_sha256,
-            cost=_cost(resp),
+            # Chỉ OpenRouter trả `usage.cost` (số tính tiền thật); OAuth/free thì không.
+            cost=(resp.get("usage") or {}).get("cost"),
             usage=_usage(resp),
         )
     raise AssertionError("unreachable")  # candidates luôn có ít nhất một phần tử

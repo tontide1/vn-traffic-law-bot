@@ -63,8 +63,8 @@ SENTINEL_DOC = "?"
 # Dạng viết tắt trong câu hỏi mà `legal_address` không nhận ("VBHN 65/2026",
 # "Thông tư 47/2024", "VBHN 41"). Khớp theo tiền tố số hiệu trong registry.
 _LOOSE_DOC_RE = re.compile(
-    r"(?P<kind>vbhn|văn bản hợp nhất|nghị định|thông tư|quyết định|luật"
-    r"|bộ luật|pháp lệnh)"
+    r"(?<!\w)(?P<kind>vbhn|văn bản hợp nhất|nghị định|thông tư|quyết định|luật"
+    r"|bộ luật|pháp lệnh|nđ|tt)"
     r"\s*(?:số\s*)?(?P<num>\d+(?:\s*/\s*\d{4})?)",
     re.IGNORECASE,
 )
@@ -77,7 +77,25 @@ _KIND_TYPE = {
     "luật": "luat",
     "bộ luật": "luat",
     "pháp lệnh": "phap-lenh",
+    "nđ": "nghi-dinh",
+    "tt": "thong-tu",
 }
+
+# Người dùng hay viết "Điều 7 khoản 7 điểm c" (lớn → nhỏ); `legal_address` chỉ ghép
+# chuỗi theo thứ tự văn bản luật ("điểm c khoản 7 Điều 7") nên tách ra 3 mẩu rời và
+# S1 rơi về cả Điều (ticket 17).
+_BIG_FIRST_RE = re.compile(
+    r"\bđiều\s+(\d+[a-z]?)\s*,?\s*khoản\s+(\d+[a-z]?)"
+    r"(?:\s*,?\s*điểm\s+([a-zđ]))?(?!\w)",
+    re.IGNORECASE,
+)
+
+
+def _small_first(text: str) -> str:
+    return _BIG_FIRST_RE.sub(
+        lambda m: (f"điểm {m[3]} " if m[3] else "") + f"khoản {m[2]} Điều {m[1]}",
+        text,
+    )
 
 
 def _compact(text: str) -> str:
@@ -368,7 +386,7 @@ class AddressIndex:
 
     def lookup(self, question: str) -> LookupResult:
         """Địa chỉ trong câu hỏi → ứng viên provision (rỗng nếu không có địa chỉ)."""
-        question = question or ""
+        question = _small_first(question or "")
         current = LA.CurrentPosition(doc_id=SENTINEL_DOC)
         known = {d.doc_id for d in self._by_number.values()} | set(self._by_number)
         refs = LA.parse_legal_references(question, current, known)

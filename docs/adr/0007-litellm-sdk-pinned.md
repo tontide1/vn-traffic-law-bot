@@ -43,3 +43,11 @@ Khi dựng thì bắt buộc:
 Xem ADR-0027. Không dựng LiteLLM Gateway; mọi lần gọi (kể cả harness/gold) đi qua CLIProxyAPI, model đo được ghim nhà cung cấp
 theo alias trong config proxy. `LLM_API_BASE` và `LLM_ALLOW_FALLBACKS` đã bỏ; câu "harness luôn trỏ thẳng provider" ở trên
 không còn đúng. SDK LiteLLM in-process và ràng buộc pin phiên bản + hash vẫn giữ nguyên.
+
+## Addendum 21/10/2026: gỡ LiteLLM SDK (thay thế quyết định gốc)
+
+Chủ dự án chốt bỏ hẳn LiteLLM (ticket P4-18). Sau ADR-0027 mọi model đi qua **một** endpoint OpenAI-compatible
+(CLIProxyAPI), Router đã bỏ ở `26cc461`, Gateway đã bỏ ở ADR-0027; SDK chỉ còn bọc một lệnh `POST /chat/completions`,
+`completion_cost` không định giá được `openai/<alias>`, và đổi lại là ~30 gói phụ thuộc + rủi ro supply-chain ở trên.
+`answer/llm.py` gọi proxy bằng `httpx` (đã có trong dependencies): chuyển model theo mã HTTP 401/402/403/408/429/≥500 và
+lỗi transport/timeout; chi phí chỉ lấy `usage.cost`. `LLM_MODEL` giữ dạng `openai/<alias>` (app bỏ tiền tố khi gửi).

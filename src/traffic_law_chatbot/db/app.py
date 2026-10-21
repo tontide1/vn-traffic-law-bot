@@ -77,3 +77,125 @@ def feedback_of(conn, trace_id: int) -> list[dict]:
             "SELECT * FROM feedback WHERE trace_id = %s ORDER BY id", (trace_id,)
         )
         return list(cur.fetchall())
+
+
+def account_by_email(conn, email: str) -> dict | None:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT * FROM accounts WHERE lower(email) = lower(%s)", (email,))
+        return cur.fetchone()
+
+
+def account_by_id(conn, account_id: int) -> dict | None:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT * FROM accounts WHERE id = %s", (account_id,))
+        return cur.fetchone()
+
+
+def set_password(conn, account_id: int, password_hash: str) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE accounts SET password_hash = %s WHERE id = %s",
+            (password_hash, account_id),
+        )
+
+
+def upsert_admin(conn, email: str, password_hash: str) -> int:
+    """Lệnh seed: tạo admin, hoặc nâng tài khoản sẵn có lên admin + đặt mật khẩu mới."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO accounts (email, password_hash, is_admin)"
+            " VALUES (%s, %s, TRUE)"
+            " ON CONFLICT (lower(email)) DO UPDATE"
+            " SET password_hash = EXCLUDED.password_hash, is_admin = TRUE"
+            " RETURNING id",
+            (email, password_hash),
+        )
+        return cur.fetchone()[0]
+
+
+def account_turns_today(conn, account_id: int) -> int:
+    """Số lượt của tài khoản từ 0 giờ hôm nay (giờ Việt Nam) — hạn mức theo ngày."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) FROM traces WHERE account_id = %s AND created_at >="
+            " date_trunc('day', now() AT TIME ZONE 'Asia/Ho_Chi_Minh')"
+            " AT TIME ZONE 'Asia/Ho_Chi_Minh'",
+            (account_id,),
+        )
+        return cur.fetchone()[0]
+
+
+def create_conversation(conn, account_id: int, title: str) -> int:
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO conversations (account_id, title) VALUES (%s, %s)"
+            " RETURNING id",
+            (account_id, title),
+        )
+        return cur.fetchone()[0]
+
+
+def owns_conversation(conn, account_id: int, conversation_id: int) -> bool:
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT 1 FROM conversations WHERE id = %s AND account_id = %s",
+            (conversation_id, account_id),
+        )
+        return cur.fetchone() is not None
+
+
+def add_turn(
+    conn,
+    conversation_id: int,
+    question: str,
+    answer: str,
+    *,
+    trace_id: int | None,
+    payload: dict,
+) -> None:
+    """Ghi một lượt (câu hỏi + câu trả lời) và đẩy hội thoại lên đầu sidebar."""
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO messages (conversation_id, role, content)"
+            " VALUES (%s, 'user', %s)",
+            (conversation_id, question),
+        )
+        cur.execute(
+            "INSERT INTO messages (conversation_id, role, content, trace_id, payload)"
+            " VALUES (%s, 'assistant', %s, %s, %s)",
+            (conversation_id, answer, trace_id, Jsonb(payload)),
+        )
+        cur.execute(
+            "UPDATE conversations SET updated_at = now() WHERE id = %s",
+            (conversation_id,),
+        )
+
+
+def conversations_of(conn, account_id: int) -> list[dict]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT id, title, updated_at FROM conversations WHERE account_id = %s"
+            " ORDER BY updated_at DESC",
+            (account_id,),
+        )
+        return list(cur.fetchall())
+
+
+def turns_of(conn, conversation_id: int) -> list[dict]:
+    """Các lượt theo thứ tự: `question`, `answer`, `trace_id`, `payload`."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT role, content, trace_id, payload FROM messages"
+            " WHERE conversation_id = %s ORDER BY id",
+            (conversation_id,),
+        )
+        rows = cur.fetchall()
+    turns: list[dict] = []
+    for row in rows:
+        if row["role"] == "user":
+            turns.append({"question": row["content"]})
+        elif turns:
+            turns[-1].update(
+                answer=row["content"], trace_id=row["trace_id"], payload=row["payload"]
+            )
+    return turns

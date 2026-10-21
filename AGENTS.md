@@ -3,7 +3,8 @@
 ## Working rules
 - Không đọc `.env` !
 - Sử dụng `uv` để quản lý dependencies, `ruff` để linter, `pytest` để test.
-- Comment trong code chỉ chứa điều code không tự nói được: lý do (why), ràng buộc bên ngoài, gotcha, tham chiếu ADR/ticket/điều luật, docstring API công khai, ghi chú `ponytail:`. Cái gì diễn đạt được bằng tên, type, test hay luồng đơn giản thì để code nói. Comment thừa nằm ngoài phạm vi task: báo lại, không tự sửa.
+- Comment chỉ ghi điều code không tự nói được: lý do (why), ràng buộc ngoài, gotcha, tham chiếu ADR/ticket/điều luật, docstring API công khai, `ponytail:`. Cái gì diễn đạt được bằng tên, type, test hay luồng đơn giản thì để code nói; giải thích dài đưa vào docs/ticket. Comment thừa ngoài phạm vi task: báo lại, không tự sửa.
+- Test chỉ viết cho hợp đồng quan trọng, mỗi hợp đồng một test ở biên mạnh nhất; không viết unit test cho từng hàm. Trường hợp biên chưa test ghi vào Comments ticket. `MEMORY.md` chỉ ghi bài học dùng lại được. CI chạy bộ test sẵn có, không viết test riêng cho CI.
 - Khi chạy các scripts / command có workload nặng, luôn tự kiểm tra xem máy đang sử dụng là Ubuntu hay Arch (Omarchy). Nếu là Ubuntu thì không được chạy các scripts / command có workload nặng. Còn nếu là Arch thì có thể chạy.
 - Khi cần đọc, giao việc hoặc nhận/trả lời message giữa các agent ở pane Herdr khác, luôn dùng skill `herdr-orch` (`/herdr-orch`): mặc định chỉ đọc, chỉ giao việc khi người dùng yêu cầu, gửi theo phong bì `[herdr-orch]` có `TASK` + `REPORT BACK`, địa chỉ bằng pane ID, chỉ gửi khi peer `idle`/`done`.
 

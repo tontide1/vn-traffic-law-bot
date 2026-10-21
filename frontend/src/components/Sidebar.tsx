@@ -1,17 +1,21 @@
 import { ChevronRight, MessageSquare, PanelLeftClose, Plus, Search, Settings, User } from "lucide-react";
 import { groupByDay } from "../lib/history";
+import type { Account } from "../lib/account";
 import type { Conversation } from "../lib/types";
 import { Logo, SOON, SoonBadge } from "./ui";
 
 interface Props {
   list: Conversation[];
   activeId: string | null;
+  account: Account | null;
   onNew: () => void;
   onOpen: (id: string) => void;
   onClose: () => void;
+  /** Guest: mở đăng nhập; tài khoản: mở Cài đặt. */
+  onAccount: () => void;
 }
 
-export function Sidebar({ list, activeId, onNew, onOpen, onClose }: Props) {
+export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAccount }: Props) {
   return (
     <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-surface border-r border-line flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
@@ -44,22 +48,20 @@ export function Sidebar({ list, activeId, onNew, onOpen, onClose }: Props) {
               ))}
             </div>
           ))}
-          {!list.length && <p className="text-[12.5px] text-ink-faint px-2">Chưa có cuộc trò chuyện nào. Lịch sử của khách được lưu ngay trong trình duyệt này.</p>}
+          {!list.length && <p className="text-[12.5px] text-ink-faint px-2">Chưa có cuộc trò chuyện nào. {account ? "Lịch sử của tài khoản được lưu trên máy chủ." : "Lịch sử của khách được lưu ngay trong trình duyệt này."}</p>}
         </nav>
       </div>
       <div className="p-3 border-t border-line flex flex-col gap-1.5">
-        <span title={SOON} className="block" data-soon>
-          <button type="button" disabled className="w-full flex items-center justify-between p-2.5 rounded-xl bg-surface-2 border border-line text-left cursor-not-allowed">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
-              <div className="flex flex-col min-w-0"><span className="text-[13px] font-bold text-ink leading-tight">Khách</span>
-                <span className="text-[11px] text-ink-faint leading-tight">Đăng nhập để lưu lịch sử</span></div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-ink-ghost" />
-          </button>
-        </span>
-        <span title={SOON} className="block" data-soon>
-          <button type="button" disabled className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-ink-mute text-[13px] font-semibold cursor-not-allowed">
+        <button type="button" onClick={onAccount} className="w-full flex items-center justify-between p-2.5 rounded-xl bg-surface-2 border border-line text-left">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
+            <div className="flex flex-col min-w-0"><span className="text-[13px] font-bold text-ink leading-tight truncate">{account ? account.email : "Khách"}</span>
+              <span className="text-[11px] text-ink-faint leading-tight">{account ? "Lịch sử lưu trên máy chủ" : "Đăng nhập để lưu lịch sử"}</span></div>
+          </div>
+          <ChevronRight className="w-4 h-4 shrink-0 text-ink-ghost" />
+        </button>
+        <span title={account ? undefined : "Đăng nhập để đổi mật khẩu"} className="block">
+          <button type="button" disabled={!account} onClick={onAccount} className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-ink-mute text-[13px] font-semibold disabled:cursor-not-allowed">
             <div className="flex items-center gap-2.5"><Settings className="w-4 h-4 text-ink-faint" /><span>Cài đặt</span></div>
             <ChevronRight className="w-4 h-4 text-ink-ghost" />
           </button>

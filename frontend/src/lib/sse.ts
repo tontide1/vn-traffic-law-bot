@@ -89,6 +89,7 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
 export interface ChatBody {
   question: string;
   history: [string, string][];
+  conversation_id?: number;
 }
 
 export async function* postChat(body: ChatBody, signal?: AbortSignal): AsyncGenerator<SseEvent> {

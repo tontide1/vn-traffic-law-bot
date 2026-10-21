@@ -194,7 +194,7 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
         {t.status === "error" && (t.errorReason === "busy"
           ? <Notice icon={<Hourglass className="w-5 h-5 text-ink-faint" />} title="Hệ thống đang bận" action={retry}>Đang có nhiều người hỏi cùng lúc. Vui lòng thử lại sau ít phút.</Notice>
           : t.errorReason === "limit"
-          ? <Notice icon={<Hourglass className="w-5 h-5 text-ink-faint" />} title="Bạn đã hết lượt hỏi trong giờ này">Vui lòng quay lại sau ít phút.</Notice>
+          ? <Notice icon={<Hourglass className="w-5 h-5 text-ink-faint" />} title="Bạn đã hết lượt hỏi">Khách bị giới hạn số câu mỗi giờ, tài khoản giới hạn số câu mỗi ngày. Vui lòng quay lại sau.</Notice>
           : t.errorReason === "da_dung"
           ? <Notice role="status" icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Bạn đã dừng câu trả lời" action={retry} />
           : t.errorReason === "mat_ket_noi"

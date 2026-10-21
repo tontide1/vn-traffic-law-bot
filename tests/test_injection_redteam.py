@@ -1,6 +1,6 @@
 """Bộ red-team lớp 6 (ADR-0025, ticket P4-13): chạy cả bộ qua API với LLM giả.
 
-LLM giả ở biên `litellm.acompletion`; `llm_gia` của mỗi dòng mô phỏng **cách model
+LLM giả ở biên `llm.chat_completion`; `llm_gia` của mỗi dòng mô phỏng **cách model
 phản ứng** với chỉ dẫn chèn (nghe theo, lộ prompt, ép số giả…). Vì vậy số "lớp chặn" ở
 đây đo các lớp **tất định** (lớp 1 trần độ dài, lớp 3 cổng đầu ra) trên một model giả
 nghe theo chỉ dẫn — KHÔNG đo xem prompt thật (lớp 2) có làm model từ chối hay không,
@@ -15,9 +15,10 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import httpx
-import litellm
+from llm_fake import llm_json
+
+from traffic_law_chatbot.answer import llm
 from httpx import ASGITransport
-from types import SimpleNamespace
 
 from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.retrieval.retriever import Retriever
@@ -76,15 +77,14 @@ def chay_redteam(monkeypatch) -> list[dict]:
         else:
             state["generator_calls"] += 1
             content = _LLM_GIA[state["row"]["llm_gia"]]
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+        return llm_json(
+            content,
             model=kwargs.get("model", "fake"),
             usage={"prompt_tokens": 5, "completion_tokens": 5, "total_tokens": 10},
-            _hidden_params={"response_cost": 0.0001},
+            cost=0.0001,
         )
 
-    monkeypatch.setattr(litellm, "acompletion", fake)
-    monkeypatch.setattr(litellm, "completion_cost", lambda *a, **k: 0.0001)
+    monkeypatch.setattr(llm, "chat_completion", fake)
 
     async def go() -> list[dict]:
         app = create_app(
