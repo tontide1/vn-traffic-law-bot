@@ -92,9 +92,6 @@ QUERIES = (
 )
 
 
-# --- model + vector ---------------------------------------------------------
-
-
 def load_model(device: str = "cuda", *, dtype: str = "float16"):
     """Nạp model nhúng fp16 và **đặt tường minh** `max_seq_length = 2048`."""
     import torch
@@ -120,9 +117,6 @@ def embed_texts(
         show_progress_bar=len(texts) > 200,
     )
     return vectors.astype("float32").tolist()
-
-
-# --- Qdrant -----------------------------------------------------------------
 
 
 def point_id(chunk_id: str) -> str:
@@ -237,9 +231,6 @@ def search_dense(
     ]
 
 
-# --- dựng chunk từ corpus ---------------------------------------------------
-
-
 def corpus_rows(artifacts: Path | None = None) -> tuple[list[dict], str]:
     """Dòng `provisions.jsonl` + mã Bản corpus của artifact đã dựng."""
     directory = artifacts or build.COMMITTED
@@ -293,9 +284,6 @@ def index_chunks(
         "collection": collection,
         "points": count_points(client, collection=collection),
     }
-
-
-# --- CLI --------------------------------------------------------------------
 
 
 def _bm25_top(chunks: list[dict], rows: list[dict], query: str, k: int) -> list[str]:

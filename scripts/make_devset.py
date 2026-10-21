@@ -1103,7 +1103,7 @@ def verify_llm_subset(
     return result
 
 
-# --- Tầng dev set do LLM sinh: L3 liên quan và đời thường/0-hit (ticket P3-06) ---
+# Tầng dev set do LLM sinh: L3 liên quan và đời thường/0-hit (ticket P3-06)
 # Tái dùng pipeline LLM hiện có (generate_llm / parse_llm_question /
 # filter_llm_rows / tệp -raw / cờ verify). Không dùng gold set để chọn provision
 # hay chỉnh prompt (ADR-0009): mẫu lấy từ `relations.jsonl` và bảng chuẩn hoá.

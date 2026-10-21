@@ -48,7 +48,7 @@ def test_bang_chung_du_N_chunk_kem_nhan_buoc_va_hang(retriever):
     chunks = evidence.chunks
     assert len(chunks) == RT.BUDGET
     assert [c.rank for c in chunks] == list(range(1, RT.BUDGET + 1))
-    assert len({c.chunk_id for c in chunks}) == len(chunks)  # khử trùng theo chunk
+    assert len({c.chunk_id for c in chunks}) == len(chunks)
     for chunk in chunks:
         assert chunk.step == "bm25"
         assert chunk.text.strip() and chunk.provision_id and chunk.doc_id
@@ -448,8 +448,8 @@ def test_dense_loi_nua_chung_ha_cap_sach_roi_tu_phuc_hoi(retriever, monkeypatch)
     assert first.degraded is True
     assert "ConnectionError" in (first.degraded_reason or "")
     assert len(first.chunks) == RT.BUDGET  # BM25 vẫn đủ N, bỏ kết quả dở dang
-    assert RT._GPU_LOCK.locked() is False  # khoá GPU đã nhả, không kẹt
-    assert len(loads) == 1  # model nạp một lần, nằm trong bộ đệm
+    assert RT._GPU_LOCK.locked() is False
+    assert len(loads) == 1
 
     second = retriever.search(query, RT.VARIANTS["b2"])
     assert second.degraded is False and second.degraded_reason is None
@@ -531,7 +531,7 @@ def test_rerank_pool_tach_khoi_N_va_k(retriever, monkeypatch):
     _fake_scorer(monkeypatch, seen)
     config = replace(RT.VARIANTS["b0"], steps=("bm25", "rerank"), rerank="r1", budget=5)
     evidence = retriever.search(RT.Query.from_text(QUERY_MANY), config)
-    assert len(evidence.chunks) == 5  # N vẫn đúng
+    assert len(evidence.chunks) == 5
     assert len(seen[0]) == 20  # pool vẫn 20, không bị chặn ở N hay k
 
 
@@ -625,13 +625,13 @@ def test_reranker_chi_nap_mot_lan_va_dung_khoa_gpu_chung(retriever, monkeypatch)
     config = replace(RT.VARIANTS["b2r1"], budget=5)
     retriever.search(RT.Query.from_text(QUERY_MANY), config)
     retriever.search(RT.Query.from_text(QUERY_FEW), config)
-    assert calls == [R.R1_MODEL]  # nạp đúng một lần cho cả hai lượt
-    assert held and all(held)  # chấm trong khoá GPU
+    assert calls == [R.R1_MODEL]
+    assert held and all(held)
 
 
 # --- Ticket P3-13: S1 trong bộ truy hồi (mức chunk) và phân bổ ô --------------
 
-S1_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s1"))  # dense tắt
+S1_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s1"))
 S1_ONLY = RT.VARIANTS["s1"]
 DEVSET = REPO_ROOT / "docs" / "gold" / "devset-v1.jsonl"
 
@@ -794,7 +794,7 @@ def test_chunk_s1_khong_bi_rerank_cham_lai_va_s1_chay_khi_dense_tat(
     assert [c.step for c in evidence.chunks[: len(s1_chunks)]] == ["s1"] * len(
         s1_chunks
     )
-    assert not ({c.text for c in s1_chunks} & set(seen[0]))  # không nằm trong pool chấm
+    assert not ({c.text for c in s1_chunks} & set(seen[0]))
 
     monkeypatch.setattr(RT, "_dense_backend", lambda url, collection: 1 / 0)
     hybrid = retriever.search(RT.Query.from_text(question), RT.VARIANTS["b2s1"])
@@ -892,7 +892,7 @@ def test_s3b_them_cum_luat_giu_chu_goc_va_bo_qua_dong_de_xuat(retriever, tmp_pat
     assert info["approved_rows"] == 1
     entry = info["per_part"][0]
     assert entry["normalized"] == question + " giấy phép lái xe"
-    assert entry["normalized"].startswith(question)  # chữ gốc không bị sửa
+    assert entry["normalized"].startswith(question)
     assert [row["surface"] for row in entry["applied"]] == ["gplx"]
     assert "cảnh sát giao thông" not in entry["normalized"]
 
@@ -966,7 +966,7 @@ def test_s3b_chay_truoc_hybrid_cung_chuoi_vao_bm25_va_dense(
     )
     monkeypatch.setattr(EI, "search_dense", fake_search)
     evidence = retriever.search(RT.Query.from_text(question), config)
-    assert seen == [normalized]  # dense nhận đúng chuỗi đã nối
+    assert seen == [normalized]
     same = retriever.search(RT.Query.from_text(normalized), RT.VARIANTS["b0"])
     assert [c.chunk_id for c in evidence.chunks] == [c.chunk_id for c in same.chunks]
 
@@ -1000,7 +1000,7 @@ def test_s3b_co_ten_bat_va_dat_truoc_hybrid():
 # Điều 4); Điều 3 Khoản 2 NĐ 301 **bị bãi bỏ** (bãi bỏ nêu ở `relations.jsonl`);
 # Điều 5 Khoản 1 NĐ 301 thuộc **bảng hiệu lực tương lai**.
 EFFECTIVITY = FIXTURE / "effectivity_future.toml"
-S3A_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s3a"))  # dense tắt
+S3A_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s3a"))
 S3A_S1_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s1", "s3a"))
 AMENDED_G2 = "301/2025/NĐ-CP:Điều2.Khoản1"
 AMENDING_G2 = "300/2026/NĐ-CP:Điều1.Khoản1"
@@ -1048,7 +1048,7 @@ def test_s3a_chunk_sua_doi_dat_ngay_truoc_kem_ghi_chu_va_dung_o(effectivity, ret
     )
     ids = [chunk.chunk_id for chunk in evidence.chunks]
     assert len(ids) == RT.BUDGET  # Ghi chú không chiếm ô
-    assert ids.index(AMENDING_G2) + 1 == ids.index(AMENDED_G2)  # ngay trước
+    assert ids.index(AMENDING_G2) + 1 == ids.index(AMENDED_G2)
     slots = [chunk for chunk in evidence.chunks if chunk.step == "s3a"]
     assert [chunk.chunk_id for chunk in slots] == [AMENDING_G2]
     assert len(slots) <= S3A_CFG.cap_s3a <= S3A_CFG.cap_structural
@@ -1107,7 +1107,7 @@ def test_s3a_dia_chi_tro_provision_bi_bai_bo_chi_ghi_chu(effectivity, retriever)
     assert note is not None
     assert note["via"] == ["300/2026/NĐ-CP:Điều2"]
     assert note["source_doc"] == "300/2026/NĐ-CP"
-    assert note["chunk_id"] is None  # không chunk nào đi kèm
+    assert note["chunk_id"] is None
     assert REPEALED in note["message"] or "301/2025/NĐ-CP" in note["message"]
 
 
@@ -1292,7 +1292,7 @@ def test_s2_hat_giong_va_hai_huong_canh(retriever):
     info = evidence.trace["steps"]["s2"]
     assert info["seeds"] == _hat_giong_ky_vong(retriever, evidence, S2_CFG.s2_seeds)
     assert len(info["seeds"]) == S2_CFG.s2_seeds
-    assert len(set(info["seeds"])) == len(info["seeds"])  # khử trùng theo provision
+    assert len(set(info["seeds"])) == len(info["seeds"])
 
     tried = set(info["anchor"]) | set(info["skipped"])
     out_edges = set().union(
@@ -1301,9 +1301,8 @@ def test_s2_hat_giong_va_hai_huong_canh(retriever):
     in_edges = set().union(
         *[_dich_theo_huong(retriever, seed, huong_ra=False) for seed in info["seeds"]]
     )
-    assert tried & out_edges  # cạnh RA có sinh đích
-    assert tried & in_edges  # cạnh VÀO cũng được theo
-    # không theo cạnh của provision ngoài hạt giống
+    assert tried & out_edges
+    assert tried & in_edges
     assert tried <= (out_edges | in_edges)
 
     # Đích **đã nằm trong N** (chính hạt giống): bỏ, không tiêu ô, vẫn ở lại Bằng chứng.

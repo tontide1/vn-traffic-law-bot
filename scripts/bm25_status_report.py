@@ -165,7 +165,6 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  {'chênh (chunks_in - chunks_out)':32s} {delta}")
     print(f"\nthời gian dựng index: {elapsed:.2f} s; RAM đỉnh: {peak / 1e6:.1f} MB")
 
-    # --- bất biến ---
     by_id = {row["id"]: row for row in rows if row.get("id")}
     repealed_ids = {
         pid for pid, row in by_id.items() if row.get("status") == STATUS_REPEALED
@@ -192,7 +191,6 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  ca trùng câu với provision SỐNG (không phải rò): {collisions}")
     print(f"  ca KHÔNG giải thích (rò thật): {len(unexplained)} {unexplained[:3]}")
 
-    # --- truy vấn ---
     print(f"\n== {len(QUERIES)} truy vấn (top-{args.top}) ==")
     leaked_queries = 0
     for query in QUERIES:

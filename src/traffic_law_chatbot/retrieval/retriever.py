@@ -771,7 +771,7 @@ def _s3b_matches(part: str, rows: list[dict]) -> list[dict]:
     out: list[dict] = []
     seen: set[int] = set()
     for _start, index in chosen:
-        if index in seen:  # mỗi cụm tối đa một lần
+        if index in seen:
             continue
         seen.add(index)
         out.append(rows[index])

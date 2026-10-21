@@ -227,7 +227,6 @@ def create_app(
     async def chat_sse(chat_req: ChatRequest, request: Request) -> Response:
         sem = _get_semaphore()
 
-        # 1. Non-blocking check N request đồng thời
         if sem.locked():
             return Response(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -391,7 +390,6 @@ def create_app(
                     },
                 )
 
-            # 5. Xử lý hỏi đáp qua SSE với Queue riêng mỗi request
             parsed_history: list[tuple[str, str]] = []
             if conversation_id is not None and chat_req.conversation_id is not None:
                 parsed_history = _account_history(conversation_id)

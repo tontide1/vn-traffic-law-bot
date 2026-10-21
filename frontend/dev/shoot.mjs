@@ -33,11 +33,9 @@ const DESK = { width: 1440, height: 900 }, MOB = { width: 390, height: 844 };
 await session(DESK, async (page) => {
   await shot(page, "01-desktop-trang-chu");
   check("trang chủ không có badge/đếm corpus", !(await page.locator("body").innerText()).match(/\d+ văn bản|cập nhật \d/));
-  // (SẮP CÓ)
   const soon = await page.locator("[data-soon]").evaluateAll((els) => els.map((e) => ({ t: e.getAttribute("title"), dis: !!e.querySelector("button:disabled") || !!e.closest("[data-soon]")?.querySelector("button:disabled") || e.tagName })));
   check("mục SẮP CÓ: tooltip đúng", soon.length >= 6 && soon.every((s) => s.t === "(SẮP CÓ)"), `(${soon.length} mục)`);
   check("nút SẮP CÓ đều disabled", await page.locator("[data-soon] button").evaluateAll((bs) => bs.length > 0 && bs.every((b) => b.disabled)));
-  // đang trả lời (giữ ở bước kiểm tra)
   await ask(page, "chậm: vượt đèn đỏ xe máy");
   await page.locator("[data-step=checking] svg.animate-spin").waitFor();
   await page.getByText("Đã tìm thấy 3 điều khoản").waitFor();
@@ -55,13 +53,11 @@ await session(DESK, async (page) => {
   await page.locator("[data-cite='1']").first().click();
   await page.getByRole("complementary", { name: "Nguyên văn trích dẫn" }).waitFor();
   await shot(page, "04-desktop-panel-nguyen-van");
-  // feedback
   await page.getByLabel("Hữu ích").click(); await page.getByLabel("Ghi chú đánh giá").fill("rõ ràng");
   await page.getByRole("button", { name: "Gửi đánh giá" }).click(); await page.getByText("Cảm ơn bạn đã đánh giá").waitFor();
   await shot(page, "04b-desktop-feedback");
   // hỏi tiếp: history 6 lượt
   await ask(page, "thế còn ô tô thì sao?"); await page.waitForTimeout(3500);
-  // guest history persisted
   await page.reload();
   check("lịch sử guest còn sau reload", await page.getByRole("navigation", { name: "Lịch sử hội thoại" }).getByText("Vượt đèn đỏ xe máy bị phạt bao nhiêu?").count() === 1);
   await page.getByRole("navigation", { name: "Lịch sử hội thoại" }).getByText("Vượt đèn đỏ xe máy bị phạt bao nhiêu?").click();
@@ -90,7 +86,6 @@ await session(DESK, async (page) => {
   await newChat(page); await ask(page, "x".repeat(520)); await page.getByText("Câu hỏi hơi dài").waitFor(); await shot(page, "16-desktop-cau-hoi-qua-dai");
   await page.getByRole("button", { name: "Hướng dẫn" }).click(); await page.getByRole("dialog").waitFor(); await shot(page, "17-desktop-huong-dan");
   await page.getByRole("button", { name: "Đã hiểu" }).click();
-  // dark + panel
   await newChat(page); await ask(page, "Vượt đèn đỏ xe máy"); await page.locator("[data-cite='1']").first().waitFor(); await settled(page);
   await page.locator("[data-cite='1']").first().click();
   await page.getByLabel("Chuyển chế độ giao diện").click(); await page.waitForTimeout(200);

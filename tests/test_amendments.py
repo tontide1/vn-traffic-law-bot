@@ -344,7 +344,7 @@ def test_status_bo_sung_new_leaves_anchor_alive():
         "inherited_from": None,
     }
     untouched = [k for k, v in status.items() if v["status"] == "con_hieu_luc"]
-    assert len(untouched) < len(status)  # có provision bị tác động thật
+    assert len(untouched) < len(status)
 
 
 def test_explicit_doc_with_colon_typo_resolves():

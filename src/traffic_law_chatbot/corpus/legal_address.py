@@ -613,7 +613,7 @@ def _parse_sentence(
                     nay,
                 )
             )
-        else:  # dieu
+        else:
             if id(h) in governed_dieu:
                 continue  # chỉ là phạm vi của các khoản, không tính đích riêng
             article = current.article if h.value.lower() == "này" else h.value

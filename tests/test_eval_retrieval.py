@@ -225,8 +225,6 @@ def test_bootstrap_bo_qua_cau_khong_co_o_ca_hai():
     assert out["samples"] == 0 and out["diff"] == 0.0
 
 
-# --- RRF (biến thể b2) ------------------------------------------------------
-
 
 def test_rrf_fuse_cong_diem_theo_hang():
     b0 = {"q1": ["A", "B"]}

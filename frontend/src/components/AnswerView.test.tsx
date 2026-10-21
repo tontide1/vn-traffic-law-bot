@@ -16,7 +16,7 @@ describe("câu trả lời hiển thị như văn bản thuần (ADR-0025 lớp 
     expect(html).not.toContain("<img");
     expect(html).not.toContain("<script");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
-    expect(html).toContain("**đậm**"); // markdown giữ nguyên chữ
+    expect(html).toContain("**đậm**");
   });
 
   it("chỉ [n] hợp lệ thành chip; [9] ngoài 1..N giữ nguyên chữ", () => {

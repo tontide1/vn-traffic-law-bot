@@ -300,7 +300,7 @@ async def answer_turn(
     stamp = time.perf_counter()
     try:
         evidence = await asyncio.to_thread(retriever.search, analysis.query, cfg)
-    except Exception as exc:  # lỗi truy hồi: kết thúc lượt bằng sự kiện `error`
+    except Exception as exc:
         ms["retrieval"] = _ms(stamp)
         trace["error"] = f"{type(exc).__name__}: {exc}"
         emit("error", {"message": SAMPLE_LOI, "reason": "loi_truy_hoi"})

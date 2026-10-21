@@ -707,7 +707,6 @@ def test_feedback_endpoint_va_loi():
     """Test 10: Feedback endpoint thành công, 503 khi thiếu DB, 400 khi lỗi (B2)."""
 
     async def _test():
-        # 1. Có DB và feedback hợp lệ ⇒ 200
         db = _MockDBConn()
         retriever = Retriever.build(sources={})
         app = create_app(
@@ -730,7 +729,6 @@ def test_feedback_endpoint_va_loi():
             assert len(db.feedback) == 1
             assert db.feedback[0]["rating"] == 1
 
-            # Rating sai ⇒ 400
             res_bad = await client.post(
                 "/api/feedback",
                 json={"trace_id": 1, "rating": 0},
@@ -792,11 +790,9 @@ def test_cau_hoi_rong_tra_422():
         async with httpx.AsyncClient(
             transport=transport, base_url="http://test"
         ) as client:
-            # Rỗng
             res1 = await client.post("/api/chat", json={"question": ""})
             assert res1.status_code == 422
 
-            # Chỉ khoảng trắng
             res2 = await client.post("/api/chat", json={"question": "   \n  "})
             assert res2.status_code == 422
 
@@ -835,7 +831,6 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
     }
 
     async def _test():
-        # 1. Luồng bình thường có sinh lại lần 2
         calls_count = 0
 
         async def fake_acompletion(**kwargs: Any) -> Any:
@@ -913,7 +908,6 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
                     msg = f"Chunk trong evidence sai khoá: {set(chunk.keys())}"
                     assert set(chunk.keys()) == EXPECTED_CHUNK_KEYS, msg
 
-        # 2. Luồng xã giao
         async def fake_xa_giao(**kwargs: Any) -> Any:
             content = json.dumps(
                 {
@@ -946,7 +940,6 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
         for ev_name, payload in events_xg:
             assert set(payload.keys()) == EXPECTED_EVENT_KEYS[ev_name]
 
-        # 3. Luồng từ chối lớp 1 (trần độ dài)
         async with httpx.AsyncClient(
             transport=transport, base_url="http://test"
         ) as client:
@@ -958,7 +951,6 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
             assert set(payload.keys()) == EXPECTED_EVENT_KEYS[ev_name]
         assert events_ref[0][1]["reason"] == "vuot_tran_do_dai"
 
-        # 4. Luồng hết ngân sách (budget exceeded)
         budget_mgr = BudgetManager()
         budget_mgr.record_cost(2.0)
         app_budget = create_app(
@@ -1052,7 +1044,6 @@ def test_error_khong_lo_chi_tiet_noi_bo_va_trace_giu_nguyen(monkeypatch):
         _setup_fake_llm(monkeypatch)
         db = _MockDBConn()
 
-        # 1. Lỗi truy hồi
         retriever = Retriever.build(sources={})
         secret_error_retrieval = "SecretInternalDatabaseConnectionFailure_4048"
 
@@ -1077,7 +1068,6 @@ def test_error_khong_lo_chi_tiet_noi_bo_va_trace_giu_nguyen(monkeypatch):
         events = _parse_sse(resp.text)
         error_event = [e[1] for e in events if e[0] == "error"][0]
 
-        # Client nhận thông báo thân thiện chung + reason
         assert error_event["message"] == SAMPLE_LOI
         assert error_event["reason"] == "loi_truy_hoi"
         assert secret_error_retrieval not in error_event["message"]
@@ -1090,7 +1080,6 @@ def test_error_khong_lo_chi_tiet_noi_bo_va_trace_giu_nguyen(monkeypatch):
         assert secret_error_retrieval in tr["detail"]["error"]
         assert "ConnectionError" in tr["detail"]["error"]
 
-        # 2. Lỗi LLM lần sinh đầu (loi_sinh)
         retriever_ok = Retriever.build(sources={})
         secret_error_llm = "SecretLLMAPIKeyQuotaExhausted_9988"
 
@@ -1122,7 +1111,6 @@ def test_error_khong_lo_chi_tiet_noi_bo_va_trace_giu_nguyen(monkeypatch):
                     },
                     cost=0.0001,
                 )
-            # Generator thất bại
             raise RuntimeError(secret_error_llm)
 
         monkeypatch.setattr(llm, "chat_completion", fake_llm_failing)
@@ -1143,7 +1131,6 @@ def test_error_khong_lo_chi_tiet_noi_bo_va_trace_giu_nguyen(monkeypatch):
         events2 = _parse_sse(resp2.text)
         error_event2 = [e[1] for e in events2 if e[0] == "error"][0]
 
-        # Client nhận thông báo thân thiện chung + reason
         assert error_event2["message"] == SAMPLE_LOI
         assert error_event2["reason"] == "loi_sinh"
         assert secret_error_llm not in error_event2["message"]

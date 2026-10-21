@@ -315,8 +315,6 @@ class AddressIndex:
         )
         return cls.from_corpus(rows, documents=documents, relations=relations)
 
-    # --- phân giải văn bản ---------------------------------------------------
-
     def indexed_doc_id(self, number: str) -> str | None:
         """Số hiệu (hoặc số hiệu gốc của VBHN) → doc_id **đang index** (ADR-0002)."""
         compact = _compact(number)
@@ -381,8 +379,6 @@ class AddressIndex:
             mapped = self.indexed_doc_id(document.number) or document.doc_id
             return mapped, document.number
         return None, None
-
-    # --- tra ----------------------------------------------------------------
 
     def lookup(self, question: str) -> LookupResult:
         """Địa chỉ trong câu hỏi → ứng viên provision (rỗng nếu không có địa chỉ)."""

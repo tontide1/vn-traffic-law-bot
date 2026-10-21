@@ -144,7 +144,7 @@ def test_chan_som_khong_chan_cau_co_dia_chi(monkeypatch):
         retriever=base._Retriever(address=address),
         question=base.CAU_DIA_CHI,
     )
-    assert result.trace["jev"]["ly_do"] == "co_dia_chi" and calls  # chạy pipeline
+    assert result.trace["jev"]["ly_do"] == "co_dia_chi" and calls
     assert result.status == "answer"
 
 

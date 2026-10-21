@@ -34,7 +34,7 @@ function segments(line: string, base: number, nChunks: number, warns: ReturnType
   const cites: { start: number; end: number; n: number }[] = [];
   for (const m of line.matchAll(CITE)) {
     const n = Number(m[1]);
-    if (n < 1 || n > nChunks) continue; // [n] ngoài 1..N: để nguyên chữ
+    if (n < 1 || n > nChunks) continue;
     cites.push({ start: m.index!, end: m.index! + m[0].length, n });
     cuts.add(m.index!).add(m.index! + m[0].length);
   }

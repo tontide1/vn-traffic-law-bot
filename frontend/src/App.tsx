@@ -34,7 +34,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch { /* bỏ qua */ }
+    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch {}
   }, [dark]);
   // Tài khoản: lịch sử ở PG, không ghi đè lịch sử khách trong localStorage (spec: không đồng bộ).
   useEffect(() => { if (!busy && !account) saveHistory(convs); }, [convs, busy, account]);

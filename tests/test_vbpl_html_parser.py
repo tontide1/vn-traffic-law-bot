@@ -119,7 +119,6 @@ def test_tt79_weak_markup_still_yields_40_articles():
     assert len(arts) == 40
     assert arts[0]["address"] == "Điều 1"
     assert arts[-1]["address"] == "Điều 40"
-    # Điều 1 của TT 79 phải có clause gắn đúng
     assert any(
         p["kind"] == "clause" and p["parent"] == arts[0]["id"] for p in provisions
     )
