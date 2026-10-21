@@ -104,7 +104,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 | `answer` | Trả lời thành công / có cảnh báo / xã giao | `text`<br>`status`<br>`degraded`<br>`loi` | `text`: `str` (văn bản câu trả lời; `""` nếu `xa_giao`)<br>`status`: `str` (`"answer"` \| `"answer_warning"` \| `"xa_giao"`)<br>`degraded`: `bool`<br>`loi`: `list[dict]` (danh sách vị trí con số trượt trong text; rỗng nếu đạt) |
 | `refusal` | Từ chối ngoài phạm vi / hết ngân sách / chặn lớp 1 / chặn lớp 3 / chặn lớp 4 (Jev Q4) | `text`<br>`status`<br>`reason` | `text`: `str` (`""`, UI tự render thông báo theo status/reason)<br>`status`: `str` (`"refusal"` \| `"budget"`)<br>`reason`: `str \| null` (`"vuot_tran_do_dai"`, `"het_ngan_sach"`, `"ngoai_pham_vi"`, `"khong_dat_cong"`, `"injection"`) |
 | `error` | Lỗi hệ thống hoặc quá thời gian xử lý | `message`<br>`reason` | `message`: `str` (câu thông báo thân thiện chung, KHÔNG chứa tên exception hay stack trace nội bộ)<br>`reason`: `str \| null` (`"timeout"`, `"loi_truy_hoi"`, `"loi_sinh"`, `"loi_he_thong"`) |
-| `done` | Kết thúc stream SSE của request | `status`<br>`trace_id` | `status`: `str` (`"answer"` \| `"answer_warning"` \| `"refusal"` \| `"xa_giao"` \| `"error"` \| `"budget"`)<br>`trace_id`: `int \| null` (ID dòng bản ghi trong bảng `traces`) |
+| `done` | Kết thúc stream SSE của request | `status`<br>`trace_id`<br>`conversation_id` | `status`: `str` (`"answer"` \| `"answer_warning"` \| `"refusal"` \| `"xa_giao"` \| `"error"` \| `"budget"`)<br>`trace_id`: `int \| null` (ID dòng bản ghi trong bảng `traces`)<br>`conversation_id`: `int \| null` (hội thoại PG của tài khoản; `null` với guest — P4-09) |
 
 **Cấu trúc mỗi chunk trong `evidence.chunks`:**
 - `n`: `int` (số thứ tự trích dẫn, 1..N)

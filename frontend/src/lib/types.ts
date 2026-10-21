@@ -39,7 +39,7 @@ export type SseEvent =
   | { event: "answer"; data: { text: string; status: AnswerStatus; degraded: boolean; loi: CheckError[] } }
   | { event: "refusal"; data: { text: string; status: RefusalStatus; reason: string | null } }
   | { event: "error"; data: { message: string; reason: string | null } }
-  | { event: "done"; data: { status: DoneStatus; trace_id: number | null } };
+  | { event: "done"; data: { status: DoneStatus; trace_id: number | null; conversation_id?: number | null } };
 
 export type SseEventName = SseEvent["event"];
 
@@ -66,6 +66,8 @@ export interface Turn {
 
 export interface Conversation {
   id: string;
+  /** Tài khoản: id hội thoại trong PG (có sau `done` lượt đầu); guest: không có. */
+  serverId?: number;
   title: string;
   updatedAt: number;
   turns: Turn[];

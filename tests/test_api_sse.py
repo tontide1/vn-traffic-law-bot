@@ -815,7 +815,7 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
         "answer": {"text", "status", "degraded", "loi"},
         "refusal": {"text", "status", "reason"},
         "error": {"message", "reason"},
-        "done": {"status", "trace_id"},
+        "done": {"status", "trace_id", "conversation_id"},
     }
     EXPECTED_CHUNK_KEYS = {
         "n",

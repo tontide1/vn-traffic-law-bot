@@ -6,19 +6,25 @@ bắt buộc phải có trong môi trường, không có giá trị mặc địn
 
 from __future__ import annotations
 
+import logging
 import os
+import secrets
 
 __all__ = [
+    "ACCOUNT_DAILY_LIMIT",
     "DAILY_BUDGET_USD",
     "GUEST_HOURLY_LIMIT",
     "MAX_CONCURRENT_REQUESTS",
     "MAX_QUESTION_LENGTH",
     "REQUEST_TIMEOUT_SECONDS",
     "RETRIEVAL_PROFILE",
+    "cookie_secure",
+    "get_account_limit",
     "get_daily_budget",
     "get_fallback_models",
     "get_guest_ip_secret",
     "get_guest_limit",
+    "get_jwt_secret",
     "get_llm_model",
     "get_max_concurrent",
     "get_max_question_length",
@@ -26,12 +32,15 @@ __all__ = [
     "is_behind_cloudflare",
 ]
 
+logger = logging.getLogger(__name__)
+
 _TRUE_VALUES = {"1", "true", "yes", "on"}
 
 MAX_CONCURRENT_REQUESTS = 6
 REQUEST_TIMEOUT_SECONDS = 180.0
 MAX_QUESTION_LENGTH = 500  # ADR-0025 lớp 1
 GUEST_HOURLY_LIMIT = 20
+ACCOUNT_DAILY_LIMIT = 100
 DAILY_BUDGET_USD = 1.0
 RETRIEVAL_PROFILE = "mac_dinh"
 
@@ -66,6 +75,32 @@ def get_guest_limit() -> int:
         return int(val) if val is not None else GUEST_HOURLY_LIMIT
     except ValueError:
         return GUEST_HOURLY_LIMIT
+
+
+def get_account_limit() -> int:
+    try:
+        val = os.environ.get("ACCOUNT_DAILY_LIMIT")
+        return int(val) if val is not None else ACCOUNT_DAILY_LIMIT
+    except ValueError:
+        return ACCOUNT_DAILY_LIMIT
+
+
+def cookie_secure() -> bool:
+    """Cookie phiên chỉ gửi qua HTTPS; `localhost` được trình duyệt coi là an toàn nên
+    dev vẫn chạy. Tắt (`COOKIE_SECURE=0`) chỉ khi thử qua http với host khác."""
+    return os.environ.get("COOKIE_SECURE", "1").strip().lower() in _TRUE_VALUES
+
+
+def get_jwt_secret(explicit: bytes | None = None) -> bytes:
+    """Khoá ký JWT. Thiếu `JWT_SECRET` thì sinh ngẫu nhiên theo tiến trình: phiên đăng
+    nhập mất khi restart, nhưng không bao giờ ký bằng khoá đoán được."""
+    if explicit is not None:
+        return explicit
+    val = os.environ.get("JWT_SECRET")
+    if val:
+        return val.encode("utf-8")
+    logger.warning("Thiếu JWT_SECRET: dùng khoá ngẫu nhiên, đăng nhập mất khi restart")
+    return secrets.token_bytes(32)
 
 
 def is_behind_cloudflare() -> bool:

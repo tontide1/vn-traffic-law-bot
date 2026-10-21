@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 from pydantic import BaseModel, Field, field_validator
 
-__all__ = ["ChatRequest", "FeedbackRequest"]
+__all__ = ["ChatRequest", "Credentials", "FeedbackRequest", "PasswordChange"]
 
 
 class ChatRequest(BaseModel):
@@ -19,6 +19,10 @@ class ChatRequest(BaseModel):
     history: list[list[str]] | list[tuple[str, str]] = Field(
         default_factory=list,
         description="Lịch sử hội thoại: các cặp (câu_hỏi, câu_trả_lời) gần nhất",
+    )
+    conversation_id: int | None = Field(
+        default=None,
+        description="Tài khoản: hội thoại đang tiếp; trống = hội thoại mới",
     )
 
     @field_validator("question")
@@ -39,3 +43,17 @@ class FeedbackRequest(BaseModel):
         Field(description="Đánh giá: 1 (hài lòng) hoặc -1 (không hài lòng)"),
     ]
     note: str | None = Field(default=None, description="Ghi chú chi tiết tuỳ chọn")
+
+
+# Mật khẩu có trần độ dài vì mỗi lần băm scrypt tốn CPU/bộ nhớ.
+Password = Annotated[str, Field(min_length=8, max_length=128)]
+
+
+class Credentials(BaseModel):
+    email: str = Field(..., max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: Password
+
+
+class PasswordChange(BaseModel):
+    old_password: str = Field(..., max_length=128)
+    new_password: Password

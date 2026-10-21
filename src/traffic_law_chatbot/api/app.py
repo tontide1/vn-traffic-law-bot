@@ -11,6 +11,9 @@ Ticket P4-07:
 - Trần ngân sách toàn cục theo ngày ($1/ngày, env).
 - Giới hạn guest: 20 câu/giờ/IP; chỉ tin CF-Connecting-IP khi bật BEHIND_CLOUDFLARE.
 - Endpoint POST /api/feedback: ghi 👍/👎 và ghi chú vào DB.
+
+Ticket P4-09: tài khoản (router `api/auth.py`) thay hạn mức IP bằng hạn mức theo ngày,
+lấy lịch sử từ PG (bỏ `history` client gửi) và lưu từng lượt vào hội thoại.
 """
 
 from __future__ import annotations
@@ -29,16 +32,20 @@ import psycopg
 
 from traffic_law_chatbot.answer import jev
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
-from traffic_law_chatbot.api import config
+from traffic_law_chatbot.api import auth, config
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
 from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
 from traffic_law_chatbot.db import app as db_app
+from traffic_law_chatbot.db import migrate
 from traffic_law_chatbot.db.dsn import dsn_from_env
 from traffic_law_chatbot.retrieval import startup
 from traffic_law_chatbot.retrieval.retriever import Retriever
 
 logger = logging.getLogger(__name__)
+
+HISTORY_TURNS = 6
+_HISTORY_STATUSES = ("answer", "answer_warning")
 
 
 def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
@@ -56,6 +63,7 @@ def create_app(
     llm_model: str | None = None,
     fallback_models: list[str] | None = None,
     jev_gate: jev.JevGate | None = None,
+    jwt_secret: bytes | None = None,
 ) -> FastAPI:
     """Factory tạo FastAPI application (B3: không tạo app ở cấp module)."""
 
@@ -100,6 +108,7 @@ def create_app(
         if db_conn is None:
             try:
                 db_conn = psycopg.connect(dsn_from_env(), autocommit=True)
+                migrate(db_conn)
                 _budget_manager.sync_from_db(db_conn)
             except Exception as exc:
                 logger.warning("PostgreSQL không khả dụng: %s", exc)
@@ -125,11 +134,13 @@ def create_app(
     app.state.retriever = retriever
     app.state.db_conn = db_conn
     app.state.guest_ip_secret = _secret
+    app.state.jwt_secret = config.get_jwt_secret(explicit=jwt_secret)
     app.state.llm_model = _primary_model
     app.state.llm_fallbacks = _fallbacks
     # Cổng Jev dựng một lần (nạp bộ dựng sẵn + BM25 một lần); tắt mặc định (ADR-0024).
     app.state.jev_gate = jev_gate or jev.from_env()
     app.state.background_tasks = set()
+    app.include_router(auth.router)
 
     def _get_semaphore() -> asyncio.Semaphore:
         sem = getattr(app.state, "semaphore", None)
@@ -146,6 +157,7 @@ def create_app(
         degraded: bool,
         cost_usd: float,
         detail: dict,
+        account_id: int | None = None,
     ) -> int | None:
         # ponytail: m5 - gọi DB đồng bộ trong handler async, chấp nhận cho v1
         conn = app.state.db_conn
@@ -157,7 +169,7 @@ def create_app(
                 status=status_str,
                 latency_ms=latency_ms,
                 intent=intent,
-                account_id=None,
+                account_id=account_id,
                 ip_hmac=ip_hmac_bytes,
                 degraded=degraded,
                 cost_usd=cost_usd,
@@ -166,6 +178,50 @@ def create_app(
         except Exception as exc:
             logger.warning("Ghi trace vào DB thất bại: %s", exc)
             return None
+
+    def _try_save_turn(
+        conversation_id: int | None,
+        question: str,
+        status_str: str,
+        trace_id: int | None,
+        events: list[tuple[str, dict[str, Any]]],
+    ) -> None:
+        """Lưu lượt của tài khoản; `events` là các sự kiện SSE để UI dựng lại lượt."""
+        conn = app.state.db_conn
+        if conversation_id is None or conn is None:
+            return
+        answer = next((d.get("text", "") for n, d in events if n == "answer"), "")
+        events = [*events, ("done", {"status": status_str, "trace_id": trace_id})]
+        try:
+            db_app.add_turn(
+                conn,
+                conversation_id,
+                question,
+                answer,
+                trace_id=trace_id,
+                payload={"status": status_str, "events": events},
+            )
+        except Exception as exc:
+            logger.warning("Ghi lượt vào hội thoại thất bại: %s", exc)
+
+    def _account_history(conversation_id: int) -> list[tuple[str, str]]:
+        turns = db_app.turns_of(app.state.db_conn, conversation_id)
+        return [
+            (t["question"], t["answer"])
+            for t in turns
+            if t.get("answer")
+            and (t.get("payload") or {}).get("status") in _HISTORY_STATUSES
+        ][-HISTORY_TURNS:]
+
+    def _json_error(code: int, detail: str, err_code: str | None = None) -> Response:
+        body: dict[str, Any] = {"detail": detail}
+        if err_code:
+            body["code"] = err_code
+        return Response(
+            status_code=code,
+            content=json.dumps(body, ensure_ascii=False),
+            media_type="application/json",
+        )
 
     @app.post("/api/chat")
     async def chat_sse(chat_req: ChatRequest, request: Request) -> Response:
@@ -185,27 +241,50 @@ def create_app(
 
         acquired = True
         try:
-            # 2. Rate limit guest IP (chỉ tin CF-Connecting-IP khi bật cờ)
             client_ip = get_client_ip(
                 request.headers,
                 request.client.host if request.client else None,
                 behind_cloudflare=config.is_behind_cloudflare(),
             )
-            if not app.state.rate_limiter.check_and_record(
-                client_ip, limit=config.get_guest_limit()
-            ):
+            question = chat_req.question.strip()
+            account = auth.current_account(request)
+            account_id = account["id"] if account else None
+            conversation_id: int | None = None
+
+            # 2. Hạn mức: tài khoản theo ngày (PG), guest theo giờ/IP
+            # (chỉ tin CF-Connecting-IP khi bật cờ)
+            if account is not None:
+                conn = app.state.db_conn
+                wanted = chat_req.conversation_id
+                if wanted is not None and not db_app.owns_conversation(
+                    conn, account_id, wanted
+                ):
+                    sem.release()
+                    acquired = False
+                    return _json_error(
+                        status.HTTP_404_NOT_FOUND, "Không tìm thấy hội thoại"
+                    )
+                over = db_app.account_turns_today(conn, account_id) >= (
+                    config.get_account_limit()
+                )
+            else:
+                over = not app.state.rate_limiter.check_and_record(
+                    client_ip, limit=config.get_guest_limit()
+                )
+            if over:
                 sem.release()
                 acquired = False
-                return Response(
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content=json.dumps(
-                        {"detail": "Vượt quá giới hạn câu hỏi", "code": "vuot_han_muc"},
-                        ensure_ascii=False,
-                    ),
-                    media_type="application/json",
+                return _json_error(
+                    status.HTTP_429_TOO_MANY_REQUESTS,
+                    "Vượt quá giới hạn câu hỏi",
+                    "vuot_han_muc",
+                )
+            if account is not None:
+                title = question if len(question) <= 48 else question[:47] + "…"
+                conversation_id = chat_req.conversation_id or (
+                    db_app.create_conversation(app.state.db_conn, account_id, title)
                 )
 
-            question = chat_req.question.strip()
             ip_hmac_bytes = hmac_ip(client_ip, app.state.guest_ip_secret)
 
             # 3. Lớp 1: Trần độ dài câu hỏi (ADR-0025, chan_boi=1)
@@ -227,19 +306,30 @@ def create_app(
                     degraded=False,
                     cost_usd=0.0,
                     detail=detail,
+                    account_id=account_id,
+                )
+                refusal = {
+                    "text": "",
+                    "status": "refusal",
+                    "reason": "vuot_tran_do_dai",
+                }
+                _try_save_turn(
+                    conversation_id,
+                    question,
+                    "refusal",
+                    trace_id,
+                    [("refusal", refusal)],
                 )
 
                 async def stream_blocked():
+                    yield _format_sse("refusal", refusal)
                     yield _format_sse(
-                        "refusal",
+                        "done",
                         {
-                            "text": "",
                             "status": "refusal",
-                            "reason": "vuot_tran_do_dai",
+                            "trace_id": trace_id,
+                            "conversation_id": conversation_id,
                         },
-                    )
-                    yield _format_sse(
-                        "done", {"status": "refusal", "trace_id": trace_id}
                     )
 
                 return StreamingResponse(
@@ -269,15 +359,26 @@ def create_app(
                     degraded=False,
                     cost_usd=0.0,
                     detail=detail,
+                    account_id=account_id,
+                )
+                refusal = {"text": "", "status": "budget", "reason": "het_ngan_sach"}
+                _try_save_turn(
+                    conversation_id,
+                    question,
+                    "budget",
+                    trace_id,
+                    [("refusal", refusal)],
                 )
 
                 async def stream_budget_exceeded():
+                    yield _format_sse("refusal", refusal)
                     yield _format_sse(
-                        "refusal",
-                        {"text": "", "status": "budget", "reason": "het_ngan_sach"},
-                    )
-                    yield _format_sse(
-                        "done", {"status": "budget", "trace_id": trace_id}
+                        "done",
+                        {
+                            "status": "budget",
+                            "trace_id": trace_id,
+                            "conversation_id": conversation_id,
+                        },
                     )
 
                 return StreamingResponse(
@@ -292,15 +393,22 @@ def create_app(
 
             # 5. Xử lý hỏi đáp qua SSE với Queue riêng mỗi request
             parsed_history: list[tuple[str, str]] = []
-            for item in chat_req.history:
-                if len(item) >= 2:
-                    parsed_history.append((str(item[0]), str(item[1])))
+            if conversation_id is not None and chat_req.conversation_id is not None:
+                parsed_history = _account_history(conversation_id)
+            elif account is None:
+                for item in chat_req.history:
+                    if len(item) >= 2:
+                        parsed_history.append((str(item[0]), str(item[1])))
 
             queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
+            # Sự kiện có nội dung (không phải tiến trình) để lưu lượt của tài khoản.
+            kept: list[tuple[str, dict[str, Any]]] = []
 
             # on_event KHÔNG chuyển tiếp done của lõi;
             # task tự đẩy done kèm trace_id sau khi insert_trace (B1, B2, M1)
             def on_event(name: str, payload: dict[str, Any]) -> None:
+                if name in ("evidence", "answer", "refusal"):
+                    kept.append((name, payload))
                 if name != "done":
                     queue.put_nowait((name, payload))
 
@@ -337,14 +445,14 @@ def create_app(
                     except asyncio.TimeoutError:
                         is_timeout = True
                         error_msg = f"Timeout {timeout_sec} s"
-                        queue.put_nowait(
-                            ("error", {"message": SAMPLE_LOI, "reason": "timeout"})
-                        )
+                        err = {"message": SAMPLE_LOI, "reason": "timeout"}
+                        kept.append(("error", err))
+                        queue.put_nowait(("error", err))
                     except Exception as exc:
                         error_msg = f"{type(exc).__name__}: {exc}"
-                        queue.put_nowait(
-                            ("error", {"message": SAMPLE_LOI, "reason": "loi_he_thong"})
-                        )
+                        err = {"message": SAMPLE_LOI, "reason": "loi_he_thong"}
+                        kept.append(("error", err))
+                        queue.put_nowait(("error", err))
 
                     latency_ms = int((time.perf_counter() - started) * 1000)
 
@@ -384,10 +492,21 @@ def create_app(
                         degraded=degraded,
                         cost_usd=cost or 0.0,
                         detail=detail,
+                        account_id=account_id,
+                    )
+                    _try_save_turn(
+                        conversation_id, question, status_str, trace_id, kept
                     )
 
                     queue.put_nowait(
-                        ("done", {"status": status_str, "trace_id": trace_id})
+                        (
+                            "done",
+                            {
+                                "status": status_str,
+                                "trace_id": trace_id,
+                                "conversation_id": conversation_id,
+                            },
+                        )
                     )
                 finally:
                     sem.release()

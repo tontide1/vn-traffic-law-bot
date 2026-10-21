@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AuthModal, SettingsModal } from "./components/AccountModal";
 import { Composer } from "./components/Composer";
 import { GuideModal } from "./components/GuideModal";
 import { Home } from "./components/Home";
@@ -6,6 +7,7 @@ import { Panel } from "./components/Panel";
 import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { TurnView } from "./components/TurnView";
+import { type Account, fetchConversations, fetchMe, fetchTurns, logout } from "./lib/account";
 import { loadHistory, saveHistory } from "./lib/history";
 import { postChat } from "./lib/sse";
 import { abortTurn, applyEvent, historyPayload, httpErrorReason, newTurn } from "./lib/turn";
@@ -25,6 +27,8 @@ export function App() {
   const [guide, setGuide] = useState(false);
   const [menu, setMenu] = useState(false);
   const [dark, setDark] = useState(initialTheme);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [accountModal, setAccountModal] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -32,7 +36,16 @@ export function App() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch { /* bỏ qua */ }
   }, [dark]);
-  useEffect(() => { if (!busy) saveHistory(convs); }, [convs, busy]);
+  // Tài khoản: lịch sử ở PG, không ghi đè lịch sử khách trong localStorage (spec: không đồng bộ).
+  useEffect(() => { if (!busy && !account) saveHistory(convs); }, [convs, busy, account]);
+
+  const enter = useCallback(async (a: Account | null) => {
+    setAccount(a);
+    setActiveId(null);
+    setPanel(null);
+    setConvs(a ? await fetchConversations().catch(() => []) : restore());
+  }, []);
+  useEffect(() => { fetchMe().then((a) => { if (a) void enter(a); }); }, [enter]);
 
   const active = convs.find((c) => c.id === activeId) ?? null;
   useEffect(() => { bottomRef.current?.scrollIntoView({ block: "end" }); }, [active?.turns]);
@@ -59,8 +72,14 @@ export function App() {
     abortRef.current = ac;
     const id = cid;
     try {
-      for await (const ev of postChat({ question, history: historyPayload(prior) }, ac.signal)) {
+      const serverId = convs.find((c) => c.id === id)?.serverId;
+      const body = account ? { question, history: [], conversation_id: serverId } : { question, history: historyPayload(prior) };
+      for await (const ev of postChat(body, ac.signal)) {
         patchTurn(id, turn.id, (t) => applyEvent(t, ev));
+        if (ev.event === "done" && ev.data.conversation_id) {
+          const sid = ev.data.conversation_id;
+          setConvs((cs) => cs.map((c) => c.id === id ? { ...c, serverId: sid } : c));
+        }
         if (ev.event === "done") break; // `done` là sự kiện cuối của hợp đồng: không đợi server đóng kết nối
       }
       patchTurn(id, turn.id, (t) => abortTurn(t, "mat_ket_noi")); // hết stream mà chưa có `done`
@@ -71,14 +90,21 @@ export function App() {
       abortRef.current = null;
       setBusy(false);
     }
-  }, [activeId, busy, convs, patchTurn]);
+  }, [account, activeId, busy, convs, patchTurn]);
 
   const rate = (tid: string, r: 1 | -1) => active && patchTurn(active.id, tid, (t) => ({ ...t, rating: r }));
   const panelTurn = useMemo(() => active?.turns.find((t) => t.id === panel?.turnId), [active, panel]);
   const last = active?.turns[active.turns.length - 1];
   const locked = last?.status === "budget" && new Date(active!.updatedAt).toDateString() === new Date().toDateString();
-  const open = (id: string) => { setActiveId(id); setPanel(null); setMenu(false); };
-  const sidebar = <Sidebar list={convs} activeId={activeId} onNew={() => { setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open} onClose={() => setMenu(false)} />;
+  const open = (id: string) => {
+    setActiveId(id); setPanel(null); setMenu(false);
+    const c = convs.find((x) => x.id === id);
+    if (c?.serverId && !c.turns.length) {
+      fetchTurns(c.serverId).then((turns) => setConvs((cs) => cs.map((x) => x.id === id ? { ...x, turns } : x))).catch(() => {});
+    }
+  };
+  const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
+    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex">
@@ -118,6 +144,9 @@ export function App() {
       </main>
       {panel && panelTurn && <Panel chunks={panelTurn.chunks} n={panel.n} onN={(n) => setPanel({ ...panel, n })} onClose={() => setPanel(null)} />}
       {guide && <GuideModal onClose={() => setGuide(false)} />}
+      {accountModal && !account && <AuthModal onClose={() => setAccountModal(false)} onDone={(a) => { setAccountModal(false); void enter(a); }} />}
+      {accountModal && account && <SettingsModal account={account} onClose={() => setAccountModal(false)}
+        onLogout={() => { setAccountModal(false); logout().catch(() => {}).finally(() => void enter(null)); }} />}
     </div>
   );
 }
