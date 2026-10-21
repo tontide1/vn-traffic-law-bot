@@ -67,8 +67,10 @@ vẫn 0 (lượt khách không gắn account — đúng thiết kế).
 
 ## 2. Việc tiếp theo, theo thứ tự
 
-1. **Sửa truy hồi** (phát hiện 2 + 3). Không sửa thì ticket 06/gold đo một hệ lấy sai khoản, và câu gợi ý ở trang chủ
-   luôn ra "không tìm thấy căn cứ". Mở ticket mới trong `.scratch/` trước khi sửa.
+1. **Ticket 17 (sửa truy hồi phát hiện 2 + 3) — xong phần Ubuntu 21/10**, chờ chạy thật trên Arch
+   (`.scratch/p4-answer-product/issues/17-s1-big-to-small-address-and-home-suggestion.md`). Nguyên nhân thật của phát hiện 2:
+   S1 không hiểu thứ tự "Điều → khoản → điểm" và viết tắt "NĐ"; phát hiện 3: câu gợi ý hỏi "cà vẹt" trong khi gold là Giấy phép
+   liên vận (corpus **có** 79/2024/TT-BCA, không thiếu TT 24/2023). `REQUEST_TIMEOUT_SECONDS` mặc định đã nâng lên 180 s.
 2. **Chủ dự án chốt** (đang chặn gold, ADR-0009/0022): bộ 3 model RQ3 + `max_tokens`/reasoning + đóng băng **6 tệp
    prompt** (hiện chỉ có `answer_prompt.md`/`generator_prompt.md` chung, `prompts.prompt_for` chưa có tệp riêng theo model)
    + model chính của bản demo (phải chọn model **nhanh**, xem phát hiện 1).
@@ -83,7 +85,7 @@ vẫn 0 (lượt khách không gắn account — đúng thiết kế).
 
 - **2 khoá `access.api-keys` thật đã commit vào `.env.example` ở `6e7eaab` và đã push** (`git log -S` xác nhận): **phải rotate**
   trong `~/cliproxyapi/config.yaml` rồi đổi `.env`; rewrite history chỉ khi chủ dự án yêu cầu.
-- `.env.example` đang `M` trong working tree: đã revert 1264 dòng config bị dán (thiếu newline cuối file) — **chưa commit**.
+- `.env.example`: đã revert config bị dán ở `66ce638`.
 - `npm ci` đã chạy trong `frontend/` (cần cho `npm run dev`).
 - 27 file log cũ trong `~/.cli-proxy-api/logs/` (tạo lúc `request-log: true`) chứa nguyên prompt/response — chủ dự án quyết
   có xoá hay không.

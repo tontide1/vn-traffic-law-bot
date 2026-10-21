@@ -114,6 +114,24 @@ def test_thu_tu_ly_do_diem_truoc_khoan_truoc_dieu(index):
     assert [c.rank for c in result.candidates[:3]] == [0, 1, 2]
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Điều 7 khoản 7 điểm c Nghị định 168/2024 quy định gì?",
+        "Theo Điều 7, khoản 7, điểm c NĐ 168/2024 thì phạt bao nhiêu?",
+        "điều 7 khoản 7 điểm c nghị định 168",
+    ],
+)
+def test_dia_chi_viet_tu_dieu_xuong_diem(index, question):
+    """Ticket 17: người dùng viết "Điều → khoản → điểm" (ngược thứ tự văn bản luật)
+    và viết tắt "NĐ" ⇒ ứng viên đầu vẫn là đúng Điểm, không rơi về cả Điều."""
+    result = index.lookup(question)
+    assert result.provision_ids[0] == "168/2024/NĐ-CP:Điều7.Khoản7.Điểmc", (
+        result.resolution,
+        result.provision_ids,
+    )
+
+
 def test_dia_chi_khong_ton_tai_tra_rong_khong_bia(index):
     """"Điều 99 Nghị định 168" không có trong corpus ⇒ rỗng, và KHÔNG bịa ID."""
     result = index.lookup("Điều 99 Nghị định 168 quy định gì?")

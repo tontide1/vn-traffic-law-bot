@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { Logo } from "./ui";
 
 // 4 câu gợi ý lấy từ dev set (docs/gold/devset-v1-colloquial.jsonl), nhóm theo chủ đề — khớp mockup 01.
+// Câu Campuchia viết lại theo gold (Giấy phép liên vận, 58/VBHN-BXD Điều 59): câu gốc hỏi "cà vẹt" nên không có căn cứ (ticket 17).
 const GROUPS: [string, string[]][] = [
   ["Xử phạt vi phạm", ["Vượt đèn đỏ thì bị phạt thế nào?", "Đi trong khu dân cư mà cứ bấm còi liên tục có bị phạt không?"]],
-  ["Thủ tục & phạt nguội", ["Bị camera ghi hình lỗi giao thông thì làm sao biết để nộp phạt nguội?", "Nộp đủ hồ sơ thì mấy ngày có cà vẹt xe đi Campuchia?"]],
+  ["Thủ tục & phạt nguội", ["Bị camera ghi hình lỗi giao thông thì làm sao biết để nộp phạt nguội?", "Nộp đủ hồ sơ thì mấy ngày được cấp giấy phép liên vận cho xe đi Campuchia?"]],
 ];
 
 export function Home({ onAsk, disabled, composer }: { onAsk: (q: string) => void; disabled: boolean; composer: ReactNode }) {
