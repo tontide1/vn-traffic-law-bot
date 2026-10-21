@@ -52,6 +52,11 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Biến trong `.env.example` phải khớp **tên code đọc**, nếu không là biến chết im lặng: 18/10/2026 phát hiện `IP_HMAC_SECRET` (code đọc `GUEST_IP_SECRET`, thiếu thì `create_app` ném lỗi) và `QDRANT_URL` (URL hardcode ở `retriever.py`/`startup.py`, nên compose đặt Qdrant ở service riêng vẫn trỏ localhost — đã nối env). Kiểm bằng script so `os.environ.get("X")` trong `src/` với các khóa trong `.env.example`.
 
 - Test Postgres đỏ vì `password authentication failed for user "X"` thì kiểm **role trong volume** trước khi nghi code: 19/10/2026 container `vn-traffic-law-bot-postgres-1` tạo 14/10 với `POSTGRES_USER=traffic-law-chatbot` (volume `vn-traffic-law-bot_pgdata` init theo role đó, corpus 32040 provision còn nguyên) còn `.env` khai user `traffic` ⇒ 10 ca `test_db_app.py`/`test_db_corpus.py` đỏ dù code không đổi. Sửa `.env` **không** tạo role mới trong volume đã init; kiểm bằng `docker inspect <container> --format '{{range .Config.Env}}{{println .}}{{end}}'` + `docker exec <container> psql -U <role> -tAc "select count(*) from provisions"`. Postgres cố tình trả "password authentication failed" cả khi role không tồn tại (không lộ danh sách user).
+- psycopg3 `with conn.transaction()` chỉ là **savepoint khi đã có transaction đang mở**. Trên connection không autocommit
+  đang idle (vd. ngay sau `migrate()` vì nó commit), nó là transaction ngoài cùng và **COMMIT thật**, nên rollback cuối test
+  không dọn được (21/10/2026: `test_auth`/`test_admin` để sót 25 tài khoản vào DB dev). Fixture dùng chung connection phải
+  mở transaction ngoài (`conn.execute("SELECT 1")`) sau `migrate`. Kiểm "test không để lại dữ liệu" bằng cách đếm bản ghi
+  trước và sau khi chạy, đừng tin docstring.
 - Jev có trên OpenRouter và OpenRouter mở **đúng** System One API ở `https://openrouter.ai/api/v1/systemone` (docs 18/10/2026): chỉ cần đổi base URL (`JEV_BASE_URL`), cùng request/response, dùng khoá OpenRouter, trả thêm `provider` + `usage.cost`. **`typesafe/jev-router` KHÔNG phải Jev decisions**: nó là router chọn model + reasoning effort, trả **text**, giá biến động — dùng nó cho Q1–Q4 là mất câu trả lời có kiểu. Thêm một hop ⇒ phải đo lại độ trễ so với `JEV_TIMEOUT_SECONDS` (1 s).
 
 ## Conventions
