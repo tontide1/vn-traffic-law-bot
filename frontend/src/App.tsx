@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal, SettingsModal } from "./components/AccountModal";
 import { AdminView } from "./components/AdminView";
 import { Composer } from "./components/Composer";
+import { DocumentsView } from "./components/DocumentsView";
 import { GuideModal } from "./components/GuideModal";
 import { Home } from "./components/Home";
 import { Panel } from "./components/Panel";
@@ -30,7 +31,7 @@ export function App() {
   const [dark, setDark] = useState(initialTheme);
   const [account, setAccount] = useState<Account | null>(null);
   const [accountModal, setAccountModal] = useState(false);
-  const [view, setView] = useState<"chat" | "admin">("chat");
+  const [view, setView] = useState<"chat" | "admin" | "documents">("chat");
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -120,8 +121,13 @@ export function App() {
         </div>
       )}
       <main className="flex-1 h-full flex flex-col bg-dot-grid min-w-0">
-        <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={() => setDark((d) => !d)} onMenu={() => setMenu(true)} />
-        {view === "admin" && account?.is_admin ? (
+        <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={() => setDark((d) => !d)} onMenu={() => setMenu(true)}
+          onDocuments={() => { setView("documents"); setPanel(null); setMenu(false); }} />
+        {view === "documents" ? (
+          <div className="flex-1 overflow-y-auto overflow-x-hidden">
+            <DocumentsView onBack={() => setView("chat")} />
+          </div>
+        ) : view === "admin" && account?.is_admin ? (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <AdminView me={account} onBack={() => setView("chat")} />
           </div>

@@ -61,6 +61,7 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
   `.toFixed` thì crash. Ép `::float8` trong SQL ở endpoint trả số tiền (`traces.cost_usd`, ticket 10). Build và vitest
   không bắt được lỗi này, phải chạy UI thật.
 - Jev có trên OpenRouter và OpenRouter mở **đúng** System One API ở `https://openrouter.ai/api/v1/systemone` (docs 18/10/2026): chỉ cần đổi base URL (`JEV_BASE_URL`), cùng request/response, dùng khoá OpenRouter, trả thêm `provider` + `usage.cost`. **`typesafe/jev-router` KHÔNG phải Jev decisions**: nó là router chọn model + reasoning effort, trả **text**, giá biến động — dùng nó cho Q1–Q4 là mất câu trả lời có kiểu. Thêm một hop ⇒ phải đo lại độ trễ so với `JEV_TIMEOUT_SECONDS` (1 s).
+- Cột văn bản có thể là chuỗi rỗng `''` thay vì NULL (bảng `documents`: 12 văn bản có `title = ''`): `COALESCE(title, label)` không fallback, phải `COALESCE(NULLIF(btrim(title), ''), label)`. Kiểm bằng `count(*) FILTER (WHERE btrim(col) = '')` trước khi tin "cột này luôn có giá trị" (21/10/2026, ticket 11).
 
 ## Conventions
 
