@@ -24,5 +24,6 @@ Chủ dự án chốt ba model, cả ba gọi qua OpenRouter: Gemini 3.5 Flash-L
 
 Xem ADR-0027. Ghim `provider.order` + `allow_fallbacks: false` không còn do app gửi (`LLM_PROVIDER_ORDER` đã bỏ) mà do
 `payload.override-raw` của proxy theo alias của từng model đo. Sản phẩm không còn dùng LiteLLM `Router`: chuyển model dự
-phòng tuần tự nằm ở `answer/llm.py` (`LLM_FALLBACK_MODELS`). Phần còn lại của ADR này (3 model, prompt riêng, gold một lần,
-một key mỗi nhà cung cấp) giữ nguyên.
+phòng tuần tự nằm ở `answer/llm.py` (`LLM_FALLBACK_MODELS`). Câu "mỗi nhà cung cấp chỉ một key; không lập nhiều tài khoản để
+cộng dồn quota free" bị bỏ: sản phẩm được pool key free và CLI/OAuth của chủ dự án và bạn bè có đồng ý, chỉ sau alias
+dự phòng (ranh giới ở ADR-0027). Phần còn lại (3 model, prompt riêng, gold một lần) giữ nguyên.
