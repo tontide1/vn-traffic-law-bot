@@ -400,13 +400,13 @@ def create_app(
 
             queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
             # Sự kiện có nội dung (không phải tiến trình) để lưu lượt của tài khoản.
-            kept: list[tuple[str, dict[str, Any]]] = []
+            saved_events: list[tuple[str, dict[str, Any]]] = []
 
             # on_event KHÔNG chuyển tiếp done của lõi;
             # task tự đẩy done kèm trace_id sau khi insert_trace (B1, B2, M1)
             def on_event(name: str, payload: dict[str, Any]) -> None:
                 if name in ("evidence", "answer", "refusal"):
-                    kept.append((name, payload))
+                    saved_events.append((name, payload))
                 if name != "done":
                     queue.put_nowait((name, payload))
 
@@ -444,12 +444,12 @@ def create_app(
                         is_timeout = True
                         error_msg = f"Timeout {timeout_sec} s"
                         err = {"message": SAMPLE_LOI, "reason": "timeout"}
-                        kept.append(("error", err))
+                        saved_events.append(("error", err))
                         queue.put_nowait(("error", err))
                     except Exception as exc:
                         error_msg = f"{type(exc).__name__}: {exc}"
                         err = {"message": SAMPLE_LOI, "reason": "loi_he_thong"}
-                        kept.append(("error", err))
+                        saved_events.append(("error", err))
                         queue.put_nowait(("error", err))
 
                     latency_ms = int((time.perf_counter() - started) * 1000)
@@ -493,7 +493,7 @@ def create_app(
                         account_id=account_id,
                     )
                     _try_save_turn(
-                        conversation_id, question, status_str, trace_id, kept
+                        conversation_id, question, status_str, trace_id, saved_events
                     )
 
                     queue.put_nowait(

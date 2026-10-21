@@ -88,10 +88,7 @@ class CurrentPosition:
 
 @dataclass(frozen=True)
 class AtomicTarget:
-    (
-        """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
-        """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
-    )
+    """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
 
     span: str  # đoạn text gốc
     start: int  # vị trí đoạn trong text nguồn

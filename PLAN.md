@@ -94,3 +94,8 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
   - Role `lawyer`: khi đăng ký nộp giấy tờ nghiệp vụ (thẻ luật sư, Đoàn luật sư) + CCCD; admin duyệt thủ công trước khi nhận yêu cầu. Ảnh giấy tờ là dữ liệu nhạy cảm: lưu ngoài repo/trace, giới hạn quyền xem.
   - Admin nhiều vai (RBAC: quản lý admin, user, luật sư, yêu cầu liên hệ) — chủ dự án chấp nhận phần mở rộng này.
   - Thứ tự: (1) form + bảng `lawyer_requests` + admin đổi trạng thái → (2) role `lawyer` có duyệt hồ sơ → (3) RBAC nhiều admin, thanh toán/phí giới thiệu.
+- Nợ kỹ thuật, rút ra khi gỡ comment toàn codebase (21/10/2026). Hoãn vì đụng pipeline ingest hoặc retrieval:
+  - `corpus/`: gộp helper lặp. `_strip_numbering`/`_DOCNUM_SCAN` đang lặp ở amendments, cross_references, legal_address; `FOOTER_LINES` (invariants) trùng `_NOISE_LINES` (provision_parser); `_apply_text_errata` (seam_gate) trùng `_apply_errata`; regex `_HEAD_*` và `_is_noise` chép lại trong `vbpl_pdf_parser`. Sau khi gộp phải build lại corpus trên Arch và so artifact byte-for-byte.
+  - Đổi các trường str có comment liệt kê giá trị hợp lệ sang `Literal`: `jev.py:262`, `legal_address.py` (AtomicTarget), `amendments.py:46-56`, `frontend/src/lib/types.ts` (`hieu_luc`, `CheckError.kind`). Trước khi đổi cần soát serialize JSON và tập giá trị thật trong corpus.
+  - Fake LLM trong `test_answer_turn.py` ghi vai trò từng lần gọi (analyzer hay generator) thay cho comment.
+  - Tách `retrieval/retriever.py` (~1.400 dòng) theo các bước S1/S2/S3a/S3b; chạy lại retrieval regression trên Arch.
