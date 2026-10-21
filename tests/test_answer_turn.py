@@ -1,6 +1,6 @@
 """Một lượt hỏi (ticket P4-05): analyzer → truy hồi → generator → kiểm → sinh lại.
 
-LLM giả ở **biên LiteLLM** (`litellm.acompletion`, cùng module nên phủ cả analyzer và
+LLM giả ở **biên HTTP** (`llm.chat_completion`, cùng module nên phủ cả analyzer và
 generator). Bằng chứng là chunk thật của `tests/fixtures/p4-citation/chunks.jsonl` nên
 phép kiểm trích dẫn chạy thật (chunk [2] có `4.000.000–6.000.000 đồng`).
 Chỉ mục địa chỉ cho ca "câu có địa chỉ pháp lý" là **parser S1 thật** trên artifact đã
@@ -10,9 +10,10 @@ commit — không mock parser, vì chính nó là điều kiện của ADR-0004.
 import asyncio
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
-import litellm
+from llm_fake import llm_json
+
+from traffic_law_chatbot.answer import llm
 import pytest
 
 from traffic_law_chatbot.answer import analyzer, generator, turn
@@ -100,13 +101,13 @@ def _llm(
             content = dap.pop(0)
         if isinstance(content, Exception):
             raise content
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+        return llm_json(
+            content,
             usage=usage,
             model=model,
         )
 
-    monkeypatch.setattr(litellm, "acompletion", fake)
+    monkeypatch.setattr(llm, "chat_completion", fake)
     return calls
 
 
@@ -270,11 +271,9 @@ def test_llm_loi_o_lan_sinh_lai_van_gui_ban_nhap_voi_canh_bao(monkeypatch, retri
 
 
 def test_model_truyen_xuong_llm_va_vao_trace(monkeypatch, retriever):
-    """ADR-0022: model đi tới LiteLLM; trace ghi model THẬT."""
+    """ADR-0022: model đi tới proxy; trace ghi model THẬT."""
     model = "openrouter/gemini-3.5-flash-lite"
-    usage = SimpleNamespace(
-        model_dump=lambda: {"prompt_tokens": 7, "completion_tokens": 2}
-    )
+    usage = {"prompt_tokens": 7, "completion_tokens": 2}
     calls = _llm(monkeypatch, dap=[DUNG], model=model, usage=usage)
     result, _ = _luot(retriever, model=model)
 
@@ -284,7 +283,7 @@ def test_model_truyen_xuong_llm_va_vao_trace(monkeypatch, retriever):
     assert result.trace["analyzer"]["usage"] == {
         "prompt_tokens": 7,
         "completion_tokens": 2,
-        "finish_reason": None,
+        "finish_reason": "stop",
     }
     # Chưa có tệp prompt riêng cho model này ⇒ bản mặc định, mã băm thật của nó.
     assert result.trace["prompt_sha256"] == {

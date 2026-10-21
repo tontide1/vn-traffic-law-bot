@@ -75,3 +75,5 @@ khoá, cách rút) và rút được bất kỳ lúc nào; (5) luôn giữ một
 - **Reasoning:** chủ dự án chọn tắt, nhưng Gemini 3.x **không tắt được**, và Gemini 3.8 Flash không hỗ trợ `minimal` (docs
   Gemini API qua ctx7, 21/10/2026) ⇒ giữ `thinkingLevel: "low"` ở alias `gemini-3.8-flash-low` (mức thấp nhất). Model chính
   vẫn là `gemini-3.8-flash-low` (chủ dự án chốt 21/10).
+- **Addendum 21/10/2026 (gỡ LiteLLM):** app gọi proxy bằng `httpx`, không còn litellm (addendum ADR-0007, ticket P4-18). Câu
+  "litellm đọc `OPENAI_BASE_URL`/`OPENAI_API_KEY`" ở trên nay là `answer/llm.py` đọc hai biến đó.

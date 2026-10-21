@@ -3,10 +3,12 @@
 import asyncio
 import hashlib
 import json
-from types import SimpleNamespace
 
 import pytest
 
+from llm_fake import llm_json
+
+from traffic_law_chatbot.answer import llm
 from traffic_law_chatbot.answer import analyzer
 
 RAW = "vượt đèn đỏ xe máy phạt bao nhiêu"
@@ -35,13 +37,13 @@ def _run(monkeypatch, content, history=(), *, resp_model=None, usage=None, **kwa
         calls.append(call_kwargs)
         if isinstance(content, Exception):
             raise content
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+        return llm_json(
+            content,
             model=resp_model,
             usage=usage,
         )
 
-    monkeypatch.setattr(analyzer.llm.litellm, "acompletion", fake_acompletion)
+    monkeypatch.setattr(llm, "chat_completion", fake_acompletion)
     result = asyncio.run(analyzer.analyze(RAW, history, **kwargs))
     return result, calls
 
@@ -172,9 +174,7 @@ def test_model_ghi_model_that_tra_loi_khong_phai_tham_so(monkeypatch):
         _ok(),
         model="openrouter/gemini-3.5-flash-lite",
         resp_model="openrouter/google/gemini-3.5-flash-lite-20260101",
-        usage=SimpleNamespace(
-            model_dump=lambda: {"prompt_tokens": 10, "completion_tokens": 3}
-        ),
+        usage={"prompt_tokens": 10, "completion_tokens": 3},
     )
 
     assert calls[0]["model"] == "openrouter/gemini-3.5-flash-lite"
@@ -183,7 +183,7 @@ def test_model_ghi_model_that_tra_loi_khong_phai_tham_so(monkeypatch):
     assert result.usage == {
         "prompt_tokens": 10,
         "completion_tokens": 3,
-        "finish_reason": None,
+        "finish_reason": "stop",
     }
 
 

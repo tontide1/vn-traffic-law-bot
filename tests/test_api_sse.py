@@ -21,18 +21,19 @@ from __future__ import annotations
 
 import asyncio
 import json
-from types import SimpleNamespace
 from typing import Any
 
 import httpx
 from httpx import ASGITransport
-import litellm
+from llm_fake import llm_json
 
+from traffic_law_chatbot.answer import llm
 from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI
 from traffic_law_chatbot.retrieval.retriever import Retriever
+
 TEST_SECRET = b"test-secret-salt-12345"
 TEST_PRIMARY_MODEL = "openrouter/google/gemini-3.5-flash-lite"
 TEST_FALLBACK_MODELS = [
@@ -144,21 +145,14 @@ def _setup_fake_llm(
         else:
             content = answer_text
 
-        msg = SimpleNamespace(content=content)
-        choice = SimpleNamespace(message=msg)
-        return SimpleNamespace(
-            choices=[choice],
+        return llm_json(
+            content,
             model=kwargs.get("model", TEST_PRIMARY_MODEL),
             usage={"prompt_tokens": 50, "completion_tokens": 30, "total_tokens": 80},
-            _hidden_params={"response_cost": 0.0001},
+            cost=0.0001,
         )
 
-    monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
-    monkeypatch.setattr(
-        litellm,
-        "completion_cost",
-        lambda completion_response=None, **kwargs: 0.0001,
-    )
+    monkeypatch.setattr(llm, "chat_completion", fake_acompletion)
     return calls
 
 
@@ -358,16 +352,14 @@ def test_hai_request_song_song_khong_lan_su_kien(monkeypatch):
                 else:
                     content = "Đáp án riêng cho REQ_B [1]."
 
-            msg = SimpleNamespace(content=content)
-            choice = SimpleNamespace(message=msg)
-            return SimpleNamespace(
-                choices=[choice],
+            return llm_json(
+                content,
                 model=TEST_PRIMARY_MODEL,
                 usage={"total_tokens": 50},
-                _hidden_params={"response_cost": 0.0001},
+                cost=0.0001,
             )
 
-        monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
+        monkeypatch.setattr(llm, "chat_completion", fake_acompletion)
 
         retriever = Retriever.build(sources={})
         app = create_app(
@@ -534,20 +526,17 @@ def test_qua_n_request_dong_thoi_tra_429(monkeypatch):
                 # Đã có đủ N request vào xử lý, unblock để hoàn thành sau
                 hold_event.set()
             await hold_event.wait()
-            msg = SimpleNamespace(
-                content=(
+            return llm_json(
+                (
                     "Người tham gia giao thông phải tuân thủ tín hiệu đèn"
                     " giao thông [1]."
-                )
-            )
-            return SimpleNamespace(
-                choices=[SimpleNamespace(message=msg)],
+                ),
                 model=TEST_PRIMARY_MODEL,
                 usage={"total_tokens": 50},
-                _hidden_params={"response_cost": 0.0001},
+                cost=0.0001,
             )
 
-        monkeypatch.setattr(litellm, "acompletion", slow_acompletion)
+        monkeypatch.setattr(llm, "chat_completion", slow_acompletion)
 
         retriever = Retriever.build(sources={})
         app = create_app(
@@ -641,11 +630,7 @@ def test_model_chinh_tra_429_router_chuyen_sang_du_phong(monkeypatch):
             calls.append(kwargs)
             called_model = kwargs.get("model")
             if called_model == primary:
-                raise litellm.RateLimitError(
-                    message="Rate limit exceeded",
-                    model=primary,
-                    llm_provider="openrouter",
-                )
+                raise llm.LLMHTTPError(429, "Rate limit exceeded")
 
             messages = kwargs.get("messages", [])
             system = messages[0]["content"] if messages else ""
@@ -668,21 +653,14 @@ def test_model_chinh_tra_429_router_chuyen_sang_du_phong(monkeypatch):
                     " giao thông [1]."
                 )
 
-            msg = SimpleNamespace(content=content)
-            choice = SimpleNamespace(message=msg)
-            return SimpleNamespace(
-                choices=[choice],
+            return llm_json(
+                content,
                 model=kwargs["model"],  # provider trả lại tên model đã gọi
                 usage={"total_tokens": 40},
-                _hidden_params={"response_cost": 0.0002},
+                cost=0.0002,
             )
 
-        monkeypatch.setattr(litellm, "acompletion", fake_with_fallback)
-        monkeypatch.setattr(
-            litellm,
-            "completion_cost",
-            lambda completion_response=None, **kwargs: 0.0002,
-        )
+        monkeypatch.setattr(llm, "chat_completion", fake_with_fallback)
 
         db = _MockDBConn()
         retriever = Retriever.build(sources={})
@@ -823,7 +801,6 @@ def test_cau_hoi_rong_tra_422():
             assert res2.status_code == 422
 
 
-
 def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
     """Test 12 (P4-16): Test owner khoá đúng tập khoá payload từng sự kiện SSE.
 
@@ -888,25 +865,18 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
                 # Lần sinh 2: đạt cổng
                 content = "Người tham gia giao thông tuân thủ đèn tín hiệu [1]."
 
-            msg = SimpleNamespace(content=content)
-            choice = SimpleNamespace(message=msg)
-            return SimpleNamespace(
-                choices=[choice],
+            return llm_json(
+                content,
                 model=kwargs.get("model", TEST_PRIMARY_MODEL),
                 usage={
                     "prompt_tokens": 50,
                     "completion_tokens": 30,
                     "total_tokens": 80,
                 },
-                _hidden_params={"response_cost": 0.0001},
+                cost=0.0001,
             )
 
-        monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
-        monkeypatch.setattr(
-            litellm,
-            "completion_cost",
-            lambda completion_response=None, **kwargs: 0.0001,
-        )
+        monkeypatch.setattr(llm, "chat_completion", fake_acompletion)
 
         db = _MockDBConn()
         retriever = Retriever.build(sources={})
@@ -955,19 +925,18 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
                 },
                 ensure_ascii=False,
             )
-            msg = SimpleNamespace(content=content)
-            return SimpleNamespace(
-                choices=[SimpleNamespace(message=msg)],
+            return llm_json(
+                content,
                 model=TEST_PRIMARY_MODEL,
                 usage={
                     "prompt_tokens": 10,
                     "completion_tokens": 10,
                     "total_tokens": 20,
                 },
-                _hidden_params={"response_cost": 0.0001},
+                cost=0.0001,
             )
 
-        monkeypatch.setattr(litellm, "acompletion", fake_xa_giao)
+        monkeypatch.setattr(llm, "chat_completion", fake_xa_giao)
         async with httpx.AsyncClient(
             transport=transport, base_url="http://test"
         ) as client:
@@ -1143,21 +1112,20 @@ def test_error_khong_lo_chi_tiet_noi_bo_va_trace_giu_nguyen(monkeypatch):
                     },
                     ensure_ascii=False,
                 )
-                msg = SimpleNamespace(content=content)
-                return SimpleNamespace(
-                    choices=[SimpleNamespace(message=msg)],
+                return llm_json(
+                    content,
                     model=TEST_PRIMARY_MODEL,
                     usage={
                         "prompt_tokens": 10,
                         "completion_tokens": 10,
                         "total_tokens": 20,
                     },
-                    _hidden_params={"response_cost": 0.0001},
+                    cost=0.0001,
                 )
             # Generator thất bại
             raise RuntimeError(secret_error_llm)
 
-        monkeypatch.setattr(litellm, "acompletion", fake_llm_failing)
+        monkeypatch.setattr(llm, "chat_completion", fake_llm_failing)
         db2 = _MockDBConn()
         app2 = create_app(
             retriever=retriever_ok,

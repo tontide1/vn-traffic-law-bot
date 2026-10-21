@@ -71,15 +71,17 @@ vẫn 0 (lượt khách không gắn account — đúng thiết kế).
    (`.scratch/p4-answer-product/issues/17-s1-big-to-small-address-and-home-suggestion.md`). Nguyên nhân thật của phát hiện 2:
    S1 không hiểu thứ tự "Điều → khoản → điểm" và viết tắt "NĐ"; phát hiện 3: câu gợi ý hỏi "cà vẹt" trong khi gold là Giấy phép
    liên vận (corpus **có** 79/2024/TT-BCA, không thiếu TT 24/2023). `REQUEST_TIMEOUT_SECONDS` mặc định đã nâng lên 180 s.
-2. **Đã chốt 21/10:** model chính `gemini-3.8-flash-low`; `max_tokens` analyzer 2048 / generator 4096; reasoning giữ `low` (Gemini 3.8 không tắt được) — addendum ADR-0027. **Còn chủ dự án chốt** (đang chặn gold, ADR-0009/0022): bộ 3 model RQ3 + `max_tokens`/reasoning + đóng băng **6 tệp
+2. **Ticket 18 (gỡ LiteLLM, gọi proxy bằng httpx) — xong phần Ubuntu 21/10**, chờ 1 lượt thật qua proxy trên Arch. Trên Arch
+   chạy `uv sync --extra dev --extra embed` trước (lock đã đổi).
+3. **Đã chốt 21/10:** model chính `gemini-3.8-flash-low`; `max_tokens` analyzer 2048 / generator 4096; reasoning giữ `low` (Gemini 3.8 không tắt được) — addendum ADR-0027. **Còn chủ dự án chốt** (đang chặn gold, ADR-0009/0022): bộ 3 model RQ3 + `max_tokens`/reasoning + đóng băng **6 tệp
    prompt** (hiện chỉ có `answer_prompt.md`/`generator_prompt.md` chung, `prompts.prompt_for` chưa có tệp riêng theo model)
    + model chính của bản demo (phải chọn model **nhanh**, xem phát hiện 1).
-3. **Ticket 06 dev**: `uv run python scripts/eval_answer.py --limit 5 --model <m>` — chỉ sau (1).
-4. **Tick ô "Chạy thật" của ticket 08** khi đã chụp đủ banner: cần dữ liệu/lượt gọi đắt (số trượt, hạn chế, 429, ngân sách).
-5. **P5-01**: đo p50/p95 10 lượt/model + kiểm fallback tay + số IP egress + demo mô phỏng 150 lượt (việc chủ dự án; hạn mức
+4. **Ticket 06 dev**: `uv run python scripts/eval_answer.py --limit 5 --model <m>` — chỉ sau (1).
+5. **Tick ô "Chạy thật" của ticket 08** khi đã chụp đủ banner: cần dữ liệu/lượt gọi đắt (số trượt, hạn chế, 429, ngân sách).
+6. **P5-01**: đo p50/p95 10 lượt/model + kiểm fallback tay + số IP egress + demo mô phỏng 150 lượt (việc chủ dự án; hạn mức
    free nên phiên này **dừng** không kiểm fallback).
-6. Ticket 13 (bảng chặn lớp 2), 14 (Jev: latency/ngưỡng/prebuilt), 15 (RJ/RQ2).
-7. P5: đưa CLIProxyAPI vào compose (ghim digest, bind `127.0.0.1`), chốt `max_tokens` + reasoning trước gold.
+7. Ticket 13 (bảng chặn lớp 2), 14 (Jev: latency/ngưỡng/prebuilt), 15 (RJ/RQ2).
+8. P5: đưa CLIProxyAPI vào compose (ghim digest, bind `127.0.0.1`), chốt `max_tokens` + reasoning trước gold.
 
 ## 3. Còn treo (bảo mật / dọn dẹp)
 

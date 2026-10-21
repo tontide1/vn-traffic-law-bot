@@ -587,32 +587,29 @@ def llm_has_address(question: str) -> bool:
 
 
 def generate_llm(prompt: str, model: str, api_base: str | None) -> str:
-    """Một lượt gọi LLM (temperature 0), thử lại lùi dần khi nghẽn/quota."""
-    import litellm
-    from litellm import completion
+    """Một lượt gọi LLM qua CLIProxyAPI (temperature 0), thử lại lùi dần khi
+    nghẽn/quota."""
+    import asyncio
 
-    kwargs: dict = {
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0,
-    }
-    if api_base:
-        kwargs["api_base"] = api_base
-    retryable = (
-        litellm.RateLimitError,
-        litellm.APIConnectionError,
-        litellm.InternalServerError,
-        litellm.ServiceUnavailableError,
-        litellm.Timeout,
-    )
+    from traffic_law_chatbot.answer import llm
+
     last_error: Exception | None = None
     for wait in (0, 10, 30, 60):
         if wait:
             time.sleep(wait)
         try:
-            response = completion(**kwargs)
-            return response.choices[0].message.content.strip()
-        except retryable as exc:
+            response = asyncio.run(
+                llm.chat_completion(
+                    base_url=api_base,
+                    model=model,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=0,
+                )
+            )
+            return response["choices"][0]["message"]["content"].strip()
+        except Exception as exc:
+            if not llm.is_fallback_error(exc):
+                raise
             last_error = exc
     raise last_error  # type: ignore[misc]
 

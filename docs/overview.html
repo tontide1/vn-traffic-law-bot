@@ -112,8 +112,8 @@
       </div>
       <div class="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
         <p class="text-xs font-mono text-slate-500">3 · LLM</p>
-        <p class="mt-1 font-semibold text-white">LiteLLM SDK</p>
-        <p class="mt-1 text-sm text-slate-400">Gemini / OpenAI / Ollama qua một code path; JSON theo schema, stream, <code>response_cost</code></p>
+        <p class="mt-1 font-semibold text-white">CLIProxyAPI + httpx</p>
+        <p class="mt-1 text-sm text-slate-400">Mọi model qua một endpoint OpenAI-compatible tự host (ADR-0027); app gọi bằng httpx, không SDK (ticket 18); JSON theo schema, <code>usage.cost</code></p>
       </div>
       <div class="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
         <p class="text-xs font-mono text-slate-500">4 · STORAGE</p>
@@ -185,7 +185,7 @@
     <div class="rounded-xl border border-amber-900/50 bg-amber-950/20 p-5">
       <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Ràng buộc bảo mật</p>
       <ul class="mt-3 space-y-2 text-sm text-slate-300">
-        <li>• LiteLLM pin đúng phiên bản + hash trong <code>uv.lock</code>. <strong class="text-amber-300">Không dùng 1.82.7 / 1.82.8</strong> (supply-chain attack 24/03/2026).</li>
+        <li>• Đã gỡ LiteLLM (21/10/2026, ticket 18) sau vụ supply-chain 1.82.7 / 1.82.8; mọi dependency pin hash trong <code>uv.lock</code>.</li>
         <li>• Không tự động nâng cấp; mỗi lần nâng cấp phải đọc changelog.</li>
         <li>• Container backend chỉ giữ secret thật sự cần.</li>
       </ul>

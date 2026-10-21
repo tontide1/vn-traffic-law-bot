@@ -1,6 +1,6 @@
 """Harness RQ3 (ticket P4-06): G0/G1 trên cùng Bằng chứng, đếm riêng lớp 3 và fallback.
 
-LLM giả ở biên `litellm.acompletion`; Bằng chứng là chunk thật của fixture `p4-citation`
+LLM giả ở biên `llm.chat_completion`; Bằng chứng là chunk thật của fixture `p4-citation`
 (gold = Điểm a Khoản 5 Điều 6 NĐ 168, lời dẫn cha mang `4.000.000–6.000.000 đồng`).
 Một smoke CLI chạy bộ truy hồi thật ở chế độ hạn chế (BM25 + S1, không dense).
 """
@@ -9,9 +9,10 @@ import asyncio
 import importlib.util
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
-import litellm
+from llm_fake import llm_json
+
+from traffic_law_chatbot.answer import llm
 import pytest
 
 from traffic_law_chatbot.answer import analyzer
@@ -86,13 +87,13 @@ def _llm(
             )
         else:
             content = (analyzer_json or ok) if is_analyzer else dap.pop(0)
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+        return llm_json(
+            content,
             usage=None,
             model="fake/model",
         )
 
-    monkeypatch.setattr(litellm, "acompletion", fake)
+    monkeypatch.setattr(llm, "chat_completion", fake)
 
 
 def _run(retriever, **kwargs):

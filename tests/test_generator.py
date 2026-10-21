@@ -4,6 +4,9 @@ import asyncio
 import hashlib
 from types import SimpleNamespace
 
+from llm_fake import llm_json
+
+from traffic_law_chatbot.answer import llm
 from traffic_law_chatbot.answer import generator
 
 CHUNK = SimpleNamespace(
@@ -28,13 +31,13 @@ def _run(
 
     async def fake_acompletion(**kwargs):
         calls.append(kwargs)
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=text))],
+        return llm_json(
+            text,
             model=resp_model,
             usage=None,
         )
 
-    monkeypatch.setattr(generator.llm.litellm, "acompletion", fake_acompletion)
+    monkeypatch.setattr(llm, "chat_completion", fake_acompletion)
     result = asyncio.run(
         generator.generate(
             "vượt đèn đỏ xe máy phạt bao nhiêu",

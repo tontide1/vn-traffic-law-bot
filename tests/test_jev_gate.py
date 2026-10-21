@@ -1,6 +1,6 @@
 """Cổng quyết định Jev đầu lượt (ticket P4-14, ADR-0024/0025 mục 4) với Jev **giả**.
 
-Jev giả bơm qua `answer_turn(jev_gate=...)`; LLM giả ở biên `litellm.acompletion` (dùng
+Jev giả bơm qua `answer_turn(jev_gate=...)`; LLM giả ở biên `llm.chat_completion` (dùng
 lại helper của `test_answer_turn`) nên đếm được số lần gọi LLM. HTTP thật tới TypeSafe
 chưa có (chờ docs ctx7) nên `ask_jev` thật chỉ được kiểm là nó **không** làm hỏng lượt.
 Ngưỡng ở đây là ngưỡng tạm; chọn ngưỡng trên dev set cần key + Arch.

@@ -1,4 +1,4 @@
-"""FastAPI Application: SSE chat, LiteLLM Router, ngân sách, trace, feedback.
+"""FastAPI Application: SSE chat, ngân sách, trace, feedback.
 
 Ticket P4-07:
 - Endpoint POST /api/chat: SSE hỏi–đáp qua Queue riêng từng request
@@ -6,7 +6,7 @@ Ticket P4-07:
 - run_turn_task quản lý trọn vẹn vòng đời: semaphore, timeout, ghi trace, cộng chi phí,
   và tự phát sự kiện `done` kèm `trace_id` (B1, B2, M1, M2).
 - Truy hồi trong threadpool với khoá toàn cục quanh suy luận model (ADR-0005).
-- LiteLLM Router theo ADR-0022: fallback khi 429/timeout/5xx.
+- Chuyển model dự phòng (`LLM_FALLBACK_MODELS`) nằm ở `answer/llm.py` (ADR-0022).
 - Lớp 1 phòng thủ injection (ADR-0025): trần độ dài câu hỏi, chan_boi=1.
 - Trần ngân sách toàn cục theo ngày ($1/ngày, env).
 - Giới hạn guest: 20 câu/giờ/IP; chỉ tin CF-Connecting-IP khi bật BEHIND_CLOUDFLARE.
