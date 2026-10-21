@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal, SettingsModal } from "./components/AccountModal";
+import { AdminView } from "./components/AdminView";
 import { Composer } from "./components/Composer";
 import { GuideModal } from "./components/GuideModal";
 import { Home } from "./components/Home";
@@ -29,6 +30,7 @@ export function App() {
   const [dark, setDark] = useState(initialTheme);
   const [account, setAccount] = useState<Account | null>(null);
   const [accountModal, setAccountModal] = useState(false);
+  const [view, setView] = useState<"chat" | "admin">("chat");
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -41,6 +43,7 @@ export function App() {
 
   const enter = useCallback(async (a: Account | null) => {
     setAccount(a);
+    setView("chat");
     setActiveId(null);
     setPanel(null);
     setConvs(a ? await fetchConversations().catch(() => []) : restore());
@@ -97,14 +100,15 @@ export function App() {
   const last = active?.turns[active.turns.length - 1];
   const locked = last?.status === "budget" && new Date(active!.updatedAt).toDateString() === new Date().toDateString();
   const open = (id: string) => {
-    setActiveId(id); setPanel(null); setMenu(false);
+    setActiveId(id); setPanel(null); setMenu(false); setView("chat");
     const c = convs.find((x) => x.id === id);
     if (c?.serverId && !c.turns.length) {
       fetchTurns(c.serverId).then((turns) => setConvs((cs) => cs.map((x) => x.id === id ? { ...x, turns } : x))).catch(() => {});
     }
   };
-  const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
-    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
+  const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
+    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }}
+    onAdmin={() => { setView("admin"); setPanel(null); setMenu(false); }} />;
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex">
@@ -117,7 +121,11 @@ export function App() {
       )}
       <main className="flex-1 h-full flex flex-col bg-dot-grid min-w-0">
         <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={() => setDark((d) => !d)} onMenu={() => setMenu(true)} />
-        {active ? (
+        {view === "admin" && account?.is_admin ? (
+          <div className="flex-1 overflow-y-auto overflow-x-hidden">
+            <AdminView me={account} onBack={() => setView("chat")} />
+          </div>
+        ) : active ? (
           <>
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
               <div className="max-w-[720px] mx-auto px-4 sm:px-6 pt-4 pb-6 flex flex-col gap-6">

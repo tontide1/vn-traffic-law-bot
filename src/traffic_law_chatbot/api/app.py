@@ -32,7 +32,7 @@ import psycopg
 
 from traffic_law_chatbot.answer import jev
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
-from traffic_law_chatbot.api import auth, config
+from traffic_law_chatbot.api import admin, auth, config
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
 from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
@@ -141,6 +141,7 @@ def create_app(
     app.state.jev_gate = jev_gate or jev.from_env()
     app.state.background_tasks = set()
     app.include_router(auth.router)
+    app.include_router(admin.router)
 
     def _get_semaphore() -> asyncio.Semaphore:
         sem = getattr(app.state, "semaphore", None)

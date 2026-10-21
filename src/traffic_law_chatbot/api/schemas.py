@@ -5,7 +5,14 @@ from __future__ import annotations
 from typing import Annotated
 from pydantic import BaseModel, Field, field_validator
 
-__all__ = ["ChatRequest", "Credentials", "FeedbackRequest", "PasswordChange"]
+__all__ = [
+    "ChatRequest",
+    "Credentials",
+    "FeedbackRequest",
+    "LockRequest",
+    "PasswordChange",
+    "TempPassword",
+]
 
 
 class ChatRequest(BaseModel):
@@ -57,3 +64,13 @@ class Credentials(BaseModel):
 class PasswordChange(BaseModel):
     old_password: str = Field(..., max_length=128)
     new_password: Password
+
+
+class LockRequest(BaseModel):
+    locked: bool
+
+
+class TempPassword(BaseModel):
+    """Mật khẩu tạm do admin đặt; người dùng đổi lại qua Cài đặt."""
+
+    password: Password

@@ -57,6 +57,9 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
   không dọn được (21/10/2026: `test_auth`/`test_admin` để sót 25 tài khoản vào DB dev). Fixture dùng chung connection phải
   mở transaction ngoài (`conn.execute("SELECT 1")`) sau `migrate`. Kiểm "test không để lại dữ liệu" bằng cách đếm bản ghi
   trước và sau khi chạy, đừng tin docstring.
+- Cột Postgres `NUMERIC` đọc bằng psycopg ra `Decimal`, FastAPI trả JSON thành **chuỗi** (`"0.000000"`): frontend gọi
+  `.toFixed` thì crash. Ép `::float8` trong SQL ở endpoint trả số tiền (`traces.cost_usd`, ticket 10). Build và vitest
+  không bắt được lỗi này, phải chạy UI thật.
 - Jev có trên OpenRouter và OpenRouter mở **đúng** System One API ở `https://openrouter.ai/api/v1/systemone` (docs 18/10/2026): chỉ cần đổi base URL (`JEV_BASE_URL`), cùng request/response, dùng khoá OpenRouter, trả thêm `provider` + `usage.cost`. **`typesafe/jev-router` KHÔNG phải Jev decisions**: nó là router chọn model + reasoning effort, trả **text**, giá biến động — dùng nó cho Q1–Q4 là mất câu trả lời có kiểu. Thêm một hop ⇒ phải đo lại độ trễ so với `JEV_TIMEOUT_SECONDS` (1 s).
 
 ## Conventions
