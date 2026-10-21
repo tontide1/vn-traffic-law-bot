@@ -31,6 +31,11 @@ __all__ = ["Completion", "complete", "is_fallback_error", "resolve_model"]
 
 logger = logging.getLogger(__name__)
 
+# Trần an toàn, không phải độ dài câu trả lời (prompt lo việc đó). Gemini tính cả token
+# thinking vào trần nên đặt rộng; thiếu trần thì OpenRouter giữ chỗ credit theo max của
+# model (ADR-0027 addendum 21/10/2026). Chỉnh về ~2 × p95 `completion_tokens` từ trace.
+MAX_TOKENS = {"analyzer": 2048, "generator": 4096}
+
 
 @dataclass(frozen=True)
 class Completion:
@@ -84,11 +89,14 @@ def is_fallback_error(exc: Exception) -> bool:
 
 
 def _usage(resp) -> dict | None:
-    """Token provider trả về; `None` khi provider không trả."""
+    """Token provider trả về kèm `finish_reason` (`length` = chạm `MAX_TOKENS`);
+    `None` khi provider không trả usage."""
     usage = getattr(resp, "usage", None)
     if not usage:
         return None
-    return usage.model_dump() if hasattr(usage, "model_dump") else dict(usage)
+    out = usage.model_dump() if hasattr(usage, "model_dump") else dict(usage)
+    out["finish_reason"] = getattr(resp.choices[0], "finish_reason", None)
+    return out
 
 
 def _cost(resp) -> float | None:
@@ -121,6 +129,7 @@ async def complete(
         prompt, prompt_sha256 = prompts.prompt_for(role, name)
         kwargs: dict = {
             "model": name,
+            "max_tokens": MAX_TOKENS[role],
             "messages": [
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": user_content},

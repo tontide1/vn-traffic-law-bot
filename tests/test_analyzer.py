@@ -180,7 +180,11 @@ def test_model_ghi_model_that_tra_loi_khong_phai_tham_so(monkeypatch):
     assert calls[0]["model"] == "openrouter/gemini-3.5-flash-lite"
     assert result.model == "openrouter/google/gemini-3.5-flash-lite-20260101"
     assert result.model != calls[0]["model"]
-    assert result.usage == {"prompt_tokens": 10, "completion_tokens": 3}
+    assert result.usage == {
+        "prompt_tokens": 10,
+        "completion_tokens": 3,
+        "finish_reason": None,
+    }
 
 
 def test_model_van_ghi_khi_sai_schema(monkeypatch):

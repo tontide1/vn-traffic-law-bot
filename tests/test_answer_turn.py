@@ -284,6 +284,7 @@ def test_model_truyen_xuong_llm_va_vao_trace(monkeypatch, retriever):
     assert result.trace["analyzer"]["usage"] == {
         "prompt_tokens": 7,
         "completion_tokens": 2,
+        "finish_reason": None,
     }
     # Chưa có tệp prompt riêng cho model này ⇒ bản mặc định, mã băm thật của nó.
     assert result.trace["prompt_sha256"] == {

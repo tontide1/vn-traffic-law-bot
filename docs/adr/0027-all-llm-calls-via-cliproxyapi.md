@@ -65,3 +65,13 @@ khoá, cách rút) và rút được bất kỳ lúc nào; (5) luôn giữ một
   Token OAuth của bạn bè nằm trên máy chủ dự án (`oauth.auth-dir`), không vào repo. Nguồn OAuth và key free **không** dùng
   cho số đo.
 - Trace vẫn ghi model thật đã trả lời (ADR-0022). Lượt do model dự phòng trả lời nằm ngoài phạm vi số đã báo cáo.
+
+## Addendum 21/10/2026 — `max_tokens` và reasoning
+
+- **`max_tokens` theo vai** (`answer/llm.py`, `MAX_TOKENS`): analyzer **2048**, generator **4096**. Đây là trần an toàn, không
+  phải độ dài câu trả lời (prompt lo việc đó). Gemini tính **cả token thinking** vào trần, chạm trần thì cắt/rỗng mà vẫn tính
+  tiền ⇒ đặt rộng. `usage.finish_reason` ghi vào trace (`length` = chạm trần). Chỉnh về ~2 × p95 `completion_tokens` sau khi
+  có trace thật trên Arch.
+- **Reasoning:** chủ dự án chọn tắt, nhưng Gemini 3.x **không tắt được**, và Gemini 3.8 Flash không hỗ trợ `minimal` (docs
+  Gemini API qua ctx7, 21/10/2026) ⇒ giữ `thinkingLevel: "low"` ở alias `gemini-3.8-flash-low` (mức thấp nhất). Model chính
+  vẫn là `gemini-3.8-flash-low` (chủ dự án chốt 21/10).

@@ -66,3 +66,30 @@ def test_chi_phi_lay_tu_usage_cost_khi_litellm_khong_co_bang_gia(monkeypatch):
     result = asyncio.run(llm.complete("generator", "{}", model="openai/qwen3.7-flash"))
 
     assert result.cost == 2.66e-05
+
+
+@pytest.mark.parametrize("role,cap", [("analyzer", 2048), ("generator", 4096)])
+def test_tran_max_tokens_theo_vai_va_finish_reason_vao_usage(monkeypatch, role, cap):
+    """Trần theo vai (ADR-0027 addendum 21/10): thiếu `max_tokens` thì OpenRouter giữ
+    chỗ credit theo max của model. Gemini tính cả token thinking vào trần ⇒ câu bị cắt
+    (`finish_reason="length"`) phải hiện trong usage để trace thấy."""
+    calls = []
+
+    async def fake_acompletion(**kwargs):
+        calls.append(kwargs)
+        return litellm.ModelResponse(
+            model="m",
+            choices=[
+                {
+                    "message": {"role": "assistant", "content": "ok"},
+                    "finish_reason": "length",
+                }
+            ],
+            usage={"prompt_tokens": 20, "completion_tokens": cap},
+        )
+
+    monkeypatch.setattr(litellm, "acompletion", fake_acompletion)
+    result = asyncio.run(llm.complete(role, "{}", model="openai/m"))
+
+    assert calls[0]["max_tokens"] == cap
+    assert result.usage["finish_reason"] == "length"
