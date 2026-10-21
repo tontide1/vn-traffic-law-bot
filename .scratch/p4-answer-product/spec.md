@@ -90,7 +90,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 **API và SSE (ADR-0005, ADR-0011)**
 
 - Mỗi request một `asyncio.Queue` riêng. Thứ tự sự kiện: `analyzing` → `retrieving` → `evidence` → `generating` → `checking` → `answer` | `refusal` | `error` → `done`. Câu trả lời chỉ gửi trong `answer`, một lần.
-- Timeout 60 s mỗi request; tối đa N request đồng thời (biến môi trường, mặc định 6; ADR-0022), vượt thì 429. Không dùng hàng đợi job ngoài (Celery/Redis).
+- Timeout 180 s mỗi request (nâng từ 60 s ngày 21/10/2026: model chính 57–131 s/lượt); tối đa N request đồng thời (biến môi trường, mặc định 6; ADR-0022), vượt thì 429. Không dùng hàng đợi job ngoài (Celery/Redis).
 
 ### Bảng hợp đồng sự kiện SSE (Ticket P4-16)
 
@@ -138,7 +138,7 @@ Các lỗi này trả JSON thường (không phải SSE), nên client xử lý t
 
 | Tình huống lỗi / huỷ | Sự kiện SSE tới client | Trạng thái lượt (`status`) | Hành vi hệ thống & Trace |
 |---|---|---|---|
-| Timeout request (vượt `REQUEST_TIMEOUT_SECONDS`, mặc định 60 s) | `error` (`reason="timeout"`) + `done` | `error` | Huỷ đợi tác vụ `answer_turn`, giải phóng semaphore; ghi trace `status="error"`, `timeout=true`, `detail.error="Timeout..."` |
+| Timeout request (vượt `REQUEST_TIMEOUT_SECONDS`, mặc định 180 s) | `error` (`reason="timeout"`) + `done` | `error` | Huỷ đợi tác vụ `answer_turn`, giải phóng semaphore; ghi trace `status="error"`, `timeout=true`, `detail.error="Timeout..."` |
 | Client ngắt kết nối giữa chừng (disconnect / abort stream) | Kết nối đóng (client không nhận thêm SSE) | Theo kết quả thực tế | Tác vụ `run_turn_task` tiếp tục chạy nền tới hết để ghi nhận trace vào DB và cộng chi phí LLM thực tế vào ngân sách ngày (bảo vệ bằng trần ngày $1 và hạn mức IP guest). Semaphore được giải phóng khi tác vụ kết thúc. |
 | Lỗi truy hồi (retrieval error: BM25/Qdrant/database exception) | `error` (`reason="loi_truy_hoi"`) + `done` | `error` | Lượt dừng ngay, không gọi generator; ghi trace `status="error"`, `detail.error` lưu tên và chuỗi exception gốc; client nhận `SAMPLE_LOI`. |
 | Lỗi sinh lần 1 (generator LLM call thất bại sau khi thử router) | `error` (`reason="loi_sinh"`) + `done` | `error` | Ghi trace `status="error"`, `detail.error` lưu tên và chuỗi exception gốc; client nhận `SAMPLE_LOI`. |
