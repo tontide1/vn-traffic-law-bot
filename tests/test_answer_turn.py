@@ -269,7 +269,7 @@ def test_llm_loi_o_lan_sinh_lai_van_gui_ban_nhap_voi_canh_bao(monkeypatch, retri
 
 
 def test_model_truyen_xuong_llm_va_vao_trace(monkeypatch, retriever):
-    """ADR-0022: model đi tới proxy; trace ghi model THẬT."""
+    """ADR-0022: model đi tới OpenRouter; trace ghi model THẬT."""
     model = "openrouter/gemini-3.5-flash-lite"
     usage = {"prompt_tokens": 7, "completion_tokens": 2}
     calls = _llm(monkeypatch, dap=[DUNG], model=model, usage=usage)

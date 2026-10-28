@@ -51,3 +51,4 @@ Chủ dự án chốt bỏ hẳn LiteLLM (ticket P4-18). Sau ADR-0027 mọi mode
 `completion_cost` không định giá được `openai/<alias>`, và đổi lại là ~30 gói phụ thuộc + rủi ro supply-chain ở trên.
 `answer/llm.py` gọi proxy bằng `httpx` (đã có trong dependencies): chuyển model theo mã HTTP 401/402/403/408/429/≥500 và
 lỗi transport/timeout; chi phí chỉ lấy `usage.cost`. `LLM_MODEL` giữ dạng `openai/<alias>` (app bỏ tiền tố khi gửi).
+- **Addendum 29/10/2026:** bỏ CLIProxyAPI, app gọi thẳng OpenRouter (ADR-0028).

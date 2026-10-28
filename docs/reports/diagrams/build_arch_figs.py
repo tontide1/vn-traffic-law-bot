@@ -162,7 +162,7 @@ SW, GAP = 380, 50
 subs = [("truy_hoi", "Retrieval từ khoá\nBM25 tự viết + bigram\náp trạng thái hiệu lực", "done"),
         ("nhung", "Vietnamese_Embedding\n(AITeamVN) · 1024 chiều\n2048 token · normalize", "done"),
         ("xep_hang", "Vietnamese_Reranker\n(AITeamVN) · 3 bản:\ngốc · cuộc thi · đồ án", "wip"),
-        ("sinh", "Sinh câu trả lời\nqua LiteLLM — đã thử:\nGemini · Ollama · vLLM", "todo")]
+        ("sinh", "Sinh câu trả lời\nqua OpenRouter\nGemini · Qwen · DeepSeek", "todo")]
 for i, (sid, name, st) in enumerate(subs):
     e += step(sid, LX + i * (SW + GAP), 440, SW, 155, name, st)
 for i in (0, 3):

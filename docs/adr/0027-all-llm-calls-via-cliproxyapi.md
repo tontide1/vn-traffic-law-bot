@@ -77,3 +77,5 @@ khoá, cách rút) và rút được bất kỳ lúc nào; (5) luôn giữ một
   vẫn là `gemini-3.8-flash-low` (chủ dự án chốt 21/10).
 - **Addendum 21/10/2026 (gỡ LiteLLM):** app gọi proxy bằng `httpx`, không còn litellm (addendum ADR-0007, ticket P4-18). Câu
   "litellm đọc `OPENAI_BASE_URL`/`OPENAI_API_KEY`" ở trên nay là `answer/llm.py` đọc hai biến đó.
+- **Addendum 29/10/2026 (bỏ CLIProxyAPI):** chủ dự án chốt bỏ hẳn proxy; app gọi thẳng OpenRouter, ghim provider chỉ còn ở
+  lượt đo. Xem ADR-0028 — phần pool nguồn và alias `openai/<alias>` ở trên không còn hiệu lực.

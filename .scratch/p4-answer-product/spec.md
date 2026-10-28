@@ -56,7 +56,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 - `src/traffic_law_chatbot/api/`: FastAPI, SSE, auth, rate limit, ngân sách, ghi DB.
 - `src/traffic_law_chatbot/db/migrations/002_app.sql`: tài khoản, hội thoại, tin nhắn, trace, feedback.
 - `frontend/`: React + Vite, build tĩnh, serve bằng nginx (ADR-0005).
-- Thư viện mới (FastAPI, uvicorn, JWT, băm mật khẩu…) chọn khi làm ticket, tra docs bằng ctx7 theo đúng phiên bản, pin trong `uv.lock`. LiteLLM giữ nguyên pin hiện có (ADR-0007).
+- Thư viện mới (FastAPI, uvicorn, JWT, băm mật khẩu…) chọn khi làm ticket, tra docs bằng ctx7 theo đúng phiên bản, pin trong `uv.lock`. Không dùng LiteLLM (gỡ ở ticket 18) và không dùng proxy trung gian: mọi lời gọi LLM đi thẳng OpenRouter (ADR-0028).
 
 **Analyzer (ADR-0004 + addendum 14/10/2026)**
 
@@ -84,7 +84,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 **Truy hồi trong sản phẩm**
 
 - Khởi động: `Retriever.build(..., sources=startup.LIVE_SOURCES)` (HANDOFF §C2); profile `mac_dinh` (`b2s1s3a`) hoặc `gpu` (`r1s3a`) chọn bằng biến môi trường (ADR-0020).
-- Gọi trong threadpool, **một khoá toàn cục** bọc phần suy luận model (ADR-0005: một worker, model nạp một lần). LLM gọi bằng `litellm.acompletion`, không khoá.
+- Gọi trong threadpool, **một khoá toàn cục** bọc phần suy luận model (ADR-0005: một worker, model nạp một lần). LLM gọi bằng `httpx` thẳng OpenRouter (ADR-0028), không khoá.
 - Chế độ hạn chế: `Evidence.degraded` → sự kiện SSE và banner UI.
 
 **API và SSE (ADR-0005, ADR-0011)**
@@ -153,7 +153,7 @@ Các lỗi này trả JSON thường (không phải SSE), nên client xử lý t
 - Mọi con số là biến môi trường.
 - `response_cost` rỗng (model local hoặc không có bảng giá): cộng 0 và ghi cờ `cost_unknown` vào trace. Giới hạn đã biết: khi đó trần ngày không bảo vệ được chi phí.
 - IP của guest: mặc định lấy peer IP; chỉ khi bật cờ cấu hình "sau Cloudflare" (mặc định tắt) mới lấy từ header `CF-Connecting-IP`. Không tin header khi không có tunnel; nếu không có cờ này, sau Cloudflare Tunnel (P5) mọi request cùng một IP và giới hạn guest thành giới hạn toàn cục.
-- Model: theo ADR-0022. Benchmark 3 model cố định qua OpenRouter (Gemini 3.5 Flash-Lite, Qwen3.7 Flash, DeepSeek V4.1 Flash), mỗi model một prompt riêng; sản phẩm gọi qua LiteLLM Router, model chính là model thắng benchmark, các model còn lại làm dự phòng.
+- Model: theo ADR-0022. Benchmark 3 model cố định qua OpenRouter (Gemini 3.5 Flash-Lite, Qwen3.7 Flash, DeepSeek V4.1 Flash), mỗi model một prompt riêng; sản phẩm gọi thẳng OpenRouter bằng httpx, model chính là model thắng benchmark, các model còn lại làm dự phòng tuần tự (`LLM_FALLBACK_MODELS`, addendum ADR-0022 21/10/2026).
 
 **Tài khoản và admin (cắt được, bước 2 và 4)**
 
@@ -199,11 +199,11 @@ Lõi không cắt: câu hỏi → truy hồi → generator → kiểm tra trích
 
 ## Testing Decisions
 
-**Một test tốt** kiểm hành vi bên ngoài trên chunk thật trích từ Bản corpus chốt; chỉ giả ở biên ngoài nặng (LiteLLM, và dense ở chế độ hạn chế); không test từng hàm con. Dùng skill `test-audit` trước khi viết test. Không viết code production chỉ để phục vụ test.
+**Một test tốt** kiểm hành vi bên ngoài trên chunk thật trích từ Bản corpus chốt; chỉ giả ở biên ngoài nặng (HTTP của OpenRouter, và dense ở chế độ hạn chế); không test từng hàm con. Dùng skill `test-audit` trước khi viết test. Không viết code production chỉ để phục vụ test.
 
 1. **Kiểm tra trích dẫn: bộ test owner** (quyết định RQ3, chạy được trên Ubuntu): trên chunk thật (ví dụ Khoản 5 Điều 6 NĐ 168, lời dẫn mang mức phạt): số đúng nguyên văn → qua; số sai → trượt, có vị trí; `4.000.000` vs `4000000` → qua; "4 triệu" → trượt; `[n]` ngoài 1..N → trượt; số có ở chunk mà câu khác trích nhưng không ở chunk câu này trích → trượt; câu có số mà không trích → trượt; đủ sáu loại con số (kể cả km/h và nồng độ cồn có dấu phẩy thập phân "0,25"); khoảng số "từ 800.000 đến 1.000.000 đồng" sai một đầu → trượt; tách câu đúng trên fixture thật có "NĐ-CP.", "Điều 6.", "đ)".
 2. **Analyzer:** JSON sai schema (mảng thay object, thiếu trường) → quay về `hoi_luat` + câu thô; đơn lượt thì `parts` là câu thô; có lịch sử thì dùng câu viết lại; `Query.raw` luôn là câu thô.
-3. **Một test luồng trọn vẹn** qua API: câu hỏi → các sự kiện SSE đúng thứ tự → `answer` một lần, sau `checking`; LLM giả ở biên LiteLLM (lần sinh đầu trượt, lần hai qua; và trường hợp vẫn trượt → cờ cảnh báo); truy hồi chạy thật ở chế độ hạn chế trên Bản corpus chốt; trace được ghi đủ trường bắt buộc. Cần PG thì đánh dấu `pg`.
+3. **Một test luồng trọn vẹn** qua API: câu hỏi → các sự kiện SSE đúng thứ tự → `answer` một lần, sau `checking`; LLM giả ở biên HTTP của OpenRouter (lần sinh đầu trượt, lần hai qua; và trường hợp vẫn trượt → cờ cảnh báo); truy hồi chạy thật ở chế độ hạn chế trên Bản corpus chốt; trace được ghi đủ trường bắt buộc. Cần PG thì đánh dấu `pg`.
 4. **Ngân sách và giới hạn:** vượt trần ngày → từ chối, không gọi LLM; guest vượt hạn mức IP → 429; khi tắt cờ "sau Cloudflare", header `CF-Connecting-IP` giả không đổi được IP dùng để tính hạn mức.
 5. **Đồng thời:** hai request song song không lẫn sự kiện SSE (lỗi hàng đợi global của repo tham khảo, ADR-0005).
 6. **Harness:** smoke CLI trên vài câu dev với LLM giả; đầu ra có mã Bản corpus, biến thể, mã băm cấu hình và prompt.

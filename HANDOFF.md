@@ -32,10 +32,16 @@ cần bảng `documents` có dữ liệu, dựa vào `test_db_corpus` chạy tr�
 3. `.env`: thêm `JWT_SECRET` (tạo bằng `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Thiếu thì app dùng khoá
    ngẫu nhiên theo tiến trình, restart là mất phiên đăng nhập. Tuỳ chọn: `ACCOUNT_DAILY_LIMIT` (mặc định 100), `COOKIE_SECURE`
    (mặc định bật; localhost vẫn chạy). Biến thừa `DATABASE_URL` vẫn còn (`db/dsn.py` chỉ đọc `POSTGRES_*`).
-4. Migration `003_message_payload.sql` tự chạy khi app khởi động (lifespan gọi `migrate`).
-5. Tạo admin: `uv run python scripts/seed_admin.py --email <email>` (mật khẩu từ `ADMIN_PASSWORD` hoặc hỏi 2 lần).
-6. Hạ tầng phiên sáng (chưa kiểm lại từ đó): CLIProxyAPI `systemctl --user status cliproxyapi.service` (`127.0.0.1:8317`),
-   PG container `vn-traffic-law-bot-postgres-1` (role `traffic-law-chatbot`), Qdrant `:6333` collection `traffic_law_chunks`.
+4. `.env`: thêm `OPENROUTER_API_KEY` (một nguồn duy nhất cho mọi model, ADR-0028; đã bỏ CLIProxyAPI) và `JWT_SECRET`
+   (tạo bằng `python -c "import secrets; print(secrets.token_urlsafe(48))"`). Thiếu `JWT_SECRET` thì app dùng khoá ngẫu nhiên
+   theo tiến trình, restart là mất phiên đăng nhập. `LLM_MODEL` là slug OpenRouter (không còn tiền tố `openai/`); mức
+   thinking đặt bằng `LLM_ANALYZER_EFFORT`/`LLM_GENERATOR_EFFORT`, trống = không gửi. Tuỳ chọn: `ACCOUNT_DAILY_LIMIT`
+   (mặc định 100), `COOKIE_SECURE` (mặc định bật; localhost vẫn chạy). Biến thừa `DATABASE_URL` vẫn còn (`db/dsn.py` chỉ
+   đọc `POSTGRES_*`).
+5. Migration `003_message_payload.sql` tự chạy khi app khởi động (lifespan gọi `migrate`).
+6. Tạo admin: `uv run python scripts/seed_admin.py --email <email>` (mật khẩu từ `ADMIN_PASSWORD` hoặc hỏi 2 lần).
+7. Hạ tầng: PG container `vn-traffic-law-bot-postgres-1` (role `traffic-law-chatbot`), Qdrant `:6333` collection
+   `traffic_law_chunks`. Không còn service CLIProxyAPI (29/10/2026).
 
 ## 2. Việc tiếp theo trên Arch, theo thứ tự
 
@@ -48,11 +54,12 @@ cần bảng `documents` có dữ liệu, dựa vào `test_db_corpus` chạy tr�
 3. **Ticket 08**: tick ô "Chạy thật" khi chụp đủ banner (số trượt, chế độ hạn chế, 429, hết ngân sách).
 4. **Chạy UI thật ticket 09/10/11 với LLM thật** (phiên Ubuntu chỉ chạy với LLM giả): đăng nhập, hỏi, mở lại hội thoại, trang
    admin, trang văn bản.
-5. **Chủ dự án chốt** (đang chặn gold, ADR-0009/0022): bộ 3 model RQ3 + `max_tokens`/reasoning + đóng băng 6 tệp prompt +
-   model chính của demo (phải nhanh: `gemini-3.8-flash-low` 57–131 s/lượt khi nguội).
+5. **Chủ dự án chốt** (đang chặn gold, ADR-0009/0022/0028): bộ 3 model RQ3 là **slug OpenRouter** (alias `gemini-3.8-flash-low`
+   cũ chỉ có trên kênh OAuth, đã mất khi bỏ proxy) + `max_tokens`/mức thinking + đóng băng 6 tệp prompt + model chính của
+   demo (phải nhanh).
 6. **Ticket 06 dev**: `uv run python scripts/eval_answer.py --limit 5 --model <m>`, sau mục 5.
 7. Ticket 13 (bảng chặn lớp 2), 14 (Jev: latency/ngưỡng/prebuilt), 15 (RJ/RQ2) — cần API thật.
-8. P5-01: đo p50/p95 10 lượt/model, kiểm fallback tay, demo mô phỏng 150 lượt. P5: đưa CLIProxyAPI vào compose.
+8. P5-01: đo p50/p95 10 lượt/model, kiểm fallback tay, demo mô phỏng 150 lượt.
 
 Freeze **31/10/2026**. P4 trên Ubuntu đã xong hết (02–05, 07, 09–12, 16 done); còn lại cần Arch hoặc API thật.
 
@@ -66,10 +73,14 @@ Freeze **31/10/2026**. P4 trên Ubuntu đã xong hết (02–05, 07, 09–12, 16
 
 ## 4. Còn treo (bảo mật / dọn dẹp)
 
-- **2 khoá `access.api-keys` thật đã commit vào `.env.example` ở `6e7eaab` và đã push**: phải rotate trong
-  `~/cliproxyapi/config.yaml` rồi đổi `.env`; rewrite history chỉ khi chủ dự án yêu cầu.
-- 27 file log cũ trong `~/.cli-proxy-api/logs/` chứa nguyên prompt/response: chủ dự án quyết có xoá hay không.
-- Dọn được: `.worktrees/p4-*`; container/volume `litellm-gateway-*`.
+- **Khoá từng commit vào `.env.example` ở `6e7eaab` và đã push**: hai khoá đó là khoá của CLIProxyAPI (đã bỏ 29/10/2026),
+  nên coi như vô hiệu; nhưng **khoá OpenRouter cũ nếu từng nằm trong lịch sử thì phải rotate trên OpenRouter**. Rewrite
+  history chỉ khi chủ dự án yêu cầu.
+- 27 file log cũ trong `~/.cli-proxy-api/logs/` chứa nguyên prompt/response: chủ dự án quyết có xoá hay không (máy này không
+  còn thư mục đó).
+- Dọn được: `.worktrees/p4-*`; container/volume `litellm-gateway-*` (xoá bằng `sudo docker` — máy này chưa dọn). Thư mục
+  `litellm-gateway/` cục bộ đã xoá 28/10/2026; LiteLLM đã gỡ hẳn khỏi code và `uv.lock` từ ticket 18, kiểm lại bằng
+  `uv pip list` (không còn gói `litellm`).
 - Embedding chưa ghim revision (`embed_index.EMBED_MODEL`); `ask_jev` tạo `httpx.AsyncClient` mỗi lượt (`ponytail:`).
 
 ## 5. Quy ước phiên sau

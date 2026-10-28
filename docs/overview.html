@@ -112,8 +112,8 @@
       </div>
       <div class="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
         <p class="text-xs font-mono text-slate-500">3 · LLM</p>
-        <p class="mt-1 font-semibold text-white">CLIProxyAPI + httpx</p>
-        <p class="mt-1 text-sm text-slate-400">Mọi model qua một endpoint OpenAI-compatible tự host (ADR-0027); app gọi bằng httpx, không SDK (ticket 18); JSON theo schema, <code>usage.cost</code></p>
+        <p class="mt-1 font-semibold text-white">OpenRouter + httpx</p>
+        <p class="mt-1 text-sm text-slate-400">Mọi model gọi thẳng OpenRouter bằng httpx, không SDK, không proxy tự host (ADR-0028); ghim provider chỉ cho lượt đo; JSON theo schema, <code>usage.cost</code></p>
       </div>
       <div class="rounded-xl border border-slate-700 bg-slate-800/50 p-4">
         <p class="text-xs font-mono text-slate-500">4 · STORAGE</p>

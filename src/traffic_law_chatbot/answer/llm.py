@@ -2,18 +2,19 @@
 
 Mọi quyết định của một lần gọi nằm ở đây: model hiệu dụng, prompt theo model, chuyển
 model dự phòng tuần tự, usage và chi phí.
-Đổi model thì đổi luôn prompt (chỉ app biết prompt theo model, ADR-0022), nên không dùng
-fallback ngầm của LiteLLM Router.
+Đổi model thì đổi luôn prompt (chỉ app biết prompt theo model, ADR-0022), nên không có
+router tự chọn model.
 
 `fallbacks` rỗng (mặc định) = single-model: harness đo RQ1–RQ3 gọi đúng một model; chỉ
 API truyền `LLM_FALLBACK_MODELS`.
 
-Mọi model đi qua CLIProxyAPI (endpoint OpenAI-compatible) bằng httpx, không qua SDK
-(ticket 18, addendum ADR-0007); ghim nhà cung cấp nằm ở `payload.override` của proxy
-theo alias (`cliproxy/config.example.yaml`), không ở app.
+Mọi model đi thẳng OpenRouter (`https://openrouter.ai/api/v1`) bằng httpx, không qua SDK
+trung gian (ADR-0028). Ghim nhà cung cấp chỉ dùng cho lượt đo RQ (harness truyền
+`pin_providers`), sản phẩm để OpenRouter tự chọn.
 
-Env (chỉ đọc `os.environ`, không tự đọc `.env`): `OPENAI_BASE_URL`, `OPENAI_API_KEY`,
-`LLM_MODEL` (khi `model` để trống; dạng `openai/<alias>` được giữ từ thời LiteLLM).
+Env (chỉ đọc `os.environ`, không tự đọc `.env`): `OPENROUTER_API_KEY`, `LLM_MODEL` (khi
+`model` để trống), `LLM_BASE_URL` (mặc định endpoint OpenRouter), `LLM_<VAI>_EFFORT`
+(`reasoning.effort`, để trống = không gửi).
 """
 
 from __future__ import annotations
@@ -45,13 +46,14 @@ logger = logging.getLogger(__name__)
 MAX_TOKENS = {"analyzer": 2048, "generator": 4096}
 
 
-# Ngang mặc định 600 s của LiteLLM trước đây; API tự cắt lượt theo
-# REQUEST_TIMEOUT_SECONDS.
+# Ngang mặc định 600 s; API tự cắt lượt theo REQUEST_TIMEOUT_SECONDS.
 _HTTP_TIMEOUT = httpx.Timeout(600.0, connect=10.0)
+
+DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 
 
 class LLMHTTPError(RuntimeError):
-    """Proxy trả mã HTTP lỗi; `status_code` quyết định có chuyển model hay không."""
+    """Nguồn trả mã HTTP lỗi; `status_code` quyết định có chuyển model hay không."""
 
     def __init__(self, status_code: int, body: str) -> None:
         super().__init__(f"HTTP {status_code}: {body[:500]}")
@@ -59,10 +61,9 @@ class LLMHTTPError(RuntimeError):
 
 
 async def chat_completion(*, base_url: str | None = None, **payload) -> dict:
-    """`POST /chat/completions` của CLIProxyAPI; trả JSON dạng OpenAI."""
-    base = (base_url or os.environ.get("OPENAI_BASE_URL", "")).rstrip("/")
-    payload["model"] = payload["model"].removeprefix("openai/")
-    headers = {"Authorization": f"Bearer {os.environ.get('OPENAI_API_KEY', '')}"}
+    """`POST /chat/completions` của OpenRouter; trả JSON dạng OpenAI."""
+    base = (base_url or os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+    headers = {"Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', '')}"}
     async with httpx.AsyncClient(timeout=_HTTP_TIMEOUT) as http:
         resp = await http.post(
             f"{base}/chat/completions", json=payload, headers=headers
@@ -78,8 +79,7 @@ class Completion:
 
     `model`: `resp.model` — model THẬT đã trả lời (vd bản snapshot theo ngày, RQ3 cần);
     `None` khi provider không trả. Prompt chọn theo tên đã gọi, không theo trường này
-    (qua CLIProxyAPI, `resp.model` là slug upstream, vd `qwen/qwen3.7-flash`, không
-    phải alias).
+    (OpenRouter trả slug upstream, vd `qwen/qwen3.7-flash`).
     """
 
     text: str
@@ -125,13 +125,17 @@ async def complete(
     model: str | None = None,
     fallbacks: Sequence[str] = (),
     response_format: dict | None = None,
+    pin_providers: Sequence[str] = (),
 ) -> Completion:
     """Gọi LLM với prompt hệ thống của `role`; thử `model` rồi từng `fallbacks`.
 
+    `pin_providers`: ghim thứ tự nhà cung cấp và tắt fallback của OpenRouter — chỉ dùng
+    cho lượt đo RQ (số phải tái lập được).
     Lỗi không thuộc `is_fallback_error`, hoặc lỗi ở model cuối, thì ném ra ngoài.
     """
     primary = resolve_model(model)
     candidates = [primary, *(m for m in fallbacks if m != primary)]
+    effort = os.environ.get(f"LLM_{role.upper()}_EFFORT", "").strip()
     for idx, name in enumerate(candidates):
         prompt, prompt_sha256 = prompts.prompt_for(role, name)
         kwargs: dict = {
@@ -144,6 +148,13 @@ async def complete(
         }
         if response_format is not None:
             kwargs["response_format"] = response_format
+        if effort:
+            kwargs["reasoning"] = {"effort": effort}
+        if pin_providers:
+            kwargs["provider"] = {
+                "order": list(pin_providers),
+                "allow_fallbacks": False,
+            }
         try:
             resp = await chat_completion(**kwargs)
         except Exception as exc:

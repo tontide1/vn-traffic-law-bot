@@ -587,7 +587,7 @@ def llm_has_address(question: str) -> bool:
 
 
 def generate_llm(prompt: str, model: str, api_base: str | None) -> str:
-    """Một lượt gọi LLM qua CLIProxyAPI (temperature 0), thử lại lùi dần khi
+    """Một lượt gọi LLM qua OpenRouter (temperature 0), thử lại lùi dần khi
     nghẽn/quota."""
     import asyncio
 
