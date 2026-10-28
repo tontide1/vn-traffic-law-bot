@@ -179,7 +179,7 @@ def test_qdrant_gia_bi_ngat_thi_bang_chung_van_tra_va_danh_dau_chua_du(capsys):
     evidence = retriever.search(
         RT.Query.from_text("xe ô tô đường giao thông"), RT.VARIANTS["b0"]
     )
-    assert evidence.chunks  # không ném, không từ chối
+    assert evidence.chunks
     assert evidence.trace["startup"]["sources"]["qdrant"] is None
     assert evidence.trace["startup"]["complete"] is False
 

@@ -39,6 +39,9 @@ def retriever() -> Retriever:
 def conn():
     conn = _connect()
     migrate(conn)
+    # migrate đã commit: mở sẵn transaction ngoài để `conn.transaction()` trong app
+    # thành savepoint, nếu không nó COMMIT thật và rollback cuối test không dọn được.
+    conn.execute("SELECT 1")
     try:
         yield conn
     finally:

@@ -106,7 +106,7 @@ def test_bang_hieu_luc_tuong_lai_tren_ban_corpus_chot(corpus, documents):
         )
         assert note is not None, row["provision_id"]
         assert note["effective_from"] == row["effective_from"]
-        assert note["chunk_id"], row["provision_id"]  # đi kèm một chunk thật
+        assert note["chunk_id"], row["provision_id"]
         after = corpus.search(query, past)
         assert not [
             note for note in after.notes if note["kind"] == RT.NOTE_EFFECTIVE_FROM

@@ -508,8 +508,6 @@ def classify_text_blocks(
         # Đoạn không đánh số (kể cả đoạn trích nội dung văn bản bị sửa đổi)
         # thuộc provision sâu nhất đang chứa nó.
         if quoted[i]:
-            # Nội dung văn bản bị sửa đổi (trích dẫn trong chỉ thị sửa đổi): gắn
-            # vào provision đang mở, không sinh ID.
             owner = _paragraph_owner(i)
             out.append(
                 {

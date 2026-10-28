@@ -32,7 +32,7 @@ import psycopg
 
 from traffic_law_chatbot.answer import jev
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
-from traffic_law_chatbot.api import auth, config
+from traffic_law_chatbot.api import admin, auth, config, documents
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
 from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
@@ -141,6 +141,8 @@ def create_app(
     app.state.jev_gate = jev_gate or jev.from_env()
     app.state.background_tasks = set()
     app.include_router(auth.router)
+    app.include_router(admin.router)
+    app.include_router(documents.router)
 
     def _get_semaphore() -> asyncio.Semaphore:
         sem = getattr(app.state, "semaphore", None)
@@ -227,7 +229,6 @@ def create_app(
     async def chat_sse(chat_req: ChatRequest, request: Request) -> Response:
         sem = _get_semaphore()
 
-        # 1. Non-blocking check N request đồng thời
         if sem.locked():
             return Response(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -391,7 +392,6 @@ def create_app(
                     },
                 )
 
-            # 5. Xử lý hỏi đáp qua SSE với Queue riêng mỗi request
             parsed_history: list[tuple[str, str]] = []
             if conversation_id is not None and chat_req.conversation_id is not None:
                 parsed_history = _account_history(conversation_id)
@@ -402,13 +402,13 @@ def create_app(
 
             queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
             # Sự kiện có nội dung (không phải tiến trình) để lưu lượt của tài khoản.
-            kept: list[tuple[str, dict[str, Any]]] = []
+            saved_events: list[tuple[str, dict[str, Any]]] = []
 
             # on_event KHÔNG chuyển tiếp done của lõi;
             # task tự đẩy done kèm trace_id sau khi insert_trace (B1, B2, M1)
             def on_event(name: str, payload: dict[str, Any]) -> None:
                 if name in ("evidence", "answer", "refusal"):
-                    kept.append((name, payload))
+                    saved_events.append((name, payload))
                 if name != "done":
                     queue.put_nowait((name, payload))
 
@@ -446,12 +446,12 @@ def create_app(
                         is_timeout = True
                         error_msg = f"Timeout {timeout_sec} s"
                         err = {"message": SAMPLE_LOI, "reason": "timeout"}
-                        kept.append(("error", err))
+                        saved_events.append(("error", err))
                         queue.put_nowait(("error", err))
                     except Exception as exc:
                         error_msg = f"{type(exc).__name__}: {exc}"
                         err = {"message": SAMPLE_LOI, "reason": "loi_he_thong"}
-                        kept.append(("error", err))
+                        saved_events.append(("error", err))
                         queue.put_nowait(("error", err))
 
                     latency_ms = int((time.perf_counter() - started) * 1000)
@@ -495,7 +495,7 @@ def create_app(
                         account_id=account_id,
                     )
                     _try_save_turn(
-                        conversation_id, question, status_str, trace_id, kept
+                        conversation_id, question, status_str, trace_id, saved_events
                     )
 
                     queue.put_nowait(

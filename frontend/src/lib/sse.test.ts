@@ -21,7 +21,7 @@ describe("parser SSE", () => {
     const got = [];
     for await (const ev of readSse(streamOf(parts))) got.push(ev);
 
-    expect(got.map((e) => e.event)).toEqual(["analyzing", "evidence", "answer", "done"]); // comment + sự kiện lạ bị bỏ
+    expect(got.map((e) => e.event)).toEqual(["analyzing", "evidence", "answer", "done"]);
     expect(got[1]).toMatchObject({ data: { degraded: true, degraded_reason: "dense_down" } });
     expect(got[2]).toMatchObject({ data: { text: "Kết luận: phạt [1]" } });
     expect(got[3]).toEqual({ event: "done", data: { status: "answer", trace_id: 42 } });

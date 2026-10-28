@@ -43,8 +43,6 @@ from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunk
 from traffic_law_chatbot.retrieval.embed_index import COLLECTION
 from traffic_law_chatbot.retrieval.retriever import Query, Retriever, VARIANTS
 
-# Mọi biến thể (kể cả `s1`/`b2s1`/`r1`/`r2`) chạy qua **bộ truy hồi dùng chung**
-# (ticket P3-13); không còn đường ghép thứ hai.
 __all__ = [
     "corpus_meta",
     "rerank_base",

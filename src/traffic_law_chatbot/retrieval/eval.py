@@ -182,9 +182,6 @@ def hits_of(
     }
 
 
-# --- metric -----------------------------------------------------------------
-
-
 def dedupe_provisions(ranked: Sequence[str]) -> list[str]:
     """Khử trùng provision giữ thứ tự (đơn vị chunk, ticket P3-09)."""
     return list(dict.fromkeys(ranked))

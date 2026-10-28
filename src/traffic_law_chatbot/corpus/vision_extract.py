@@ -128,7 +128,7 @@ def extracted_table_labels(body: str) -> list[str]:
             continue
         candidate = lines[previous].strip()
         if candidate.startswith("#"):
-            continue  # dòng tiêu đề, không phải nhãn bảng
+            continue
         for match in _BODY_LABEL_RE.finditer(candidate):
             if match.group(1) not in labels:
                 labels.append(match.group(1))

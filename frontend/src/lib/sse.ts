@@ -66,9 +66,7 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
     if (!KNOWN.has(event)) return;
     try {
       queue.push({ event, data: JSON.parse(data) } as SseEvent);
-    } catch {
-      /* payload hỏng: bỏ */
-    }
+    } catch {}
   });
   const reader = body.getReader();
   try {

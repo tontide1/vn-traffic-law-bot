@@ -1,4 +1,4 @@
-import { ChevronRight, MessageSquare, PanelLeftClose, Plus, Search, Settings, User } from "lucide-react";
+import { ChevronRight, MessageSquare, PanelLeftClose, Plus, Search, Settings, ShieldCheck, User } from "lucide-react";
 import { groupByDay } from "../lib/history";
 import type { Account } from "../lib/account";
 import type { Conversation } from "../lib/types";
@@ -13,9 +13,11 @@ interface Props {
   onClose: () => void;
   /** Guest: mở đăng nhập; tài khoản: mở Cài đặt. */
   onAccount: () => void;
+  /** Chỉ hiện với tài khoản admin. */
+  onAdmin: () => void;
 }
 
-export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAccount }: Props) {
+export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAccount, onAdmin }: Props) {
   return (
     <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-surface border-r border-line flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
@@ -60,6 +62,12 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
           </div>
           <ChevronRight className="w-4 h-4 shrink-0 text-ink-ghost" />
         </button>
+        {account?.is_admin && (
+          <button type="button" onClick={onAdmin} className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-ink-mute text-[13px] font-semibold">
+            <div className="flex items-center gap-2.5"><ShieldCheck className="w-4 h-4 text-ink-faint" /><span>Quản trị</span></div>
+            <ChevronRight className="w-4 h-4 text-ink-ghost" />
+          </button>
+        )}
         <span title={account ? undefined : "Đăng nhập để đổi mật khẩu"} className="block">
           <button type="button" disabled={!account} onClick={onAccount} className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-ink-mute text-[13px] font-semibold disabled:cursor-not-allowed">
             <div className="flex items-center gap-2.5"><Settings className="w-4 h-4 text-ink-faint" /><span>Cài đặt</span></div>

@@ -5,7 +5,7 @@ import type { Conversation, SseEvent, Turn } from "./types";
 
 export interface Account { email: string; is_admin: boolean }
 
-async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },

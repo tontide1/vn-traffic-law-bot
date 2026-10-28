@@ -199,3 +199,56 @@ def turns_of(conn, conversation_id: int) -> list[dict]:
                 answer=row["content"], trace_id=row["trace_id"], payload=row["payload"]
             )
     return turns
+
+
+def list_accounts(conn) -> list[dict]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT id, email, is_admin, locked, created_at FROM accounts ORDER BY id"
+        )
+        return list(cur.fetchall())
+
+
+def set_locked(conn, account_id: int, locked: bool) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE accounts SET locked = %s WHERE id = %s", (locked, account_id)
+        )
+
+
+def list_traces(conn, *, status: str | None, limit: int, offset: int) -> list[dict]:
+    """Trace mới nhất trước; `status` trống = mọi trạng thái. Không lấy `ip_hmac`."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT id, created_at, account_id, status, intent, degraded,"
+            " cost_usd::float8 AS cost_usd, latency_ms,"
+            " detail->>'cau_hoi_tho' AS cau_hoi"
+            " FROM traces WHERE (%s::text IS NULL OR status = %s)"
+            " ORDER BY created_at DESC, id DESC LIMIT %s OFFSET %s",
+            (status, status, limit, offset),
+        )
+        return list(cur.fetchall())
+
+
+def list_feedback(conn, *, limit: int, offset: int) -> list[dict]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT f.id, f.trace_id, f.rating, f.note, f.created_at,"
+            " t.status, t.intent, t.detail->>'cau_hoi_tho' AS cau_hoi"
+            " FROM feedback f JOIN traces t ON t.id = f.trace_id"
+            " ORDER BY f.id DESC LIMIT %s OFFSET %s",
+            (limit, offset),
+        )
+        return list(cur.fetchall())
+
+
+def cost_by_day(conn, *, days: int) -> list[dict]:
+    """Số lượt và tổng chi phí theo ngày giờ Việt Nam, mới nhất trước."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day,"
+            " COUNT(*) AS turns, COALESCE(SUM(cost_usd), 0)::float8 AS cost_usd"
+            " FROM traces GROUP BY day ORDER BY day DESC LIMIT %s",
+            (days,),
+        )
+        return list(cur.fetchall())

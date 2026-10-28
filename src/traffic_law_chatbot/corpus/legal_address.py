@@ -88,10 +88,7 @@ class CurrentPosition:
 
 @dataclass(frozen=True)
 class AtomicTarget:
-    (
-        """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
-        """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
-    )
+    """Một đích nguyên tử: đúng một provision đích (hoặc null)."""
 
     span: str  # đoạn text gốc
     start: int  # vị trí đoạn trong text nguồn
@@ -613,7 +610,7 @@ def _parse_sentence(
                     nay,
                 )
             )
-        else:  # dieu
+        else:
             if id(h) in governed_dieu:
                 continue  # chỉ là phạm vi của các khoản, không tính đích riêng
             article = current.article if h.value.lower() == "này" else h.value

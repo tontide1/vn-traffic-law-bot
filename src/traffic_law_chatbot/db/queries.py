@@ -33,3 +33,16 @@ def relations_of(conn, provision_id: str) -> list[dict]:
             (provision_id,),
         )
         return list(cur.fetchall())
+
+
+def list_documents(conn) -> list[dict]:
+    """Mọi văn bản của Bản corpus đang nạp (không lọc `is_index`: văn bản chỉ được
+    tra cứu qua VBHN vẫn là văn bản của corpus)."""
+    # 12 văn bản có `title` = '' (không phải NULL) nên phải NULLIF, nếu không tên rỗng.
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT doc_id, number AS so_hieu,"
+            " COALESCE(NULLIF(btrim(title), ''), label) AS ten,"
+            " status AS trang_thai FROM documents ORDER BY doc_id"
+        )
+        return list(cur.fetchall())

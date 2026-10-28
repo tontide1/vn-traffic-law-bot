@@ -141,7 +141,6 @@ def test_lan_dau_truot_lan_hai_qua_thi_khong_canh_bao(monkeypatch, retriever):
 
     assert result.status == "answer" and result.errors == ()
     assert result.text == DUNG
-    # Prompt sinh lại có kèm bản nháp và danh sách lỗi cụ thể
     assert [p["loai"] for p in _payload_guis(calls[-1])["loi"]] == ["con_so_khong_khop"]
     assert _payload_guis(calls[-1])["ban_nhap"] == SAI
     assert [g["kiem"]["passed"] for g in result.trace["generations"]] == [False, True]
@@ -163,7 +162,6 @@ def test_hai_lan_truot_thi_canh_bao_kem_vi_tri(monkeypatch, retriever):
     result, events = _luot(retriever)
 
     assert result.status == "answer_warning"
-    # Vị trí lỗi trỏ đúng con số trượt trong văn bản trả cho người dùng
     assert [result.text[e.start : e.end] for e in result.errors] == ["7.000.000 đồng"]
     assert events[-2][0] == "answer"
     assert events[-2][1]["status"] == "answer_warning"
@@ -205,7 +203,7 @@ def test_khong_truy_hoi_truong_hop_khong_tra_luat(monkeypatch, y_dinh, status, s
     # Câu chữ cố định do UI render: lõi chỉ trả trạng thái, `text` rỗng
     assert (result.status, result.text) == (status, "")
     assert len(calls) == 1  # chỉ analyzer, không gọi generator
-    assert retriever.queries == []  # không truy hồi
+    assert retriever.queries == []
     assert [name for name, _ in events] == ["analyzing", su_kien, "done"]
     assert events[1][1]["status"] == status
 
@@ -392,7 +390,7 @@ def test_cau_co_dinh_qua_cong_khong_sinh_lai(monkeypatch):
     assert (result.status, result.text) == ("answer", CHUA_CO_CAN_CU)
     assert len(calls) == 2  # không sinh lại
     assert [p for name, p in events if name == "evidence"][0]["degraded"] is True
-    assert "chan_boi" not in result.trace  # lượt không bị lớp nào chặn
+    assert "chan_boi" not in result.trace
     assert [name for name, _ in events][-2:] == ["answer", "done"]
 
 
