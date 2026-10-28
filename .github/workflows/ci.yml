@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   python:
-    runs-on: ubuntu-latest
+    # Ghim 24.04: `ubuntu-latest` chuyển sang 26.04 tháng 11/2026 (README runner-images).
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
       # Khớp mặc định của db/dsn.py nên không cần env POSTGRES_*.
@@ -37,11 +38,14 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --extra dev
+      # Parser PDF gọi pdfinfo của poppler-utils; thiếu là ~18 test đỏ.
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: uv run ruff check .
       - run: uv run pytest -m "not integration" -q --durations=15
 
   frontend:
-    runs-on: ubuntu-latest
+    # 1 vCPU trong container: job này không cần Docker và chạy ~25 s, dưới trần 15 phút.
+    runs-on: ubuntu-slim
     timeout-minutes: 15
     defaults:
       run:

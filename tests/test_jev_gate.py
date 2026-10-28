@@ -391,7 +391,7 @@ def test_sse_di_tat_evidence_co_cau_truc_va_khong_goi_llm(monkeypatch):
     ev = events[1][1]
     assert [set(c) for c in ev["chunks"]] == [set(c) for c in ev_pipeline["chunks"]]
     assert events[2][1]["status"] == "answer" and events[2][1]["text"] == rec.text
-    assert events[3][1] == {"status": "answer", "trace_id": 1}
+    assert events[3][1] == {"status": "answer", "trace_id": 1, "conversation_id": None}
     assert db.traces[0]["detail"]["jev"]["nhanh"] == "di_tat"
 
 
