@@ -82,10 +82,11 @@ async def generate(
     draft: str | None = None,
     model: str | None = None,
     fallbacks: Sequence[str] = (),
+    pin_providers: Sequence[str] = (),
 ) -> Generation:
     """Sinh một câu trả lời; lỗi gọi LLM hoặc văn bản rỗng thì ném ra ngoài.
 
-    `model`/`fallbacks`: xem `llm.complete` (ADR-0022).
+    `model`/`fallbacks`/`pin_providers`: xem `llm.complete` (ADR-0022).
     """
     done = await llm.complete(
         "generator",
@@ -102,6 +103,7 @@ async def generate(
         ),
         model=model,
         fallbacks=fallbacks,
+        pin_providers=pin_providers,
     )
     text = done.text.strip()
     if not text:

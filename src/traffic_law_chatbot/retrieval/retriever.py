@@ -1267,9 +1267,11 @@ class Retriever:
     ) -> "Retriever":
         """Dựng từ artifact của Bản corpus (tệp chunk sẵn sàng index, ADR-0008).
 
-        `sources` là các nguồn ngoài để kiểm mã Bản corpus lúc khởi động (ticket P3-10);
-        mặc định `{}` nên test/fixture không cần Qdrant hay PG (sản phẩm truyền
-        `sources=startup.LIVE_SOURCES`). `dense_url`/`dense_collection` là cặp Qdrant
+        `sources` là các nguồn ngoài để kiểm mã Bản corpus lúc khởi động (ticket P3-10).
+        Mặc định (`None`): dùng `startup.LIVE_SOURCES` khi đọc **artifact đã commit** —
+        đường chạy thật — nên quên truyền vẫn kiểm đủ ba nguồn; fixture/tệp tạm thì để
+        `{}` để test không cần Qdrant hay PG (truyền tường minh khi cần khác).
+        `dense_url`/`dense_collection` là cặp Qdrant
         của lượt đo (ticket P3-13): harness truyền cờ `--url`/`--collection`, để trống
         thì bước `dense` lấy mặc định — số đo cũ không đổi.
 
@@ -1277,6 +1279,10 @@ class Retriever:
         `relations.jsonl` của cùng artifact; thiếu `provisions.jsonl` thì `address`
         là `None` và bước `s1` báo lỗi rõ khi được chọn.
         """
+        directory = artifacts or build.COMMITTED
+        if sources is None:
+            live = Path(directory).resolve() == build.COMMITTED.resolve()
+            sources = startup.LIVE_SOURCES if live else {}
         directory = artifacts or build.COMMITTED
         chunks, code = read_chunks(directory / CHUNKS_FILENAME)
         report = startup.verify(

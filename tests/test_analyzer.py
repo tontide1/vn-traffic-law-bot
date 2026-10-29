@@ -1,4 +1,4 @@
-"""Analyzer với LLM giả ở biên LiteLLM (ticket P4-04)."""
+"""Analyzer với LLM giả ở biên `llm.chat_completion` (ticket P4-04)."""
 
 import asyncio
 import hashlib

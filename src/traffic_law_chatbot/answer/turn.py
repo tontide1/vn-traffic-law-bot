@@ -196,6 +196,7 @@ async def answer_turn(
     always_rewrite: bool = False,
     model: str | None = None,
     fallbacks: Sequence[str] = (),
+    pin_providers: Sequence[str] = (),
     on_event: Callable[[str, dict], None] | None = None,
 ) -> TurnResult:
     """Trả lời một lượt hỏi; `mode="g0"` bỏ bước kiểm (chỉ dùng cho đo RQ3).
@@ -253,6 +254,7 @@ async def answer_turn(
         always_rewrite=always_rewrite,
         model=model,
         fallbacks=fallbacks,
+        pin_providers=pin_providers,
     )
     ms["analyzer"] = _ms(stamp)
     costs.append(analysis.cost)
@@ -374,6 +376,7 @@ async def answer_turn(
             degraded=evidence.degraded,
             model=model,
             fallbacks=fallbacks,
+            pin_providers=pin_providers,
         )
         ms["generator"] = _ms(stamp)
         costs.append(answer.cost)
@@ -418,6 +421,7 @@ async def answer_turn(
                         draft=answer.text,
                         model=model,
                         fallbacks=fallbacks,
+                        pin_providers=pin_providers,
                     )
                 except Exception as exc:
                     # Lần sinh lại lỗi: gửi **bản nháp lần 1** kèm lỗi kiểm của nó

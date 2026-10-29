@@ -497,14 +497,14 @@
             <div>
               <div class="flex items-center justify-between">
                 <span class="badge badge-wip">AI / MODELS IN-PROCESS</span>
-                <span class="text-xs font-mono text-emerald-400">ADR-0007, 0014</span>
+                <span class="text-xs font-mono text-emerald-400">ADR-0014, 0028</span>
               </div>
-              <p class="mt-2 font-bold text-white text-sm">Embed, Rerank &amp; LLM SDK</p>
+              <p class="mt-2 font-bold text-white text-sm">Embed, Rerank &amp; LLM</p>
               <ul class="mt-2 space-y-1.5 text-xs text-slate-300">
                 <li>• <code>BM25</code>: tự viết stdlib (ADR-0014)</li>
                 <li>• <code>Embedding</code>: AITeamVN (1024d)</li>
                 <li>• <code>Reranker</code>: AITeamVN / UIT-DSC</li>
-                <li>• <code>LiteLLM SDK</code>: Gọi Gemini / Ollama pinned version (ADR-0007)</li>
+                <li>• <code>OpenRouter</code>: một nguồn duy nhất, ghim provider khi đo (ADR-0028)</li>
               </ul>
             </div>
             <p class="mt-3 text-[11px] text-emerald-300 font-mono">Tuần tự hoá truy cập GPU qua queue</p>
@@ -593,8 +593,8 @@
           <!-- ADR 7..12 -->
           <div class="rounded-lg border border-amber-900/60 bg-amber-950/20 p-3">
             <span class="font-mono font-bold text-amber-400">ADR-0007</span>
-            <p class="font-semibold text-white mt-0.5">LiteLLM SDK pinned version &amp; sha</p>
-            <p class="text-amber-300/90 mt-1">Pin chặt mã băm trong uv.lock để phòng chống tấn công supply chain (bản mã độc 1.82.7/1.82.8).</p>
+            <p class="font-semibold text-white mt-0.5">LiteLLM SDK pinned version &amp; sha — đã gỡ</p>
+            <p class="text-amber-300/90 mt-1">Pin chặt mã băm trong uv.lock để phòng chống tấn công supply chain (bản mã độc 1.82.7/1.82.8). Gỡ SDK ngày 21/10/2026 (ticket 18): mọi lời gọi model đi qua CLIProxyAPI bằng httpx.</p>
           </div>
 
           <div class="rounded-lg border border-slate-800 bg-slate-900/60 p-3">

@@ -10,10 +10,11 @@ Nguồn **không truy cập được** (Qdrant/PG tắt) khác nguồn **lệch 
 08/10/2026): chỉ ghi cảnh báo và đánh dấu "kiểm chưa đủ" trong vết, KHÔNG từ chối;
 Qdrant tắt thì bộ truy hồi vào chế độ hạn chế (ticket 11). Chỉ lệch mã mới từ chối.
 
-`Retriever.build` gọi `verify` và đưa kết quả vào vết; nguồn ngoài (Qdrant/PG) do
-**người gọi truyền tường minh** qua `sources` (mặc định `{}` — chỉ kiểm artifact):
+`Retriever.build` gọi `verify` và đưa kết quả vào vết; nguồn ngoài (Qdrant/PG) khi
+`sources=None` (mặc định) lấy `LIVE_SOURCES` **nếu** artifact được dựng là bản đã commit
+(đường chạy thật), ngược lại dùng `{}` để fixture/tệp tạm không cần dịch vụ:
 
-- `Retriever.build()` (sản phẩm) truyền `sources=LIVE_SOURCES` để kiểm cả ba nguồn;
+- `Retriever.build()` không truyền gì ⇒ kiểm cả ba nguồn như sản phẩm;
 - fixture nhỏ và test không truyền gì nên **không cần dịch vụ** (user story 39), giữ
   `test_truy_hoi_khong_phu_thuoc_postgres` xanh: `pg_facts` chỉ được gọi khi có trong
   `sources`, nên `psycopg` không bao giờ bị nhập trong tiến trình truy hồi thuần.

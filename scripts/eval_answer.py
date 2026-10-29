@@ -44,7 +44,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from traffic_law_chatbot.answer import turn
+from traffic_law_chatbot.answer import llm, turn
 from traffic_law_chatbot.answer.citation_check import (
     check_citations,
     extract_legal_numbers,
@@ -175,6 +175,7 @@ async def run(
     artifacts: Path = build.COMMITTED,
     max_fallback_rate: float = 0.2,
     min_check: int = 5,
+    pin_providers: tuple[str, ...] = (),
 ) -> dict:
     """Chạy mọi (model × câu × chế độ) → `{model: {"rows": {mode: [...]}, ...}}`."""
     provisions = build.read_jsonl(artifacts / "provisions.jsonl")
@@ -205,6 +206,7 @@ async def run(
                     config=config,
                     mode=mode,
                     model=model,
+                    pin_providers=pin_providers,
                 )
                 row = _score(question, result, ctx)
                 rows[mode].append(row)
@@ -369,9 +371,15 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
     parser.add_argument(
         "--model",
         default="",
-        help="model cách ','; trống = LLM_MODEL (prompt/ghim provider theo model)",
+        help="model cách ','; trống = LLM_MODEL (prompt chọn riêng theo model)",
     )
     parser.add_argument("--modes", default="g0,g1")
+    parser.add_argument(
+        "--pin-provider",
+        default="",
+        action="append",
+        help="ghim thứ tự provider OpenRouter cho lượt đo (vd alibaba), cách ','",
+    )
     parser.add_argument("--variant", default="", help="trống = theo RETRIEVAL_PROFILE")
     parser.add_argument("--tier", default="")
     parser.add_argument("--limit", type=int, default=0)
@@ -396,11 +404,19 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
         raise SystemExit(
             f"biến thể lạ: {args.variant!r} (có: {','.join(sorted(VARIANTS))})"
         )
+    if llm.response_cache_headers():
+        raise SystemExit(
+            "APP_PROFILE=demo đang bật bộ đệm phản hồi OpenRouter: lượt HIT trả "
+            "usage=0 nên chi phí và latency đo sai. Chạy lại với APP_PROFILE=benchmark."
+        )
     config = VARIANTS[args.variant] if args.variant else turn.default_config()
     models: list[str | None] = [
         m.strip() for m in args.model.split(",") if m.strip()
     ] or [os.environ.get("LLM_MODEL") or None]
 
+    pin_providers = tuple(
+        p.strip() for raw in args.pin_provider for p in raw.split(",") if p.strip()
+    )
     retriever = retriever or Retriever.build(args.artifacts)
     try:
         results = asyncio.run(
@@ -412,6 +428,7 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
                 config=config,
                 artifacts=args.artifacts,
                 max_fallback_rate=args.max_fallback_rate,
+                pin_providers=pin_providers,
             )
         )
     except FallbackTooHigh as exc:

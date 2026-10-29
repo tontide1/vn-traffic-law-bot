@@ -27,3 +27,6 @@ Xem ADR-0027. Ghim `provider.order` + `allow_fallbacks: false` không còn do ap
 phòng tuần tự nằm ở `answer/llm.py` (`LLM_FALLBACK_MODELS`). Câu "mỗi nhà cung cấp chỉ một key; không lập nhiều tài khoản để
 cộng dồn quota free" bị bỏ: sản phẩm được pool key free và CLI/OAuth của chủ dự án và bạn bè có đồng ý, chỉ sau alias
 dự phòng (ranh giới ở ADR-0027). Phần còn lại (3 model, prompt riêng, gold một lần) giữ nguyên.
+
+**Addendum 29/10/2026 (bỏ CLIProxyAPI):** ghim nhà cung cấp không còn nằm ở proxy mà ở chính app, chỉ cho lượt đo
+(`scripts/eval_answer.py --pin-provider`); sản phẩm để OpenRouter tự chọn. Xem ADR-0028.
