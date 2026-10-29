@@ -55,15 +55,11 @@ reload; trace ghi vào PG thật (`traces` 1 dòng, `detail.cau_hoi_tho` + `mode
 độ hạn chế, 429 bận/hết hạn mức, hết ngân sách. ⇒ **ô "Chạy thật" vẫn CHƯA tick** (mới đạt luồng chính + banner
 timeout).
 
-**Phát hiện (không sửa ở ticket này):**
-1. **Luồng chính có thể timeout thật:** `gemini-3.8-flash-low` (OAuth Antigravity) mất 57–131 s cho 1 lượt; log proxy ghi
-   `499` ở 56–57 s hai lần ⇒ `REQUEST_TIMEOUT_SECONDS=60` (`api/config.py:32`) cắt lượt, UI hiện "Trợ lý chưa trả lời kịp"
-   + "Gửi lại" (đã chụp). Đổi tạm sang `gemini-3.5-flash-lite` thì lượt xong ~40 s và có trích dẫn.
-2. **Câu gợi ý "cà vẹt xe đi Campuchia" không có căn cứ trong corpus:** trace cho thấy `rrf` trộn `bm25`+`dense` ra
-   `58/VBHN-BXD`, `41/VBHN-BCA`, `71/2025/TT-BXD`… và corpus **không có** Thông tư 24/2023/TT-BCA (đăng ký, cấp biển số).
-   "không tìm thấy căn cứ" ở đây là **đúng** theo thiết kế, nhưng câu gợi ý đang dạy người dùng hỏi thứ hệ không trả lời được.
-3. **Trích dẫn đúng định dạng nhưng sai khoản:** câu hỏi về `Điều 7 khoản 7 điểm c` 168/2024 nhận câu trả lời trích
-   `[3] Khoản 13 Điều 7` (bảng trừ điểm GPLX) — generator chọn căn cứ sai trong 10 điều khoản đã lấy.
+**Phát hiện lúc chạy với model cũ — đã xử lý, giữ lại chỉ để tra vết:**
+1. Timeout lượt: đã nâng `REQUEST_TIMEOUT_SECONDS` 60 → 180 s; model cũ (OAuth Antigravity) cũng không còn dùng.
+2. Câu gợi ý "cà vẹt xe đi Campuchia": câu do LLM sinh trộn hai khái niệm; nguyên nhân gốc + câu viết lại ở ticket 17.
+3. ~~Trích dẫn đúng định dạng nhưng sai khoản~~ — **do model cũ, không phải lỗi pipeline**: chạy lại 29/10 với
+   `deepseek/deepseek-v4.1-flash-1017` trả đúng `Điều 7 Khoản 7 Điểm c` (ticket 17, Comments 29/10).
 
 ### 19/10/2026 — Hai việc mở từ HANDOFF §8
 

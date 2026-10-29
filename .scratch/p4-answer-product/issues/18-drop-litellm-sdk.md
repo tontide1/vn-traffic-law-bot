@@ -15,7 +15,7 @@ không định giá được `openai/<alias>`.
 - [x] Gỡ `litellm` khỏi `pyproject.toml`/`uv.lock`; xoá `scripts/litellm_spike.py` (spike P0 đã xong);
       `scripts/make_devset.py` đổi sang `llm.chat_completion`.
 - [x] Addendum ADR-0007 + ADR-0027; đồng bộ PLAN/HANDOFF.
-- [ ] Chạy thật 1 lượt trên Arch qua proxy (chưa làm được trên Ubuntu).
+- [x] Chạy thật 1 lượt trên Arch (29/10/2026, OpenRouter trực tiếp — proxy đã bỏ theo ADR-0028).
 
 **Rủi ro:** đổi lớp gọi model trước gold — phải chạy thật lại trước khi đo.
 
@@ -36,3 +36,17 @@ không định giá được `openai/<alias>`.
 - Kiểm: `pytest -m "not integration"` llm/analyzer/generator/answer_turn/api_sse/eval_answer/injection_redteam/jev_gate/
   address_lookup **127 passed**; `test_make_devset` 24 passed; `ruff check .` sạch.
 - Lưu ý: `uv remove` sync lại môi trường không kèm extra ⇒ trên Arch chạy `uv sync --extra dev --extra embed` trước.
+
+### 29/10/2026 — Chạy thật trên Arch (OpenRouter trực tiếp)
+
+Proxy đã bỏ 29/10 (`a3e230c`, ADR-0028) nên "qua proxy" nay là gọi thẳng OpenRouter; phần SDK thì đã gỡ từ ticket này.
+
+- Lượt thật đầu tiên đi qua `answer/llm.chat_completion` (httpx): analyzer `finish_reason=stop` (1.168 → 329 token,
+  reasoning 289), generator `stop` (4.912 → 632 token, reasoning 302) ⇒ không chạm trần `MAX_TOKENS`, không bị cắt.
+- `usage.cost` có ở mọi lượt và `chi_phi.total_usd` cộng đúng: lượt mẫu $0.001197 = analyzer $0.000176 + generator
+  $0.001021, `cost_unknown=false`.
+- `is_fallback_error` không kích hoạt lần nào (eval 5 câu: fallback analyzer 0/5), nên chưa có dịp kiểm chuyển model
+  dự phòng bằng lỗi thật — chỉ mới kiểm bằng `httpx.MockTransport` (429/402/401/403/503).
+- Chi phí/latency thật của model này: $0.00134/câu (g0), $0.00115/câu (g1); p50 10,0 s / 5,6 s; p95 16,5 s / 13,9 s.
+- Liên quan: bộ đệm phản hồi OpenRouter (`a946fe3`) chỉ bật khi `APP_PROFILE=demo`; `eval_answer.py` từ chối chạy nếu
+  bộ đệm đang bật để số đo chi phí/latency không bị nhiễu.

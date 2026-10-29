@@ -45,3 +45,32 @@ quyết có viết lại câu hay không); đo lại bảng ablation.
   **182 passed**; `ruff check src tests` sạch; frontend `tsc --noEmit` sạch, `vitest run` 12 passed.
 - `REQUEST_TIMEOUT_SECONDS` mặc định 60 → 180 s (`api/config.py`, `.env.example`, spec, PLAN P5 nginx) — phát hiện 1 của 08.
 - Chưa tick ô cuối: cần Arch + Qdrant + proxy.
+
+### 29/10/2026 — Chạy thật trên Arch (OpenRouter trực tiếp, Qdrant + PG thật)
+
+Hạ tầng dựng lại từ đầu phiên này: PG 32 040 provision, Qdrant 3 190 điểm, `startup.verify` = `complete: true`
+(ba nguồn cùng `2026-10-08@bfc575b04422`). Model `deepseek/deepseek-v4.1-flash-1017`, biến thể `b2s1s3a`, không Jev.
+
+- **Câu địa chỉ — ĐẠT phần nội dung:** "Điều 7 khoản 7 điểm c Nghị định 168/2024 quy định xử phạt gì?" → bằng chứng có
+  `Điều 7 Khoản 7 — 168/2024/NĐ-CP` qua bước `s1`, câu trả lời trích `[3] Điều 7 Khoản 7` (4.000.000–6.000.000 đồng) +
+  `[4] Điều 7 Khoản 13` (trừ 4 điểm GPLX), 0 lỗi kiểm. Lỗi "trích Khoản 13 thay vì khoản 7" (21/10, phát hiện 3 ticket 08)
+  **không tái hiện**.
+- **Không đạt đúng chữ:** bằng chứng này ở **hạng 3** (hạng 1–2 là `Điều 19 Khoản 14 — 238/2026`, `Điều 48 Khoản 1 Điểm a
+  — 168/2024`), không phải "bằng chứng đầu" như ô kiểm. Chủ dự án quyết: chấp nhận hạng 3 để tick, hay mở việc xếp hạng S1.
+- **Câu gợi ý mới KHÔNG đạt:** "Nộp đủ hồ sơ thì mấy ngày được cấp giấy phép liên vận cho xe đi Campuchia?" (Home.tsx) →
+  "Chưa tìm thấy căn cứ … **đang có hiệu lực**; quy định trước đây là 01 ngày làm việc", trong khi `Điều 59 Khoản 7 —
+  58/VBHN-BXD` **có** trong bằng chứng ⇒ vấn đề là lọc hiệu lực (S3a), không phải S1.
+
+**Phát hiện mới — truy hồi trượt với câu diễn đạt tự nhiên (đúng loại RQ1 đo):**
+
+| Câu | Kết quả | Bằng chứng đầu |
+|---|---|---|
+| "Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?" | "chưa có quy định mức phạt với xe máy" (không tìm thấy căn cứ) | `Điều 8 Khoản 6 Điểm b — 168/2024` (xe đạp), `Điều 19 Khoản 4/12 — 238/2026` |
+| "Vượt đèn đỏ thì bị phạt thế nào?" (câu gợi ý #1 trang chủ) | "không tìm thấy căn cứ" | `Điều 19 Khoản 4 — 238/2026`, `Điều 6 Khoản 7 — 168/2024` (ô tô) |
+
+Cùng một nguyên nhân: không có địa chỉ pháp lý, từ vựng "vượt đèn đỏ" không khớp "không chấp hành hiệu lệnh của đèn tín
+hiệu giao thông", và `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc` (xe mô tô, 4–6 triệu) không lọt top 10. Ba câu gợi ý còn lại
+(bấm còi, phạt nguội, giấy phép liên vận) thì trả lời có trích dẫn.
+
+Đã thêm câu vào dev set: `docs/gold/devset-v1-bo-sung.jsonl` (gold `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`), ghi ở
+`docs/gold/devset-v1-report.md`. Chạy: `--gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-bo-sung.jsonl`.
