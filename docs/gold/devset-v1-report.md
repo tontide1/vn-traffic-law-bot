@@ -101,3 +101,17 @@ uv run python scripts/eval_retrieval.py \
 uv run python scripts/eval_retrieval.py \
   --gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-colloquial.jsonl --tier L2/colloquial --variant b0
 ```
+
+## Bổ sung tay (29/10/2026)
+
+- Tệp: `devset-v1-bo-sung.jsonl` — câu **không** sinh từ template hay LLM, thêm tay sau khi chạy thật với
+  `deepseek/deepseek-v4.1-flash-1017`: câu "Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?" truy hồi **trượt**
+  `Điều 7 Khoản 7 Điểm c` (10 bằng chứng chỉ có xe đạp/xe chuyên dùng) nên hệ trả "không tìm thấy căn cứ".
+- Gold: `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc` (Điều 7 = xe mô tô/xe gắn máy; khoản 7 = 4.000.000–6.000.000 đồng).
+  Kiểm trong artifact: `168/2024/NĐ-CP:Điều7` tiêu đề "…người điều khiển xe mô tô, xe gắn máy…".
+- Chạy lại `make_devset.py` **không** ghi vào tệp này (an toàn khi sinh lại dev set).
+- Chạy harness (hợp tệp bằng dấu phẩy):
+```bash
+uv run python scripts/eval_answer.py \
+  --gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-bo-sung.jsonl --limit 5
+```
