@@ -16,6 +16,7 @@
 - `docs/adr/`: quyết định đã chốt. Nếu thấy mâu thuẫn thì nêu rõ, không âm thầm override.
 - `docs/corpus/candidates.md`: danh sách văn bản; chỉ ingest văn bản đã được đánh dấu ✅.
 - `MEMORY.md`: bài học và quy ước. Đọc khi bắt đầu phiên; thêm vào ngay khi rút ra một bài học mới (không ghi lịch sử phiên).
+- `docs/GUIDE_IMPECCABLE.md`: workflow skill thiết kế `impeccable` cho `frontend/` (init, lệnh, detector, cập nhật). Đọc trước khi sửa UI.
 
 ## Reference (read-only)
 
