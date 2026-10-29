@@ -99,6 +99,23 @@ def test_ba_nguon_trung_thi_khoi_dong_binh_thuong():
     }
 
 
+def test_artifact_commit_mac_dinh_kiem_ca_ba_nguon(monkeypatch):
+    """Không truyền `sources` với artifact đã commit (đường chạy thật) ⇒ mặc định kiểm
+    cả Qdrant và PG; quên truyền cũng không lọt cổng khởi động."""
+    monkeypatch.setattr(
+        startup,
+        "LIVE_SOURCES",
+        {
+            "qdrant": lambda: _facts(REAL_CODE),
+            "pg": lambda: _facts(REAL_CODE),
+        },
+    )
+    check = RT.Retriever.build().startup
+    assert check["complete"] is True
+    assert check["sources"]["qdrant"] == REAL_CODE
+    assert check["sources"]["pg"] == REAL_CODE
+
+
 def test_ma_ban_corpus_co_trong_vet_moi_bang_chung_khong_can_dich_vu():
     """Mặc định (không nguồn ngoài): vẫn ghi mã + "kiểm chưa đủ", không cần dịch vụ."""
     retriever = RT.Retriever.build(FIXTURE)
