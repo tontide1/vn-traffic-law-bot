@@ -14,7 +14,8 @@ trung gian (ADR-0028). Ghim nhà cung cấp chỉ dùng cho lượt đo RQ (harn
 
 Env (chỉ đọc `os.environ`, không tự đọc `.env`): `OPENROUTER_API_KEY`, `LLM_MODEL` (khi
 `model` để trống), `LLM_BASE_URL` (mặc định endpoint OpenRouter), `LLM_<VAI>_EFFORT`
-(`reasoning.effort`, để trống = không gửi).
+(`reasoning.effort`, để trống = không gửi), `APP_PROFILE` + `LLM_RESPONSE_CACHE_TTL`
+(bộ đệm phản hồi OpenRouter, chỉ bật ở profile `demo`).
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ __all__ = [
     "complete",
     "is_fallback_error",
     "resolve_model",
+    "response_cache_headers",
 ]
 
 logger = logging.getLogger(__name__)
@@ -51,6 +53,24 @@ _HTTP_TIMEOUT = httpx.Timeout(600.0, connect=10.0)
 
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 
+# Profile chạy app thật/demo. Chỉ profile này bật bộ đệm phản hồi của OpenRouter.
+CACHE_PROFILE = "demo"
+CACHE_TTL_ENV = "LLM_RESPONSE_CACHE_TTL"
+_CACHE_TTL = "3600"
+
+
+def response_cache_headers() -> dict[str, str]:
+    """Header bộ đệm phản hồi OpenRouter (replay nguyên request, không tính tiền).
+
+    Chỉ bật khi `APP_PROFILE=demo`: câu gợi ý và câu lặp của khách trả lại từ bộ đệm.
+    Profile benchmark (hoặc biến trống) phải tắt — lượt `HIT` trả `usage` = 0 nên số đo
+    chi phí và latency sẽ sai. TTL mặc định 3600 s (OpenRouter nhận 1–86400).
+    """
+    if os.environ.get("APP_PROFILE", "").strip().lower() != CACHE_PROFILE:
+        return {}
+    ttl = os.environ.get(CACHE_TTL_ENV, "").strip() or _CACHE_TTL
+    return {"X-OpenRouter-Cache": "true", "X-OpenRouter-Cache-TTL": ttl}
+
 
 class LLMHTTPError(RuntimeError):
     """Nguồn trả mã HTTP lỗi; `status_code` quyết định có chuyển model hay không."""
@@ -63,7 +83,10 @@ class LLMHTTPError(RuntimeError):
 async def chat_completion(*, base_url: str | None = None, **payload) -> dict:
     """`POST /chat/completions` của OpenRouter; trả JSON dạng OpenAI."""
     base = (base_url or os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
-    headers = {"Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', '')}"}
+    headers = {
+        "Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', '')}",
+        **response_cache_headers(),
+    }
     async with httpx.AsyncClient(timeout=_HTTP_TIMEOUT) as http:
         resp = await http.post(
             f"{base}/chat/completions", json=payload, headers=headers

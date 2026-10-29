@@ -159,3 +159,37 @@ def test_muc_thinking_lay_tu_env_theo_vai(monkeypatch):
 
     assert calls[0]["reasoning"] == {"effort": "low"}
     assert "reasoning" not in calls[1]
+
+
+def test_dem_phan_hoi_openrouter_chi_bat_o_profile_demo(monkeypatch):
+    """Biên HTTP: `APP_PROFILE=demo` gửi header bộ đệm + TTL; profile benchmark hoặc
+    biến trống thì không gửi — lượt HIT trả `usage` = 0 nên số đo chi phí sai."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "khoa-test")
+    monkeypatch.delenv("APP_PROFILE", raising=False)
+    monkeypatch.delenv("LLM_RESPONSE_CACHE_TTL", raising=False)
+    seen: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(dict(request.headers))
+        return httpx.Response(200, json=llm_json("ok", model="m"))
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+    )
+
+    asyncio.run(llm.complete("generator", "{}", model="m"))
+    monkeypatch.setenv("APP_PROFILE", "benchmark")
+    asyncio.run(llm.complete("generator", "{}", model="m"))
+    monkeypatch.setenv("APP_PROFILE", "demo")
+    asyncio.run(llm.complete("generator", "{}", model="m"))
+    monkeypatch.setenv("LLM_RESPONSE_CACHE_TTL", "600")
+    asyncio.run(llm.complete("generator", "{}", model="m"))
+
+    assert "x-openrouter-cache" not in seen[0]
+    assert "x-openrouter-cache" not in seen[1]
+    assert seen[2]["x-openrouter-cache"] == "true"
+    assert seen[2]["x-openrouter-cache-ttl"] == "3600"
+    assert seen[3]["x-openrouter-cache-ttl"] == "600"

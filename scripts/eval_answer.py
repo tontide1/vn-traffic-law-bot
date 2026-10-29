@@ -44,7 +44,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from traffic_law_chatbot.answer import turn
+from traffic_law_chatbot.answer import llm, turn
 from traffic_law_chatbot.answer.citation_check import (
     check_citations,
     extract_legal_numbers,
@@ -403,6 +403,11 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
     if args.variant and args.variant not in VARIANTS:
         raise SystemExit(
             f"biến thể lạ: {args.variant!r} (có: {','.join(sorted(VARIANTS))})"
+        )
+    if llm.response_cache_headers():
+        raise SystemExit(
+            "APP_PROFILE=demo đang bật bộ đệm phản hồi OpenRouter: lượt HIT trả "
+            "usage=0 nên chi phí và latency đo sai. Chạy lại với APP_PROFILE=benchmark."
         )
     config = VARIANTS[args.variant] if args.variant else turn.default_config()
     models: list[str | None] = [
