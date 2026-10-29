@@ -99,3 +99,4 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
   - Đổi các trường str có comment liệt kê giá trị hợp lệ sang `Literal`: `jev.py:262`, `legal_address.py` (AtomicTarget), `amendments.py:46-56`, `frontend/src/lib/types.ts` (`hieu_luc`, `CheckError.kind`). Trước khi đổi cần soát serialize JSON và tập giá trị thật trong corpus.
   - Fake LLM trong `test_answer_turn.py` ghi vai trò từng lần gọi (analyzer hay generator) thay cho comment.
   - Tách `retrieval/retriever.py` (~1.400 dòng) theo các bước S1/S2/S3a/S3b; chạy lại retrieval regression trên Arch.
+  - Không có CLI nạp PG từ artifact (`db.load_artifacts` chỉ được test gọi): dựng lại máy mới phải viết one-liner đọc code mới biết tham số (làm 29/10/2026). Thêm `scripts/load_pg_corpus.py` (đường dẫn artifact, in số hàng) sau freeze.
