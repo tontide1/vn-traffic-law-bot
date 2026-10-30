@@ -1411,9 +1411,9 @@ VARIANTS: dict[str, VariantConfig] = {
     ),
 }
 
-# Profile của sản phẩm (ADR-0020): `mac_dinh` chạy được trên CPU/nhiều máy, `gpu`
-# bật rerank. Việc chọn profile bằng cấu hình/bootstrap thuộc P4.
-PROFILES: dict[str, str] = {"mac_dinh": "b2s1s3a", "gpu": "r1s3a"}
+# Profile của sản phẩm (ADR-0020): `none_rerank` không bật rerank, `rerank` bật R1.
+# Cả hai đều chạy dense trên GPU — tên profile nói về rerank, không về thiết bị.
+PROFILES: dict[str, str] = {"none_rerank": "b2s1s3a", "rerank": "r1s3a"}
 
 # Biến thể mặc định của sản phẩm: ADR-0020 (hybrid + S1 + S3a, không rerank).
-DEFAULT_VARIANT = PROFILES["mac_dinh"]
+DEFAULT_VARIANT = PROFILES["none_rerank"]

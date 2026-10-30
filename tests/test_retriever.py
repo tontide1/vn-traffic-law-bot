@@ -203,8 +203,8 @@ def test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky():
         assert set(config.steps) <= set(RT.STEPS), config.name
     assert RT.VARIANTS["b0"].cap_structural == RT.BUDGET // 2
 
-    # Mặc định = hybrid + S1 + S3a, KHÔNG rerank/S2/S3b; profile `gpu` bật R1.
-    assert RT.DEFAULT_VARIANT == RT.PROFILES["mac_dinh"] == "b2s1s3a"
+    # Mặc định = hybrid + S1 + S3a, KHÔNG rerank/S2/S3b; profile `rerank` bật R1.
+    assert RT.DEFAULT_VARIANT == RT.PROFILES["none_rerank"] == "b2s1s3a"
     assert RT.VARIANTS[RT.DEFAULT_VARIANT].steps == (
         "bm25",
         "dense",
@@ -213,10 +213,14 @@ def test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky():
         "s3a",
     )
     assert {"rerank", "s2", "s3b"}.isdisjoint(RT.VARIANTS[RT.DEFAULT_VARIANT].steps)
-    gpu = RT.VARIANTS[RT.PROFILES["gpu"]]
-    assert "rerank" in gpu.steps and gpu.rerank == "r1"
+    rerank = RT.VARIANTS[RT.PROFILES["rerank"]]
+    assert "rerank" in rerank.steps and rerank.rerank == "r1"
     # Rerank chấm ứng viên **nội dung** rồi mới áp các bước cấu trúc (S1 > S3a).
-    assert gpu.steps.index("rerank") < gpu.steps.index("s1") < gpu.steps.index("s3a")
+    assert (
+        rerank.steps.index("rerank")
+        < rerank.steps.index("s1")
+        < rerank.steps.index("s3a")
+    )
 
 
 def test_buoc_chua_dang_ky_thi_loi(retriever):

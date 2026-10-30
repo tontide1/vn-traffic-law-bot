@@ -83,7 +83,7 @@ Một luồng: câu hỏi → analyzer (1 lần gọi LLM) → truy hồi → ge
 
 **Truy hồi trong sản phẩm**
 
-- Khởi động: `Retriever.build(..., sources=startup.LIVE_SOURCES)` (HANDOFF §C2); profile `mac_dinh` (`b2s1s3a`) hoặc `gpu` (`r1s3a`) chọn bằng biến môi trường (ADR-0020).
+- Khởi động: `Retriever.build(..., sources=startup.LIVE_SOURCES)` (HANDOFF §C2); profile `none_rerank` (`b2s1s3a`) hoặc `rerank` (`r1s3a`) chọn bằng biến môi trường (ADR-0020, amendment 30/10/2026).
 - Gọi trong threadpool, **một khoá toàn cục** bọc phần suy luận model (ADR-0005: một worker, model nạp một lần). LLM gọi bằng `httpx` thẳng OpenRouter (ADR-0028), không khoá.
 - Chế độ hạn chế: `Evidence.degraded` → sự kiện SSE và banner UI.
 

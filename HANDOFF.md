@@ -47,7 +47,8 @@ Working tree sạch, **6 commit chưa push**:
 
 1. **Quyết câu gợi ý #1 trang chủ** (`frontend/src/components/Home.tsx`): "Vượt đèn đỏ thì bị phạt thế nào?" là câu hệ
    **đang hỏng** (trả "không tìm thấy căn cứ" — truy hồi trượt `Điều7.Khoản7`, xem ticket 17 Comments 29/10). Sửa 1 dòng,
-   đổi sang câu đã kiểm ("bấm còi liên tục", "phạt nguội"). **Không** đổi `RETRIEVAL_PROFILE` sang `gpu` để "chữa":
+   đổi sang câu đã kiểm ("bấm còi liên tục", "phạt nguội"). **Không** đổi `RETRIEVAL_PROFILE` sang `rerank` (tên cũ `gpu`,
+   đổi 30/10 — ADR-0020 amendment) để "chữa":
    đã đo, `r1s3a` trả lời tự tin **sai loại xe** (6–8 triệu = xe máy chuyên dùng Điều 8).
 2. **Ticket 08** — chụp 4 banner còn thiếu (số trượt, chế độ hạn chế, 429 bận/hết hạn mức, hết ngân sách). Chạy profile
    benchmark khi test hạn mức để bộ đệm không che mất lỗi.
