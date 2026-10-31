@@ -74,3 +74,24 @@ hiệu giao thông", và `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc` (xe mô t�
 
 Đã thêm câu vào dev set: `docs/gold/devset-v1-bo-sung.jsonl` (gold `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`), ghi ở
 `docs/gold/devset-v1-report.md`. Chạy: `--gold docs/gold/devset-v1.jsonl,docs/gold/devset-v1-bo-sung.jsonl`.
+
+### 31/10/2026 — chốt 4 câu gợi ý trang chủ (đo trên app thật, `APP_PROFILE=benchmark`, model trong `.env`)
+
+Bật backend `uvicorn --factory traffic_law_chatbot.api:create_app` rồi gọi `POST /api/chat` (SSE) cho 8 câu ứng viên,
+đọc sự kiện `evidence` + `answer`. Cả 8 lượt đều `status=answer`, 10 chunk bằng chứng, 0 từ chối.
+
+| Câu | Kết quả | ms | Quyết |
+|---|---|---|---|
+| Vượt đèn đỏ thì bị phạt thế nào? | "Không tìm thấy căn cứ nêu mức phạt cụ thể đối với hành vi vượt đèn đỏ" | 117 988 | **bỏ** |
+| Nộp đủ hồ sơ … giấy phép liên vận xe đi Campuchia? | đúng 01 ngày làm việc (Điểm c khoản 7 Điều 59 **NĐ 158/2024**, bản trước sửa đổi) + cảnh báo provision đã bị sửa đổi | 36 750 | bỏ khỏi trang chủ (nội dung đúng nhưng vướng hiệu lực, không hợp câu mồi) |
+| Đi xe máy không đội mũ bảo hiểm bị phạt bao nhiêu? | 400 000–600 000 đồng | 19 436 | **thêm** |
+| Đi trong khu dân cư mà cứ bấm còi liên tục có bị phạt không? | cấm dùng còi liên tục; ô tô 800 000–1 000 000 đồng | 26 218 | giữ |
+| Bị camera ghi hình lỗi giao thông thì làm sao biết để nộp phạt nguội? | thông báo trong 10 ngày + tra Trang thông tin Cục CSGT | 71 753 | giữ |
+| Bị phạt nguội thì có được xem lại hình ảnh vi phạm không? | có quyền đề nghị xem thông tin/hình ảnh | 25 831 | **thêm** |
+| Cố ý làm hư hỏng đèn báo giao thông bị xử phạt thế nào? | 3–5 triệu cá nhân, 6–10 triệu tổ chức | 20 305 | dự phòng (không dùng) |
+| Xe độ còi kêu to quá mức cho phép bị phạt thế nào? | "Chưa tìm thấy mức phạt riêng" | 32 687 | **không dùng** |
+
+`frontend/src/components/Home.tsx`: thay 2 câu hỏng bằng 2 câu đã đo; 2 câu còn lại giữ nguyên.
+
+Ghi chú độ trễ: p95 của 8 lượt ~72 s, một lượt 118 s vẫn dưới `REQUEST_TIMEOUT_SECONDS=180` nhưng sát trần — cần theo
+dõi khi diễn tập demo (P5-01).
