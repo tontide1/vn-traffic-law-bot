@@ -3,10 +3,11 @@
 # Action ghim theo SHA (bài học supply-chain ở ADR-0007).
 name: ci
 
+# shortcut: chỉ chạy tay từ 31/10/2026 — bộ pytest tốn 20m39s nên push tài liệu cũng đốt
+# 21 phút. Bật lại `push: branches: [main]` sau freeze (kèm refactor C2: fixture corpus
+# scope="session", xem .scratch/p5-deploy/issues/02-ci-minimal.md). Chạy: `gh workflow run ci`.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

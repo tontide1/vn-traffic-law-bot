@@ -16,6 +16,14 @@ viết test riêng cho CI (AGENTS.md). Không làm CD: deploy PC nhà vẫn bằ
 
 ## Comments
 
+### 31/10/2026 — Tạm tắt trigger tự động (chủ dự án quyết, sau lần xanh đầu)
+
+`on:` chỉ còn `workflow_dispatch` (commit `chore(ci): tạm tắt trigger tự động`): mỗi lần push tốn 21m38s, kể cả push
+chỉ sửa tài liệu/`.scratch`. Vẫn chạy được bằng `gh workflow run ci`. Phân bổ thời gian đo được ở run `41170555885`:
+pytest **20m39s** / job `python` **21m34s** (phần còn lại: uv sync + apt poppler + ruff); `frontend` 36s.
+Nguyên nhân chính là 3 fixture dựng corpus ở scope `module` (~6 phút) + `test_two_corpus_builds_are_byte_identical`
+(4m08s) + verify devset (1m37s) ⇒ bật lại trigger nên đi kèm refactor C2 (`tests/conftest.py`, fixture `scope="session"`).
+
 ### 31/10/2026 — Lần chạy đầu xanh (Arch, sau khi push 4 commit)
 
 Run `41170555885`, commit `4a04547`, kết luận **success**, tổng **21m38s** (04:56:18 → 05:17:56Z).
