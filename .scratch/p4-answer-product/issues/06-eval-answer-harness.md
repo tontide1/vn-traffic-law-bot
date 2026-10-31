@@ -48,6 +48,15 @@ và tách khỏi `chan_boi` (cổng chặn ≠ model bỏ cuộc). Test: `test_d
 nhưng bảng gold RQ3 giờ đọc được đúng kiểu hỏng "bỏ cuộc dù có bằng chứng" — tập trung ở câu hỏi con số.
 Kiểm: `pytest tests/test_eval_answer.py` 6 passed, `ruff check .` sạch.
 
+**Hai lỗ hổng định danh tìm được khi `code-review` trước push (đã sửa cùng lượt):**
+(1) mức thinking là phần của cấu hình đóng băng (ADR-0022 addendum) nhưng chỉ nằm ở `LLM_*_EFFORT`
+⇒ không vào `config_hash` và trước đây **không được in**; nay dòng `thinking: analyzer=… | generator=…`
++ cảnh báo `!! thiếu LLM_*_EFFORT` khi để trống (im lặng = gold chạy thinking mặc định của provider
+mà báo cáo vẫn trông như cấu hình đã chốt). (2) Cảnh báo "mọi model dùng chung một cặp prompt" chỉ
+kích hoạt khi **toàn bộ** model chung ⇒ bỏ sót trường hợp trộn (DeepSeek có tệp riêng, qwen/gemini
+chưa — 4/6 tệp chưa cài vào `src/`), tức gold 3 model sẽ ra 2 hàng mang prompt chung mà không báo;
+nay cảnh báo **theo từng model**.
+
 ### 31/10/2026 — Draft 6 tệp prompt theo model (chờ chủ dự án duyệt)
 
 Chủ dự án chốt **model chính = `deepseek/deepseek-v4.1-flash-1017` với thinking `low`** (31/10). Draft 6 tệp (3 model × 2 vai)

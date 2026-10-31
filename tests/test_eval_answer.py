@@ -162,6 +162,10 @@ def test_dung_khi_analyzer_roi_ve_fallback_qua_nguong(monkeypatch):
 def test_cli_smoke_bo_truy_hoi_that_che_do_han_che(monkeypatch, tmp_path, capsys):
     """BM25 + S1 thật trên Bản corpus chốt (không dense), LLM giả: đủ mã định danh."""
     _llm(monkeypatch, [DUNG] * 6)
+    # Mức thinking là phần của cấu hình đóng băng nhưng chỉ nằm ở biến môi trường
+    # ⇒ dòng định danh phải in nó, và phải cảnh báo khi thiếu (đo gold không được lặng).
+    monkeypatch.setenv("LLM_ANALYZER_EFFORT", "low")
+    monkeypatch.delenv("LLM_GENERATOR_EFFORT", raising=False)
     gold = tmp_path / "gold.jsonl"
     gold.write_text(
         json.dumps(
@@ -195,6 +199,10 @@ def test_cli_smoke_bo_truy_hoi_that_che_do_han_che(monkeypatch, tmp_path, capsys
     for needle in (CORPUS, "b2s1s3a", "mã băm cấu hình", "prompt sha256", "fake/model"):
         assert needle in text
     assert "truy hồi gọi thật 1 lần / 1 câu" in text
+    assert "thinking: analyzer=low | generator=?" in text
+    assert "!! thiếu LLM_*_EFFORT" in text
+    # fake/model không có tệp prompt riêng ⇒ cả hai vai rơi về bản chung.
+    assert "dùng prompt CHUNG cho analyzer, generator" in text
     assert "y_dinh_dung khác nhau giữa G0 và G1: 0/1" in text
     assert "embedding: AITeamVN/Vietnamese_Embedding" in text
     assert "revision=f536976248403314225d7fdfdbc87f0e9516a54e" in text

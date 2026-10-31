@@ -48,7 +48,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from traffic_law_chatbot.answer import llm, turn
+from traffic_law_chatbot.answer import llm, prompts, turn
 from traffic_law_chatbot.answer.citation_check import (
     check_citations,
     extract_legal_numbers,
@@ -341,23 +341,44 @@ def _print(args, questions, results, summaries) -> None:
         f"{rerank.R1_MODEL} revision={rerank.R1_REVISION} | R2: checkpoint-4500 "
         "cục bộ, không có revision"
     )
-    shas: dict[str, tuple] = {}
+    # Mức thinking là phần của cấu hình đã đóng băng (ADR-0022 addendum 31/10) nhưng nằm
+    # trong biến môi trường, không vào `config_hash` ⇒ phải in ra mới chứng minh được.
+    efforts = {
+        role: os.environ.get(f"LLM_{role.upper()}_EFFORT", "").strip() or "?"
+        for role in ("analyzer", "generator")
+    }
+    print(
+        f"thinking: analyzer={efforts['analyzer']} | generator={efforts['generator']}"
+    )
+    if "?" in efforts.values():
+        print(
+            "!! thiếu LLM_*_EFFORT: thinking là mặc định của provider, không phải "
+            "cấu hình đã đóng băng (ADR-0022) — số đo không so sánh được"
+        )
+    chung = {role: prompts.prompt_for(role, None)[1] for role in efforts}
     for model, data in results.items():
         row = data["rows"][next(iter(data["rows"]))][0]
         sha = (row["prompt_sha256"]["analyzer"], row["prompt_sha256"]["generator"])
-        shas[model] = sha
         print(
             f"model {model}: trả lời bởi {row['model']} | prompt sha256 analyzer="
             f"{(sha[0] or '?')[:16]} generator={(sha[1] or '?')[:16]}"
             f" | truy hồi gọi thật {data['retrieval_calls']} lần / {len(questions)} câu"
         )
+        # Cảnh báo theo **từng** model: gộp cả bộ thì bỏ sót trường hợp trộn (một model
+        # có tệp riêng, các model còn lại rơi về bản chung) — đúng lúc gold 3 model.
+        thieu = [
+            role for role, s in zip(("analyzer", "generator"), sha) if s == chung[role]
+        ]
+        if thieu:
+            print(
+                f"  !! {model} dùng prompt CHUNG cho {', '.join(thieu)}"
+                " (chưa có tệp riêng, ADR-0022)"
+            )
         khac = y_dinh_khac(data["rows"])
         if khac is not None:
             print(
                 f"  câu có y_dinh_dung khác nhau giữa G0 và G1: {khac}/{len(questions)}"
             )
-    if len(shas) > 1 and len(set(shas.values())) == 1:
-        print("!! mọi model dùng CHUNG một cặp prompt (chưa có tệp riêng, ADR-0022)")
     degraded = sum(
         s["degraded"] for model in summaries for s in summaries[model].values()
     )
