@@ -100,3 +100,17 @@ V4.1 không nói vậy — giữ vì prompt gọn, không vì đã chứng minh.
   - **Đã sửa:** harness in số câu có `y_dinh_dung` khác nhau giữa G0 và G1 theo từng model (analyzer chạy hai lần; lượt đơn generator nhận câu thô nên khác biệt chỉ còn đến từ `y_dinh_dung`) và **N câu ghép cặp** trong dòng paired bootstrap (câu bị Từ chối/không có số ở một chế độ rơi khỏi mẫu); in id embedding + id/revision reranker R1 ở dòng tiêu đề. Test mới `test_dem_cau_co_y_dinh_khac_nhau_giua_g0_va_g1`.
   - **Ghi nhận:** `embed_index.py` không có hằng revision cho embedding (`EMBED_MODEL` chỉ có tên) nên harness in `revision=?`; R2 (checkpoint-4500) là trọng số cục bộ, không có hằng revision. Muốn báo cáo RQ3 chứng minh được cùng embedding giữa các lượt thì phải ghim revision ở `embed_index` (ngoài phạm vi ticket này).
 
+
+### 31/10/2026 — A/B few-shot vs zero-shot (N=30, DeepSeek V4.1 Flash)
+
+Chạy thật hai nhánh trên `devset-v1.jsonl` (30 câu đầu, `g1`), ghim `deepinfra`, thinking `low`, cùng Bản corpus
+`2026-10-08@bfc575b04422`. Chi tiết + bảng số ở `.scratch/p4-answer-product/ab-few-shot/RESULTS.md`.
+
+- **Kết quả:** không khác biệt có ý nghĩa — citation P 0,525 (zero-shot) vs 0,520 (few-shot); citation R 0,500 vs 0,467;
+  con số đúng 1/13 vs 2/17; 1 câu khác trạng thái trong 30. ⇒ **chốt bản zero-shot** (ngắn hơn ~20 %, không thua metric).
+  Lưu ý mẫu số: chỉ 13–17 con số trong 30 câu ⇒ chưa đủ power để tuyên bố few-shot tốt/xấu.
+- **Phát hiện phụ (đã sửa, 2 commit):** trần `MAX_TOKENS` cũ (analyzer 2 048) bị thinking ăn hết ⇒ 1–2/20 JSON bị cắt
+  (`finish_reason="length"`, reasoning_tokens đỉnh đúng bằng trần) và rơi fallback 5–10 %; nâng lên 8 192 ⇒ 0/30.
+  Đồng thời `--pin-provider` của harness **hỏng từ đầu** (`action="append"` + `default=""` ⇒ `AttributeError`), nên mục
+  "chứng minh ghim provider tới được OpenRouter khi chạy thật" giờ mới thực sự chạy được — hai lượt A/B trên là bằng chứng
+  ghim `deepinfra` hoạt động (log ghi `provider` trong request, không lỗi).
