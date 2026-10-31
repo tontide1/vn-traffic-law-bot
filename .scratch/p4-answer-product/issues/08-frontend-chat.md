@@ -21,6 +21,25 @@ lời dựng sẵn (ticket 14).
 
 ## Comments
 
+### 31/10/2026 — Bốn banner chụp bằng backend THẬT (Arch)
+
+Backend+frontend thật (uvicorn :8000, vite :5173, PG+Qdrant), không dùng `dev/mock-sse.mjs`. Dựng tình huống bằng
+biến môi trường, không sửa code, không đốt lượt gọi model cho ba trạng thái đầu:
+
+| Trạng thái | Cách dựng | Ảnh |
+|---|---|---|
+| Hết ngân sách | `DAILY_BUDGET_USD=0` (nhánh `budget`, chặn trước khi gọi LLM) | `34-real-banner-het-ngan-sach.png` |
+| Hết hạn mức guest | `GUEST_HOURLY_LIMIT=0` → 429 `vuot_han_muc` | `35-real-banner-het-han-muc.png` |
+| Hệ thống bận | `MAX_CONCURRENT_REQUESTS=1`, một lượt đang chạy → 429 `he_thong_ban` (log: `POST /api/chat 429`) | `36-real-banner-he-thong-ban.png` |
+| Chế độ hạn chế | `docker compose stop qdrant` ⇒ dense lỗi, BM25 vẫn trả lời | `37-real-banner-che-do-han-che.png` |
+
+Sau khi chụp đã khôi phục: backend chạy lại với môi trường thường (chỉ `APP_PROFILE=benchmark`), Qdrant `Up (healthy)`.
+
+**Chưa tái hiện được banner "số trượt" với model hiện tại**: thử 2 câu ("nộp muộn 30 ngày" → truy hồi không ra căn cứ;
+"không đội mũ + vượt đèn đỏ, tổng phạt" → mọi con số đều khớp nguyên văn). Không dựng được `answer_warning` một cách
+chân thật trong 2 lượt thử nên dừng (hạn mức $2.96). Trạng thái này vẫn chỉ có ảnh mock `06-canh-bao-con-so.png`.
+⇒ ô "Chạy thật … đủ các trạng thái banner" **giữ nguyên chưa tick** vì thiếu đúng trạng thái này.
+
 ### 16/10/2026 — P4-08 (Claude, nhánh `p4-08-frontend`)
 
 **Quyết định stack (chủ dự án chốt 16/10):** React + Vite (ADR-0005) + TypeScript + Tailwind CSS 3.4 (khớp mockup `docs/mockup/src`, token màu = biến CSS trong `frontend/src/index.css`, sao từ `shell.css`) + npm (commit `package-lock.json`) + Vitest. Icon: `lucide-react` (cùng bộ icon với mockup). SSE: POST nên `fetch` + `ReadableStream` + parser tự viết (`src/lib/sse.ts`), không thêm thư viện.
