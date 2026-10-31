@@ -167,6 +167,9 @@ def _score(question, result, ctx) -> dict:
         "n_correct": correct,
         "n_unsupported": unsupported,
         "cited": cited,
+        # Chunk đã dùng (có `chunk_id` ⇒ tra lại text trong Bản corpus) để hậu kiểm
+        # "model sai vì chunk nào"; lượt gold 31/10 chạy trước trường này nên thiếu.
+        "chunks": list(trace.get("chunks", ())),
         "cite_p": len(good_cited) / len(cited) if cited else None,
         "cite_r": len(hit_gold) / len(question.golds) if question.golds else None,
         "regen": len(trace.get("generations", ())) > 1,
