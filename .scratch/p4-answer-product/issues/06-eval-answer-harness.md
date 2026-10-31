@@ -21,10 +21,39 @@ Harness này phải đếm riêng **số câu bị lớp 3 chuyển thành Từ 
 - [x] Smoke CLI trên vài câu dev với LLM giả; đầu ra có đủ mã định danh — `tests/test_eval_answer.py::test_cli_smoke_bo_truy_hoi_that_che_do_han_che` (bộ truy hồi thật chế độ hạn chế, LLM giả); đầu ra mẫu ở Comments 16/10
 - [x] Cache bằng chứng dùng chung G0/G1 (kiểm bằng số lần gọi truy hồi) — `test_g0_g1_dung_chung_bang_chung_va_g1_sua_con_so`: `len(retriever.queries) == 1` cho 2 chế độ; đột biến tắt cache ⇒ test đỏ (2 lần gọi)
 - [ ] Kiểm từng hàng số của một lần chạy dev thật trước khi báo (MEMORY.md)
-- [ ] Chạy dev thật trên Arch, bảng G0/G1 vào Comments; gold chỉ chạy khi kiến trúc sư cho phép
+- [x] Chạy dev thật trên Arch (bảng G0/G1 ở Comments 31/10/2026) và **gold 100 đã chạy một lần** (31/10/2026, chủ dự án cho phép): `.scratch/p4-answer-product/gold-100/RESULTS.md`
 - [x] `ruff check` sạch — `uv run --extra dev ruff check .` → `All checks passed!`
 
 ## Comments
+
+### 31/10/2026 (d) — GOLD 100 đã chạy (một lần, ADR-0009)
+
+Bảng đầy đủ + cách đọc: `.scratch/p4-answer-product/gold-100/RESULTS.md`. Tóm tắt:
+
+- Điều kiện: DeepSeek V4.1 Flash + DeepInfra, thinking `low`, prompt `00cfdcda…`/`69714aa6…`, Bản corpus
+  `2026-10-08@bfc575b04422`, `b2s1s3a`, config `0f505b39d692ef31`. Sạch: `degraded=0`, fallback `0`,
+  `finish_length=0`. 44 phút, **$0,1336** cho cả hai chế độ.
+- g0: số đúng 0,610 (159 số) | ngoài chunk 0,025 | cite P 0,515 | cite R 0,708 | từ chối 0,02 | bỏ cuộc 1/100.
+- g1: số đúng 0,583 (156 số) | ngoài chunk **0,000** | cite P 0,486 | cite R 0,665 | từ chối 0,02 | bỏ cuộc 1/100 |
+  sinh lại 0,02 | lớp 3→Từ chối 0.
+- Paired bootstrap G1−G0: **+0,0229 [−0,0044; +0,0618], p=0,132** trên **32 câu** ghép cặp ⇒ không kết luận được
+  về độ đúng con số; kết luận chắc chỉ ở "con số ngoài chunk trích" (0,025 → 0).
+- Ba ca phải nêu: **qid 85 bỏ cuộc ở cả hai chế độ** (đúng loại ca mà cột `bỏ cuộc` mới bắt được, §1 ở trên);
+  **qid 30/52 analyzer đổi `y_dinh_dung` giữa hai lượt** (2/4 lượt Từ chối là do dao động analyzer, không do
+  thiếu bằng chứng); qid 16/87 sinh lại 1 lần nhưng không câu nào bị hạ thành Từ chối.
+- **Giá:** g1 rẻ hơn g0 ở 97/100 câu **dù nhiều token hơn** — do bộ đệm prompt phía provider (g1 chạy sau g0
+  trên cùng Bằng chứng). Kiểm bằng 2 lần gọi cùng prompt: cached 1 792 → 5 888 token, $0,000516 → $0,000209.
+  ⇒ dự toán phải dùng **$0,00086/câu** (g0, lạnh); `$0,00058` trong `effort-levels/RESULTS.md` là giá ấm.
+- Gold đã tiêu: không chạy lại cho bất kỳ biến thể nào (kể cả Jev).
+
+### 31/10/2026 (c) — Lượt gold đầu dừng: `--model` không nhận tiền tố `openrouter/`
+
+Chạy `--model openrouter/deepseek/deepseek-v4.1-flash-1017` ⇒ HTTP 400 "is not a valid model ID" cho **mọi** câu;
+`FallbackTooHigh` dừng lượt chạy ở 10/10 (100 %) — guard hoạt động đúng. Nguyên nhân: tiền tố `openrouter/` là quy ước
+thời LiteLLM SDK, `llm.resolve_model` trả nguyên chuỗi. Dòng lệnh mẫu trong docstring của harness cũng viết sai tiền tố
+nên chính nó là nguồn của lỗi ⇒ **đã sửa** docstring sang slug nguyên dạng + thêm lệnh mẫu gold đầy đủ (ghi cả
+`APP_PROFILE=benchmark` và `LLM_*_EFFORT`). Ghim provider không cần tiền tố: `llm.complete` gắn `provider` khi
+`pin_providers` khác rỗng. Bài học vào `MEMORY.md`.
 
 ### 31/10/2026 (b) — Đã sửa lỗ hổng metric "bỏ cuộc" (mục Comments ngay dưới)
 

@@ -2,11 +2,16 @@
 
     # smoke (LLM thật cần khoá trong môi trường; dev trước, gold chỉ khi được phép)
     uv run python scripts/eval_answer.py --gold docs/gold/devset-v1.jsonl \\
-        --model gemini/gemini-3.5-flash-lite --limit 5
+        --model google/gemini-3.5-flash-lite --limit 5
 
-    # nhiều model (ADR-0022): mỗi model một lượt chạy riêng, không dùng chung bằng chứng
+    # lượt đo thật (ADR-0022): ghim provider, slug **nguyên dạng** của OpenRouter
+    APP_PROFILE=benchmark LLM_ANALYZER_EFFORT=low LLM_GENERATOR_EFFORT=low \\
+    uv run python scripts/eval_answer.py --gold docs/gold/gold-100.md \\
+        --model deepseek/deepseek-v4.1-flash-1017 --pin-provider deepinfra
+
+    # nhiều model: mỗi model một lượt chạy riêng, bằng chứng vẫn cache chung
     uv run python scripts/eval_answer.py --gold <gold> \\
-        --model openrouter/google/gemini-3.5-flash-lite,openrouter/qwen/qwen3.7-flash
+        --model google/gemini-3.5-flash-lite,qwen/qwen3.7-flash
 
 Mỗi câu: truy hồi **một lần** (bộ nhớ đệm theo (model, câu)), rồi chạy G0 và G1 trên
 đúng Bằng chứng đó (ADR-0021). Analyzer vẫn chạy hai lần (mỗi chế độ một lần) nên câu
