@@ -26,6 +26,26 @@ Harness này phải đếm riêng **số câu bị lớp 3 chuyển thành Từ 
 
 ## Comments
 
+### 31/10/2026 — Draft 6 tệp prompt theo model (chờ chủ dự án duyệt)
+
+Chủ dự án chốt **model chính = `deepseek/deepseek-v4.1-flash-1017` với thinking `low`** (31/10). Draft 6 tệp (3 model × 2 vai)
+nằm ở `prompt-drafts/` cạnh ticket: `analyzer_prompt.<khoá>.md` + `generator_prompt.<khoá>.md`, khoá = đuôi slug OpenRouter
+(`deepseek-v4.1-flash-1017`, `qwen3.7-flash`, `gemini-3.5-flash-lite`) — khớp `answer/prompts.py:18`.
+
+Kiểm đã chạy (31/10): `GET https://openrouter.ai/api/v1/models` xác nhận cả ba slug tồn tại và đều nhận tham số `reasoning`;
+riêng qwen không có `structured_outputs` nên prompt analyzer của qwen siết JSON bằng lời. Trỏ `prompts._DIR` sang thư mục
+draft: 6/6 tệp được chọn đúng, mã băm khớp `sha256sum`; model lạ/`None` vẫn rơi về `generator_prompt.md` (sha `1f89b6e69d3a`).
+
+**Chưa cài vào `src/`** và **chưa đóng băng mã băm** (ADR-0022 đòi công bố prompt + hash khi chạy gold). Duyệt từng tệp rồi mới
+`cp .scratch/p4-answer-product/prompt-drafts/*_prompt.*.md src/traffic_law_chatbot/answer/`.
+Bảng hash, khác biệt giữa ba cặp và lý do từng tinh chỉnh ở `prompt-drafts/README.md`.
+
+Thinking `low` đặt bằng `LLM_ANALYZER_EFFORT=low` / `LLM_GENERATOR_EFFORT=low` trong `.env` (không commit); harness đọc
+cùng biến nên số gold ghi được "thinking low".
+
+Còn lại của ticket: 2 ô trống của checklist (kiểm từng hàng số + chạy dev thật trên Arch), và chứng minh ghim provider
+tới OpenRouter khi chạy thật.
+
 - **16/10/2026 — nhánh `p4-adr0022` ĐÃ MERGE vào `main`** (merge commit `4c823b9`, `--no-ff`, không xung đột; nền `e401840`).
   Kiểm lại **sau** merge trên Arch: `ruff` sạch, 5 tệp test answer **79 passed**, full suite **894 passed** (15m58s;
   trước merge 879 passed) — tức +15 test do nhánh này thêm.
