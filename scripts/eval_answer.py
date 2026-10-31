@@ -156,6 +156,24 @@ def _score(question, result, ctx) -> dict:
         "ms_total": trace["ms"]["total"],
         "cost_usd": trace["chi_phi"]["total_usd"],
         "cost_unknown": trace["chi_phi"]["cost_unknown"],
+        # Tài khoản token + finish_reason từng lần gọi: dùng để kiểm trần MAX_TOKENS
+        # (thinking tính vào trần; finish_reason="length" = bị cắt).
+        "usage": [
+            {
+                "role": role,
+                "finish_reason": (u or {}).get("finish_reason"),
+                "completion_tokens": (u or {}).get("completion_tokens"),
+                "reasoning_tokens": (
+                    ((u or {}).get("completion_tokens_details") or {}).get(
+                        "reasoning_tokens"
+                    )
+                ),
+            }
+            for role, u in [
+                ("analyzer", trace["analyzer"].get("usage")),
+                *(("generator", g.get("usage")) for g in trace["generations"]),
+            ]
+        ],
         "degraded": bool(result.evidence and result.evidence.degraded),
         "model": dict(trace["model"]),
         "prompt_sha256": dict(trace["prompt_sha256"]),
@@ -263,6 +281,17 @@ def summarize(rows: list[dict]) -> dict:
             "lop3_tu_choi": sum(r["chan_boi"] == 3 for r in rows),
             "analyzer_fallback": _mean([r["fallback"] for r in rows]),
             "degraded": sum(r["degraded"] for r in rows),
+            "finish_length": sum(
+                any(u["finish_reason"] == "length" for u in r["usage"]) for r in rows
+            ),
+            "completion_tokens_max": max(
+                (u["completion_tokens"] or 0 for r in rows for u in r["usage"]),
+                default=0,
+            ),
+            "reasoning_tokens_max": max(
+                (u["reasoning_tokens"] or 0 for r in rows for u in r["usage"]),
+                default=0,
+            ),
         }
     )
     return summary
@@ -376,7 +405,9 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
     parser.add_argument("--modes", default="g0,g1")
     parser.add_argument(
         "--pin-provider",
-        default="",
+        # `action="append"` cần default là list: default="" làm argparse gọi .append
+        # lên str khi có tham số (đã gặp 31/10/2026, `--pin-provider` hỏng từ đầu).
+        default=[],
         action="append",
         help="ghim thứ tự provider OpenRouter cho lượt đo (vd alibaba), cách ','",
     )
