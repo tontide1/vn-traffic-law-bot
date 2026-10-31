@@ -8,13 +8,47 @@ viết test riêng cho CI (AGENTS.md). Không làm CD: deploy PC nhà vẫn bằ
 
 **Chạy trên:** GitHub Actions (repo private: tính vào phút Actions miễn phí của tài khoản).
 
-**Status:** ready-for-human (chờ push để có lần chạy đầu)
+**Status:** done
 
 - [x] `.github/workflows/ci.yml`: 2 job `python`, `frontend`; action ghim SHA; `permissions: contents: read`
-- [ ] Lần chạy đầu xanh trên GitHub; ghi thời gian job `python` và 15 test chậm nhất (`--durations=15`) vào Comments
-- [ ] Test nào đỏ chỉ vì thiếu dữ liệu/tệp cục bộ (không phải lỗi code): sửa test tự skip hoặc gắn marker, ghi lý do
+- [x] Lần chạy đầu xanh trên GitHub; ghi thời gian job `python` và 15 test chậm nhất (`--durations=15`) vào Comments
+- [x] Test nào đỏ chỉ vì thiếu dữ liệu/tệp cục bộ (không phải lỗi code): sửa test tự skip hoặc gắn marker, ghi lý do — không có test nào đỏ
 
 ## Comments
+
+### 31/10/2026 — Lần chạy đầu xanh (Arch, sau khi push 4 commit)
+
+Run `41170555885`, commit `4a04547`, kết luận **success**, tổng **21m38s** (04:56:18 → 05:17:56Z).
+
+| Job | Thời gian |
+|---|---|
+| `python` | **21m34s** (pytest `1239.75s`, ruff sạch) |
+| `frontend` | **36s** |
+
+`1007 passed, 5 deselected in 1239.75s` — cùng con số với lần chạy local 29/10.
+
+**15 test chậm nhất:**
+
+```
+247.62s call     tests/test_corpus_build.py::test_two_corpus_builds_are_byte_identical
+124.22s setup    tests/test_corpus_build.py::test_corpus_covers_every_loaded_document
+117.20s setup    tests/test_chunk_invariants.py::test_every_index_document_passes_every_invariant
+116.10s setup    tests/test_chunk_index.py::test_index_size_equals_chunks_of_indexed_documents
+ 97.38s call     tests/test_make_devset.py::test_verify_compound_subset_matches_committed_files
+ 60.30s call     tests/test_corpus_build_pdf.py::test_58_two_parts_share_root_doc_id
+ 35.02s call     tests/test_pdf_only_units.py::test_58p1_table_cell_numbers_do_not_steal_clause_ids
+ 30.67s call     tests/test_corpus_build_pdf.py::test_58_provisions_file_keeps_root_doc_id
+ 27.22s call     tests/test_pdf_only_units.py::test_58p2_errata_skips_english_forms_and_blank_pages
+ 25.30s call     tests/test_pdf_only_units.py::test_29_congbao_and_signed_agree
+ 24.91s call     tests/test_pdf_only_units.py::test_27_parses_with_annex_cut
+ 19.93s call     tests/test_corpus_build_pdf.py::test_51_four_parts_parse_in_source_order
+ 18.11s call     tests/test_pdf_only_units.py::test_65_errata_skips_blank_page_109
+ 15.29s call     tests/test_pdf_only_units.py::test_51_parts_p2_p3_p4_are_annex_only
+ 14.58s call     tests/test_corpus_build.py::test_no_source_block_lost_across_every_document
+```
+
+3 fixture setup corpus (130/130/141 s ở máy Arch) chiếm ~6 phút; gộp vào `tests/conftest.py` `scope="session"`
+(refactor C2) là cách rút ngắn rẻ nhất, làm sau freeze.
 
 ### 21/10/2026 — Viết workflow trên Ubuntu
 
