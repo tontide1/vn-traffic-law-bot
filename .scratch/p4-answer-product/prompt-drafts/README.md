@@ -1,7 +1,10 @@
-# Draft 6 tệp prompt theo model (ADR-0022) — chờ chủ dự án duyệt
+# Draft 6 tệp prompt theo model (ADR-0022) — **cặp DeepSeek ĐÃ CHỐT 31/10/2026**
 
-**Trạng thái: DRAFT, chưa cài vào `src/`, chưa đóng băng mã băm.** Chép vào `src/traffic_law_chatbot/answer/`
-là đổi hành vi của analyzer/generator ngay, nên bản nháp để ở đây cho tới khi chủ dự án duyệt từng tệp.
+**Cặp DeepSeek = zero-shot (bản ở thư mục này) là bản chốt**, mã băm đóng băng `00cfdcda…` (analyzer) và
+`69714aa6…` (generator); bản few-shot ở `../ab-few-shot/` đã đo và **không dùng** (A/B N=30: không khác biệt, xem
+`../ab-few-shot/RESULTS.md`). Qwen và Gemini vẫn là **draft chờ duyệt**.
+
+**Chưa cài vào `src/`** (cài là đổi hành vi ngay). Chép vào `src/traffic_law_chatbot/answer/` khi chủ dự án duyệt.
 
 ## Cài sau khi duyệt
 
