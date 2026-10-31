@@ -90,12 +90,21 @@ thư mục draft chọn đúng 6/6 tệp và mã băm khớp `sha256sum`.
 ## Chưa kiểm / cần chủ dự án quyết
 
 - Chưa chạy model nào với 6 tệp này ⇒ mọi tinh chỉnh là **giả thuyết**, chưa có số dev chứng minh.
-- **Hai điểm lệch khuyến nghị của DeepSeek, cần quyết trước khi chạy gold:**
-  1. R1 khuyến nghị **không dùng system prompt** (gộp mọi chỉ dẫn vào user message); code hiện gửi prompt qua
-     `messages[0].role="system"` (`answer/llm.py`). Muốn theo khuyến nghị phải sửa code, không sửa được bằng tệp prompt.
-  2. `answer/llm.py` **không gửi `temperature`** ⇒ dùng mặc định của provider; R1 khuyến nghị 0,5–0,7.
-- `MAX_TOKENS` analyzer 2048 / generator 4096 (`answer/llm.py:47`): thinking `low` vẫn tính vào trần này; nếu một lượt
-  trả `finish_reason="length"` thì đó là dấu hiệu cần nâng trần, không phải lỗi prompt.
+- ~~Hai điểm lệch khuyến nghị DeepSeek~~ → **đã tra lại 31/10, không áp dụng**:
+  1. **Giữ system prompt.** `encoding/README.md` của V4.1 đặt `{system_prompt}` ngay đầu khung chat (`BOS → system → <｜User｜> →
+     <|EOT|> …`), liệt kê `system` là role chuẩn, và còn hỗ trợ **system message giữa cuộc** qua token `天尊`. Khuyến nghị
+     "avoid system prompt" là đặc thù R1 (R1 không có role system trong template), **không** áp cho V4.1.
+  2. **Không cần đặt `temperature`.** Thinking Mode guide: thinking mode **không hỗ trợ** `temperature`,
+     `presence_penalty`, `frequency_penalty` — đặt vào không báo lỗi nhưng **không có tác dụng**; model card V4.1-Flash-1017
+     ghi `temperature` 1.0, `top_p` 1.0. Nên khuyến nghị 0,5–0,7 của R1 vừa lỗi thời vừa không chạy được ở chế độ thinking.
+     Lưu ý thêm: `top_p` của `deepseek-flash` **chỉ** có tác dụng trong thinking mode, khoảng hiệu lực 0,95–1,0; code không
+     gửi `top_p` nên không phải sửa.
+- **Zero-shot vẫn giữ, nhưng hạ mức chắc chắn**: nguồn duy nhất cho "few-shot làm giảm chất lượng" là paper **R1**; tài liệu
+  V4.1 không nói vậy. Lý do giữ là prompt gọn, ít token, không phải vì đã chứng minh few-shot có hại trên V4.1.
+- `response_format` JSON schema được chat template V4.1 **render vào system block** ⇒ analyzer gửi `json_schema`
+  (`answer/analyzer.py:138`) là nhất quán với cách model đọc chỉ dẫn, không mâu thuẫn với prompt.
+- `MAX_TOKENS` analyzer 2048 / generator 4096 (`answer/llm.py:47`): thinking `low` (= 50/100 ngân sách) vẫn tính vào trần
+  này; nếu một lượt trả `finish_reason="length"` thì đó là dấu hiệu cần nâng trần, không phải lỗi prompt.
 - Chưa kiểm citation P/R, độ đúng con số, tỷ lệ từ chối trên dev với prompt riêng; nếu giữ bản mặc định thì ba model dùng
   chung prompt và harness in cảnh báo.
 - Layer 2 (prompt injection) đã có trong cả 6 tệp — phải xong trước khi đóng băng mã băm (ticket 12).

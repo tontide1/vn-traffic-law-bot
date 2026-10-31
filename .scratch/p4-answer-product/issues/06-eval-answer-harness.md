@@ -56,6 +56,13 @@ chọn đúng 6/6 tệp. Mã băm mới: analyzer `00cfdcda8b4f…`, generator `
 `messages[0].role="system"`), và `answer/llm.py` **không gửi `temperature`** (R1 khuyến nghị 0,5–0,7). Cả hai đều là sửa code,
 không sửa được bằng tệp prompt.
 
+**Đối chứng 31/10 — không áp dụng hai khuyến nghị R1 đó:** `encoding/README.md` của V4.1 đặt `{system_prompt}` ngay đầu khung
+chat, liệt kê `system` là role chuẩn và hỗ trợ system message giữa cuộc (token `天尊`) ⇒ "avoid system prompt" là đặc thù R1.
+Thinking Mode guide ghi thinking mode **không hỗ trợ** `temperature`/`presence_penalty`/`frequency_penalty` (đặt vào không có
+tác dụng), model card V4.1-Flash-1017 ghi `temperature` 1.0 / `top_p` 1.0 ⇒ khuyến nghị 0,5–0,7 vừa lỗi thời vừa không chạy
+được ở chế độ thinking. Zero-shot **vẫn giữ** nhưng hạ mức chắc chắn: nguồn duy nhất cho "few-shot hại" là paper R1, tài liệu
+V4.1 không nói vậy — giữ vì prompt gọn, không vì đã chứng minh. Chi tiết ở `prompt-drafts/README.md`.
+
 - **16/10/2026 — nhánh `p4-adr0022` ĐÃ MERGE vào `main`** (merge commit `4c823b9`, `--no-ff`, không xung đột; nền `e401840`).
   Kiểm lại **sau** merge trên Arch: `ruff` sạch, 5 tệp test answer **79 passed**, full suite **894 passed** (15m58s;
   trước merge 879 passed) — tức +15 test do nhánh này thêm.
