@@ -36,3 +36,43 @@ Theo ADR-0025, G1 thêm một điều kiện: câu trả lời phải có ít nh
 - **"Con số đúng" tính trên gold provision, provision cha (lời dẫn) và mọi provision con.** Lý do: text của một Khoản không chứa text các Điểm của nó, mà gold có thể ở cấp Khoản/Điều (ADR-0013). Tính cả con cũng khớp luật trúng theo nhánh của ADR-0013. Giới hạn phải ghi trong báo cáo: với gold cấp Điều (39/135 gold của gold-100), gần như mọi con số trong Điều đều được tính là "đúng", nên metric là **cận trên**.
 - **Không loại gold "không thể trúng"** khỏi mẫu RQ3. G0 và G1 so trên cùng Bằng chứng, nên trượt truy hồi tác động như nhau lên cả hai chế độ; việc loại câu là chuyện của RQ1/RQ2.
 - Analyzer chạy riêng cho từng chế độ, nên harness đếm số câu có ý định đã dùng khác nhau giữa G0 và G1, và in số câu thực sự được ghép cặp trong paired bootstrap.
+
+## Addendum 31/10/2026 (hậu kiểm sau lượt gold): đây là proxy theo nhãn gold, không phải độ đúng pháp lý
+
+Không đổi định nghĩa nào ở trên; mục này ghi những gì **đọc số sau khi chạy gold** (31/10/2026,
+`.scratch/p4-answer-product/gold-100/RESULTS.md`) mới thấy. Mọi số dưới đây tính lại từ `raw.json`
+(`sha256 bcda5e22…`) bằng chính `gold_numbers()` của harness, không tốn API.
+
+**Bản chất của metric.** "Con số đúng" chỉ nói con số có nguyên văn trong nhánh gold (gold + cha + con),
+chứ không nói con số đúng luật. Bằng chứng: ở `g1` **0/156** con số nằm ngoài chunk được trích, ở `g0`
+**4/159** (3 ở q16, 1 ở q87 — đúng hai câu phải sinh lại). Nên chênh lệch `số đúng` 0,610 → 0,583 không
+phải model bịa số, mà là model lấy con số từ provision khác với provision được gắn nhãn gold.
+
+**14 câu "sai hết số" ở `g1`.** 13 câu có nhánh gold **không chứa con số nào**
+(q16, 19, 22, 30, 33, 39, 58, 60, 64, 65, 66, 98, 99); chỉ **q83** là nhánh gold có số mà vẫn sai.
+8/14 câu có `cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh gold **và** mọi con số đều có
+nguyên văn trong chunk được trích ⇒ giới hạn "ghép nhầm Khoản/loại xe" ở mục Consequences **không** giải
+thích được nhóm này; nguyên nhân là nhãn gold ở cấp Điều/Khoản không mang con số mà câu trả lời dùng.
+Hệ quả: metric này chủ yếu đo **chất lượng nhãn gold và truy hồi**, nên khi đọc nó phải đọc kèm RQ1.
+
+**Hiệu ứng tất định của G1 nằm trên 2 sự kiện.** Cổng chỉ kích hoạt ở q16 và q87 (2/100 câu, +2 % sinh
+lại); toàn bộ phần "ngoài chunk trích" mà nó xoá là 4 con số. Metric phụ này do chính hàm kiểm tính ra nên
+G1 thắng nó là hiển nhiên (đã ghi ở Considered Options); giá trị của nó là chứng minh cổng đã chạy đúng,
+không phải một hiệu ứng cần suy luận.
+
+**Mẫu số cho bảng "câu trả lời đúng hết con số" (bảng phụ của RQ3).** Ba cách định nghĩa "câu có số",
+cùng paired bootstrap 2 000 mẫu, đếm câu không đưa ra con số nào là **sai**:
+
+| định nghĩa "câu có số" | n | g0 | g1 | Δ | CI95 (paired) | p |
+|---|---|---|---|---|---|---|
+| output của `g1` có ≥1 số | 35 | 0,343 | 0,429 | +8,6 điểm | [+0,0000; +0,2000] | 0,074 |
+| `g0` ∪ `g1` có ≥1 số | 38 | 0,316 | 0,395 | +7,9 điểm | [+0,0000; +0,1579] | 0,093 |
+| **nhánh gold có ≥1 số (chốt)** | **28** | **0,429** | **0,536** | **+10,7 điểm** | **[+0,0000; +0,2143]** | **0,085** |
+
+Chốt dùng dòng thứ ba: đó là thuộc tính của gold, không phụ thuộc output của model. Hai dòng đầu là chọn
+mẫu **sau** điều trị (mẫu số tự đổi theo việc G1 có ra con số hay không). Cách của bản nháp handoff 31/10
+(chỉ giữ câu gold có số **và** model có ra số, 22 câu) cho +13,6 điểm, p=0,096 — cùng kết luận. **Cả bốn cách
+đều có cận dưới CI đúng bằng 0** ⇒ RQ3 báo cáo bảng này như **mô tả**, không dùng để tuyên bố G1 hơn G0.
+
+**Đếm lại một số của addendum 16/10:** gold cấp Điều của gold-100 là **40/135**, không phải 39/135.
+

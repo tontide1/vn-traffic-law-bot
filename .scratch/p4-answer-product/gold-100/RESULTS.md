@@ -80,3 +80,47 @@ ngày: `DAILY_BUDGET_USD` vẫn là chốt chặn.
 - Báo cáo RQ3 dùng bảng §2 nguyên trạng, ghi rõ CI và mẫu số 32 câu ghép cặp.
 - Gold đã tiêu (ADR-0009): **không chạy lại** cho bất kỳ biến thể nào, kể cả Jev (ticket 14/15 phải dùng dev).
 - Nếu muốn kết luận về độ đúng con số: cần gold/dev **lớn hơn có nhiều câu SỐ**, không phải chạy lại gold này.
+
+## 7. Đọc lại số sau đăng ký — hậu kiểm 01/11/2026 (không tốn API)
+
+Bảng §2 giữ nguyên làm số chính thức. Mục này là những gì **đọc lại `raw.json`** mới thấy; mọi phép dưới
+đây chạy bằng chính `gold_numbers()` và `extract_legal_numbers()` của harness, trên `raw.json`
+(`sha256 bcda5e22…`, trùng `/tmp/gold-100.json` — không có dữ liệu nào khác ngoài tệp này).
+
+**7.1 "Con số đúng" là proxy theo nhãn gold** (định nghĩa gốc: ADR-0021; cách đọc: addendum ADR-0021
+31/10/2026). Ở `g1`, **0/156** con số nằm ngoài chunk được trích; ở `g0` là **4/159** (3 ở q16, 1 ở q87 —
+đúng hai câu phải sinh lại). Cổng chỉ kích hoạt ở **2/100 câu**. Trong 14 câu "sai hết số" của `g1`,
+**13 câu có nhánh gold không chứa con số nào**; chỉ **q83** là nhánh gold có số mà vẫn sai. 8/14 câu đó có
+`cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh **và** mọi con số đều có nguyên văn trong
+chunk được trích ⇒ phần lớn "sai số" là **nhãn gold không mang con số mà luật dùng**, không phải model bịa.
+
+**7.2 Bảng phụ "câu trả lời đúng hết con số"** (bảng phụ của RQ3, nhãn hậu kiểm). Ba cách định nghĩa "câu
+có số", paired bootstrap 2 000 mẫu, câu không đưa ra con số nào tính là sai:
+
+| định nghĩa "câu có số" | n | g0 | g1 | Δ | CI95 (paired) | p |
+|---|---|---|---|---|---|---|
+| output của `g1` có ≥1 số | 35 | 0,343 | 0,429 | +8,6 điểm | [+0,0000; +0,2000] | 0,074 |
+| `g0` ∪ `g1` có ≥1 số | 38 | 0,316 | 0,395 | +7,9 điểm | [+0,0000; +0,1579] | 0,093 |
+| **nhánh gold có ≥1 số (chốt)** | **28** | **0,429** | **0,536** | **+10,7 điểm** | **[+0,0000; +0,2143]** | **0,085** |
+
+Chốt dòng thứ ba vì nó là thuộc tính của gold, không phụ thuộc output của model; hai dòng đầu là chọn mẫu
+**sau** điều trị. Cách của bản nháp handoff (chỉ câu gold có số **và** model ra số, 22 câu) cho +13,6 điểm,
+p=0,096 — cùng kết luận. **Cả bốn cách có cận dưới CI đúng bằng 0** ⇒ báo cáo như mô tả, không tuyên bố
+G1 hơn G0.
+
+**7.3 Limitations cho tầng L3** (30 câu, 2,17 gold/câu). Trần truy hồi của cấu hình đang ship trên gold:
+**Recall@10 = 0,533** (R@5 0,261, MRR 0,310 — đo 01/11/2026, ticket P3-18)
+trong khi **cite R đo được ở lượt này là 0,483**. Hai số khớp nhau ⇒ phần lớn câu L3 trượt là do **truy
+hồi**, không do generator. Tham chiếu: `b2` không S3a được R@10 0,550; `b2r1` 0,567 trên cùng tầng (chênh
+lệch không có ý nghĩa, n=30). S2 (mở rộng tham chiếu) đang tắt vì trượt ADR-0019 trên dev; trên gold nó
+vẫn đúng dạng đó (`L3/*`: MRR −0,200, p=0,002). Hướng mở rộng là **mở rộng dev set tầng L3**, không nới
+quy tắc.
+
+**7.4 Bằng chứng của lượt này do `b2s1s3a` sinh ra, và cấu hình đó kém `b2s1` về thứ hạng** (ΔR@5 −6,5
+điểm p=0,027, ΔMRR −0,279 p=0,000 trên gold; cùng dấu với dev). Không ảnh hưởng so sánh G0↔G1 (hai chế độ
+dùng **cùng** Bằng chứng), nhưng phải ghi khi so RQ3 với RQ1. Chi tiết: addendum ADR-0020 01/11/2026.
+
+**7.5 Giới hạn instrumentation.** `trace["chunks"]` có trong `answer/turn.py` nhưng `_score()` của harness
+**không** chép ra `--out`, nên lượt này không hậu kiểm được từng ca "sai vì chunk nào" (không có text, không
+có chunk_id). Từ 01/11/2026 row có trường `chunks` (chỉ thêm chỗ ghi, không đổi hành vi); lượt gold 31/10
+không tái dựng được phần này.

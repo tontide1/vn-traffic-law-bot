@@ -34,3 +34,26 @@ Sau khi xong MVP, chủ dự án sẽ đánh giá thêm các phương pháp (fin
 nhau đúng bước `rerank` (R1). Giá trị env `RETRIEVAL_PROFILE` cũ không còn hợp lệ ⇒ `ValueError` lúc khởi động (đúng
 hành vi "profile lạ không im lặng rơi về mặc định", ticket P4-05); `.env` hiện tại không đặt biến này nên không phải sửa.
 Tên tệp ADR giữ nguyên để không gãy liên kết.
+
+## Addendum 01/11/2026: giá của S3a đã đo được — giữ mặc định, tách "ghi chú" khỏi "đổi thứ tự" để sau v1
+
+ADR này miễn S3a khỏi cổng Recall của ADR-0019 vì nó là bước **đúng đắn** (không trích provision đã bãi
+bỏ/hết hiệu lực), không phải bước tăng chất lượng. Điều chưa từng được ghi là **cái giá**. Nay đo được, hai
+lần độc lập, cùng Bản corpus `2026-10-08@bfc575b04422` và cùng luật trúng (ADR-0013):
+
+| so sánh | tầng | ΔR@5 | ΔR@10 | ΔMRR |
+|---|---|---|---|---|
+| `b2s1s3a` − `b2s1`, dev 255 câu | toàn bộ | −0.0627 [−0.0980,−0.0333] p=0.000 | −0.0020 p=0.805 | −0.1978 [−0.2362,−0.1601] p=0.000 |
+| `b2s1s3a` − `b2s1`, gold 95 câu | toàn bộ | −0.0649 [−0.1263,−0.0088] p=0.027 | −0.0053 p=0.737 | −0.2790 [−0.3554,−0.2074] p=0.000 |
+| `b2s1s3a` − `b2s1`, gold | `S1/*` (12 câu nêu địa chỉ) | +0.0000 p=1.000 | +0.0000 | −0.4750 [−0.6639,−0.2750] p=0.000 |
+
+Đọc: S3a **không làm mất độ phủ** (R@10 gần như không đổi; trên tầng địa chỉ R@5 và R@10 vẫn 1,0), nhưng
+**đảo thứ hạng** — nó đẩy provision mới lên trước, đúng thứ tự mà S1 vừa xếp đúng. Ngân sách bằng chứng của
+sản phẩm là N=10 chunk (ADR-0018) và R@10 không đổi, nên tác động thực tế nhỏ hơn con số R@5; nhưng thứ tự
+trong 10 chunk là thứ generator đọc.
+
+Quyết định: **giữ `b2s1s3a`**. Trước freeze không đổi được vì cấu hình này đã sinh Bằng chứng cho lượt gold
+của RQ3 (mã băm `0f505b39d692ef31`): đổi thì số người dùng thấy lệch số trong báo cáo (ADR-0022), mà
+ADR-0009 không cho chạy lại gold và ngân sách cũng không có. Nghi phạm chính là phần **"ưu tiên provision
+mới"**, không phải phần **ghi chú hiệu lực** — tách hai phần, giữ ghi chú, bỏ đảo thứ tự, rồi đo lại ⇒ ghi
+vào "Để sau v1" của `PLAN.md`; P6 chỉ đo, không đổi feature.

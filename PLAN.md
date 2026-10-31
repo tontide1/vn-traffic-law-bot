@@ -94,6 +94,10 @@ Artifact thực nghiệm (không phải code) vẫn được dùng: reranker che
 
 Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn thời gian.
 
+- **Tách S3a: giữ ghi chú hiệu lực, bỏ phần "ưu tiên provision mới"** (ADR-0020 addendum 01/11/2026). Hai lần đo
+  độc lập (dev 255 câu, gold 95 câu) cho thấy S3a không mất độ phủ nhưng đảo thứ hạng: ΔR@5 −6,3/−6,5 điểm,
+  ΔMRR −0.198/−0.279, riêng tầng câu nêu địa chỉ ΔMRR −0.475 (p=0.000). Không làm trước freeze vì cấu hình này
+  đã sinh Bằng chứng cho RQ3; đo lại sau khi tách.
 - Xác minh email khi đăng ký và tự đặt lại mật khẩu qua SMTP (ADR-0008). v1: chủ dự án đặt lại mật khẩu qua trang admin.
 - Mở rộng dev set; mở rộng gold set cho sản phẩm sau khi bảo vệ đồ án (ADR-0009).
 - Quản lý phiên bản đầy đủ theo provision (ADR-0002).

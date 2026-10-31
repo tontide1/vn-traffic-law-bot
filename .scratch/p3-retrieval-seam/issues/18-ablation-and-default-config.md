@@ -101,3 +101,58 @@ uv run python scripts/eval_retrieval.py --gold docs/gold/gold-100.md \
 `47ea41d06b3e06ea` · `b2` `da7cd78817744376` · `b2s1` `29a849f0636ab4dd` · `b2s1s2` `7875509fad7bf40b` ·
 `b2s3a` `18d65e19fb86a606` · `b2s3b` `eaa9b7577329616f` · `b2r1` `8ce2df7b5d3ed317` · `b2r2`
 `7416d353915ee480` (bảng đầy đủ: `artifacts/p3-ablation/bang.md`, mục cuối).
+
+## Comments — 01/11/2026: gold truy hồi ĐÃ CHẠY (RQ1/RQ2)
+
+Chạy đúng lệnh đăng ký ở trên, **thêm một hàng** `b2s1s3a` — hàng này chưa từng có ở dev lẫn trong lệnh
+đăng ký, mà nó chính là cấu hình đang ship và là cấu hình đã sinh Bằng chứng cho lượt gold của RQ3, nên
+thiếu nó thì bảng RQ1 không nối được với RQ3. Hàng bổ sung được khai báo **trước** khi chạy, không tune
+trên gold. Bản corpus `2026-10-08@bfc575b04422`, `--r2-weights artifacts/reranker/checkpoint-4500`,
+`--bootstrap 1000`, k=5,10, `--baseline b2`. Gold-100: **95 câu tính điểm** (5 gold bị loại vì không
+chunk nào cùng nhánh — ADR-0013 addendum 12/10). Chi phí **0** (không gọi LLM); 44 phút, trong đó hai
+hàng rerank chiếm 43 phút (p50 10,3–10,5 s/câu). Raw (local, `/artifacts/` không commit):
+`artifacts/p3-ablation/gold-100.json`; bảng dev (20 tệp, có hàng mới): `artifacts/p3-ablation/bang.md`.
+
+| hàng | biến thể | R@5 | R@10 | MRR | nDCG@10 | câu 0-hit | p50/p95 ms | ΔR@5 so `b2` (CI95, p) | ΔMRR so `b2` (p) |
+|---|---|---|---|---|---|---|---|---|---|
+| B0 | `b0` | 0.4544 | 0.5614 | 0.3806 | 0.3978 | 35/95 | 27/36 | −0.1456 [−0.2246,−0.0702] p=0.000 | −0.1556 p=0.000 |
+| B1 | `b1` | 0.6298 | 0.7000 | 0.5338 | 0.5464 | 21/95 | 86/90 | **+0.0298 [−0.0386,+0.0965] p=0.370** | −0.0024 p=0.902 |
+| B2 | `b2` | 0.6000 | 0.7000 | 0.5362 | 0.5488 | 21/95 | 116/127 | — | — |
+| R1 | `b2r1` | 0.6000 | 0.7158 | 0.5616 | 0.5737 | 21/95 | 10 538/12 300 | **−0.0000 [−0.0667,+0.0667] p=0.952** | +0.0254 p=0.432 |
+| R2 | `b2r2` | 0.5789 | 0.6825 | 0.4506 | 0.4871 | 23/95 | 10 291/12 049 | −0.0211 [−0.1000,+0.0561] p=0.596 | −0.0856 p=0.044 |
+| S1 | `b2s1` | 0.7158 | 0.8053 | 0.6587 | 0.6674 | 11/95 | 115/138 | +0.1158 [+0.0526,+0.1895] p=0.000 | +0.1225 p=0.000 |
+| S2 | `b2s1s2` | 0.6298 | 0.8140 | 0.3814 | 0.4762 | 9/95 | 129/189 | +0.0298 [−0.0632,+0.1298] p=0.512 | −0.1548 p=0.000 |
+| S3a | `b2s3a` | 0.5456 | 0.6947 | 0.3155 | 0.3925 | 20/95 | 126/136 | −0.0544 [−0.1211,+0.0088] p=0.096 | −0.2207 p=0.000 |
+| S3b | `b2s3b` | 0.6211 | 0.7105 | 0.5924 | 0.5863 | 20/95 | 116/127 | +0.0211 [+0.0000,+0.0474] p=0.124 | +0.0562 p=0.000 |
+| S1+S3a | `b2s1s3a` | 0.6509 | 0.8000 | 0.3797 | 0.4669 | 10/95 | 128/150 | +0.0509 [−0.0421,+0.1456] p=0.296 | −0.1565 p=0.004 |
+
+Tầng mà mỗi bước nhắm tới (điều kiện 1 của ADR-0019) — gold, cùng luật trúng:
+
+| tầng | n | biến thể | R@5 | R@10 | MRR | so bước liền trước (CI95, p) |
+|---|---|---|---|---|---|---|
+| `S1/*` (câu nêu địa chỉ) | 12 | `b2s1` | **1.0000** | **1.0000** | **1.0000** | R@5 +0.8333 [+0.5833,+1.0000] p=0.000 · MRR +0.8866 [+0.7014,+1.0000] p=0.000 |
+| `L3/*` | 30 | `b2s1` → `b2s1s2` | 0.4000 → 0.3611 | 0.5500 → 0.5778 | 0.4845 → 0.2845 | R@5 −0.0389 [−0.1222,+0.0444] p=0.402 · MRR −0.2000 [−0.3300,−0.0778] **p=0.002** |
+| `L2/*` | 18 | `b2` → `b2s3b` | 0.8889 → 0.8889 | 0.8889 → 0.8889 | 0.7500 → 0.7778 | R@5 +0.0000 p=1.000 · MRR +0.0278 [0.0000,+0.0833] p=0.729 |
+
+### Bốn điều gold nói khác dev
+
+1. **R1 không tái lập.** Dev (tầng mới 128 câu): R@5 +0.0625 p=0.008, MRR +0.0938 p=0.000 ⇒ qua ADR-0019.
+   Gold: R@5 −0.0000 [−0.0667,+0.0667], R@10 +0.0158, MRR +0.0254 — **cả ba CI chứa 0**; tầng `L3/*`
+   +0.0333 p=0.605. R1 vẫn không phải mặc định (ADR-0020, lý do độ trễ) nên không quyết định nào đổi,
+   nhưng câu chữ RQ2 phải là "tăng trên dev, **không tái lập trên gold ở n=95**", không phải "rerank tăng X".
+2. **Dense một mình ≈ hybrid.** `b1` − `b2` = +0.0298 p=0.370 (dev: −0.1098 p=0.000). Trên gold, RRF
+   không thêm gì khi một nhánh đã chiếm ưu thế; `b0` BM25 vẫn kém rõ rệt (p=0.000).
+3. **S1 tái lập rất mạnh và đúng tầng nó nhắm**: 12 câu nêu địa chỉ, R@5 **+83,3 điểm**, MRR **+0.887**,
+   p=0.000. Điều kiện 1 và 2 của ADR-0019 qua trên gold (dev đã qua trước đó).
+4. **S3a ăn lại phần lớn thứ hạng mà S1 vừa giành.** Trên cùng 12 câu địa chỉ, `b2s1s3a` − `b2s1`:
+   R@5 +0.0000 nhưng **MRR −0.4750 [−0.6639,−0.2750] p=0.000**. Trên toàn bộ: R@5 −0.0649
+   [−0.1263,−0.0088] p=0.027, R@10 −0.0053 p=0.737, MRR −0.2790 [−0.3554,−0.2074] p=0.000 — cùng dấu
+   và cùng độ lớn với dev (−0.0627 / −0.1978). Hai lần đo độc lập ⇒ đây là kết quả đo, không phải ghi chú.
+
+### Cách đọc
+
+ADR-0019 xét cổng ship trên **dev**; gold chỉ để báo cáo ⇒ **không verdict nào đổi** (S2, S3b vẫn tắt; S1
+vẫn bật; S3a vẫn bật theo test tất định vì đúng đắn). Cái phải sửa là **câu chữ trong báo cáo**: mọi câu
+"tăng X điểm" của RQ1/RQ2 nay phải kèm số gold, và câu nào gold không tái lập thì ghi rõ là không tái lập.
+Cỡ mẫu gold 95 câu (30 câu L3, 12 câu địa chỉ) ⇒ "không tái lập" là mô tả đúng; "rerank vô dụng" là kết
+luận quá tay.
