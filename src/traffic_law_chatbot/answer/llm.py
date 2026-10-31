@@ -42,10 +42,14 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-# Trần an toàn, không phải độ dài câu trả lời (prompt lo việc đó). Gemini tính cả token
-# thinking vào trần nên đặt rộng; thiếu trần thì OpenRouter giữ chỗ credit theo max của
-# model (ADR-0027 addendum 21/10/2026). Chỉnh về ~2 × p95 `completion_tokens` từ trace.
-MAX_TOKENS = {"analyzer": 2048, "generator": 4096}
+# Trần an toàn, không phải đội dài câu trả lời (prompt lo việc đó). Gemini/DeepSeek
+# tính cả token thinking vào trần nên đặt rộng; thiếu trần thì OpenRouter giữ chỗ credit
+# theo max của model (ADR-0027 addendum 21/10/2026). Đo 31/10/2026 trên dev 20 câu
+# (thinking low): analyzer reasoning_tokens trung bình 576–760, đỉnh **2048** = chạm
+# đúng trần ⇒ 1–2/20 JSON bị cắt giữa chừng và rơi fallback; generator đỉnh 3598/4096.
+# Nâng cả hai lên 8192 (`MAX_TOKENS` chỉ là trần, không phải chi phí): analyzer còn ~4×
+# headroom, generator ~2×.
+MAX_TOKENS = {"analyzer": 8192, "generator": 8192}
 
 
 # Ngang mặc định 600 s; API tự cắt lượt theo REQUEST_TIMEOUT_SECONDS.

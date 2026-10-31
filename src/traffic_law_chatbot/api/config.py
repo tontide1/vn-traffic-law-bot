@@ -42,7 +42,7 @@ MAX_QUESTION_LENGTH = 500  # ADR-0025 lớp 1
 GUEST_HOURLY_LIMIT = 20
 ACCOUNT_DAILY_LIMIT = 100
 DAILY_BUDGET_USD = 1.0
-RETRIEVAL_PROFILE = "mac_dinh"
+RETRIEVAL_PROFILE = "none_rerank"
 
 
 def get_max_concurrent() -> int:

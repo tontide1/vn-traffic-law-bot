@@ -176,21 +176,15 @@ def current_corpora(conn) -> set[str]:
         return {row[0] for row in cur.fetchall()}
 
 
-def load_artifacts(
-    conn,
-    *,
-    documents_path: Path,
-    provisions_path: Path,
-    relations_path: Path,
-) -> dict:
+def load_artifacts(conn, *, directory: Path) -> dict:
     """Nạp ba file JSONL của MỘT Bản corpus (thay toàn bộ, atomic).
 
     Mọi hàng phải cùng một mã `corpus`, khác thì raise trước khi đụng DB.
     Trả về số hàng đã nạp để test đối chiếu với số dòng file.
     """
-    documents = _read_jsonl(documents_path)
-    provisions = _read_jsonl(provisions_path)
-    relations = _read_jsonl(relations_path)
+    documents = _read_jsonl(directory / "documents.jsonl")
+    provisions = _read_jsonl(directory / "provisions.jsonl")
+    relations = _read_jsonl(directory / "relations.jsonl")
     codes = (
         {row["corpus"] for row in documents}
         | {row["corpus"] for row in provisions}

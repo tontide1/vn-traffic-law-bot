@@ -3,9 +3,9 @@ status: accepted
 date: 2026-10-14
 ---
 
-# Cấu hình mặc định của sản phẩm là hybrid + S1 + S3a (không rerank); rerank là tuỳ chọn của profile `gpu`
+# Cấu hình mặc định của sản phẩm là hybrid + S1 + S3a (không rerank); rerank là tuỳ chọn của profile `rerank`
 
-Cấu hình mặc định của sản phẩm là biến thể có tên `b2s1s3a` (`bm25 → dense → rrf → s1 → s3a`), tức **hybrid + Tra theo địa chỉ + Hiệu lực**, **không rerank**. Rerank R1 (và R2) chỉ chạy khi bật **profile `gpu`** (`r1s3a`, `bm25 → dense → rrf → rerank → s1 → s3a`). Hai profile được khai báo tường minh trong `retrieval/retriever.py` (`PROFILES`, `DEFAULT_VARIANT = PROFILES["mac_dinh"]`); việc chọn profile bằng cấu hình/bootstrap thuộc P4, ADR này chỉ chốt **cái gì là mặc định**.
+Cấu hình mặc định của sản phẩm là biến thể có tên `b2s1s3a` (`bm25 → dense → rrf → s1 → s3a`), tức **hybrid + Tra theo địa chỉ + Hiệu lực**, **không rerank**. Rerank R1 (và R2) chỉ chạy khi bật **profile `rerank`** (`r1s3a`, `bm25 → dense → rrf → rerank → s1 → s3a`). Hai profile được khai báo tường minh trong `retrieval/retriever.py` (`PROFILES`, `DEFAULT_VARIANT = PROFILES["none_rerank"]`); việc chọn profile bằng cấu hình/bootstrap thuộc P4, ADR này chỉ chốt **cái gì là mặc định**.
 
 Đây là **ngoại lệ có chủ đích** với ADR-0019, và chỉ áp cho *mặc định của sản phẩm*: R1 **qua** quy tắc chất lượng của ADR-0019 trên dev hợp nhất 127 câu (R@5 **+.1181** [+.0551, +.1811], p=.000 so `b2`; MRR +.0736, p=.004; đo lại 14/10/2026 sau khi sửa hai lỗi của bộ chấm — xem ticket P3-12), nhưng **p50 ~8,9 s/câu** khi pool 20 (HANDOFF §A) — quá chậm cho hỏi–đáp tương tác. Vì vậy ADR này bổ sung **độ trễ là cổng thứ tư** cho *mặc định của sản phẩm*, không phải cớ để xoá bước: số của R1 vẫn được báo cáo đầy đủ ở RQ2 và hàng R1 vẫn nằm trong bảng ablation, chỉ không phải cấu hình mặc định.
 
@@ -23,6 +23,14 @@ Sau khi xong MVP, chủ dự án sẽ đánh giá thêm các phương pháp (fin
 ## Consequences
 
 - `DEFAULT_VARIANT` đổi từ `b0` (đơn vị đo baseline) sang `b2s1s3a`; mọi chỗ gọi `search(query)` không truyền cấu hình đều **cần dense** và **hạ cấp** khi thiếu Qdrant/extra (chế độ hạn chế, ticket P3-11). Test nào có hợp đồng là BM25 thì phải truyền tường minh `VARIANTS["b0"]`, nếu không là mượn hành vi của mặc định.
-- Hợp đồng "cấu hình mặc định" do **một** test sở hữu (`tests/test_retriever.py`, test `test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky`): mặc định = `b2s1s3a`, không có `rerank`/`s2`/`s3b`, và `PROFILES["gpu"]` có `rerank` = `r1`.
+- Hợp đồng "cấu hình mặc định" do **một** test sở hữu (`tests/test_retriever.py`, test `test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky`): mặc định = `b2s1s3a`, không có `rerank`/`s2`/`s3b`, và `PROFILES["rerank"]` có `rerank` = `r1`.
 - Hàng S3b của bảng ablation vẫn chỉ đo được sau khi chủ dự án duyệt dòng bảng chuẩn hoá (ADR-0004 addendum) — ADR này không duyệt giúp.
 - Bảng ablation đăng ký trước (`docs/p3-ablation-registration.md`) giữ nguyên số và thứ tự cắt (R3 → S3b → S2); ADR-0020 chỉ chốt **cấu hình mặc định**, không đổi quy tắc nào của ADR-0019.
+
+## Amendment 30/10/2026 — đổi tên hai profile
+
+Đổi nhãn profile, **không** đổi biến thể, số đo hay quyết định nào ở trên: `mac_dinh` → `none_rerank`, `gpu` →
+`rerank`. Lý do: tên cũ gợi ý hai profile khác nhau về thiết bị, trong khi **cả hai** đều chạy dense trên GPU — khác
+nhau đúng bước `rerank` (R1). Giá trị env `RETRIEVAL_PROFILE` cũ không còn hợp lệ ⇒ `ValueError` lúc khởi động (đúng
+hành vi "profile lạ không im lặng rơi về mặc định", ticket P4-05); `.env` hiện tại không đặt biến này nên không phải sửa.
+Tên tệp ADR giữ nguyên để không gãy liên kết.

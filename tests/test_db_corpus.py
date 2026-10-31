@@ -25,9 +25,6 @@ pytestmark = pytest.mark.pg
 
 REPO = Path(__file__).resolve().parent.parent
 ARTIFACTS = REPO / "docs" / "corpus" / "artifacts"
-DOCS_FILE = ARTIFACTS / "documents.jsonl"
-PROVS_FILE = ARTIFACTS / "provisions.jsonl"
-RELS_FILE = ARTIFACTS / "relations.jsonl"
 
 # Bản corpus chốt (28da2d9): ghim số để phát hiện nạp thiếu/trùng.
 EXPECTED = {
@@ -79,12 +76,7 @@ def loaded():
         codes = current_corpora(conn)
         if codes - {EXPECTED["corpus"]}:
             pytest.skip(f"DB đang giữ bản khác {sorted(codes)}, không nạp đè")
-        counts = load_artifacts(
-            conn,
-            documents_path=DOCS_FILE,
-            provisions_path=PROVS_FILE,
-            relations_path=RELS_FILE,
-        )
+        counts = load_artifacts(conn, directory=ARTIFACTS)
         yield conn, counts
     finally:
         conn.close()
@@ -109,18 +101,13 @@ def test_reload_same_corpus_does_not_duplicate(loaded):
     before = {
         t: _table_count(conn, t) for t in ("documents", "provisions", "relations")
     }
-    counts = load_artifacts(
-        conn,
-        documents_path=DOCS_FILE,
-        provisions_path=PROVS_FILE,
-        relations_path=RELS_FILE,
-    )
+    counts = load_artifacts(conn, directory=ARTIFACTS)
     assert counts == EXPECTED
     after = {t: _table_count(conn, t) for t in ("documents", "provisions", "relations")}
     assert after == before
 
 
-def _tiny_corpus(tmp_path: Path, code: str) -> dict:
+def _tiny_corpus(tmp_path: Path, code: str) -> Path:
     import json as _json
 
     def _prov(pid, kind, address, parent, order, text):
@@ -209,16 +196,14 @@ def _tiny_corpus(tmp_path: Path, code: str) -> dict:
         encoding="utf-8",
     )
     rels.write_text(_json.dumps(rel, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {
-        "documents_path": docs,
-        "provisions_path": provs,
-        "relations_path": rels,
-    }
+    return tmp_path
 
 
 def test_new_corpus_replaces_without_orphans(loaded, tmp_path):
     conn, _ = loaded
-    counts = load_artifacts(conn, **_tiny_corpus(tmp_path, "test-corpus-replace"))
+    counts = load_artifacts(
+        conn, directory=_tiny_corpus(tmp_path, "test-corpus-replace")
+    )
     assert counts == {
         "corpus": "test-corpus-replace",
         "documents": 1,
@@ -230,12 +215,7 @@ def test_new_corpus_replaces_without_orphans(loaded, tmp_path):
     assert _table_count(conn, "relations") == 1
     assert current_corpora(conn) == {"test-corpus-replace"}
     # Khôi phục bản thật cho DB dùng chung (test khác và máy dev).
-    restored = load_artifacts(
-        conn,
-        documents_path=DOCS_FILE,
-        provisions_path=PROVS_FILE,
-        relations_path=RELS_FILE,
-    )
+    restored = load_artifacts(conn, directory=ARTIFACTS)
     assert restored == EXPECTED
 
 

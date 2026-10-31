@@ -17,8 +17,8 @@ UI): lõi trả `text = ""` cho hai trạng thái đó, chỉ giữ câu báo l�
 Câu hỏi có địa chỉ pháp lý phân giải được trong corpus thì **không từ chối** dù analyzer
 xếp `ngoai_pham_vi`: tra theo cấu trúc không phụ thuộc ý định (ADR-0004).
 
-Env: `RETRIEVAL_PROFILE` (`mac_dinh` | `gpu`, mặc định `mac_dinh` — ADR-0020) chọn
-Biến thể khi `config` để trống; `LLM_MODEL` cho hai lần gọi LLM.
+Env: `RETRIEVAL_PROFILE` (`none_rerank` | `rerank`, mặc định `none_rerank` —
+ADR-0020) chọn Biến thể khi `config` để trống; `LLM_MODEL` cho hai lần gọi LLM.
 `model`/`fallbacks` (ADR-0022) truyền thẳng xuống analyzer và generator
 (`answer/llm.py`; `fallbacks` rỗng = single-model cho harness); trace ghi
 `model` + `prompt_sha256` **thật** của từng lần gọi. `generator` = `None` là bình
@@ -75,7 +75,7 @@ class TurnResult:
 
 def default_config() -> VariantConfig:
     """Biến thể mặc định theo profile trong môi trường (ADR-0020)."""
-    profile = os.environ.get(PROFILE_ENV, "mac_dinh")
+    profile = os.environ.get(PROFILE_ENV, "none_rerank")
     name = PROFILES.get(profile)
     if name is None:
         raise ValueError(
