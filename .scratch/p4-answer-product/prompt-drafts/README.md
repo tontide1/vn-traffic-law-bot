@@ -11,7 +11,7 @@ uv run ruff check .      # không đổi gì (chỉ tệp .md)
 sha256sum src/traffic_law_chatbot/answer/*_prompt.*.md   # đối chiếu bảng dưới
 ```
 
-`answer/prompts.py` chọn tệp theo `model.rsplit("/", 1)[-1]`, nên tên tệp phải khớp **đuôi slug OpenRouter**:
+`answer/prompts.py:18` chọn tệp theo `model.rsplit("/", 1)[-1]`, nên tên tệp phải khớp **đuôi slug OpenRouter**:
 
 | Model chốt | Slug OpenRouter | Khoá tên tệp |
 |---|---|---|
@@ -19,50 +19,83 @@ sha256sum src/traffic_law_chatbot/answer/*_prompt.*.md   # đối chiếu bảng
 | Qwen3.7 Flash | `qwen/qwen3.7-flash` | `qwen3.7-flash` |
 | Gemini 3.5 Flash-Lite | `google/gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
 
-Slug kiểm bằng `GET https://openrouter.ai/api/v1/models` ngày 31/10/2026 (456 model): cả ba tồn tại và đều báo hỗ trợ
-tham số `reasoning`. Riêng `qwen/qwen3.7-flash` **không** có `structured_outputs` ⇒ prompt analyzer của qwen siết
-định dạng JSON bằng lời (không dựa vào schema).
+Slug kiểm bằng `GET https://openrouter.ai/api/v1/models` ngày 31/10/2026: cả ba tồn tại và đều báo hỗ trợ tham số
+`reasoning`; riêng `qwen/qwen3.7-flash` **không** có `structured_outputs`.
 
 ## Thinking mức thấp
 
-Chủ dự án chốt thinking `low` cho model chính. Code đọc biến môi trường, không hardcode (`answer/llm.py:161`), nên chỉ
-cần đặt trong `.env` (không commit):
+`LLM_ANALYZER_EFFORT=low`, `LLM_GENERATOR_EFFORT=low` trong `.env` (không commit), đọc ở `answer/llm.py:161`.
+Đo bằng `scripts/eval_answer.py` dùng đúng hai biến này nên số gold ghi được "thinking low". Để trống = không gửi
+`reasoning` (model tự quyết, khác `low`).
 
-```
-LLM_ANALYZER_EFFORT=low
-LLM_GENERATOR_EFFORT=low
-```
+Theo `encoding/README.md` của dòng V4.1: `reasoning_effort` là **ngân sách số 1–100**, alias `low` → **50**, `high` → 75,
+`max` → 100, mặc định 75. Vậy `low` **không phải tắt thinking** mà là nửa ngân sách ⇒ prompt vẫn phải tự mang đủ quy
+trình, không thể dựa vào phần "model tự nghĩ".
 
-Đo bằng `scripts/eval_answer.py` cũng dùng đúng hai biến này ⇒ số gold ghi được "thinking low" nếu `.env` đặt trước khi chạy.
-Để trống = không gửi `reasoning`, tức là model tự quyết (khác với `low`).
+## Nguyên tắc đã áp cho cặp DeepSeek (rewrite 31/10/2026)
 
-## Khác biệt giữa 3 cặp và căn cứ
+Nguồn (tra 31/10/2026):
 
-Phần hợp đồng (schema JSON, `Kết luận:`/`Chi tiết:`, `[n]`, con số nguyên văn, ghi chú hiệu lực, `degraded`, sinh lại)
-**giữ nguyên** ở cả 3 cặp — đó là ràng buộc code + ADR-0021/0024/0025, không phải chỗ để tinh chỉnh.
+- **DeepSeek-R1 paper §Prompting Engineering**: "Few-shot prompting consistently degrades its performance […]
+  recommend users directly describe the problem and specify the output format using a zero-shot setting". R1 repo cũng
+  khuyến nghị temperature 0,5–0,7 và "avoid adding a system prompt; all instructions should be contained within the
+  user prompt".
+- **DeepSeek V4.1 `encoding/README.md`**: ngân sách effort dạng số + alias `low`=50 (ở trên).
+- **OpenRouter docs — Reasoning Tokens**: `reasoning_tokens` bị tính vào `max_tokens`; nếu thinking ăn hết ngân sách thì
+  `finish_reason="length"` và `content` rỗng.
 
-| Model | Tinh chỉnh trong draft | Căn cứ |
+Hệ quả, đã hiện trong hai tệp DeepSeek:
+
+1. **Zero-shot, không ví dụ mẫu** — chỉ mô tả bài toán + hợp đồng đầu ra. (Bản trước cũng không có ví dụ; giữ nguyên
+   nguyên tắc này và ghi rõ lý do.)
+2. **Hợp đồng đầu ra đứng trước, máy kiểm được**: kiểu từng khoá, enum ASCII, `[]` thay `null`, không fence/markdown,
+   ký tự đầu/cuối của JSON. Analyzer và generator đều có mục này ở đầu tệp.
+3. **Quy trình đánh số, làm đúng thứ tự** thay cho văn xuôi mô tả: bù cho việc thinking bị cắt còn 50/100.
+4. **Bảng quyết định** thay cho quy tắc rải rác: phân loại `y_dinh` (xét từ trên xuống, dừng ở dòng khớp đầu) và xử lý
+   khi thiếu bằng chứng.
+5. **Ràng buộc âm ngắn, riêng mục "Cấm tuyệt đối"**: prompt ngắn nhưng chặn đúng chỗ model hay trượt (thêm Điều/Khoản,
+   đổi đơn vị, cộng dồn mức phạt, trả lời bằng tiếng Anh khi bị yêu cầu).
+6. **Khớp từng ký tự với code**: hai câu cố định ghi đúng `citation_check.CAU_KHONG_CO_CAN_CU` /
+   `CAU_CHUA_TIM_THAY` và đứng ngay sau nhãn `Kết luận:` (code kiểm `startswith` sau khi bỏ nhãn); bốn giá trị `loai`
+   của `loi` chép đúng `con_so_khong_trich_dan`, `con_so_khong_khop`, `trich_dan_ngoai_bang_chung`, `thieu_trich_dan`.
+
+Phần hợp đồng còn lại (khuôn `Kết luận:`/`Chi tiết:`, `[n]`, con số nguyên văn, ghi chú hiệu lực, `degraded`, sinh lại)
+giữ nguyên ở cả 3 cặp — đó là ràng buộc code + ADR-0021/0024/0025, không phải chỗ tinh chỉnh.
+
+## Khác biệt giữa 3 cặp
+
+| Model | Tinh chỉnh | Căn cứ |
 |---|---|---|
-| DeepSeek (chính) | Thêm "trả lời ngay, không giải thích bước suy luận"; cấm cộng/tính tổng nhiều hành vi; ví dụ tách câu hỏi ghép rõ hơn | Thinking `low` ⇒ ít suy luận ngầm, các quy tắc phải viết tường minh |
-| Gemini | Nhấn "không dùng kiến thức có sẵn, không nhắc NĐ 100/2019 hay văn bản ngoài `bang_chung`"; yêu cầu viết ngắn | P0-05 đo được gemini bịa "NĐ 168 không tồn tại" và trích NĐ 100/2019 (`.scratch/p0-bootstrap/issues/05-litellm-gemini.md`) |
-| Qwen | Khoá ngôn ngữ (tiếng Việt, không trộn Anh/Trung), cấm ```json và markdown, tự kiểm "đủ 5 trường" trước khi xuất | OpenRouter không có `structured_outputs` cho model này ⇒ JSON phải ép bằng lời |
+| DeepSeek (chính) | Zero-shot + quy trình đánh số + bảng quyết định + mục "Cấm tuyệt đối"; cấm cộng dồn nhiều hành vi | R1 paper (few-shot/verbose hại), effort `low` = 50/100 |
+| Gemini | Cấm dùng kiến thức có sẵn, cấm nhắc NĐ 100/2019 hay văn bản ngoài `bang_chung`; yêu cầu viết ngắn | P0-05 đo được gemini bịa "NĐ 168 không tồn tại" và trích NĐ 100/2019 |
+| Qwen | Khoá tiếng Việt, cấm khối mã/markdown, tự kiểm "đủ 5 trường" trước khi xuất | OpenRouter không có `structured_outputs` cho model này |
 
-## Mã băm hiện tại (draft 31/10/2026)
+## Mã băm hiện tại (rewrite DeepSeek 31/10/2026)
 
 ```
-b80ce1309a8af97bd9b5f7ab45f6130576a9d5e21c11fe4d17d84d1fa40e0e1e  analyzer_prompt.deepseek-v4.1-flash-1017.md
-697a6e40552bd743c6eae06ef1c3190ceafb5ac4758ff9122ca51b662e8d8b81  generator_prompt.deepseek-v4.1-flash-1017.md
+00cfdcda8b4f87dded06ab56205384ee86a86174bad7e6472c9e0e68ff93030f  analyzer_prompt.deepseek-v4.1-flash-1017.md
+69714aa66205bad79bb000b66956bd30260e8f3ded758fb000cb4b0d049edc6d  generator_prompt.deepseek-v4.1-flash-1017.md
 7b5e4872e6ec5cec5c46a30791181d9759c9cbb8f1693f6381d3ca5e776594fa  analyzer_prompt.qwen3.7-flash.md
 837af4ae66d60bdd2eb7d10c5891bf67ce48623fcef3eb146e4dd6161c6d658c  generator_prompt.qwen3.7-flash.md
 7d2071bbc772999482c99b587f1e7f0d6c5d9b3f7f73637e0e011096a07227d2  analyzer_prompt.gemini-3.5-flash-lite.md
 03892f86a911fb251399cabd0077de4a530ffb53e55f33ecd53bc76849933c94  generator_prompt.gemini-3.5-flash-lite.md
 ```
 
-Sửa một chữ ⇒ đổi mã băm ⇒ phải ghi lại bảng này **trước** lượt chạy gold (ADR-0022 đòi công bố prompt + mã băm).
+Sửa một chữ ⇒ đổi mã băm ⇒ ghi lại bảng này **trước** lượt chạy gold (ADR-0022 đòi công bố prompt + mã băm).
 
-## Chưa kiểm (phải ghi vào báo cáo nếu giữ nguyên)
+Kiểm máy đã chạy (31/10): đủ 5 khoá + 3 enum của analyzer có trong tệp; hai câu cố định khớp hằng số trong
+`citation_check.py`; bốn `loai` lỗi có trong generator prompt; không có khối mã thật; `prompts.prompt_for` trỏ sang
+thư mục draft chọn đúng 6/6 tệp và mã băm khớp `sha256sum`.
 
-- Chưa chạy model nào với 6 tệp này ⇒ các tinh chỉnh ở trên là **giả thuyết**, chưa có số dev chứng minh.
-- Chưa kiểm citation P/R, độ đúng con số, tỷ lệ từ chối trên dev với prompt riêng; nếu giữ nguyên bản mặc định thì
-  ba model dùng chung prompt (harness in cảnh báo).
-- Layer 2 (prompt injection) đã có trong cả 6 tệp — cần trước khi đóng băng mã băm (ticket 12).
+## Chưa kiểm / cần chủ dự án quyết
+
+- Chưa chạy model nào với 6 tệp này ⇒ mọi tinh chỉnh là **giả thuyết**, chưa có số dev chứng minh.
+- **Hai điểm lệch khuyến nghị của DeepSeek, cần quyết trước khi chạy gold:**
+  1. R1 khuyến nghị **không dùng system prompt** (gộp mọi chỉ dẫn vào user message); code hiện gửi prompt qua
+     `messages[0].role="system"` (`answer/llm.py`). Muốn theo khuyến nghị phải sửa code, không sửa được bằng tệp prompt.
+  2. `answer/llm.py` **không gửi `temperature`** ⇒ dùng mặc định của provider; R1 khuyến nghị 0,5–0,7.
+- `MAX_TOKENS` analyzer 2048 / generator 4096 (`answer/llm.py:47`): thinking `low` vẫn tính vào trần này; nếu một lượt
+  trả `finish_reason="length"` thì đó là dấu hiệu cần nâng trần, không phải lỗi prompt.
+- Chưa kiểm citation P/R, độ đúng con số, tỷ lệ từ chối trên dev với prompt riêng; nếu giữ bản mặc định thì ba model dùng
+  chung prompt và harness in cảnh báo.
+- Layer 2 (prompt injection) đã có trong cả 6 tệp — phải xong trước khi đóng băng mã băm (ticket 12).

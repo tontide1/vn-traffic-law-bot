@@ -46,6 +46,16 @@ cùng biến nên số gold ghi được "thinking low".
 Còn lại của ticket: 2 ô trống của checklist (kiểm từng hàng số + chạy dev thật trên Arch), và chứng minh ghim provider
 tới OpenRouter khi chạy thật.
 
+**Bản rewrite cặp DeepSeek (31/10, sau khi tra tài liệu):** viết lại cả hai tệp DeepSeek theo zero-shot + quy trình đánh số +
+bảng quyết định + mục "Cấm tuyệt đối", theo DeepSeek-R1 paper (§Prompting Engineering: few-shot làm giảm chất lượng, khuyến nghị
+zero-shot) và `encoding/README.md` của dòng V4.1 (`reasoning_effort` là ngân sách 1–100, `low` = 50 ⇒ `low` không tắt thinking).
+Hai câu cố định và bốn `loai` lỗi đã chép đúng hằng số trong `citation_check.py`; kiểm máy: hằng số khớp + `prompt_for`
+chọn đúng 6/6 tệp. Mã băm mới: analyzer `00cfdcda8b4f…`, generator `69714aa66205…` (bảng đầy đủ ở `prompt-drafts/README.md`).
+
+**Hai điểm lệch khuyến nghị DeepSeek cần chủ dự án quyết:** R1 khuyến nghị **không dùng system prompt** (code gửi
+`messages[0].role="system"`), và `answer/llm.py` **không gửi `temperature`** (R1 khuyến nghị 0,5–0,7). Cả hai đều là sửa code,
+không sửa được bằng tệp prompt.
+
 - **16/10/2026 — nhánh `p4-adr0022` ĐÃ MERGE vào `main`** (merge commit `4c823b9`, `--no-ff`, không xung đột; nền `e401840`).
   Kiểm lại **sau** merge trên Arch: `ruff` sạch, 5 tệp test answer **79 passed**, full suite **894 passed** (15m58s;
   trước merge 879 passed) — tức +15 test do nhánh này thêm.
