@@ -6,8 +6,8 @@ Phiên này là **thảo luận + tài liệu**, không đổi code sản phẩm
 ## 0. Trạng thái git
 
 Working tree **sạch** (còn `.worktreeinclude`, `paseo.json` — untracked, có từ trước, đừng đụng). `main` hơn
-`origin/main` **4 commit chưa push** (tính cả commit chứa bản handoff này): `c63a2a9` (gold-100), `318446f` (dời freeze +
-ADR-0029), `6777815` (số đo probe A1), rồi bản này.
+`origin/main` (kiểm số bằng `git log --oneline origin/main..main`), **chưa push**: `c63a2a9` (gold-100), `318446f`
+(dời freeze + ADR-0029), `6777815` (số đo probe A1), rồi các commit handoff.
 
 Freeze feature dời **31/10 → 20/11/2026**: P5 kéo tới 20/11, **P6 đo bổ sung chạy song song 01–20/11**, báo cáo sau
 freeze. Đã đồng bộ ở `PLAN.md`, `AGENTS.md`, `README.md`, `docs/overview.html`, `docs/explainer.html`.
