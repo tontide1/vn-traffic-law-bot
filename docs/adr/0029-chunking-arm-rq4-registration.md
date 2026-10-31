@@ -23,6 +23,12 @@ thì không đổi arm, định nghĩa trúng, X, ngân sách hay tham số cử
   đúng cấu hình hàng giữa của bảng ADR-0016 (1.680 chunk, trung vị 254, p90 660, max 1.015). **Số chunk phải đo lại**:
   1.680 là số **thô trước** `apply_status` (`scripts/chunk_stats.py:43,56` không áp trạng thái), còn artifact là sau
   trạng thái (A0: 3.199 thô → 3.190 đã commit), nên không được trích 1.680 như số của index.
+  **Đã đo 31/10/2026** (probe trên artifact đã commit, không parse lại nguồn): 1.680 thô → **1.676** chunk sau
+  `apply_status` (bỏ 4 chunk bãi bỏ, cắt 12 chunk / 22 dòng, `amended` 275); trung vị **253**, p90 **659**, p99 **990**,
+  max **1.015**, **0** chunk > 1024. Tổng token index **536.627** so **628.228** của A0 (**−14,6%**) vì header và lời dẫn
+  không lặp lại ở mỗi chunk con — phải tính đến khi so equal-token. `sha256(provisions.jsonl)` =
+  `ce1e0f43…d494` trước và sau probe, tức phần bất biến ở dưới thoả **theo cách dựng** (arm đọc `provisions.jsonl`
+  rồi chunk); ai dựng arm bằng cách parse lại nguồn thì phải kiểm lại sha256.
 - **A2** — cửa sổ trượt cứng 512 token, chồng 50 token, trên text các provision nối theo `order`, **không** header.
 - **A3** — như A2, cộng header = nhãn văn bản + tiêu đề Điều + lời dẫn của provision chứa **token đầu** của cửa sổ.
 - **A3b** — như A3 nhưng header tính **trong** trần 512, tức cùng ngân sách token với A0/A1. Đây là **lượt nhạy cảm
