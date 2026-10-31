@@ -67,7 +67,7 @@ def test_chi_phi_lay_tu_usage_cost(monkeypatch):
     assert result.cost == 2.66e-05
 
 
-@pytest.mark.parametrize("role,cap", [("analyzer", 2048), ("generator", 4096)])
+@pytest.mark.parametrize("role,cap", [("analyzer", 8192), ("generator", 8192)])
 def test_tran_max_tokens_theo_vai_va_finish_reason_vao_usage(monkeypatch, role, cap):
     """Trần theo vai (ADR-0027 addendum 21/10): thiếu `max_tokens` thì OpenRouter giữ
     chỗ credit theo max của model. Gemini tính cả token thinking vào trần ⇒ câu bị cắt
