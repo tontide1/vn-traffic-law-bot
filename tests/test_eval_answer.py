@@ -121,6 +121,7 @@ def test_g0_g1_dung_chung_bang_chung_va_g1_sua_con_so(monkeypatch):
     assert g0["so_dung"] == 0.5 and g0["regen"] == 0.0
     assert g1["so_dung"] == 1.0 and g1["regen"] == 1.0
     assert g1["cite_p"] == 1.0 and g1["cite_r"] == 1.0
+    assert g1["bo_cuoc"] == 0  # trả lời có `[n]` hợp lệ thì không phải bỏ cuộc
     assert g1["so"]["n"] == 1  # tầng "L1/SỐ" vào nhóm SỐ
 
 
@@ -131,6 +132,18 @@ def test_dem_rieng_cau_bi_lop_3_chuyen_thanh_tu_choi(monkeypatch):
     g1 = eval_answer.summarize(data["rows"]["g1"])
     assert g0["lop3_tu_choi"] == 0 and g0["tu_choi"] == 0.0
     assert g1["lop3_tu_choi"] == 1 and g1["tu_choi"] == 1.0
+
+
+def test_dem_cau_model_tu_bo_cuoc_du_bang_chung_binh_thuong(monkeypatch):
+    # Câu cố định qua cổng lớp 3 nên ra `status="answer"`: `từ chối` không đếm,
+    # `cite P` loại câu khỏi mẫu ⇒ thiếu cột `bỏ cuộc` là bỏ sót kiểu hỏng này.
+    # G0 và G1 mỗi bên gọi generator một lần (câu cố định qua cổng nên không sinh lại).
+    _llm(monkeypatch, ["Kết luận: không tìm thấy căn cứ."] * 2)
+    data = _run(_Retriever())
+    g1 = eval_answer.summarize(data["rows"]["g1"])
+    assert g1["bo_cuoc"] == 1 and g1["tu_choi"] == 0.0
+    assert g1["cite_p"] is None and g1["cite_r"] == 0.0
+    assert g1["so"]["bo_cuoc"] == 1  # nhóm SỐ cũng đếm (tầng "L1/SỐ")
 
 
 def test_dem_cau_co_y_dinh_khac_nhau_giua_g0_va_g1(monkeypatch):
@@ -149,6 +162,10 @@ def test_dung_khi_analyzer_roi_ve_fallback_qua_nguong(monkeypatch):
 def test_cli_smoke_bo_truy_hoi_that_che_do_han_che(monkeypatch, tmp_path, capsys):
     """BM25 + S1 thật trên Bản corpus chốt (không dense), LLM giả: đủ mã định danh."""
     _llm(monkeypatch, [DUNG] * 6)
+    # Mức thinking là phần của cấu hình đóng băng nhưng chỉ nằm ở biến môi trường
+    # ⇒ dòng định danh phải in nó, và phải cảnh báo khi thiếu (đo gold không được lặng).
+    monkeypatch.setenv("LLM_ANALYZER_EFFORT", "low")
+    monkeypatch.delenv("LLM_GENERATOR_EFFORT", raising=False)
     gold = tmp_path / "gold.jsonl"
     gold.write_text(
         json.dumps(
@@ -182,6 +199,10 @@ def test_cli_smoke_bo_truy_hoi_that_che_do_han_che(monkeypatch, tmp_path, capsys
     for needle in (CORPUS, "b2s1s3a", "mã băm cấu hình", "prompt sha256", "fake/model"):
         assert needle in text
     assert "truy hồi gọi thật 1 lần / 1 câu" in text
+    assert "thinking: analyzer=low | generator=?" in text
+    assert "!! thiếu LLM_*_EFFORT" in text
+    # fake/model không có tệp prompt riêng ⇒ cả hai vai rơi về bản chung.
+    assert "dùng prompt CHUNG cho analyzer, generator" in text
     assert "y_dinh_dung khác nhau giữa G0 và G1: 0/1" in text
     assert "embedding: AITeamVN/Vietnamese_Embedding" in text
     assert "revision=f536976248403314225d7fdfdbc87f0e9516a54e" in text

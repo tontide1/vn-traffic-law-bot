@@ -2,11 +2,16 @@
 
     # smoke (LLM thật cần khoá trong môi trường; dev trước, gold chỉ khi được phép)
     uv run python scripts/eval_answer.py --gold docs/gold/devset-v1.jsonl \\
-        --model gemini/gemini-3.5-flash-lite --limit 5
+        --model google/gemini-3.5-flash-lite --limit 5
 
-    # nhiều model (ADR-0022): mỗi model một lượt chạy riêng, không dùng chung bằng chứng
+    # lượt đo thật (ADR-0022): ghim provider, slug **nguyên dạng** của OpenRouter
+    APP_PROFILE=benchmark LLM_ANALYZER_EFFORT=low LLM_GENERATOR_EFFORT=low \\
+    uv run python scripts/eval_answer.py --gold docs/gold/gold-100.md \\
+        --model deepseek/deepseek-v4.1-flash-1017 --pin-provider deepinfra
+
+    # nhiều model: mỗi model một lượt chạy riêng, bằng chứng vẫn cache chung
     uv run python scripts/eval_answer.py --gold <gold> \\
-        --model openrouter/google/gemini-3.5-flash-lite,openrouter/qwen/qwen3.7-flash
+        --model google/gemini-3.5-flash-lite,qwen/qwen3.7-flash
 
 Mỗi câu: truy hồi **một lần** (bộ nhớ đệm theo (model, câu)), rồi chạy G0 và G1 trên
 đúng Bằng chứng đó (ADR-0021). Analyzer vẫn chạy hai lần (mỗi chế độ một lần) nên câu
@@ -22,6 +27,10 @@ viết lại của hai chế độ có thể khác; Bằng chứng thì dùng ch
 - **citation P/R**: chunk `[n]` trong câu trả lời → provision; trúng gold theo nhánh
   (ADR-0013). P = trung bình trên câu có ≥1 trích dẫn; R = trung bình trên **mọi** câu
   (không trích = 0).
+- **bỏ cuộc**: model trả câu cố định (`citation_check.CAU_CO_DINH`) nên vẫn ra
+  `status="answer"` và **không** vào `từ chối`, đồng thời không có `[n]` nên bị loại
+  khỏi cite P. Đếm riêng, chỉ khi `degraded=false` (thiếu dense thì bỏ cuộc là hợp lý).
+  Khác lớp 3: ở đây model tự bỏ cuộc, không phải cổng chặn (`chan_boi`).
 - **không có trong chunk được trích** (phụ): lỗi `con_so_*` của `check_citations`
   chia cho số con số.
 - Số câu bị lớp 3 chuyển thành Từ chối (`chan_boi = 3`) và tỷ lệ sinh lại in riêng.
@@ -44,10 +53,12 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from traffic_law_chatbot.answer import llm, turn
+from traffic_law_chatbot.answer import llm, prompts, turn
 from traffic_law_chatbot.answer.citation_check import (
     check_citations,
     extract_legal_numbers,
+    has_valid_citation,
+    passes_output_gate,
 )
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval import eval as E
@@ -138,6 +149,15 @@ def _score(question, result, ctx) -> dict:
     good_cited = [
         p for p in cited if any(E.branch_hit(p, g, parent_of) for g in question.golds)
     ]
+    degraded = bool(result.evidence and result.evidence.degraded)
+    chunks = result.evidence.chunks if result.evidence is not None else ()
+    # Cổng lớp 3 đạt khi có `[n]` hợp lệ **hoặc** câu đầu là câu cố định, nên "đạt mà
+    # không trích dẫn" = model tự bỏ cuộc (ticket 06).
+    bo_cuoc = (
+        not degraded
+        and passes_output_gate(text, chunks)
+        and not has_valid_citation(text, chunks)
+    )
     return {
         "qid": question.qid,
         "tier": question.tier,
@@ -150,13 +170,32 @@ def _score(question, result, ctx) -> dict:
         "cite_p": len(good_cited) / len(cited) if cited else None,
         "cite_r": len(hit_gold) / len(question.golds) if question.golds else None,
         "regen": len(trace.get("generations", ())) > 1,
+        "bo_cuoc": bo_cuoc,
         "chan_boi": trace.get("chan_boi"),
         # Jev luôn tắt khi đo (answer_turn không truyền cổng): trace luôn có "analyzer".
         "fallback": trace["analyzer"]["fallback_reason"] is not None,
         "ms_total": trace["ms"]["total"],
         "cost_usd": trace["chi_phi"]["total_usd"],
         "cost_unknown": trace["chi_phi"]["cost_unknown"],
-        "degraded": bool(result.evidence and result.evidence.degraded),
+        # Tài khoản token + finish_reason từng lần gọi: dùng để kiểm trần MAX_TOKENS
+        # (thinking tính vào trần; finish_reason="length" = bị cắt).
+        "usage": [
+            {
+                "role": role,
+                "finish_reason": (u or {}).get("finish_reason"),
+                "completion_tokens": (u or {}).get("completion_tokens"),
+                "reasoning_tokens": (
+                    ((u or {}).get("completion_tokens_details") or {}).get(
+                        "reasoning_tokens"
+                    )
+                ),
+            }
+            for role, u in [
+                ("analyzer", trace["analyzer"].get("usage")),
+                *(("generator", g.get("usage")) for g in trace["generations"]),
+            ]
+        ],
+        "degraded": degraded,
         "model": dict(trace["model"]),
         "prompt_sha256": dict(trace["prompt_sha256"]),
         "variant": trace["variant"],
@@ -247,6 +286,7 @@ def summarize(rows: list[dict]) -> dict:
             "cite_p": _mean([r["cite_p"] for r in subset if r["cite_p"] is not None]),
             "cite_r": _mean([r["cite_r"] for r in subset if r["cite_r"] is not None]),
             "tu_choi": _mean([r["status"] == "refusal" for r in subset]),
+            "bo_cuoc": sum(r["bo_cuoc"] for r in subset),
             "loi": _mean([r["status"] == "error" for r in subset]),
         }
 
@@ -263,6 +303,17 @@ def summarize(rows: list[dict]) -> dict:
             "lop3_tu_choi": sum(r["chan_boi"] == 3 for r in rows),
             "analyzer_fallback": _mean([r["fallback"] for r in rows]),
             "degraded": sum(r["degraded"] for r in rows),
+            "finish_length": sum(
+                any(u["finish_reason"] == "length" for u in r["usage"]) for r in rows
+            ),
+            "completion_tokens_max": max(
+                (u["completion_tokens"] or 0 for r in rows for u in r["usage"]),
+                default=0,
+            ),
+            "reasoning_tokens_max": max(
+                (u["reasoning_tokens"] or 0 for r in rows for u in r["usage"]),
+                default=0,
+            ),
         }
     )
     return summary
@@ -295,23 +346,44 @@ def _print(args, questions, results, summaries) -> None:
         f"{rerank.R1_MODEL} revision={rerank.R1_REVISION} | R2: checkpoint-4500 "
         "cục bộ, không có revision"
     )
-    shas: dict[str, tuple] = {}
+    # Mức thinking là phần của cấu hình đã đóng băng (ADR-0022 addendum 31/10) nhưng nằm
+    # trong biến môi trường, không vào `config_hash` ⇒ phải in ra mới chứng minh được.
+    efforts = {
+        role: os.environ.get(f"LLM_{role.upper()}_EFFORT", "").strip() or "?"
+        for role in ("analyzer", "generator")
+    }
+    print(
+        f"thinking: analyzer={efforts['analyzer']} | generator={efforts['generator']}"
+    )
+    if "?" in efforts.values():
+        print(
+            "!! thiếu LLM_*_EFFORT: thinking là mặc định của provider, không phải "
+            "cấu hình đã đóng băng (ADR-0022) — số đo không so sánh được"
+        )
+    chung = {role: prompts.prompt_for(role, None)[1] for role in efforts}
     for model, data in results.items():
         row = data["rows"][next(iter(data["rows"]))][0]
         sha = (row["prompt_sha256"]["analyzer"], row["prompt_sha256"]["generator"])
-        shas[model] = sha
         print(
             f"model {model}: trả lời bởi {row['model']} | prompt sha256 analyzer="
             f"{(sha[0] or '?')[:16]} generator={(sha[1] or '?')[:16]}"
             f" | truy hồi gọi thật {data['retrieval_calls']} lần / {len(questions)} câu"
         )
+        # Cảnh báo theo **từng** model: gộp cả bộ thì bỏ sót trường hợp trộn (một model
+        # có tệp riêng, các model còn lại rơi về bản chung) — đúng lúc gold 3 model.
+        thieu = [
+            role for role, s in zip(("analyzer", "generator"), sha) if s == chung[role]
+        ]
+        if thieu:
+            print(
+                f"  !! {model} dùng prompt CHUNG cho {', '.join(thieu)}"
+                " (chưa có tệp riêng, ADR-0022)"
+            )
         khac = y_dinh_khac(data["rows"])
         if khac is not None:
             print(
                 f"  câu có y_dinh_dung khác nhau giữa G0 và G1: {khac}/{len(questions)}"
             )
-    if len(shas) > 1 and len(set(shas.values())) == 1:
-        print("!! mọi model dùng CHUNG một cặp prompt (chưa có tệp riêng, ADR-0022)")
     degraded = sum(
         s["degraded"] for model in summaries for s in summaries[model].values()
     )
@@ -321,7 +393,7 @@ def _print(args, questions, results, summaries) -> None:
         )
     head = (
         "model | chế độ | số đúng | ngoài chunk trích | cite P | cite R | từ chối | "
-        "sinh lại | lớp 3→Từ chối | fb analyzer | p50 ms | p95 ms | $/câu"
+        "bỏ cuộc | sinh lại | lớp 3→Từ chối | fb analyzer | p50 ms | p95 ms | $/câu"
     )
     print(head)
     for model, by_mode in summaries.items():
@@ -329,7 +401,8 @@ def _print(args, questions, results, summaries) -> None:
             print(
                 f"{model} | {mode} | {_fmt(s['so_dung'])} ({s['n_numbers']} số)"
                 f" | {_fmt(s['ngoai_chunk_trich'])} | {_fmt(s['cite_p'])}"
-                f" | {_fmt(s['cite_r'])} | {_fmt(s['tu_choi'])} | {_fmt(s['regen'])}"
+                f" | {_fmt(s['cite_r'])} | {_fmt(s['tu_choi'])}"
+                f" | {s['bo_cuoc']}/{s['n']} | {_fmt(s['regen'])}"
                 f" | {s['lop3_tu_choi']} | {_fmt(s['analyzer_fallback'])}"
                 f" | {_fmt(s['p50_ms'], '.0f')} | {_fmt(s['p95_ms'], '.0f')}"
                 f" | {_fmt(s['cost_per_q'], '.5f')}"
@@ -341,6 +414,7 @@ def _print(args, questions, results, summaries) -> None:
                     f"  nhóm SỐ ({so['n']} câu): số đúng {_fmt(so['so_dung'])}"
                     f" | ngoài chunk trích {_fmt(so['ngoai_chunk_trich'])}"
                     f" | từ chối {_fmt(so['tu_choi'])}"
+                    f" | bỏ cuộc {so['bo_cuoc']}/{so['n']}"
                 )
 
 
@@ -376,7 +450,9 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
     parser.add_argument("--modes", default="g0,g1")
     parser.add_argument(
         "--pin-provider",
-        default="",
+        # `action="append"` cần default là list: default="" làm argparse gọi .append
+        # lên str khi có tham số (đã gặp 31/10/2026, `--pin-provider` hỏng từ đầu).
+        default=[],
         action="append",
         help="ghim thứ tự provider OpenRouter cho lượt đo (vd alibaba), cách ','",
     )

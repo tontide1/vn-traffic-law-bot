@@ -42,7 +42,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-# Trần an toàn, không phải đội dài câu trả lời (prompt lo việc đó). Gemini/DeepSeek
+# Trần an toàn, không phải độ dài câu trả lời (prompt lo việc đó). Gemini/DeepSeek
 # tính cả token thinking vào trần nên đặt rộng; thiếu trần thì OpenRouter giữ chỗ credit
 # theo max của model (ADR-0027 addendum 21/10/2026). Đo 31/10/2026 trên dev 20 câu
 # (thinking low): analyzer reasoning_tokens trung bình 576–760, đỉnh **2048** = chạm
