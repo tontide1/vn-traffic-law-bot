@@ -50,5 +50,20 @@ dự phòng (ranh giới ở ADR-0027). Phần còn lại (3 model, prompt riên
   generator `69714aa66205bad79bb000b66956bd30260e8f3ded758fb000cb4b0d049edc6d`
   (nguồn: `.scratch/p4-answer-product/prompt-drafts/`, kết quả: `.scratch/p4-answer-product/ab-few-shot/RESULTS.md`).
 
+**Addendum 31/10/2026 (đo 4 mức thinking — giữ `low`, không phân tầng):** đo trên 30 câu dev (`devset-v1.jsonl`, `g1`,
+biến thể `b2s1s3a`, ghim DeepInfra, prompt zero-shot đóng băng) với `LLM_ANALYZER_EFFORT` = `LLM_GENERATOR_EFFORT` ∈
+{`none`, `low`, `high`, `max`}: **không mức nào thắng `low`** (chênh lệch số đúng +0,0000, p=1,000; chênh cite P nằm
+trong khoảng tin cậy). `high` và `max` đắt và chậm hơn mà không hơn chất lượng; p95 `max` = 124 s (so với 35,9 s ở
+`low`) nên loại. `none` nhanh 4× (p50 4,7 s) nhưng chỉ rẻ hơn 14 % — chi phí do prompt Bằng chứng chi phối, không do
+thinking — và bỏ cuộc trên câu có bằng chứng một phần (qid 15 trả đúng chuỗi cố định "không tìm thấy căn cứ" trong khi
+`low` trả lời được). Tách vai (`analyzer=none, generator=low`) rẻ hơn 28 % nhưng làm analyzer xếp một câu hợp lệ thành
+`ngoai_pham_vi` ⇒ Từ chối; không đáng. **Chốt: cố định `low` cho cả hai vai, không phân tầng.** Số đầy đủ:
+`.scratch/p4-answer-product/effort-levels/RESULTS.md`.
+
+Ghi chú cấu hình đo trực tiếp (không suy từ docs): OpenRouter chỉ nhận enum `max|xhigh|high|medium|low|minimal|none`
+(gửi số ⇒ HTTP 400), nên "`low` = 50/100 ngân sách" ở trên là mapping nội bộ của DeepSeek, không điều khiển được;
+để trống `LLM_*_EFFORT` = thinking **mặc định của provider**, không phải tắt; `minimal` **không** nằm dưới `low`
+(probe 1 câu: 3 395 so với 794 token thinking) nên đừng giả định thứ tự alias.
+
 Qwen3.7 Flash và Gemini 3.5 Flash-Lite giữ nháp prompt riêng ở cùng thư mục (cũng zero-shot, chưa đo); RQ3 vẫn so ba model
 nếu ngân sách cho phép, nếu không báo cáo ghi rõ chỉ DeepSeek V4.1 Flash là model đã chốt và có số đo.

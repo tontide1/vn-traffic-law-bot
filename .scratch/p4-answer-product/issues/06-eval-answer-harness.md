@@ -101,6 +101,20 @@ V4.1 không nói vậy — giữ vì prompt gọn, không vì đã chứng minh.
   - **Ghi nhận:** `embed_index.py` không có hằng revision cho embedding (`EMBED_MODEL` chỉ có tên) nên harness in `revision=?`; R2 (checkpoint-4500) là trọng số cục bộ, không có hằng revision. Muốn báo cáo RQ3 chứng minh được cùng embedding giữa các lượt thì phải ghim revision ở `embed_index` (ngoài phạm vi ticket này).
 
 
+### 31/10/2026 — đo 4 mức thinking (N=30, DeepSeek V4.1 Flash)
+
+Chi tiết + bảng số: `.scratch/p4-answer-product/effort-levels/RESULTS.md`; quyết định: ADR-0022 addendum 31/10/2026.
+
+- **Kết quả:** không mức nào (`none`/`low`/`high`/`max`, và `analyzer=none, generator=low`) thắng `low` trên metric nào.
+  `max`: p95 124 s, $2,1×. `none`: p95 9,1 s nhưng chỉ rẻ hơn 14 % và bỏ cuộc trên câu có bằng chứng một phần.
+  ⇒ giữ `low` cả hai vai.
+- **Lỗ hổng đo cần sửa trong harness:** câu trả lời đúng chuỗi cố định `Kết luận: không tìm thấy căn cứ` (prompt quy định
+  khi không chunk nào liên quan) có `status="answer"` ⇒ **không** vào cột `từ chối`, và bị loại khỏi `cite P` (câu không
+  trích dẫn) ⇒ chỉ hiện một phần ở `cite R`. Đây đúng là thất bại nặng nhất của mức `none` (qid 15) mà bảng số gần như
+  không thấy. Cần đếm riêng: số lượt trả về chuỗi đó khi `evidence.degraded = false`, in thành một cột cạnh `lớp 3→Từ chối`.
+- **Ghi chú khác:** để trống `LLM_*_EFFORT` = thinking mặc định của provider (không phải tắt); OpenRouter chỉ nhận enum
+  effort, gửi số ⇒ 400; `minimal` không nằm dưới `low`.
+
 ### 31/10/2026 — A/B few-shot vs zero-shot (N=30, DeepSeek V4.1 Flash)
 
 Chạy thật hai nhánh trên `devset-v1.jsonl` (30 câu đầu, `g1`), ghim `deepinfra`, thinking `low`, cùng Bản corpus
