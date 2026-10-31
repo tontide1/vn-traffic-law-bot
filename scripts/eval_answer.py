@@ -22,6 +22,10 @@ viết lại của hai chế độ có thể khác; Bằng chứng thì dùng ch
 - **citation P/R**: chunk `[n]` trong câu trả lời → provision; trúng gold theo nhánh
   (ADR-0013). P = trung bình trên câu có ≥1 trích dẫn; R = trung bình trên **mọi** câu
   (không trích = 0).
+- **bỏ cuộc**: model trả câu cố định (`citation_check.CAU_CO_DINH`) nên vẫn ra
+  `status="answer"` và **không** vào `từ chối`, đồng thời không có `[n]` nên bị loại
+  khỏi cite P. Đếm riêng, chỉ khi `degraded=false` (thiếu dense thì bỏ cuộc là hợp lý).
+  Khác lớp 3: ở đây model tự bỏ cuộc, không phải cổng chặn (`chan_boi`).
 - **không có trong chunk được trích** (phụ): lỗi `con_so_*` của `check_citations`
   chia cho số con số.
 - Số câu bị lớp 3 chuyển thành Từ chối (`chan_boi = 3`) và tỷ lệ sinh lại in riêng.
@@ -48,6 +52,8 @@ from traffic_law_chatbot.answer import llm, turn
 from traffic_law_chatbot.answer.citation_check import (
     check_citations,
     extract_legal_numbers,
+    has_valid_citation,
+    passes_output_gate,
 )
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.retrieval import eval as E
@@ -138,6 +144,15 @@ def _score(question, result, ctx) -> dict:
     good_cited = [
         p for p in cited if any(E.branch_hit(p, g, parent_of) for g in question.golds)
     ]
+    degraded = bool(result.evidence and result.evidence.degraded)
+    chunks = result.evidence.chunks if result.evidence is not None else ()
+    # Cổng lớp 3 đạt khi có `[n]` hợp lệ **hoặc** câu đầu là câu cố định, nên "đạt mà
+    # không trích dẫn" = model tự bỏ cuộc (ticket 06).
+    bo_cuoc = (
+        not degraded
+        and passes_output_gate(text, chunks)
+        and not has_valid_citation(text, chunks)
+    )
     return {
         "qid": question.qid,
         "tier": question.tier,
@@ -150,6 +165,7 @@ def _score(question, result, ctx) -> dict:
         "cite_p": len(good_cited) / len(cited) if cited else None,
         "cite_r": len(hit_gold) / len(question.golds) if question.golds else None,
         "regen": len(trace.get("generations", ())) > 1,
+        "bo_cuoc": bo_cuoc,
         "chan_boi": trace.get("chan_boi"),
         # Jev luôn tắt khi đo (answer_turn không truyền cổng): trace luôn có "analyzer".
         "fallback": trace["analyzer"]["fallback_reason"] is not None,
@@ -174,7 +190,7 @@ def _score(question, result, ctx) -> dict:
                 *(("generator", g.get("usage")) for g in trace["generations"]),
             ]
         ],
-        "degraded": bool(result.evidence and result.evidence.degraded),
+        "degraded": degraded,
         "model": dict(trace["model"]),
         "prompt_sha256": dict(trace["prompt_sha256"]),
         "variant": trace["variant"],
@@ -265,6 +281,7 @@ def summarize(rows: list[dict]) -> dict:
             "cite_p": _mean([r["cite_p"] for r in subset if r["cite_p"] is not None]),
             "cite_r": _mean([r["cite_r"] for r in subset if r["cite_r"] is not None]),
             "tu_choi": _mean([r["status"] == "refusal" for r in subset]),
+            "bo_cuoc": sum(r["bo_cuoc"] for r in subset),
             "loi": _mean([r["status"] == "error" for r in subset]),
         }
 
@@ -350,7 +367,7 @@ def _print(args, questions, results, summaries) -> None:
         )
     head = (
         "model | chế độ | số đúng | ngoài chunk trích | cite P | cite R | từ chối | "
-        "sinh lại | lớp 3→Từ chối | fb analyzer | p50 ms | p95 ms | $/câu"
+        "bỏ cuộc | sinh lại | lớp 3→Từ chối | fb analyzer | p50 ms | p95 ms | $/câu"
     )
     print(head)
     for model, by_mode in summaries.items():
@@ -358,7 +375,8 @@ def _print(args, questions, results, summaries) -> None:
             print(
                 f"{model} | {mode} | {_fmt(s['so_dung'])} ({s['n_numbers']} số)"
                 f" | {_fmt(s['ngoai_chunk_trich'])} | {_fmt(s['cite_p'])}"
-                f" | {_fmt(s['cite_r'])} | {_fmt(s['tu_choi'])} | {_fmt(s['regen'])}"
+                f" | {_fmt(s['cite_r'])} | {_fmt(s['tu_choi'])}"
+                f" | {s['bo_cuoc']}/{s['n']} | {_fmt(s['regen'])}"
                 f" | {s['lop3_tu_choi']} | {_fmt(s['analyzer_fallback'])}"
                 f" | {_fmt(s['p50_ms'], '.0f')} | {_fmt(s['p95_ms'], '.0f')}"
                 f" | {_fmt(s['cost_per_q'], '.5f')}"
@@ -370,6 +388,7 @@ def _print(args, questions, results, summaries) -> None:
                     f"  nhóm SỐ ({so['n']} câu): số đúng {_fmt(so['so_dung'])}"
                     f" | ngoài chunk trích {_fmt(so['ngoai_chunk_trich'])}"
                     f" | từ chối {_fmt(so['tu_choi'])}"
+                    f" | bỏ cuộc {so['bo_cuoc']}/{so['n']}"
                 )
 
 

@@ -26,6 +26,28 @@ Harness này phải đếm riêng **số câu bị lớp 3 chuyển thành Từ 
 
 ## Comments
 
+### 31/10/2026 (b) — Đã sửa lỗ hổng metric "bỏ cuộc" (mục Comments ngay dưới)
+
+Thêm cột **bỏ cuộc** (`bỏ cuộc/n`) cạnh `từ chối`, cộng dòng nhóm SỐ, trong `scripts/eval_answer.py`.
+Định nghĩa: cổng lớp 3 đạt **mà không** có `[n]` hợp lệ ⇒ model tự trả câu cố định; chỉ đếm khi
+`degraded=false`. Dùng lại `citation_check.passes_output_gate` + `has_valid_citation` (không thêm code `src/`),
+và tách khỏi `chan_boi` (cổng chặn ≠ model bỏ cuộc). Test: `test_dem_cau_model_tu_bo_cuoc_du_bang_chung_binh_thuong`
+(+ 1 assert âm trong test G0/G1); bản cũ **không** có key `bo_cuoc` ⇒ test đỏ trước khi sửa.
+
+**Đếm lại 4 lượt đo thinking từ `/tmp/eff-*.json`** (điều kiện `status="answer"` + `cited=[]`; ở `g1` cổng bảo đảm
+điều này tương đương câu cố định, `degraded=0` mọi lượt):
+
+| mức | bỏ cuộc /30 (qid) | `từ chối` cũ |
+|---|---|---|
+| `none` | **6** (8,13,14,15,16,18) | 1 |
+| `low` | **1** (8) | 2 |
+| `high` | 2 (8,16) | 2 |
+| `max` | 2 (8,16) | 1 |
+
+⇒ cột `từ chối` cũ đang báo thiếu 1–5 câu tuỳ mức; kết luận chọn `low` không đổi (mọi mức đều bỏ cuộc, `low` ít),
+nhưng bảng gold RQ3 giờ đọc được đúng kiểu hỏng "bỏ cuộc dù có bằng chứng" — tập trung ở câu hỏi con số.
+Kiểm: `pytest tests/test_eval_answer.py` 6 passed, `ruff check .` sạch.
+
 ### 31/10/2026 — Draft 6 tệp prompt theo model (chờ chủ dự án duyệt)
 
 Chủ dự án chốt **model chính = `deepseek/deepseek-v4.1-flash-1017` với thinking `low`** (31/10). Draft 6 tệp (3 model × 2 vai)

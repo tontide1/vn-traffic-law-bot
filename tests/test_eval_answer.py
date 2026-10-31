@@ -121,6 +121,7 @@ def test_g0_g1_dung_chung_bang_chung_va_g1_sua_con_so(monkeypatch):
     assert g0["so_dung"] == 0.5 and g0["regen"] == 0.0
     assert g1["so_dung"] == 1.0 and g1["regen"] == 1.0
     assert g1["cite_p"] == 1.0 and g1["cite_r"] == 1.0
+    assert g1["bo_cuoc"] == 0  # trả lời có `[n]` hợp lệ thì không phải bỏ cuộc
     assert g1["so"]["n"] == 1  # tầng "L1/SỐ" vào nhóm SỐ
 
 
@@ -131,6 +132,18 @@ def test_dem_rieng_cau_bi_lop_3_chuyen_thanh_tu_choi(monkeypatch):
     g1 = eval_answer.summarize(data["rows"]["g1"])
     assert g0["lop3_tu_choi"] == 0 and g0["tu_choi"] == 0.0
     assert g1["lop3_tu_choi"] == 1 and g1["tu_choi"] == 1.0
+
+
+def test_dem_cau_model_tu_bo_cuoc_du_bang_chung_binh_thuong(monkeypatch):
+    # Câu cố định qua cổng lớp 3 nên ra `status="answer"`: `từ chối` không đếm,
+    # `cite P` loại câu khỏi mẫu ⇒ thiếu cột `bỏ cuộc` là bỏ sót kiểu hỏng này.
+    # G0 và G1 mỗi bên gọi generator một lần (câu cố định qua cổng nên không sinh lại).
+    _llm(monkeypatch, ["Kết luận: không tìm thấy căn cứ."] * 2)
+    data = _run(_Retriever())
+    g1 = eval_answer.summarize(data["rows"]["g1"])
+    assert g1["bo_cuoc"] == 1 and g1["tu_choi"] == 0.0
+    assert g1["cite_p"] is None and g1["cite_r"] == 0.0
+    assert g1["so"]["bo_cuoc"] == 1  # nhóm SỐ cũng đếm (tầng "L1/SỐ")
 
 
 def test_dem_cau_co_y_dinh_khac_nhau_giua_g0_va_g1(monkeypatch):
