@@ -7,7 +7,7 @@ Chatbot hỏi–đáp pháp luật giao thông đường bộ Việt Nam. Mỗi 
 ## Tài liệu
 
 - `CONTEXT.md`: thuật ngữ của dự án
-- `PLAN.md`: mục tiêu, câu hỏi nghiên cứu, các giai đoạn tới freeze 31/10/2026
+- `PLAN.md`: mục tiêu, câu hỏi nghiên cứu, các giai đoạn tới freeze 20/11/2026
 - `HANDOFF.md`: trạng thái phiên gần nhất và việc tiếp theo
 - `MEMORY.md`: bài học và quy ước cho agent
 - `docs/adr/`: các quyết định kiến trúc

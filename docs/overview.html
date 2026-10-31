@@ -41,8 +41,8 @@
   <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
       <p class="text-xs uppercase tracking-wide text-slate-500">Mốc freeze feature</p>
-      <p class="mt-1 text-2xl font-semibold text-white">31/10/2026</p>
-      <p class="text-xs text-slate-500">từ 01/11 chỉ đo gold set và viết báo cáo</p>
+      <p class="mt-1 text-2xl font-semibold text-white">20/11/2026</p>
+      <p class="text-xs text-slate-500">từ 01/11 đo RQ4 + lưới pool RQ2, báo cáo sau freeze</p>
     </div>
     <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
       <p class="text-xs uppercase tracking-wide text-slate-500">Gold set</p>
@@ -691,7 +691,7 @@
     </div>
     <span class="text-sm text-slate-400">2 / 6 giai đoạn (P2 và P3 đang làm)</span>
   </div>
-  <p class="mt-3 text-sm text-slate-500">05/10/2026 → freeze 31/10/2026. Không có <code>TODO.md</code> riêng: mỗi giai đoạn tách thành ticket trong <code>.scratch/&lt;feature-slug&gt;/</code>, trạng thái cập nhật tại đây và trong <code>PLAN.md</code>.</p>
+  <p class="mt-3 text-sm text-slate-500">05/10/2026 → freeze 20/11/2026. Không có <code>TODO.md</code> riêng: mỗi giai đoạn tách thành ticket trong <code>.scratch/&lt;feature-slug&gt;/</code>, trạng thái cập nhật tại đây và trong <code>PLAN.md</code>.</p>
 
   <div class="mt-8 space-y-3">
     <!-- P0 -->
@@ -757,11 +757,11 @@
       <div class="flex flex-wrap items-baseline gap-3">
         <span class="font-mono text-sm font-semibold text-sky-400">P5</span>
         <span class="font-semibold text-white">Đóng gói + deploy</span>
-        <span class="text-sm text-slate-500">24–31/10</span>
+        <span class="text-sm text-slate-500">24/10–20/11</span>
         <span class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-amber-400">⏳ chưa bắt đầu</span>
       </div>
       <p class="mt-3 text-sm text-slate-400">Ba profile compose <code>cpu</code>/<code>gpu</code>/<code>local-llm</code>. Artifact dựng sẵn + <code>make bootstrap</code>. PC nhà + Cloudflare Tunnel. CI (ruff, unit, retrieval regression trên fixture nhỏ, build image).</p>
-      <p class="mt-2 text-xs text-emerald-400">Cổng qua: freeze 31/10.</p>
+      <p class="mt-2 text-xs text-emerald-400">Cổng qua: freeze 20/11.</p>
     </div>
   </div>
 
@@ -919,7 +919,7 @@
   <h2 class="text-xl font-semibold text-white">Bản đồ tài liệu</h2>
   <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
     <a href="../CONTEXT.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">CONTEXT.md</span><span class="mt-1 block text-slate-400">Thuật ngữ (glossary)</span></a>
-    <a href="../PLAN.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">PLAN.md</span><span class="mt-1 block text-slate-400">RQ, ablation, P0–P5, freeze</span></a>
+    <a href="../PLAN.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">PLAN.md</span><span class="mt-1 block text-slate-400">RQ, ablation, P0–P6, freeze</span></a>
     <a href="corpus/candidates.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">docs/corpus/candidates.md</span><span class="mt-1 block text-slate-400">Văn bản ứng viên + kiểm chứng</span></a>
     <a href="adr/0001-corpus-scope-road-traffic-core.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">docs/adr/</span><span class="mt-1 block text-slate-400">Quyết định đã chốt</span></a>
     <a href="../MEMORY.md" class="rounded-lg border border-slate-800 bg-slate-900/40 p-4 hover:border-sky-800"><span class="font-mono text-xs text-sky-300">MEMORY.md</span><span class="mt-1 block text-slate-400">Bài học và quy ước</span></a>

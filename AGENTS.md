@@ -12,7 +12,7 @@
 
 - `HANDOFF.md` (nếu có): trạng thái phiên gần nhất và việc tiếp theo. Đọc đầu tiên; xoá khi đã tiếp nhận xong.
 - `CONTEXT.md`: thuật ngữ (glossary). Dùng đúng thuật ngữ khi đặt tên issue, test, code.
-- `PLAN.md`: RQ, bảng ablation, các giai đoạn P0–P5, mốc freeze 31/10/2026.
+- `PLAN.md`: RQ, bảng ablation, các giai đoạn P0–P6, mốc freeze 20/11/2026.
 - `docs/adr/`: quyết định đã chốt. Nếu thấy mâu thuẫn thì nêu rõ, không âm thầm override.
 - `docs/corpus/candidates.md`: danh sách văn bản; chỉ ingest văn bản đã được đánh dấu ✅.
 - `MEMORY.md`: bài học và quy ước. Đọc khi bắt đầu phiên; thêm vào ngay khi rút ra một bài học mới (không ghi lịch sử phiên).

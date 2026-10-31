@@ -1,7 +1,7 @@
-# HANDOFF — 31/10/2026 (Arch/Omarchy, trưa — ngày freeze)
+# HANDOFF — 31/10/2026 (Arch/Omarchy, trưa — freeze dời sang 20/11)
 
 Bàn giao cuối phiên 30–31/10. Phiên trước: `git show d1548a5:HANDOFF.md`.
-**Freeze feature là hôm nay 31/10** ⇒ từ 01/11 chỉ còn chạy đo trên gold set + viết báo cáo. Đọc `git status`
+**Freeze feature dời sang 20/11/2026** (chốt 31/10 23:xx: +2 tuần, dùng làm đệm rủi ro, không mở lại việc đã cắt; P6 chạy song song 01–20/11) ⇒ từ 01/11 chỉ còn đóng nốt P4/P5 và chạy đo, `PLAN.md` là bản chuẩn. Đọc `git status`
 trước khi làm; **không tự push** (chủ dự án quyết). Máy này là Arch ⇒ được chạy workload nặng.
 
 ## 0. Trạng thái git
