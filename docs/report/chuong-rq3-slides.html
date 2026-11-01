@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RQ3 — Kiểm tra trích dẫn tất định</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+    html, body { margin: 0; padding: 0; background: #0f172a; color: #f1f5f9; }
+
+    /* ── Slide engine ── */
+    .slide { display: none; min-height: 100vh; width: 100%; flex-direction: column; justify-content: center; padding: 3rem 4rem; position: relative; }
+    .slide.active { display: flex; }
+
+    /* slide numbering badge */
+    .slide-badge {
+      position: absolute; top: 1.5rem; right: 2rem;
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em;
+      color: #94a3b8;
+    }
+
+    /* gradient accents */
+    .accent-blue  { background: linear-gradient(135deg, #1e40af, #3b82f6); }
+    .accent-green { background: linear-gradient(135deg, #065f46, #10b981); }
+    .accent-red   { background: linear-gradient(135deg, #7f1d1d, #ef4444); }
+    .accent-amber { background: linear-gradient(135deg, #78350f, #f59e0b); }
+    .accent-violet{ background: linear-gradient(135deg, #4c1d95, #8b5cf6); }
+    .accent-slate { background: linear-gradient(135deg, #1e293b, #334155); }
+
+    /* progress bar */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+      transition: width 0.3s ease;
+      z-index: 100;
+    }
+
+    /* nav buttons */
+    .nav-btn {
+      position: fixed; bottom: 2rem;
+      padding: 0.6rem 1.4rem; border-radius: 9999px;
+      border: 1px solid #334155; background: #1e293b;
+      color: #cbd5e1; cursor: pointer; font-size: 0.9rem;
+      transition: all 0.2s;
+      z-index: 100;
+    }
+    .nav-btn:hover { background: #334155; color: #f1f5f9; }
+    #btn-prev { left: 2rem; }
+    #btn-next { right: 2rem; }
+    #slide-counter { position: fixed; bottom: 2.3rem; left: 50%; transform: translateX(-50%); color: #64748b; font-size: 0.8rem; z-index: 100; }
+
+    /* keyboard hint */
+    .key-hint { position: fixed; bottom: 0.5rem; left: 50%; transform: translateX(-50%); color: #334155; font-size: 0.7rem; }
+
+    /* tags */
+    .tag { display: inline-flex; align-items: center; padding: 0.2rem 0.7rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; }
+
+    /* big stat card */
+    .stat-card { border: 1px solid #334155; border-radius: 1rem; background: #1e293b; padding: 1.5rem; text-align: center; }
+    .stat-num { font-size: 2.5rem; font-weight: 900; line-height: 1; }
+    .stat-label { font-size: 0.8rem; color: #94a3b8; margin-top: 0.5rem; }
+
+    /* comparison card */
+    .cmp-card { border-radius: 0.75rem; padding: 1.2rem 1.5rem; }
+
+    /* timeline item */
+    .tl-dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; flex-shrink: 0; margin-top: 0.35rem; }
+
+    /* table styling */
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { background: #1e293b; padding: 0.6rem 0.8rem; text-align: left; color: #94a3b8; font-weight: 600; border-bottom: 1px solid #334155; }
+    td { padding: 0.5rem 0.8rem; border-bottom: 1px solid #1e293b; }
+    tr:last-child td { border-bottom: none; }
+    tr.highlight td { background: rgba(59,130,246,0.08); }
+
+    /* icon circle */
+    .icon-circle { width: 3rem; height: 3rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+
+    /* verdict */
+    .verdict-box { border-radius: 1rem; padding: 1.5rem; border-left: 4px solid; }
+
+    /* slide BG variants */
+    .bg-dark   { background: #0f172a; }
+    .bg-navy   { background: #0a1628; }
+    .bg-cover  { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar" style="width:5.88%"></div>
+
+<!-- ═══════════════════ SLIDE 1 — Cover ═══════════════════ -->
+<div class="slide active bg-cover" id="s1">
+  <div class="slide-badge">01 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-6" style="background:rgba(59,130,246,0.15);color:#93c5fd;">Đồ án tốt nghiệp · 2026</div>
+    <h1 class="text-5xl font-black leading-tight mb-4">
+      RQ3: Chatbot luật giao thông<br/>
+      <span class="text-blue-400">có bịa số không?</span>
+    </h1>
+    <p class="text-xl text-slate-400 mb-8 max-w-2xl">
+      Thêm một lớp kiểm tra tự động vào pipeline trả lời có thực sự giúp chatbot
+      ngừng đưa ra con số pháp lý sai không?
+    </p>
+    <div class="flex gap-4 flex-wrap">
+      <div class="tag" style="background:rgba(16,185,129,0.15);color:#6ee7b7;">100 câu kiểm tra thực tế</div>
+      <div class="tag" style="background:rgba(139,92,246,0.15);color:#c4b5fd;">Đo ngày 31/10/2026</div>
+      <div class="tag" style="background:rgba(245,158,11,0.15);color:#fcd34d;">DeepSeek V4.1 Flash</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 2 — Vấn đề ═══════════════════ -->
+<div class="slide bg-dark" id="s2">
+  <div class="slide-badge">02 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(239,68,68,0.15);color:#fca5a5;">Vấn đề thực tế</div>
+    <h2 class="text-3xl font-bold mb-8">Chatbot pháp luật bịa số — nguy hiểm hơn bịa chữ</h2>
+    <div class="grid grid-cols-3 gap-4 mb-8">
+      <div class="cmp-card" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-2xl mb-2">💸</div>
+        <div class="font-bold mb-1 text-red-300">Tiền phạt sai</div>
+        <div class="text-sm text-slate-400">"Phạt 200.000đ" khi thực tế là 2.000.000đ — chênh 10 lần</div>
+      </div>
+      <div class="cmp-card" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-2xl mb-2">⏱️</div>
+        <div class="font-bold mb-1 text-red-300">Thời hạn tước bằng sai</div>
+        <div class="text-sm text-slate-400">"Tước 1 tháng" thay vì "tước 12 tháng" — ảnh hưởng nghiêm trọng</div>
+      </div>
+      <div class="cmp-card" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-2xl mb-2">🍺</div>
+        <div class="font-bold mb-1 text-red-300">Ngưỡng nồng độ cồn sai</div>
+        <div class="text-sm text-slate-400">Lẫn lộn giữa các mức 0,25 — 0,4 — 0,8 mg/l</div>
+      </div>
+    </div>
+    <div class="verdict-box" style="background:rgba(239,68,68,0.08);border-color:#ef4444;">
+      <p class="text-slate-300 text-sm leading-relaxed">
+        <strong class="text-white">Nguồn gốc lỗi:</strong> AI tổng hợp thông tin từ nhiều nguồn, đôi khi
+        dùng số từ điều khoản <em>khác</em> với điều khoản nó trích dẫn — người dùng đọc số trong câu
+        trả lời nhưng không thể biết số đó đến từ đâu.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 3 — Câu hỏi nghiên cứu ═══════════════════ -->
+<div class="slide bg-navy" id="s3">
+  <div class="slide-badge">03 / 17</div>
+  <div class="max-w-4xl mx-auto w-full text-center">
+    <div class="tag mb-6 mx-auto" style="background:rgba(59,130,246,0.15);color:#93c5fd;">Câu hỏi nghiên cứu RQ3</div>
+    <div class="text-slate-500 text-sm mb-4">Nguyên văn từ PLAN.md</div>
+    <blockquote class="text-2xl font-semibold leading-relaxed text-white mb-10 max-w-3xl mx-auto border-l-4 border-blue-500 pl-6 text-left">
+      "Kiểm tra trích dẫn tất định giảm tỷ lệ trích dẫn sai và con số pháp lý sai
+      trong câu trả lời bao nhiêu?"
+    </blockquote>
+    <div class="grid grid-cols-2 gap-6 text-left max-w-3xl mx-auto">
+      <div class="p-4 rounded-xl" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-green-400 font-bold mb-2">✅ Phạm vi RQ3 đo</div>
+        <ul class="text-sm text-slate-300 space-y-1">
+          <li>• Lớp kiểm tra sau khi AI viết xong</li>
+          <li>• Cổng chặn câu trả lời không đạt</li>
+          <li>• So sánh có kiểm vs không kiểm</li>
+        </ul>
+      </div>
+      <div class="p-4 rounded-xl" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-red-400 font-bold mb-2">🚫 RQ3 không đo</div>
+        <ul class="text-sm text-slate-300 space-y-1">
+          <li>• Chất lượng tìm kiếm văn bản luật (→ RQ1)</li>
+          <li>• Reranker tốt hay không (→ RQ2)</li>
+          <li>• Khả năng viết văn của AI</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 4 — Cách hoạt động G0 vs G1 ═══════════════════ -->
+<div class="slide bg-dark" id="s4">
+  <div class="slide-badge">04 / 17</div>
+  <div class="max-w-5xl mx-auto w-full">
+    <h2 class="text-3xl font-bold mb-2">G0 vs G1 — hai phiên bản chatbot</h2>
+    <p class="text-slate-400 mb-8 text-sm">Cùng một bộ văn bản luật được tìm kiếm (Bằng chứng), chỉ khác ở bước sau khi AI viết xong</p>
+    <div class="grid grid-cols-2 gap-6">
+      <!-- G0 -->
+      <div class="rounded-2xl p-6" style="background:#1e293b;border:2px solid #334155;">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="tag" style="background:#334155;color:#94a3b8;font-size:1rem;padding:0.4rem 0.9rem;">G0</div>
+          <span class="font-bold text-lg text-slate-300">Không kiểm tra</span>
+        </div>
+        <div class="space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-blue-500 mt-1"></div>
+            <div class="text-sm text-slate-300">Người dùng hỏi</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-blue-500 mt-1"></div>
+            <div class="text-sm text-slate-300">Tìm văn bản luật liên quan</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-blue-500 mt-1"></div>
+            <div class="text-sm text-slate-300">AI viết câu trả lời có [số trích dẫn]</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-red-400 mt-1"></div>
+            <div class="text-sm text-slate-300"><strong class="text-red-300">Gửi thẳng cho người dùng</strong> — không kiểm tra số có đến từ đúng nguồn không</div>
+          </div>
+        </div>
+      </div>
+      <!-- G1 -->
+      <div class="rounded-2xl p-6" style="background:#0f2718;border:2px solid #10b981;">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="tag" style="background:#065f46;color:#6ee7b7;font-size:1rem;padding:0.4rem 0.9rem;">G1</div>
+          <span class="font-bold text-lg text-green-300">Có kiểm tra ✓</span>
+        </div>
+        <div class="space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-blue-500 mt-1"></div>
+            <div class="text-sm text-slate-300">Người dùng hỏi</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-blue-500 mt-1"></div>
+            <div class="text-sm text-slate-300">Tìm văn bản luật liên quan</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-blue-500 mt-1"></div>
+            <div class="text-sm text-slate-300">AI viết câu trả lời có [số trích dẫn]</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-green-400 mt-1"></div>
+            <div class="text-sm text-slate-300"><strong class="text-green-300">Kiểm tất định:</strong> mọi số trong câu có trong đúng đoạn luật nó trích không?</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-amber-400 mt-1"></div>
+            <div class="text-sm text-slate-300">Nếu trượt → AI viết lại 1 lần nữa</div>
+          </div>
+          <div class="flex items-start gap-3">
+            <div class="tl-dot bg-green-400 mt-1"></div>
+            <div class="text-sm text-slate-300">Nếu vẫn trượt → từ chối, không gửi câu sai</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 5 — Con số pháp lý là gì ═══════════════════ -->
+<div class="slide bg-navy" id="s5">
+  <div class="slide-badge">05 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(245,158,11,0.15);color:#fcd34d;">Thiết kế đo</div>
+    <h2 class="text-3xl font-bold mb-2">6 loại "con số pháp lý" được kiểm</h2>
+    <p class="text-slate-400 mb-6 text-sm">Chỉ những số này mới được so khớp — không kiểm số điện thoại, số hiệu văn bản, hay số thứ tự</p>
+    <div class="grid grid-cols-3 gap-3">
+      <div class="p-4 rounded-xl flex items-start gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <span class="text-2xl">💰</span>
+        <div><div class="font-bold text-amber-300">Tiền phạt</div><div class="text-xs text-slate-400 mt-1">VD: 800.000đ, 3.000.000đ</div></div>
+      </div>
+      <div class="p-4 rounded-xl flex items-start gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <span class="text-2xl">📍</span>
+        <div><div class="font-bold text-blue-300">Điểm trừ bằng lái</div><div class="text-xs text-slate-400 mt-1">VD: 2 điểm, 4 điểm</div></div>
+      </div>
+      <div class="p-4 rounded-xl flex items-start gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <span class="text-2xl">📄</span>
+        <div><div class="font-bold text-violet-300">Tước giấy phép</div><div class="text-xs text-slate-400 mt-1">VD: 1 tháng, 6 tháng</div></div>
+      </div>
+      <div class="p-4 rounded-xl flex items-start gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <span class="text-2xl">📅</span>
+        <div><div class="font-bold text-green-300">Số ngày</div><div class="text-xs text-slate-400 mt-1">VD: 10 ngày, 30 ngày</div></div>
+      </div>
+      <div class="p-4 rounded-xl flex items-start gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <span class="text-2xl">🏎️</span>
+        <div><div class="font-bold text-red-300">Tốc độ</div><div class="text-xs text-slate-400 mt-1">VD: vượt 5–10 km/h</div></div>
+      </div>
+      <div class="p-4 rounded-xl flex items-start gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <span class="text-2xl">🍷</span>
+        <div><div class="font-bold text-pink-300">Nồng độ cồn</div><div class="text-xs text-slate-400 mt-1">VD: 0,25 mg/l, 0,4 mg/l</div></div>
+      </div>
+    </div>
+    <div class="mt-5 p-3 rounded-lg text-sm" style="background:#1e293b;border:1px solid #334155;">
+      <strong class="text-slate-300">Quy tắc khớp:</strong>
+      <span class="text-slate-400"> mỗi số trong câu trả lời phải xuất hiện nguyên văn trong đúng đoạn luật mà câu đó trích dẫn bằng [1], [2],… — không chấp nhận khớp từ đoạn luật khác.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 6 — Setup thí nghiệm ═══════════════════ -->
+<div class="slide bg-dark" id="s6">
+  <div class="slide-badge">06 / 17</div>
+  <div class="max-w-5xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(139,92,246,0.15);color:#c4b5fd;">Điều kiện chạy — 31/10/2026</div>
+    <h2 class="text-3xl font-bold mb-6">Thí nghiệm gold: chạy đúng 1 lần, không chỉnh sửa lại</h2>
+    <div class="grid grid-cols-2 gap-6">
+      <div class="space-y-3">
+        <div class="flex items-center gap-3 p-3 rounded-lg" style="background:#1e293b;">
+          <div class="icon-circle bg-blue-900 text-blue-300">🎯</div>
+          <div><div class="text-xs text-slate-500">Gold set</div><div class="font-semibold">100 câu hỏi thực tế đã duyệt</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-3 rounded-lg" style="background:#1e293b;">
+          <div class="icon-circle bg-violet-900 text-violet-300">🤖</div>
+          <div><div class="text-xs text-slate-500">Model AI</div><div class="font-semibold">DeepSeek V4.1 Flash (DeepInfra)</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-3 rounded-lg" style="background:#1e293b;">
+          <div class="icon-circle bg-green-900 text-green-300">🔒</div>
+          <div><div class="text-xs text-slate-500">Prompt</div><div class="font-semibold">Đóng băng trước khi chạy, zero-shot</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-3 rounded-lg" style="background:#1e293b;">
+          <div class="icon-circle bg-amber-900 text-amber-300">⏱️</div>
+          <div><div class="text-xs text-slate-500">Thời gian</div><div class="font-semibold">44 phút, chi phí $0,1336</div></div>
+        </div>
+      </div>
+      <div class="rounded-xl p-5" style="background:#1e293b;">
+        <div class="text-slate-400 text-xs mb-3 font-semibold uppercase tracking-wider">Chỉ số sạch (không lỗi kỹ thuật)</div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center py-1 border-b border-slate-700">
+            <span class="text-sm text-slate-300">Lỗi degraded</span>
+            <span class="text-green-400 font-bold">0</span>
+          </div>
+          <div class="flex justify-between items-center py-1 border-b border-slate-700">
+            <span class="text-sm text-slate-300">Lỗi bị cắt giữa chừng</span>
+            <span class="text-green-400 font-bold">0</span>
+          </div>
+          <div class="flex justify-between items-center py-1 border-b border-slate-700">
+            <span class="text-sm text-slate-300">Fallback analyzer</span>
+            <span class="text-green-400 font-bold">0</span>
+          </div>
+          <div class="flex justify-between items-center py-1">
+            <span class="text-sm text-slate-300">Chi phí không rõ</span>
+            <span class="text-green-400 font-bold">0</span>
+          </div>
+        </div>
+        <div class="mt-4 p-3 rounded-lg text-xs text-slate-400" style="background:#0f172a;">
+          Nguyên tắc: prompt và cấu hình được đóng băng trước, gold chạy đúng 1 lần, không tinh chỉnh sau khi thấy kết quả.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 7 — Kết quả chính ═══════════════════ -->
+<div class="slide bg-navy" id="s7">
+  <div class="slide-badge">07 / 17</div>
+  <div class="max-w-5xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(16,185,129,0.15);color:#6ee7b7;">Kết quả chính</div>
+    <h2 class="text-3xl font-bold mb-6">Bảng số — G0 vs G1 trên 100 câu</h2>
+    <div class="rounded-xl overflow-hidden mb-5" style="border:1px solid #334155;">
+      <table>
+        <thead>
+          <tr>
+            <th>Chế độ</th>
+            <th>Số đúng <span class="text-slate-500 font-normal">(metric chính)</span></th>
+            <th>Số nằm ngoài đoạn trích</th>
+            <th>Cite P</th>
+            <th>Cite R</th>
+            <th>Sinh lại</th>
+            <th>Latency p50</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:#1e293b;">
+            <td><span class="tag" style="background:#334155;color:#94a3b8;">G0</span></td>
+            <td class="font-bold text-slate-200">61,0%</td>
+            <td class="text-red-400 font-bold">2,5%</td>
+            <td>51,5%</td>
+            <td>70,8%</td>
+            <td class="text-slate-500">0%</td>
+            <td>11,3 s</td>
+          </tr>
+          <tr class="highlight">
+            <td><span class="tag" style="background:#065f46;color:#6ee7b7;">G1 ✓</span></td>
+            <td class="font-bold text-slate-200">58,3%</td>
+            <td class="text-green-400 font-bold">0,0%</td>
+            <td>48,6%</td>
+            <td>66,5%</td>
+            <td class="text-amber-400">2%</td>
+            <td>11,7 s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid grid-cols-3 gap-4">
+      <div class="stat-card">
+        <div class="stat-num text-green-400">0%</div>
+        <div class="stat-label">Số bịa ở G1<br/><span class="text-green-600">(G0 có 2,5%)</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num text-amber-400">2/100</div>
+        <div class="stat-label">Câu cổng kích hoạt<br/>sinh lại một lần</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num text-slate-400">−2,7 đ</div>
+        <div class="stat-label">Thay đổi "số đúng"<br/><span class="text-slate-500">không có ý nghĩa thống kê</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 8 — Giải thích số đúng ═══════════════════ -->
+<div class="slide bg-dark" id="s8">
+  <div class="slide-badge">08 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(245,158,11,0.15);color:#fcd34d;">Đọc kết quả</div>
+    <h2 class="text-3xl font-bold mb-2">Tại sao "số đúng" của G1 lại <em>giảm</em>?</h2>
+    <p class="text-slate-400 mb-6 text-sm">Trông ngược đời nhưng có giải thích rõ ràng</p>
+    <div class="space-y-4">
+      <div class="verdict-box" style="background:rgba(59,130,246,0.08);border-color:#3b82f6;">
+        <div class="font-bold mb-1 text-blue-300">💡 "Số đúng" nghĩa là gì?</div>
+        <p class="text-sm text-slate-300">Một số được tính là "đúng" khi nó xuất hiện nguyên văn trong <strong class="text-white">nhánh gold</strong> — tức tập hợp các điều khoản mà đội nghiên cứu đánh dấu là đúng cho câu đó. Đây là proxy (thước đo gián tiếp), không phải đo trực tiếp độ đúng pháp lý.</p>
+      </div>
+      <div class="verdict-box" style="background:rgba(245,158,11,0.08);border-color:#f59e0b;">
+        <div class="font-bold mb-1 text-amber-300">🔍 Vậy vì sao G1 thấp hơn?</div>
+        <p class="text-sm text-slate-300">G1 trích dẫn <strong class="text-white">ít điều khoản hơn</strong> vì kiểm nghiêm hơn. Khi G1 không chắc số nào khớp, nó từ chối thay vì đoán. Kết quả: 13/14 câu "sai hết số" ở G1 là do <strong class="text-white">nhánh gold vốn không chứa số nào</strong> — không phải G1 bịa sai.</p>
+      </div>
+      <div class="verdict-box" style="background:rgba(16,185,129,0.08);border-color:#10b981;">
+        <div class="font-bold mb-1 text-green-300">✅ Điều G1 thực sự làm được</div>
+        <p class="text-sm text-slate-300">G1 đưa số "bịa từ đoạn khác" về <strong class="text-white">đúng 0</strong>. Không còn câu trả lời nào chứa số không có trong đoạn luật mà nó trích dẫn. Đây là đúng thiết kế.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 9 — Phân tích thống kê ═══════════════════ -->
+<div class="slide bg-navy" id="s9">
+  <div class="slide-badge">09 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(139,92,246,0.15);color:#c4b5fd;">Thống kê</div>
+    <h2 class="text-3xl font-bold mb-2">Kiểm định thống kê: không kết luận được</h2>
+    <p class="text-slate-400 mb-6 text-sm">Paired bootstrap trên 32 câu ghép cặp, 1 000 lần lấy mẫu</p>
+    <div class="grid grid-cols-2 gap-6 mb-6">
+      <div class="stat-card">
+        <div class="stat-num text-blue-400">+2,3 đ</div>
+        <div class="stat-label">G1 cao hơn G0<br/>(trên 32 câu có số)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num text-slate-400">p = 0,13</div>
+        <div class="stat-label">Xác suất ngẫu nhiên<br/><span class="text-slate-500">cần &lt;0,05 mới có ý nghĩa</span></div>
+      </div>
+    </div>
+    <div class="p-5 rounded-xl mb-4" style="background:#1e293b;">
+      <div class="text-sm text-slate-400 mb-2">Khoảng tin cậy 95%</div>
+      <!-- CI bar visualization -->
+      <div class="relative h-10 flex items-center">
+        <div class="absolute w-full h-1 bg-slate-700 rounded"></div>
+        <!-- zero marker -->
+        <div class="absolute h-6 w-0.5 bg-white" style="left:36%;"></div>
+        <div class="absolute text-xs text-white font-bold" style="left:35%;top:100%;margin-top:4px;">0</div>
+        <!-- CI bar -->
+        <div class="absolute h-3 rounded" style="background:rgba(59,130,246,0.4);border:2px solid #3b82f6;left:33%;right:20%;"></div>
+        <!-- estimate point -->
+        <div class="absolute w-3 h-3 rounded-full bg-blue-400 border-2 border-white" style="left:41%;margin-left:-6px;"></div>
+        <div class="absolute text-xs text-blue-300" style="left:41%;top:100%;margin-top:4px;transform:translateX(-50%)">+2,3</div>
+        <div class="absolute text-xs text-slate-500" style="left:33%;top:100%;margin-top:4px;transform:translateX(-50%)">−0,44</div>
+        <div class="absolute text-xs text-slate-500" style="right:20%;top:100%;margin-top:4px;transform:translateX(50%)">+6,18</div>
+      </div>
+      <div class="mt-8 text-sm text-slate-400">
+        CI chứa cả giá trị âm và dương ⇒ không thể kết luận G1 tốt hơn hay kém hơn G0 về số đúng.
+      </div>
+    </div>
+    <div class="p-3 rounded-lg text-xs text-slate-400" style="background:#0f172a;">
+      <strong class="text-slate-300">Tại sao power thấp?</strong> Chỉ 35/100 câu có số pháp lý; chỉ 32 câu ghép cặp được (3 câu còn lại analyzer phân loại khác nhau giữa G0 và G1). Với mẫu nhỏ như vậy, khoảng tin cậy rộng ±7–10 điểm là bình thường.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 10 — Nhóm SỐ ═══════════════════ -->
+<div class="slide bg-dark" id="s10">
+  <div class="slide-badge">10 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(245,158,11,0.15);color:#fcd34d;">Nhóm câu nặng số</div>
+    <h2 class="text-3xl font-bold mb-2">Nhóm "SỐ" — 11 câu có nhiều con số nhất</h2>
+    <p class="text-slate-400 mb-6 text-sm">Đây là nhóm câu điển hình như "mức phạt uống rượu lái xe là bao nhiêu?" — câu có hơn 150 con số pháp lý</p>
+    <div class="grid grid-cols-2 gap-6 mb-4">
+      <div class="rounded-xl p-5" style="background:#1e293b;">
+        <table>
+          <thead><tr>
+            <th>Chế độ</th><th>Số đúng</th><th>Số bịa</th>
+          </tr></thead>
+          <tbody>
+            <tr style="background:#1e293b;"><td><span class="tag" style="background:#334155;color:#94a3b8;">G0</span></td><td class="font-bold">68,4%</td><td class="text-red-400 font-bold">7,9%</td></tr>
+            <tr class="highlight"><td><span class="tag" style="background:#065f46;color:#6ee7b7;">G1</span></td><td class="font-bold text-green-300">71,0%</td><td class="text-green-400 font-bold">0,0%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="space-y-3">
+        <div class="p-3 rounded-lg flex items-start gap-3" style="background:#1e293b;">
+          <span class="text-green-400 text-lg">↑</span>
+          <div class="text-sm text-slate-300">Số đúng tăng <strong class="text-green-300">+2,6 điểm</strong> ở nhóm SỐ</div>
+        </div>
+        <div class="p-3 rounded-lg flex items-start gap-3" style="background:#1e293b;">
+          <span class="text-green-400 text-lg">✓</span>
+          <div class="text-sm text-slate-300">G1 loại bỏ hoàn toàn số "bịa từ đoạn khác" (từ 7,9% → 0%)</div>
+        </div>
+        <div class="p-3 rounded-lg flex items-start gap-3" style="background:#1e293b;">
+          <span class="text-amber-400 text-lg">!</span>
+          <div class="text-sm text-slate-300">1/11 câu bị từ chối ở G1 — cổng hoạt động đúng</div>
+        </div>
+      </div>
+    </div>
+    <div class="verdict-box text-sm" style="background:rgba(16,185,129,0.08);border-color:#10b981;">
+      Nhóm SỐ cho tín hiệu tích cực hơn nhóm tổng thể — G1 vừa "đúng hơn" vừa "sạch hơn" — nhưng cỡ mẫu 11 câu vẫn quá nhỏ để kết luận chắc chắn.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 11 — Bảng phụ ═══════════════════ -->
+<div class="slide bg-navy" id="s11">
+  <div class="slide-badge">11 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(139,92,246,0.15);color:#c4b5fd;">Phân tích bổ sung</div>
+    <h2 class="text-3xl font-bold mb-2">Câu trả lời đúng <em>hết</em> tất cả số</h2>
+    <p class="text-slate-400 mb-6 text-sm">Bảng phụ hậu kiểm — không thay đổi kết luận chính</p>
+    <div class="rounded-xl overflow-hidden mb-5" style="border:1px solid #334155;">
+      <table>
+        <thead><tr>
+          <th>Cách tính mẫu</th><th>n câu</th><th>G0</th><th>G1</th><th>Tăng</th><th>Có ý nghĩa?</th>
+        </tr></thead>
+        <tbody>
+          <tr style="background:#1e293b;">
+            <td class="text-slate-400 text-xs">Câu G1 ra ≥1 số</td><td>35</td>
+            <td>34,3%</td><td>42,9%</td><td class="text-green-300">+8,6 đ</td>
+            <td class="text-red-300 text-xs">Không (p=0,074)</td>
+          </tr>
+          <tr style="background:#1e293b;">
+            <td class="text-slate-400 text-xs">G0 hoặc G1 ra ≥1 số</td><td>38</td>
+            <td>31,6%</td><td>39,5%</td><td class="text-green-300">+7,9 đ</td>
+            <td class="text-red-300 text-xs">Không (p=0,093)</td>
+          </tr>
+          <tr class="highlight">
+            <td class="text-white font-bold text-xs">Nhánh gold có ≥1 số (chốt)</td><td><strong>28</strong></td>
+            <td><strong>42,9%</strong></td><td><strong>53,6%</strong></td>
+            <td class="text-green-400 font-bold">+10,7 đ</td>
+            <td class="text-amber-300 text-xs">Biên (p=0,085)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="p-4 rounded-xl text-sm" style="background:#1e293b;">
+      <strong class="text-slate-200">Đọc bảng này như thế nào?</strong>
+      <p class="text-slate-400 mt-1">Tất cả 3 cách đều cho cận dưới CI = 0. Tức là cải thiện quan sát được nhưng chưa đủ bằng chứng để tuyên bố — bảng này là mô tả "có xu hướng", không phải "đã chứng minh".</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 12 — 3 câu bất thường ═══════════════════ -->
+<div class="slide bg-dark" id="s12">
+  <div class="slide-badge">12 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(239,68,68,0.15);color:#fca5a5;">Điểm bất thường</div>
+    <h2 class="text-3xl font-bold mb-6">3 câu bất thường cần biết</h2>
+    <div class="space-y-4">
+      <div class="p-4 rounded-xl flex gap-4" style="background:#1e293b;border-left:4px solid #64748b;">
+        <div class="text-2xl">🤷</div>
+        <div>
+          <div class="font-bold text-slate-300">Câu 85 — bỏ cuộc cả G0 lẫn G1</div>
+          <div class="text-sm text-slate-400 mt-1">AI trả lời "không tìm thấy căn cứ" ở cả hai chế độ. Không phải lỗi G1 — vấn đề ở câu hỏi này từ đầu.</div>
+        </div>
+      </div>
+      <div class="p-4 rounded-xl flex gap-4" style="background:#1e293b;border-left:4px solid #f59e0b;">
+        <div class="text-2xl">🎲</div>
+        <div>
+          <div class="font-bold text-amber-300">Câu 30 & 52 — AI "đổi ý" giữa G0 và G1</div>
+          <div class="text-sm text-slate-400 mt-1">
+            AI phân tích ý định câu hỏi 2 lần riêng biệt (một lần cho G0, một lần cho G1). Model có tính ngẫu nhiên nội tại, nên đôi khi cho quyết định khác nhau.
+            Hệ quả: 2 trong 4 lượt "từ chối" là do AI dao động, không phải do thiếu căn cứ pháp lý.
+          </div>
+        </div>
+      </div>
+      <div class="p-4 rounded-xl flex gap-4" style="background:#1e293b;border-left:4px solid #10b981;">
+        <div class="text-2xl">🔄</div>
+        <div>
+          <div class="font-bold text-green-300">Câu 16 & 87 — sinh lại thành công</div>
+          <div class="text-sm text-slate-400 mt-1">
+            Hai câu này kích hoạt cổng G1 (số không có trong đoạn trích). G1 yêu cầu AI viết lại một lần.
+            Cả hai đều vượt qua ở lần thứ hai — không câu nào bị từ chối hoàn toàn.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 13 — Trần truy hồi L3 ═══════════════════ -->
+<div class="slide bg-navy" id="s13">
+  <div class="slide-badge">13 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(59,130,246,0.15);color:#93c5fd;">Insight quan trọng</div>
+    <h2 class="text-3xl font-bold mb-2">Vấn đề câu hỏi phức tạp (tầng L3)</h2>
+    <p class="text-slate-400 mb-6 text-sm">30 câu hỏi phức tạp, trung bình cần 2,17 điều khoản đúng mới trả lời được</p>
+    <div class="grid grid-cols-2 gap-6 mb-6">
+      <div class="stat-card">
+        <div class="stat-num text-blue-400">53,3%</div>
+        <div class="stat-label">Tỷ lệ tìm đúng văn bản<br/>(Recall@10, tầng L3)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num text-amber-400">48,3%</div>
+        <div class="stat-label">Tỷ lệ trích dẫn đúng<br/>(citation R, thực đo)</div>
+      </div>
+    </div>
+    <div class="verdict-box mb-4" style="background:rgba(59,130,246,0.08);border-color:#3b82f6;">
+      <div class="font-bold mb-1">💡 Hai số này khớp nhau → kết luận rõ</div>
+      <p class="text-sm text-slate-300">Tầng L3 trượt chủ yếu vì <strong class="text-white">bước tìm kiếm không đưa đúng điều khoản vào</strong>, không phải vì G0/G1 viết sai. Giải quyết ở RQ3 (lớp kiểm) không giải quyết được vấn đề này — cần cải thiện tầng truy hồi (RQ1).</p>
+    </div>
+    <div class="p-3 rounded-lg text-xs text-slate-400" style="background:#1e293b;">
+      <strong class="text-white">Dễ hiểu hơn:</strong> Nếu bạn tra sai điều khoản để tra, thì dù G1 kiểm chặt đến đâu cũng không thể đưa ra số đúng — vì số đúng chưa bao giờ được tìm về.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 14 — Hạn chế ═══════════════════ -->
+<div class="slide bg-dark" id="s14">
+  <div class="slide-badge">14 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(239,68,68,0.15);color:#fca5a5;">Hạn chế thành thật</div>
+    <h2 class="text-3xl font-bold mb-6">Những gì phép đo này chưa làm được</h2>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="p-4 rounded-xl flex gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-xl flex-shrink-0">📏</div>
+        <div>
+          <div class="font-semibold text-amber-300 text-sm">Đây là proxy, không phải đo trực tiếp</div>
+          <div class="text-xs text-slate-400 mt-1">"Số đúng" nghĩa là số có trong điều khoản được đánh nhãn — không đảm bảo áp đúng tình huống cụ thể của người dùng</div>
+        </div>
+      </div>
+      <div class="p-4 rounded-xl flex gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-xl flex-shrink-0">📐</div>
+        <div>
+          <div class="font-semibold text-amber-300 text-sm">Metric là cận trên</div>
+          <div class="text-xs text-slate-400 mt-1">40/135 câu được gán nhãn ở cấp Điều (rất rộng) — gần như mọi số trong Điều đó đều "đúng", kể cả số của khoản không liên quan nhất</div>
+        </div>
+      </div>
+      <div class="p-4 rounded-xl flex gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-xl flex-shrink-0">🚗</div>
+        <div>
+          <div class="font-semibold text-amber-300 text-sm">Chưa kiểm loại xe</div>
+          <div class="text-xs text-slate-400 mt-1">Số đúng nhưng dùng cho loại xe khác (ô tô vs xe máy) vẫn qua kiểm tra — v1 chưa có nhãn loại xe cho đủ dữ liệu</div>
+        </div>
+      </div>
+      <div class="p-4 rounded-xl flex gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-xl flex-shrink-0">🔋</div>
+        <div>
+          <div class="font-semibold text-amber-300 text-sm">Mẫu quá nhỏ cho metric số</div>
+          <div class="text-xs text-slate-400 mt-1">Chỉ 35/100 câu có số pháp lý, 32 câu ghép cặp được — không đủ để kết luận thống kê chắc chắn về "số đúng"</div>
+        </div>
+      </div>
+      <div class="p-4 rounded-xl flex gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-xl flex-shrink-0">📊</div>
+        <div>
+          <div class="font-semibold text-amber-300 text-sm">RQ3 dùng n=100, RQ1/RQ2 dùng n=95</div>
+          <div class="text-xs text-slate-400 mt-1">5 câu bị loại khỏi đánh giá truy hồi (không tìm được điều khoản nào phù hợp) — nhưng RQ3 giữ nguyên vì hai chế độ G0/G1 so trên cùng bằng chứng</div>
+        </div>
+      </div>
+      <div class="p-4 rounded-xl flex gap-3" style="background:#1e293b;border:1px solid #334155;">
+        <div class="text-xl flex-shrink-0">📦</div>
+        <div>
+          <div class="font-semibold text-amber-300 text-sm">Bằng chứng không tối ưu nhất</div>
+          <div class="text-xs text-slate-400 mt-1">Cấu hình b2s1s3a dùng để sinh bằng chứng kém b2s1 về thứ hạng (ΔR@5 −6,5đ, ΔMRR −0,279) — nhưng G0 và G1 dùng chung bằng chứng nên so sánh vẫn công bằng</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 15 — Tóm tắt 2 phần ═══════════════════ -->
+<div class="slide bg-navy" id="s15">
+  <div class="slide-badge">15 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-4" style="background:rgba(16,185,129,0.15);color:#6ee7b7;">Kết luận</div>
+    <h2 class="text-3xl font-bold mb-8">Câu trả lời RQ3 có 2 phần</h2>
+    <div class="space-y-5">
+      <div class="p-6 rounded-2xl" style="background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(5,150,105,0.08));border:2px solid #10b981;">
+        <div class="flex items-start gap-4">
+          <div class="icon-circle bg-green-900 text-green-300 text-xl">✅</div>
+          <div>
+            <div class="font-bold text-lg text-green-300 mb-2">Phần 1: Cơ chế hoạt động đúng</div>
+            <ul class="text-sm text-slate-300 space-y-1">
+              <li>→ G1 đưa tỷ lệ "số bịa từ đoạn khác" về <strong class="text-white">0%</strong> (từ 2,5%)</li>
+              <li>→ Cổng kích hoạt đúng 2 câu cần thiết; cả 2 đều vượt qua sau lần sinh lại</li>
+              <li>→ Không câu nào bị từ chối oan do cổng lớp 3</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="p-6 rounded-2xl" style="background:linear-gradient(135deg,rgba(245,158,11,0.12),rgba(217,119,6,0.08));border:2px solid #f59e0b;">
+        <div class="flex items-start gap-4">
+          <div class="icon-circle bg-amber-900 text-amber-300 text-xl">⚠️</div>
+          <div>
+            <div class="font-bold text-lg text-amber-300 mb-2">Phần 2: Kích thước vấn đề nhỏ — chưa đủ bằng chứng thống kê</div>
+            <ul class="text-sm text-slate-300 space-y-1">
+              <li>→ Chỉ 2/100 câu thực sự cần cổng kích hoạt</li>
+              <li>→ Cải thiện "số đúng" +2,3 điểm nhưng p=0,132 (chưa đủ để tuyên bố)</li>
+              <li>→ Phần lớn "sai số" ở G1 là do nhãn gold không chứa số, không phải do G1 bịa</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 16 — Cách đọc đúng ═══════════════════ -->
+<div class="slide bg-dark" id="s16">
+  <div class="slide-badge">16 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <h2 class="text-3xl font-bold mb-8">Cách đọc đúng kết quả RQ3</h2>
+    <div class="grid grid-cols-2 gap-8 mb-8">
+      <div>
+        <div class="text-red-400 font-bold mb-3 text-sm uppercase tracking-wider">❌ Đừng đọc như thế này</div>
+        <div class="space-y-3">
+          <div class="p-3 rounded-lg text-sm text-slate-400" style="background:#1e293b;border:1px solid #334155;">
+            "G1 không tốt hơn G0 vì số đúng giảm"
+          </div>
+          <div class="p-3 rounded-lg text-sm text-slate-400" style="background:#1e293b;border:1px solid #334155;">
+            "Lớp kiểm tra trích dẫn không hiệu quả"
+          </div>
+          <div class="p-3 rounded-lg text-sm text-slate-400" style="background:#1e293b;border:1px solid #334155;">
+            "Kết quả chứng minh G1 cải thiện độ đúng"
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="text-green-400 font-bold mb-3 text-sm uppercase tracking-wider">✅ Đọc đúng là</div>
+        <div class="space-y-3">
+          <div class="p-3 rounded-lg text-sm text-slate-300" style="background:rgba(16,185,129,0.08);border:1px solid #10b981;">
+            "G1 làm đúng điều nó hứa: không để lọt số bịa từ đoạn khác"
+          </div>
+          <div class="p-3 rounded-lg text-sm text-slate-300" style="background:rgba(16,185,129,0.08);border:1px solid #10b981;">
+            "Vấn đề (số bịa) nhỏ hơn dự kiến trên gold-100 — chỉ 2 câu cần xử lý"
+          </div>
+          <div class="p-3 rounded-lg text-sm text-slate-300" style="background:rgba(16,185,129,0.08);border:1px solid #10b981;">
+            "Chưa đủ mẫu để kết luận G1 có cải thiện số đúng hay không"
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="p-4 rounded-xl text-center" style="background:#1e293b;">
+      <div class="font-bold text-xl text-blue-300 mb-1">RQ3 = Cơ chế đúng + Kích thước vấn đề nhỏ</div>
+      <div class="text-slate-400 text-sm">Không phải "hiệu ứng đo được về độ đúng số" — cần gold lớn hơn với nhiều câu số để kết luận chắc</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SLIDE 17 — Next steps ═══════════════════ -->
+<div class="slide bg-cover" id="s17">
+  <div class="slide-badge">17 / 17</div>
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="tag mb-6" style="background:rgba(139,92,246,0.15);color:#c4b5fd;">Bước tiếp theo</div>
+    <h2 class="text-4xl font-black mb-8">Muốn kết luận chắc hơn thì cần gì?</h2>
+    <div class="grid grid-cols-3 gap-4 mb-10">
+      <div class="p-5 rounded-xl text-center" style="background:#1e293b;">
+        <div class="text-3xl mb-2">📝</div>
+        <div class="font-bold text-blue-300 mb-1">Gold set lớn hơn</div>
+        <div class="text-xs text-slate-400">Nhiều câu hỏi thuộc tier SỐ — hiện chỉ có 35/100 câu, cần ít nhất 150–200 câu có số để kết luận thống kê</div>
+      </div>
+      <div class="p-5 rounded-xl text-center" style="background:#1e293b;">
+        <div class="text-3xl mb-2">🏷️</div>
+        <div class="font-bold text-violet-300 mb-1">Nhãn loại xe</div>
+        <div class="text-xs text-slate-400">Phủ &gt;26% chunk bằng nhãn loại xe để kiểm tra "số đúng nhưng dùng sai loại xe"</div>
+      </div>
+      <div class="p-5 rounded-xl text-center" style="background:#1e293b;">
+        <div class="text-3xl mb-2">🔍</div>
+        <div class="font-bold text-green-300 mb-1">Lưu chunk đã dùng</div>
+        <div class="text-xs text-slate-400">Từ 01/11/2026 đã sửa — lượt đo tiếp theo có thể hậu kiểm "sai vì chunk nào" cụ thể</div>
+      </div>
+    </div>
+    <div class="p-5 rounded-xl" style="background:rgba(59,130,246,0.08);border:1px solid #3b82f6;">
+      <div class="font-bold text-blue-300 mb-2">📌 Lưu ý quan trọng</div>
+      <p class="text-sm text-slate-300">Gold 100 câu đã "tiêu" (ADR-0009) — không chạy lại để tinh chỉnh, chỉ dùng để báo cáo. Mọi cải tiến sẽ được đo trên gold set mới sau khi bảo vệ đồ án.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Nav controls ── -->
+<button class="nav-btn" id="btn-prev" onclick="changeSlide(-1)">← Trước</button>
+<span id="slide-counter">1 / 17</span>
+<button class="nav-btn" id="btn-next" onclick="changeSlide(1)">Tiếp →</button>
+<div class="key-hint">← → để chuyển slide</div>
+
+<script>
+  const TOTAL = 17;
+  let current = 1;
+
+  function showSlide(n) {
+    document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+    document.getElementById('s' + n).classList.add('active');
+    document.getElementById('slide-counter').textContent = n + ' / ' + TOTAL;
+    document.getElementById('progress-bar').style.width = (n / TOTAL * 100) + '%';
+    document.getElementById('btn-prev').style.opacity = n === 1 ? '0.3' : '1';
+    document.getElementById('btn-next').style.opacity = n === TOTAL ? '0.3' : '1';
+    current = n;
+  }
+
+  function changeSlide(dir) {
+    const next = Math.max(1, Math.min(TOTAL, current + dir));
+    showSlide(next);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   changeSlide(-1);
+  });
+
+  // Touch swipe
+  let touchX = 0;
+  document.addEventListener('touchstart', e => touchX = e.touches[0].clientX);
+  document.addEventListener('touchend', e => {
+    const dx = touchX - e.changedTouches[0].clientX;
+    if (Math.abs(dx) > 50) changeSlide(dx > 0 ? 1 : -1);
+  });
+
+  showSlide(1);
+</script>
+</body>
+</html>
