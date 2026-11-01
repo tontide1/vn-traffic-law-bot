@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0028 (LiteLLM SDK đã gỡ ở addendum 21/10; CLIProxyAPI của ADR-0027 cũng đã bỏ)
 date: 2026-10-05
 ---
 
