@@ -3,7 +3,7 @@
 **What to build:** script dựng 3 artifact chunking cửa sổ từ `provisions.jsonl` **đã commit** (không parse lại nguồn), rồi tính
 ba chẩn đoán ngay lúc cắt. Không đụng `src/` — script gọi thẳng vào lớp dựng chunk sẵn có.
 
-**Tập dòng cắt — KHÁC bản đăng ký trước, cần addendum trước khi implement:** ADR-0029 ghi `kind ∈ {article, clause, item}`
+**Tập dòng cắt — ADR-0029 bản đầu ghi sai, đã sửa bằng addendum 01/11/2026:** ADR-0029 ghi `kind ∈ {article, clause, item}`
 nhưng **không phải** "đúng phần text A0 chunk hoá": `corpus/chunker.py:60` `_NODE_KINDS` gồm cả `content` và `table`, và
 `chunker.py:241-244` ghép text của chúng vào chunk cha. Kiểm trên artifact đã commit (`docs/corpus/artifacts`): **1.939/2.462**
 dòng `content`/`table` có text xuất hiện **nguyên văn** trong `chunks.jsonl` A0. Dựng cửa sổ chỉ từ `article/clause/item` sẽ
@@ -16,8 +16,8 @@ dòng `content`/`table` có text xuất hiện **nguyên văn** trong `chunks.js
   artifact nên không phải quyết định.
 - **Vì sao phải cắt theo tên chứ không "nối mọi provision"**: `provisions.jsonl` có 32.040 dòng, **20.161 dòng không có `id`**;
   nối tất cả sẽ nhét annex/preamble vào index và phá phép so.
-- **Chặn:** sửa tập dòng cắt là sửa **đăng ký trước** ⇒ cần addendum ADR-0029 (kiến trúc sư) **trước** lượt đo đầu tiên.
-  Chưa có số nào của arm nên addendum vẫn hợp lệ; sau khi có số thì không đổi (ADR-0029).
+- **Trạng thái đăng ký trước:** addendum ADR-0029 ngày 01/11/2026 đã thay tập dòng cắt này; đọc addendum trước khi viết script.
+  Không sửa gì thêm vào đặc tả: từ lượt đo đầu tiên trở đi thì đóng băng.
 
 | arm | cửa sổ | chồng | header |
 |---|---|---|---|
@@ -59,10 +59,10 @@ chỉ dùng tham chiếu.
 - [ ] Test: cửa sổ không vắt qua `doc_id` và không chứa dòng `annex`/`preamble`
 - [ ] Không có chunk nào > 512 token ở A3b (kiểm bằng test, không bằng mắt)
 
-**Blocked by:** addendum ADR-0029 cho tập dòng cắt (`content`/`table`)
+**Blocked by:** Không — addendum ADR-0029 ngày 01/11/2026 đã sửa tập dòng cắt
 
 **Chạy trên:** dựng được ở cả hai máy (không cần Qdrant); đo lần thật nên chạy trên Arch.
 
-**Status:** needs-triage (chờ addendum ADR-0029; phần script viết trước được)
+**Status:** ready-for-agent
 
 ## Comments

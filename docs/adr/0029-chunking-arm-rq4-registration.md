@@ -124,3 +124,42 @@ thì không đổi arm, định nghĩa trúng, X, ngân sách hay tham số cử
   của từng arm. Chưa chạy A3b thì kết luận về A3 chỉ nêu ở ngân sách equal-token.
 - RQ4 báo cáo ở chương riêng; bảng ablation P3 và cấu hình mặc định `b2s1s3a` (ADR-0020) **không đổi** trừ khi qua
   cổng ở trên.
+
+## Addendum 01/11/2026: sửa hai lỗi đặc tả trước lượt đo đầu tiên
+
+Chưa có số nào của bốn arm (dev lẫn gold), nên sửa đặc tả vẫn nằm trong cửa sổ đăng ký trước ở mục "Đăng ký trước". Sau lượt đo
+đầu tiên thì không đổi gì nữa.
+
+**1. Tập dòng cắt của A2/A3/A3b — thay `kind ∈ {article, clause, item}`.**
+
+Câu cũ không mô tả đúng "phần text A0 chunk hoá": `corpus/chunker.py:60` `_NODE_KINDS` gồm cả `content` và `table`, và
+`chunker.py:241-244` ghép text của chúng vào chunk cha. Đo trên artifact đã commit (`docs/corpus/artifacts`, 28 văn bản index):
+**1.939/2.462** dòng `content`/`table` có text xuất hiện **nguyên văn** trong `chunks.jsonl` của A0. Cắt cửa sổ chỉ từ
+`article/clause/item` sẽ mất một lớp text A0 có index, và phép so A0↔A2/A3 hết công bằng.
+
+Tập đúng: dòng **`index = true` VÀ `kind ∈ _NODE_KINDS`** (`article`, `clause`, `item`, `content`, `table`), text **sau**
+`apply_status`, không vượt ranh giới `doc_id`.
+
+Kèm đính chính câu "15.573 dòng `kind = annex` (không index — ADR-0015)" ở phần Quyết định: dễ đọc thành annex bị loại nhờ cờ
+`index`. Thực tế **13.637/15.573** dòng `annex` có `index = true`; chúng bị loại **theo `kind`** ở `chunker.py:200`, sau khi đã
+lọc cờ. Tương tự `preamble` (1.198 dòng `index = true`) và `footnote` (564). `annex_extracted` hiện **0 dòng** trong artifact
+nên không ảnh hưởng phép đo.
+
+Giữ nguyên toàn bộ phần còn lại: 512 token / chồng 50, header A3 ngoài trần và A3b trong trần, hai ngân sách (`N = 10` và
+equal-token ~2.000), luật trúng theo độ phủ với `X = 1,0`/`0,5`, ba chẩn đoán, cổng đổi mặc định.
+
+**2. A1 không mint Bản corpus mới.**
+
+Câu "A1 mint Bản corpus mới (mã corpus khác, ngày build khác)" mâu thuẫn với chính bất biến "sha256(`provisions.jsonl`) phải
+trùng bản cũ" ở mục Bất biến dữ liệu: mã corpus nằm trong **từng dòng** `provisions.jsonl` (32.040/32.040 dòng mang
+`2026-10-08@bfc575b04422`), và `retrieval/chunk_file.py:79-88` `_corpus_code` buộc `documents.jsonl` + provisions **cùng một
+mã**. Mint mã mới ⇒ phải ghi lại `provisions.jsonl` ⇒ sha256 đổi ⇒ phép so A0↔A1 vô hiệu theo ADR-0009.
+
+Chốt: A1 giữ `provisions.jsonl` **byte-identical** (như probe 31/10 đã làm), `chunks.jsonl` của A1 mang **cùng** mã
+`2026-10-08@bfc575b04422`; phân biệt arm bằng **ngày dựng chunk** + `config_hash` + `ChunkConfig`. Mã corpus định danh *văn bản
++ provision*, không định danh cách chunk. Mọi số của A1 ghi kèm mã đó, ngày dựng chunk và `config_hash`.
+
+**Hệ quả cho cờ dev:** dòng "arm đo cần `TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH=1`" ở mục Consequences **không còn đúng** khi mọi arm
+dùng chung một mã: `retrieval/startup.py:300` chỉ ném `CorpusMismatchError` khi **lệch mã** giữa artifact/Qdrant/PG, nên mã
+trùng thì `verify` qua bình thường. Nếu chạy arm mà thấy lệch mã thì đó là dấu hiệu artifact bị dựng lại từ nguồn, không phải chuyện bình thường phải
+bỏ qua bằng cờ.

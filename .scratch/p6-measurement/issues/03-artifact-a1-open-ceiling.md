@@ -13,7 +13,7 @@ Chủ dự án đã hoãn A1 ngày 31/10; nay mở lại để đủ **bốn arm
 bãi bỏ, cắt 12 chunk / 22 dòng, `amended` 275), trung vị 253, p90 659, p99 990, max 1.015, tổng token index 536.627 so 628.228
 của A0 (−14,6%). Báo cáo phải dùng số đo của artifact này.
 
-**Bản corpus — bản đăng ký trước mâu thuẫn, cần addendum trước khi implement:** ADR-0029 nói A1 "mint Bản corpus mới", nhưng
+**Bản corpus — bản đăng ký trước mâu thuẫn, đã sửa bằng addendum 01/11/2026:** ADR-0029 nói A1 "mint Bản corpus mới", nhưng
 mã corpus nằm trong **từng dòng** `provisions.jsonl` (kiểm: 32.040/32.040 dòng có `corpus`, giá trị `2026-10-08@bfc575b04422`)
 và `retrieval/chunk_file.py:79-88` `_corpus_code` buộc `documents.jsonl` + provisions **cùng một mã**. Mint mã mới ⇒ phải ghi lại
 `provisions.jsonl` ⇒ sha256 đổi ⇒ chính điều kiện "sha256 trùng bản cũ" của ticket này (và của ADR-0029) vô hiệu hoá phép so.
@@ -21,8 +21,8 @@ và `retrieval/chunk_file.py:79-88` `_corpus_code` buộc `documents.jsonl` + pr
 - **Cách đúng:** giữ `provisions.jsonl` **byte-identical** (như probe 31/10 đã làm) ⇒ `chunks.jsonl` của A1 mang **cùng** mã
   `2026-10-08@bfc575b04422`; ghi kèm ngày dựng chunk để phân biệt. Mã corpus định danh *văn bản + provision*, không định danh
   cách chunk — nên đây là cách đọc đúng ý định ADR-0029.
-- **Chặn:** cần addendum ADR-0029 sửa câu "mint Bản corpus mới" (kiến trúc sư), trước lượt đo đầu tiên. Chưa có số nào của
-  arm nên addendum hợp lệ.
+- **Trạng thái đăng ký trước:** addendum ADR-0029 ngày 01/11/2026 đã bỏ câu "mint Bản corpus mới"; đọc addendum trước khi
+  viết script. Từ lượt đo đầu tiên trở đi thì đóng băng.
 
 **Đọc trước:** ADR-0029, ADR-0016 (bảng ba hàng trần), ADR-0009; `corpus/chunker.py`, `retrieval/chunk_index.py`,
 `retrieval/chunk_file.py`.
@@ -35,10 +35,10 @@ và `retrieval/chunk_file.py:79-88` `_corpus_code` buộc `documents.jsonl` + pr
 - [ ] Mọi số của A1 trong ticket/ADR ghi kèm mã corpus + ngày dựng chunk
 - [ ] Đã chứng minh `_corpus_code` **không** nổ khi ghi `chunks.jsonl` (chạy thật, không suy luận)
 
-**Blocked by:** addendum ADR-0029 cho câu "mint Bản corpus mới"
+**Blocked by:** Không — addendum ADR-0029 ngày 01/11/2026 đã bỏ câu "mint Bản corpus mới"
 
 **Chạy trên:** dựng được ở cả hai máy; không cần Qdrant.
 
-**Status:** needs-triage (chờ addendum ADR-0029; phần script viết trước được)
+**Status:** ready-for-agent
 
 ## Comments
