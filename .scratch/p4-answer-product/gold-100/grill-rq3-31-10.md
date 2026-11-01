@@ -20,9 +20,11 @@ Lý do: ADR-0021 đã có 3 addendum cùng loại; không mở ADR mới cho m�
 → ADR-0021 addendum 31/10 + `RESULTS.md` §7.1.
 
 **Q3 — Bảng phụ "câu đúng hết số" lấy mẫu số nào?**
-Chốt: 28 câu = nhánh gold **có** con số (thuộc tính của gold); in 22 và 38 câu như kiểm độ nhạy.
-Lý do: định nghĩa theo output G1 (22 câu) là chọn mẫu *sau* điều trị — mẫu số tự đổi khi model thay output.
-Cả ba cách cùng kết luận (+13,6 / +7,9 / +10,7 điểm) nên giá phải trả gần bằng 0. → ADR-0021 + `RESULTS.md` §7.2.
+Chốt: 28 câu = nhánh gold **có** con số (thuộc tính của gold); kiểm độ nhạy bằng hai định nghĩa còn lại — 35 câu (output G1 có số) và 38 câu (G0 ∪ G1).
+Lý do: định nghĩa theo output G1 là chọn mẫu *sau* điều trị — mẫu số tự đổi khi model thay output. Ba cách cho
++8,6 / +7,9 / +10,7 điểm, cả ba cận dưới CI đúng bằng 0 nên giá phải trả gần bằng 0. Bản nháp handoff dùng 22 câu
+("gold có số **và** model ra số") cho +13,6 điểm, p=0,096 — đã bỏ vì chọn mẫu sau điều trị.
+→ ADR-0021 + `RESULTS.md` §7.2.
 
 **Q4 — Đóng băng đường trả lời sau gold?**
 Chốt: đóng băng tuyệt đối; chỉ được sửa **instrumentation** (trace/log, không đổi hành vi); mọi thứ khác
@@ -54,7 +56,8 @@ Lý do: phương án "giữ câu *chưa từng được đo*" sẽ sai ngay khi 
 
 **Q8 — Mặc định sản phẩm sau khi có hàng `b2s1s3a`?**
 Chốt: giữ `b2s1s3a`, ghi đánh đổi có số vào addendum ADR-0020 kèm lập luận "hại nằm trong cửa sổ top-5,
-ngân sách bằng chứng là N=10 nên ΔR@10 −0,002 (ns) mới là con số vận hành".
+ngân sách bằng chứng là N=10 nên ΔR@10 −0,002 (ns) mới là con số vận hành" (đó là số **dev** lúc chốt; gold 95
+câu sau đó cho ΔR@10 −0,0053, p=0,737 — ADR-0020 addendum 01/11).
 Lý do: đổi về `b2s1` là bỏ cơ chế tránh trích văn bản hết hiệu lực để lấy 6 điểm R@5. → ADR-0020 addendum 01/11.
 
 **Q9 — Có thêm dòng "tỷ lệ nền" vào chương RQ3?**

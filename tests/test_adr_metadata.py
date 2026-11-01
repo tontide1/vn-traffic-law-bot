@@ -1,14 +1,15 @@
 """Kiểm metadata supersede của docs/adr/.
 
-Agent đọc ADR để implement; ADR lệch metadata từng làm mất một buổi.
+Agent đọc ADR để implement; ADR lệch metadata từng làm mất một buổi. Hai chiều:
+ADR bị thay khai `status: superseded by ...`, ADR thay thế khai `supersedes: [...]`.
 """
 
 import re
 from pathlib import Path
 
 ADR_DIR = Path(__file__).resolve().parent.parent / "docs" / "adr"
-FRONTMATTER = re.compile(r"---\n(.*?)\n---", re.DOTALL)
-SUPERSEDED_BY = re.compile(r"superseded by ADR-(\d{4})")
+FRONTMATTER = re.compile(r"\s*---\n(.*?)\n---", re.DOTALL)
+SUPERSEDED_BY = re.compile(r"superseded by ADR-(\d{4})\b")
 
 
 def _fields(path: Path) -> dict[str, str]:
@@ -24,7 +25,7 @@ def _fields(path: Path) -> dict[str, str]:
 
 
 def test_adr_supersession_metadata():
-    """ADR thay thế và ADR bị thay thế phải khai supersedes/status khớp nhau."""
+    """ADR thay thế và bị thay phải khai supersedes/status khớp nhau cả hai chiều."""
     adrs = {path.stem.split("-")[0]: path for path in ADR_DIR.glob("*.md")}
     problems: list[str] = []
     for adr_id, path in sorted(adrs.items()):
@@ -32,6 +33,12 @@ def test_adr_supersession_metadata():
         status = fields.get("status", "")
         if not status:
             problems.append(f"{path.name}: thiếu status trong frontmatter")
+            continue
+        if status.startswith("superseded") and not SUPERSEDED_BY.match(status):
+            problems.append(
+                f"{path.name}: status {status!r} sai dạng superseded by ADR-NNNN"
+            )
+            continue
         for target in re.findall(r"\d{4}", fields.get("supersedes", "")):
             target_path = adrs.get(target)
             if target_path is None:
@@ -44,6 +51,14 @@ def test_adr_supersession_metadata():
                     f"{target_path.name} có status {target_status!r}"
                 )
         for target in SUPERSEDED_BY.findall(status):
-            if target not in adrs:
+            target_path = adrs.get(target)
+            if target_path is None:
                 problems.append(f"{path.name}: status trỏ ADR-{target} không tồn tại")
+            elif adr_id not in re.findall(
+                r"\d{4}", _fields(target_path).get("supersedes", "")
+            ):
+                problems.append(
+                    f"{path.name}: khai 'superseded by ADR-{target}' nhưng "
+                    f"{target_path.name} không khai supersedes ADR-{adr_id}"
+                )
     assert not problems, "\n".join(problems)
