@@ -1,0 +1,31 @@
+# 07: Hàng RJ trong lưới pool RQ2 (ADR-0026)
+
+**What to build:** chạy hàng **RJ** (Jev qua API) trong cùng lưới pool của ticket 06, để bảng RQ2 đủ năm cấu hình như `PLAN.md:19`.
+
+**Chặn cứng:** biến thể `rj`/`b2rj` **chưa có trong code** — `VARIANTS` (`retriever.py:1359`) không có khoá nào cho Jev. Đó là code
+của ticket **P4-15**, không phải chỉ chạy lệnh. Và `JEV_API_KEY` **không có** trong `.env` (kiểm 01/11/2026) ⇒ cả P4-14, P4-15 và
+ticket này đều chặn.
+
+- Lưới giống ticket 06: pool ∈ {20, 50, 100}, cùng dev set, cùng Bản corpus.
+- Báo thêm cho RJ: p50/p95 của **bước `rerank`** (gồm mạng), chi phí/câu, và **tỷ lệ hạ cấp** (Jev lỗi/timeout/hết quota ⇒ giữ
+  thứ tự hybrid + `degraded_reason`). Lượt đo có câu bị hạ cấp phải báo **số câu đó** và **không** được tính như số của RJ.
+- Chạy dev **hai lần** và báo tỷ lệ câu có thứ tự top-10 trùng nhau (Jev là API đóng).
+- Ghi tên/phiên bản Jev mà API trả về + ngày đo; câu hỏi dev và chunk (văn bản luật công khai) được gửi tới TypeSafe khi đo —
+  đây là giới hạn tái lập của hàng RJ.
+
+**Đọc trước:** ADR-0026, ADR-0024, P4-14, P4-15, ticket 06.
+
+**Tiêu chí:**
+
+- [ ] Hàng RJ trong bảng lưới pool, cùng đơn vị (Δ, ms, $/1.000 câu, tỷ lệ hạ cấp) → Comments
+- [ ] Tỷ lệ hạ cấp < 1% trên dev, hoặc ghi rõ vì sao không đạt
+- [ ] Hai lượt dev: tỷ lệ câu có top-10 trùng nhau đã báo
+- [ ] Nếu không chạy được: ghi lý do (thiếu key / thiếu code) vào Comments và **đóng** ticket, không để treo im lặng
+
+**Blocked by:** 06; P4-15 (biến thể `rj`); `JEV_API_KEY` do chủ dự án điền
+
+**Chạy trên:** Arch.
+
+**Status:** needs-info (thiếu `JEV_API_KEY`; code P4-15 chưa có)
+
+## Comments
