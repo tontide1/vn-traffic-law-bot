@@ -1,0 +1,191 @@
+# Chương RQ3: Kiểm tra trích dẫn tất định và độ đúng con số pháp lý
+
+## 1. Câu hỏi nghiên cứu và phạm vi
+
+Câu hỏi nghiên cứu thứ ba của đồ án, theo nguyên văn trong `PLAN.md`:
+
+> **RQ3:** Kiểm tra trích dẫn tất định giảm tỷ lệ trích dẫn sai và con số pháp lý sai trong câu trả lời bao nhiêu?
+
+Phạm vi của RQ3 bị giới hạn rõ ràng ở **lớp kiểm trích dẫn và cổng đầu ra** (bước G trong bảng ablation). Chương này không đo chất lượng generator khi nhận bằng chứng tốt hơn, không đo tầng truy hồi, và không so sánh các cấu hình retrieval với nhau — những câu hỏi đó thuộc RQ1 và RQ2.
+
+Hai chế độ được so sánh là G0 (không kiểm tra trích dẫn) và G1 (kiểm tra trích dẫn, sinh lại một lần nếu trượt, áp cổng lớp 3 theo ADR-0025). Cả hai chế độ dùng **cùng Bằng chứng đã cache** — Bằng chứng do tầng `b2s1s3a` sinh ra và không thay đổi giữa G0 và G1. Nhờ vậy, mọi chênh lệch quan sát được giữa hai chế độ chỉ đến từ lớp kiểm, không đến từ truy hồi hay corpus.
+
+---
+
+## 2. Thiết kế đo
+
+### 2.1 Định nghĩa "con số pháp lý"
+
+Theo ADR-0021, sáu loại con số pháp lý được bắt bằng hàm `extract_legal_numbers()`:
+
+1. **Tiền phạt** — đơn vị đồng (ví dụ: "800.000 đồng", "1.000.000 đồng").
+2. **Điểm trừ** — đơn vị điểm.
+3. **Thời hạn tước giấy phép lái xe** — đơn vị tháng.
+4. **Số ngày** — kỳ hạn tính theo ngày.
+5. **Tốc độ** — đơn vị km/h, kể cả dạng khoảng ("vượt 5 km/h đến 10 km/h").
+6. **Nồng độ cồn** — miligam/100 mililít máu hoặc miligam/1 lít khí thở, kể cả số thập phân dấu phẩy ("0,25").
+
+Khoảng số có đơn vị đi sau số cuối ("từ 800.000 đến 1.000.000 đồng") được bắt cả hai đầu. Chuẩn hoá gồm hai bước: bỏ dấu phân cách hàng nghìn (`4.000.000` = `4000000`) và bỏ số 0 đứng đầu phần nguyên (`05` = `5`, `02` = `2`; nhưng `0,25` giữ nguyên). Không chuẩn hoá nào khác: "4 triệu" vẫn tính là trượt; dấu phẩy thập phân được giữ nguyên. Kiểm tra trích dẫn và metric "con số đúng" của RQ3 dùng chung một hàm chuẩn hoá.
+
+(nguồn: ADR-0021, addendum 14/10/2026)
+
+### 2.2 Quy tắc khớp con số
+
+Mỗi câu trong câu trả lời phải có tất cả con số pháp lý xuất hiện **nguyên văn trong ít nhất một chunk mà chính câu đó trích dẫn** bằng ký hiệu `[n]`. Câu chứa con số pháp lý mà không trích chunk nào cũng tính là trượt. Khớp được thực hiện theo cặp (giá trị đã chuẩn hoá, đơn vị). Bắt buộc khớp với chunk **của câu đó** — không khớp với bất kỳ chunk nào câu trả lời có trích; quy tắc này để tránh lỗi ghép nhầm Khoản.
+
+(nguồn: ADR-0021)
+
+### 2.3 Hai chế độ G0 và G1
+
+- **G0** — generator hoạt động không có lớp kiểm tra trích dẫn sau đó.
+- **G1** — generator chạy xong, lớp `check_citations` kiểm tất định; nếu có con số không có trong chunk được trích, hoặc không có ký hiệu `[n]` hợp lệ (ngoại trừ câu từ chối cố định), harness sinh lại một lần. Nếu vẫn không qua, cổng lớp 3 hạ câu trả lời xuống thành Từ chối mẫu thay vì gửi bản nháp kèm cảnh báo.
+
+(nguồn: ADR-0021 addendum 15/10/2026; ADR-0025)
+
+### 2.4 Metric chính và metric phụ (đăng ký trước)
+
+Metric chính và phụ được đăng ký trước khi chạy gold, theo ADR-0021:
+
+- **Metric chính:** tỷ lệ con số đúng (con số có nguyên văn trong nhánh gold của câu đó); citation P và citation R theo gold provision.
+- **Metric phụ:** tỷ lệ con số không có trong chunk được trích (do chính hàm kiểm tính ra). Metric phụ này không dùng để tuyên bố G1 hơn G0 về chất lượng vì G1 tự tối ưu đúng nó.
+
+"Con số đúng" được định nghĩa là con số có nguyên văn trong text của nhánh gold (gold provision + lời dẫn của provision cha + mọi provision con). Với gold cấp Điều (40/135 gold của gold-100), gần như mọi con số trong Điều được tính là đúng, nên metric là **cận trên** của độ đúng pháp lý thực sự.
+
+(nguồn: ADR-0021, addendum 16/10/2026 và 31/10/2026)
+
+### 2.5 Giao thức gold chạy một lần
+
+Gold set 100 câu chạy đúng **một lần**, toàn bộ tinh chỉnh thực hiện trên dev set (ADR-0009). Prompt và mức thinking được đóng băng và ghi mã băm trước khi chạy gold. Kết quả không thay đổi sau đó, dù có phát hiện thêm trong hậu kiểm.
+
+---
+
+## 3. Điều kiện chạy
+
+Lượt chạy chính thức thực hiện ngày 31/10/2026, trên máy Omarchy.
+
+| Tham số | Giá trị |
+|---|---|
+| Gold set | `docs/gold/gold-100.md` — 100 câu, đã duyệt 14/10/2026 |
+| Bản corpus | `2026-10-08@bfc575b04422` |
+| Biến thể truy hồi | `b2s1s3a` (BM25 → dense → RRF → S1 → S3a) |
+| Mã băm cấu hình | `0f505b39d692ef31` |
+| Model | `deepseek/deepseek-v4.1-flash-1017`, nhà cung cấp **DeepInfra** (ghim `provider.order` + `allow_fallbacks=false`) |
+| Mức thinking | `analyzer=low`, `generator=low` (tương ứng 50/100 ngân sách reasoning nội bộ của DeepSeek) |
+| Prompt | analyzer `00cfdcda8b4f…`, generator `69714aa66205…` (khớp ADR-0022); kiểu **zero-shot** |
+| Chế độ chạy | `g0` và `g1` trên cùng Bằng chứng đã cache |
+| Truy hồi | Thật, 99/100 câu (1 câu analyzer phân loại `ngoai_pham_vi`, dừng trước truy hồi) |
+| Bộ đếm sạch | `degraded=0`, fallback analyzer `0`, `finish_reason="length"` **0**, `cost_unknown=0` |
+| Thời gian chạy | 20:31:25 → ~21:15 (khoảng 44 phút) |
+| Chi phí | g0 + g1 = **$0,1336**; cả phiên (kể cả lượt hỏng và 2 probe) **$0,1344** |
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §1`)
+
+Lưu ý: `$/câu` của G1 thấp hơn G0 do **bộ đệm prompt phía provider** — G0 chạy nguội, G1 chạy lại đúng khối Bằng chứng đó (ấm). Giá dự toán vận hành nên dùng **$0,00086/câu** (số của G0, lạnh).
+
+---
+
+## 4. Kết quả
+
+### 4.1 Bảng chính
+
+| Chế độ | Số đúng | Ngoài chunk trích | cite P | cite R | Từ chối | Bỏ cuộc | Sinh lại | Lớp 3→Từ chối | p50 | p95 | $/câu |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| G0 | **0,610** (159 số) | 0,025 | 0,515 | 0,708 | 0,020 | 1/100 | 0 | 0 | 11,3 s | 27,2 s | 0,00086 |
+| G1 | **0,583** (156 số) | **0,000** | 0,486 | 0,665 | 0,020 | 1/100 | 0,020 | 0 | 11,7 s | 27,1 s | 0,00048 |
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §2`)
+
+**Nhóm câu nhãn SỐ** (11/100 câu chứa tier `SỐ`, hơn 150 con số):
+
+| Chế độ | Số đúng | Ngoài chunk trích | Từ chối | Bỏ cuộc |
+|---|---|---|---|---|
+| G0 | 0,684 | 0,079 | 0,000 | 0/11 |
+| G1 | **0,710** | **0,000** | 0,091 (1/11) | 0/11 |
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §2`)
+
+### 4.2 Kết quả paired bootstrap — metric chính
+
+Paired bootstrap G1−G0 trên **32 câu ghép cặp** (câu có con số ở cả hai chế độ), 1 000 mẫu:
+
+**Δ số đúng = +0,0229; CI 95% [−0,0044; +0,0618]; p = 0,132**
+
+Khoảng tin cậy chứa 0 ở cả hai phía ⇒ **không có bằng chứng thống kê** rằng G1 khác G0 về tỷ lệ số đúng trên gold-100.
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §2`)
+
+### 4.3 Bảng phụ — câu trả lời đúng hết con số (hậu kiểm)
+
+Bảng này là kết quả hậu kiểm; không thay thế metric chính đã đăng ký. Mẫu số **28 câu** được chốt theo định nghĩa "nhánh gold có ≥ 1 số" — thuộc tính của gold, không phụ thuộc output của model.
+
+| Định nghĩa "câu có số" | n | G0 | G1 | Δ | CI 95% (paired) | p |
+|---|---|---|---|---|---|---|
+| output của G1 có ≥ 1 số | 35 | 0,343 | 0,429 | +8,6 điểm | [+0,0000; +0,2000] | 0,074 |
+| G0 ∪ G1 có ≥ 1 số | 38 | 0,316 | 0,395 | +7,9 điểm | [+0,0000; +0,1579] | 0,093 |
+| **nhánh gold có ≥ 1 số (chốt)** | **28** | **0,429** | **0,536** | **+10,7 điểm** | **[+0,0000; +0,2143]** | **0,085** |
+
+Hai dòng đầu không được dùng làm kết luận vì mẫu số thay đổi theo output của model (chọn mẫu sau điều trị). Cả ba cách định nghĩa đều cho **cận dưới CI đúng bằng 0**, nên bảng này là mô tả định tính, không phải bằng chứng về hiệu ứng.
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §7.2`; ADR-0021 addendum 31/10/2026)
+
+---
+
+## 5. Đọc kết quả
+
+**(a) Hiệu ứng tất định của G1 nằm trên 2 sự kiện.** Cổng kiểm trích dẫn chỉ kích hoạt ở **2/100 câu** — qid 16 và qid 87. Tại hai câu này, G1 phải sinh lại một lần và cả hai đều qua được sau lần thứ hai (`lớp 3→Từ chối = 0`). Toàn bộ phần "con số ngoài chunk được trích" mà cổng xoá là 4 con số — giảm từ 4/159 (G0) về 0/156 (G1); trên nhóm SỐ, giảm từ 0,079 về 0,000. Đây là **hiệu ứng tất định** mà cơ chế thiết kế hứa hẹn và G1 đã thực hiện đúng. Tuy nhiên, metric phụ này do chính hàm kiểm tính ra, nên G1 thắng metric này gần như hiển nhiên về mặt thiết kế — giá trị của nó là chứng minh cổng đã chạy đúng, không phải một hiệu ứng mới cần suy luận.
+
+**(b) Độ đúng con số không kết luận được.** Metric chính (tỷ lệ số đúng) giảm 0,610 → 0,583 theo chiều tổng (−2,7 điểm), nhưng khi ghép cặp 32 câu, hiệu là +2,3 điểm với CI chứa 0 (p = 0,132). Theo ADR-0009, khoảng tin cậy 95% ở N = 100 vào khoảng ±7–10 điểm. Với chỉ 35/100 câu có con số và 32 câu có số ở **cả hai** chế độ (điều kiện để ghép cặp), power thực tế rất thấp. Cả hai chiều — G1 hơn lẫn G1 kém — đều nằm trong biên không kết luận được.
+
+**(c) Metric là proxy theo nhãn gold, không phải độ đúng pháp lý.** Ở G1, 0/156 con số nằm ngoài chunk được trích; ở G0, 4/159 (3 ở qid 16, 1 ở qid 87 — đúng hai câu phải sinh lại). Chênh lệch "số đúng" giữa G0 và G1 không phải do model bịa số, mà chủ yếu do model lấy con số từ provision khác với provision được gắn nhãn gold. Cụ thể: trong 14 câu "sai hết số" của G1, **13 câu có nhánh gold không chứa con số nào** (qid 16, 19, 22, 30, 33, 39, 58, 60, 64, 65, 66, 98, 99); chỉ **qid 83** là nhánh gold có số mà G1 vẫn trả sai. Thêm nữa, 8/14 câu đó có `cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh gold **và** mọi con số đều có nguyên văn trong chunk được trích — "sai" xuất phát từ nhãn gold không mang con số mà câu trả lời dùng, không phải từ generator.
+
+**(d) Trần truy hồi ở tầng L3.** Tầng L3 (30 câu, trung bình 2,17 gold/câu) có Recall@10 = **0,533** với cấu hình `b2s1s3a` đang ship (R@5 = 0,261, MRR = 0,310, đo ngày 01/11/2026). Citation R đo được ở lượt gold là **0,483**. Hai số khớp nhau, cho thấy phần lớn câu L3 trượt là do **truy hồi không đưa đúng provision vào Bằng chứng**, không phải do generator trích sai hoặc sinh sai số. Điều này cần đọc kèm chương RQ1 khi đánh giá chất lượng tổng thể của hệ thống.
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §3`, §7.1, §7.3)
+
+---
+
+## 6. Ba câu bất thường và giới hạn instrumentation
+
+**qid 85 — bỏ cuộc ở cả hai chế độ.** Câu này trả về chuỗi cố định "không tìm thấy căn cứ" ở cả G0 lẫn G1. Đây là ca mà cột `bỏ cuộc` bắt được; trước khi thêm cột này, câu bị loại ra khỏi `cite P` mà không có ghi chú.
+
+**qid 30 và qid 52 — analyzer đổi ý định giữa hai lượt.** qid 30: G0 xếp `ngoai_pham_vi`, G1 xếp `hoi_luat`; qid 52 ngược lại. Model `deepseek-v4.1-flash-1017` chạy ở mức thinking `low` và nhiệt độ mặc định là 1,0; hai chế độ là hai lần gọi API khác nhau, nên dao động là hoàn toàn có thể xảy ra. Hệ quả: 2 trong 4 lượt Từ chối của bảng chính là do analyzer dao động, không phải do thiếu bằng chứng. Harness in riêng dòng "câu có `y_dinh_dung` khác nhau giữa G0 và G1: **2/100**".
+
+**qid 16 và qid 87 — sinh lại một lần.** Hai câu này kích hoạt cổng G1 (tỷ lệ sinh lại = **2 %**). Cả hai qua được sau lần thứ hai; không câu nào bị hạ thành Từ chối (`lớp 3→Từ chối = 0`).
+
+**Giới hạn instrumentation.** Trường `trace["chunks"]` có trong `answer/turn.py` nhưng `_score()` của harness **không** chép ra file `--out` trong lượt gold 31/10/2026. Do đó, lượt này không hậu kiểm được từng ca "sai vì chunk nào" (không có text chunk, không có chunk_id). Từ 01/11/2026, row có thêm trường `chunks`; lượt gold 31/10 không tái dựng được phần này.
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §4`, §7.5; `grill-rq3-31-10.md` Q6)
+
+---
+
+## 7. Hạn chế của phép đo
+
+- **Proxy theo nhãn gold, không phải độ đúng pháp lý.** "Con số đúng" chỉ xác nhận con số có nguyên văn trong nhánh gold; không nói con số đó áp đúng điều kiện pháp lý. Model trích đúng khoản nhưng con số dùng để áp sai tình huống vẫn qua.
+
+- **Metric là cận trên.** Gold cấp Điều chiếm 40/135 gold của gold-100 (đếm lại ngày 31/10/2026). Với gold cấp Điều, nhánh gold bao gồm toàn bộ text Điều đó (kể cả text các Khoản và Điểm con); gần như mọi con số trong Điều được tính là "đúng", kể cả khi model lấy từ Khoản không đúng nhất.
+
+- **v1 chưa kiểm loại xe.** Con số đúng nhưng dùng cho loại xe khác vẫn qua kiểm tra trong v1, vì nhãn loại xe chỉ phủ 26% chunk (ADR-0004, addendum loại phương tiện). Đây là giới hạn đã biết, ghi trong ADR-0021.
+
+- **Hiệu ứng nằm trên 2 sự kiện, không đủ power.** Cổng kích hoạt 2/100 câu; chỉ 35/100 câu có con số pháp lý; 32 câu ghép cặp được. Power rất thấp để tuyên bố bất kỳ chiều nào.
+
+- **Mẫu ghép cặp nhỏ hơn số câu có số.** Harness chỉ ghép cặp câu có ít nhất một con số ở **cả hai** chế độ (`n_numbers > 0` ở cả G0 và G1), nên 35 câu có số chỉ còn 32 câu ghép cặp. Ngoài ra analyzer chạy riêng cho từng chế độ ở nhiệt độ 1,0 và thực tế đổi ý định ở 2/100 câu (qid 30, 52) — một nguồn biến động nữa giữa hai lần gọi.
+
+- **RQ3 báo n = 100 trong khi RQ1/RQ2 báo n = 95.** Năm gold bị loại khỏi tính điểm retrieval (không chunk nào cùng nhánh, theo ADR-0013 addendum 12/10). RQ3 không loại câu này vì G0 và G1 so trên cùng Bằng chứng, nên trượt truy hồi tác động như nhau lên cả hai chế độ. Người đọc không nên so thô hai con số n.
+
+- **Bằng chứng do `b2s1s3a` sinh, cấu hình này kém `b2s1` về thứ hạng.** Trên gold 95 câu: ΔR@5 = −6,5 điểm (CI [−0,1263; −0,0088], p = 0,027); ΔMRR = −0,279 (CI [−0,3554; −0,2074], p = 0,000). R@10 gần như không đổi (Δ = −0,005, p = 0,737), cho thấy S3a đảo thứ hạng chứ không làm mất độ phủ. Điều này **không ảnh hưởng so sánh G0 ↔ G1** vì cả hai chế độ dùng cùng Bằng chứng. Tuy nhiên, khi đọc RQ3 cùng RQ1, cần nhớ rằng Bằng chứng trong lượt đo này không phải Bằng chứng tốt nhất có thể có.
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §7.1–§7.4`; ADR-0021; `.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md`; ADR-0020 addendum 01/11/2026)
+
+---
+
+## 8. Kết luận RQ3
+
+Câu hỏi RQ3 hỏi cơ chế kiểm tra trích dẫn tất định có giảm tỷ lệ trích dẫn sai và con số pháp lý sai không. Căn cứ vào lượt đo gold 31/10/2026 trên 100 câu, câu trả lời có hai phần:
+
+**Phần một — cơ chế hoạt động đúng như thiết kế.** G1 đưa tỷ lệ con số ngoài chunk được trích về **0/156** (từ 4/159 ở G0). Cổng lớp 3 đã kích hoạt đúng 2/100 câu cần sinh lại, và cả hai câu qua được sau lần thứ hai, không câu nào bị hạ thành Từ chối. Điều G1 hứa về mặt tất định — "không câu nào có số nằm ngoài chunk trích của chính câu đó" — G1 đã thực hiện được trên toàn bộ gold-100.
+
+**Phần hai — kích thước vấn đề trên gold này nhỏ, không đủ power để kết luận về độ đúng.** Cổng chỉ kích hoạt 2/100 câu. Paired bootstrap trên 32 câu ghép cặp cho +2,3 điểm (CI [−0,0044; +0,0618], p = 0,132) — cả hai chiều đều không kết luận được. Phần lớn "sai số" không đến từ model bịa số: 13/14 câu "sai hết số" ở G1 là câu mà nhánh gold không chứa con số nào; 8 trong số đó có `cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh gold. Metric "con số đúng" chủ yếu phản ánh **chất lượng nhãn gold và truy hồi**, không phải chất lượng lớp kiểm.
+
+**Cách đọc đúng cho RQ3:** cơ chế kiểm trích dẫn đúng + kích thước vấn đề nhỏ trên gold-100, không phải hiệu ứng đo được về độ đúng con số. Để tuyên bố G1 hơn G0 về độ đúng số cần gold lớn hơn với nhiều câu thuộc tier `SỐ`, không phải chạy lại gold này (ADR-0009 không cho phép).
+
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §3`, §6; `grill-rq3-31-10.md` Q1, Q2, Q12)
