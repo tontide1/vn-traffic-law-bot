@@ -46,7 +46,7 @@ ADR-0022); (3) q16/q87 phải sinh lại một lần (hành vi thiết kế); (4
 Chốt: chỉ (4) được sửa — thêm trường `chunks` vào row, không đổi hành vi trả lời; (1)(2)(3) thành limitations
 có số.
 Lý do: (1)(2) không sửa được nếu không đổi prompt/luồng, tức tự phá tính so sánh mà không lấy lại được gì;
-(4) rẻ và P6/dev sau cần. → `RESULTS.md` §7.5 (danh sách 4 ca ghi ở đây).
+(4) rẻ và P6/dev sau cần. → `RESULTS.md` §4 (ba ca q85, q30/q52, q16/q87) và §7.5 (giới hạn instrumentation).
 
 **Q7 — Limitations cho tầng L3 viết bằng khung nào?**
 Chốt: ba dòng — (i) cite R L3 0,483 vs 0,665 toàn bộ; (ii) S2 đang tắt vì trượt ADR-0019, hướng mở rộng là
@@ -69,7 +69,7 @@ tự ra đề". → —
 ## Vòng 3 — hệ quả của số gold
 
 **Q10 — Số gold lật hai kết luận dev: xử lý ở đây hay đẩy sang phiên RQ1/RQ2?**
-Chốt: ghi số vào Comments ticket 18 (mục "phát hiện gold") rồi quay lại RQ3; phân tích RQ1/RQ2 để phiên riêng.
+Chốt: ghi số vào Comments ticket 18 (mục "Bốn điều gold nói khác dev") rồi quay lại RQ3; phân tích RQ1/RQ2 để phiên riêng.
 Lý do: ADR-0019 nói cổng ship xét trên **dev**, gold chỉ để báo cáo ⇒ không verdict nào bị vi phạm, nhưng câu
 chữ RQ2 phải đổi ("rerank tăng X điểm" → "tăng trên dev, không tái lập trên gold") và việc đó cần đủ thời gian.
 → `.scratch/p3-retrieval-seam/issues/18`.

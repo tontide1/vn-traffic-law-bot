@@ -54,7 +54,8 @@ Paired bootstrap G1−G0 (số đúng, **32 câu** ghép cặp, 1000 mẫu): **+
 - **qid 85 — bỏ cuộc ở cả hai chế độ** (câu cố định `Kết luận: không tìm thấy căn cứ`). Đây là ca mà cột
   `bỏ cuộc` thêm hôm nay bắt được; trước đó nó vô hình (không vào `từ chối`, bị loại khỏi `cite P`).
 - **qid 30 và 52 — analyzer đổi ý định giữa hai lượt** (30: `ngoai_pham_vi` ở g0 nhưng `hoi_luat` ở g1;
-  52 ngược lại). Nhiệt độ model là 1.0 và đây là **hai lần gọi khác nhau**, nên 2 trong 4 lượt Từ chối của
+  52 ngược lại). Đây là **hai lần gọi khác nhau** ở thinking mode — mode này bỏ qua `temperature` (ADR-0022 addendum
+  31/10/2026), nên nhiệt độ không phải nguyên nhân — và 2 trong 4 lượt Từ chối của
   bảng là do analyzer dao động, không do thiếu bằng chứng. Bảng in riêng dòng "câu có `y_dinh_dung` khác
   nhau giữa G0 và G1: 2/100".
 - **qid 16 và 87 — sinh lại 1 lần** (2 %): cả hai qua được sau lần hai, không câu nào bị hạ thành Từ chối

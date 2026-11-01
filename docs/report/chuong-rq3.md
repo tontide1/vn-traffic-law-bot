@@ -78,7 +78,7 @@ Lượt chạy chính thức thực hiện ngày 31/10/2026, trên máy Omarchy.
 | Thời gian chạy | 20:31:25 → ~21:15 (khoảng 44 phút) |
 | Chi phí | g0 + g1 = **$0,1336**; cả phiên (kể cả lượt hỏng và 2 probe) **$0,1344** |
 
-(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §1`)
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §1`; mức thinking và kiểu prompt zero-shot: `docs/adr/0022-*` addendum 31/10/2026)
 
 Lưu ý: `$/câu` của G1 thấp hơn G0 do **bộ đệm prompt phía provider** — G0 chạy nguội, G1 chạy lại đúng khối Bằng chứng đó (ấm). Giá dự toán vận hành nên dùng **$0,00086/câu** (số của G0, lạnh).
 
@@ -124,7 +124,7 @@ Bảng này là kết quả hậu kiểm; không thay thế metric chính đã �
 | G0 ∪ G1 có ≥ 1 số | 38 | 0,316 | 0,395 | +7,9 điểm | [+0,0000; +0,1579] | 0,093 |
 | **nhánh gold có ≥ 1 số (chốt)** | **28** | **0,429** | **0,536** | **+10,7 điểm** | **[+0,0000; +0,2143]** | **0,085** |
 
-Hai dòng đầu không được dùng làm kết luận vì mẫu số thay đổi theo output của model (chọn mẫu sau điều trị). Cả ba cách định nghĩa đều cho **cận dưới CI đúng bằng 0**, nên bảng này là mô tả định tính, không phải bằng chứng về hiệu ứng.
+Hai dòng đầu không được dùng làm kết luận vì mẫu số thay đổi theo output của model (chọn mẫu sau điều trị). **Cả bốn cách** định nghĩa — kể cả cách của bản nháp handoff (22 câu, giữ câu gold có số **và** model có ra số) cho +13,6 điểm p=0,096 — đều cho **cận dưới CI đúng bằng 0**, nên bảng này là mô tả định tính, không phải bằng chứng về hiệu ứng.
 
 (nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §7.2`; ADR-0021 addendum 31/10/2026)
 
@@ -148,7 +148,7 @@ Hai dòng đầu không được dùng làm kết luận vì mẫu số thay đ�
 
 **qid 85 — bỏ cuộc ở cả hai chế độ.** Câu này trả về chuỗi cố định "không tìm thấy căn cứ" ở cả G0 lẫn G1. Đây là ca mà cột `bỏ cuộc` bắt được; trước khi thêm cột này, câu bị loại ra khỏi `cite P` mà không có ghi chú.
 
-**qid 30 và qid 52 — analyzer đổi ý định giữa hai lượt.** qid 30: G0 xếp `ngoai_pham_vi`, G1 xếp `hoi_luat`; qid 52 ngược lại. Model `deepseek-v4.1-flash-1017` chạy ở mức thinking `low` và nhiệt độ mặc định là 1,0; hai chế độ là hai lần gọi API khác nhau, nên dao động là hoàn toàn có thể xảy ra. Hệ quả: 2 trong 4 lượt Từ chối của bảng chính là do analyzer dao động, không phải do thiếu bằng chứng. Harness in riêng dòng "câu có `y_dinh_dung` khác nhau giữa G0 và G1: **2/100**".
+**qid 30 và qid 52 — analyzer đổi ý định giữa hai lượt.** qid 30: G0 xếp `ngoai_pham_vi`, G1 xếp `hoi_luat`; qid 52 ngược lại. Model `deepseek-v4.1-flash-1017` chạy ở mức thinking `low`, và mỗi chế độ là một lần gọi API riêng biệt, nên cùng prompt vẫn có thể ra quyết định khác. Không phải do tham số nhiệt độ: thinking mode **bỏ qua** `temperature` (đặt vào không có tác dụng — ADR-0022 addendum 31/10/2026). Hệ quả: 2 trong 4 lượt Từ chối của bảng chính là do analyzer dao động, không phải do thiếu bằng chứng. Harness in riêng dòng "câu có `y_dinh_dung` khác nhau giữa G0 và G1: **2/100**".
 
 **qid 16 và qid 87 — sinh lại một lần.** Hai câu này kích hoạt cổng G1 (tỷ lệ sinh lại = **2 %**). Cả hai qua được sau lần thứ hai; không câu nào bị hạ thành Từ chối (`lớp 3→Từ chối = 0`).
 
@@ -168,7 +168,11 @@ Hai dòng đầu không được dùng làm kết luận vì mẫu số thay đ�
 
 - **Hiệu ứng nằm trên 2 sự kiện, không đủ power.** Cổng kích hoạt 2/100 câu; chỉ 35/100 câu có con số pháp lý; 32 câu ghép cặp được. Power rất thấp để tuyên bố bất kỳ chiều nào.
 
-- **Mẫu ghép cặp nhỏ hơn số câu có số.** Harness chỉ ghép cặp câu có ít nhất một con số ở **cả hai** chế độ (`n_numbers > 0`): mỗi chế độ có 35 câu ra số (hợp 38), phần giao còn 32. Sáu câu bị loại: qid 8, 32 và 54 ra số ở G0 nhưng không ở G1; qid 30, 33 và 39 ngược lại. Trong đó **qid 30** là ca analyzer đổi ý định (G0 xếp `ngoai_pham_vi` ⇒ Từ chối, G1 xếp `hoi_luat`), nên dao động analyzer ở nhiệt độ 1,0 vừa là hiện tượng riêng (2/100 câu, qid 30 và 52) vừa góp một ca vào việc giảm mẫu ghép cặp.
+- **S2 (mở rộng tham chiếu) đang tắt.** S2 trượt cổng ADR-0019 trên dev set (MRR −0,2367, p=0,000 trên 58 câu tầng L3) và trên gold giữ đúng dạng đó (tầng `L3/*`: MRR −0,2000, p=0,002). Hướng mở rộng là **mở rộng dev set tầng L3**, không nới quy tắc ADR-0019.
+
+- **Không có dòng "tỷ lệ nền" trong chương.** Gold đã cho 4/159 = 2,5 % con số nằm ngoài chunk được trích (2 câu); chạy thêm 100 câu dev chỉ nhân đôi cỡ mẫu của **cùng một** ước lượng, không tạo ra sự kiện mới — quyết định 31/10/2026, ghi ở đây thay vì chạy thêm.
+
+- **Mẫu ghép cặp nhỏ hơn số câu có số.** Harness chỉ ghép cặp câu có ít nhất một con số ở **cả hai** chế độ (`n_numbers > 0`): mỗi chế độ có 35 câu ra số (hợp 38), phần giao còn 32. Sáu câu bị loại: qid 8, 32 và 54 ra số ở G0 nhưng không ở G1; qid 30, 33 và 39 ngược lại. Trong đó **qid 30** là ca analyzer đổi ý định (G0 xếp `ngoai_pham_vi` ⇒ Từ chối, G1 xếp `hoi_luat`), nên việc hai lần gọi riêng biệt ở thinking mode cho quyết định khác nhau (ADR-0022) vừa là hiện tượng riêng (2/100 câu, qid 30 và 52) vừa góp một ca vào việc giảm mẫu ghép cặp.
 
 - **RQ3 báo n = 100 trong khi RQ1/RQ2 báo n = 95.** Năm gold bị loại khỏi tính điểm retrieval (không chunk nào cùng nhánh, theo ADR-0013 addendum 12/10). RQ3 không loại câu này vì G0 và G1 so trên cùng Bằng chứng, nên trượt truy hồi tác động như nhau lên cả hai chế độ. Người đọc không nên so thô hai con số n.
 
