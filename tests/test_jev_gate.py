@@ -120,8 +120,17 @@ def test_khong_truyen_cong_thi_khong_jev_du_env_bat(monkeypatch):
 def test_bat_nhung_thieu_khoa_thi_van_tat(monkeypatch):
     monkeypatch.setenv("JEV_ENABLED", "true")
     monkeypatch.delenv("JEV_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     assert jev.from_env(BANK) is None
     monkeypatch.setenv("JEV_API_KEY", "x")
+    assert jev.from_env(BANK).timeout == 1.0
+
+
+def test_khoa_openrouter_dung_duoc_cho_jev(monkeypatch):
+    """Một khoá cho cả LLM và Jev (ADR-0028): thiếu `JEV_API_KEY` vẫn bật được cổng."""
+    monkeypatch.setenv("JEV_ENABLED", "true")
+    monkeypatch.delenv("JEV_API_KEY", raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
     assert jev.from_env(BANK).timeout == 1.0
 
 

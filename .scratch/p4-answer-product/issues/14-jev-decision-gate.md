@@ -2,10 +2,13 @@
 
 **What to build:** client **TypeSafe/Jev** và Cổng quyết định ở đầu mỗi lượt hỏi, theo **ADR-0024** (và mục 4 của ADR-0025).
 
-**Client:** gọi API TypeSafe **trực tiếp, không đi qua LiteLLM Router** (Jev không sinh văn bản ⇒ không đổi ADR-0022). Khi
+**Client:** gọi **OpenRouter System One API** (`https://openrouter.ai/api/v1/systemone`, khoá `OPENROUTER_API_KEY` —
+ADR-0024 addendum 01/11/2026, cùng schema với TypeSafe), **không đi qua LiteLLM Router** (Jev không sinh văn bản ⇒ không
+đổi ADR-0022). Khi
 viết code phải **đọc docs API Jev hiện hành bằng ctx7 hoặc docs sống `https://docs.typesafe.ai`** (skill `.agents/skills/typesafe-ai`),
 không viết theo trí nhớ. Env: `JEV_ENABLED` (**mặc định tắt** —
-harness RQ1–RQ3 và lượt chạy gold chạy với Jev tắt), khoá API, `JEV_BASE_URL` (để trống = TypeSafe; `https://openrouter.ai/api`
+harness RQ1–RQ3 và lượt chạy gold chạy với Jev tắt), khoá API (mặc định lấy `OPENROUTER_API_KEY`), `JEV_BASE_URL` (chỉ để
+trỏ nơi khác lúc test; trống = OpenRouter; `https://openrouter.ai/api`
 = OpenRouter), `JEV_MODEL`, timeout (mặc định **1 s**).
 
 **Một lần gọi Jev đầu lượt**, bốn câu hỏi chạy song song trên cùng câu của người dùng:
@@ -38,11 +41,11 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 **Đọc trước:** **ADR-0024**, ADR-0025 (mục 4), ADR-0004 + addendum, ADR-0022, ADR-0021, `answer/turn.py`, `retrieval/`
 (BM25 + dense để tìm top-k câu dựng sẵn), [spec](../spec.md).
 
-**Chạy trên:** Ubuntu (code + test với Jev giả); lượt gọi TypeSafe thật trên máy có mạng, số thật ghi vào Comments.
+**Chạy trên:** Ubuntu (code + test với Jev giả); lượt gọi OpenRouter thật trên máy có mạng, số thật ghi vào Comments.
 
 **Blocked by:** 07 (cắm vào `turn.py` và luồng SSE — ADR-0024 chốt "code sau ticket P4-07")
 
-**Status:** ready-for-agent — code + client HTTP đã merge (`01baa41`, `bfb83f3`); còn chọn ngưỡng/Q4 trên dev với key thật và sinh + duyệt 30 câu dựng sẵn (Arch)
+**Status:** ready-for-agent — code + client HTTP đã merge (`01baa41`, `bfb83f3`); **khoá không còn là chặn** (`OPENROUTER_API_KEY` có, ADR-0024 addendum 01/11/2026); còn chọn ngưỡng/Q4 trên dev và sinh + duyệt 30 câu dựng sẵn (Arch)
 
 - [x] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
 - [x] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
@@ -57,14 +60,14 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 ## Comments
 
 ### 16/10/2026 — làm trên Ubuntu với Jev giả (nhánh `p4-14-jev-gate`)
-- **Chưa viết HTTP tới TypeSafe**: `ctx7` lỗi `Invalid API key` (cả khi bỏ `CONTEXT7_API_KEY`), nên `jev.ask_jev` cố ý
+- **Chưa chạy HTTP thật**: `ctx7` lỗi `Invalid API key` (cả khi bỏ `CONTEXT7_API_KEY`), nên `jev.ask_jev` cố ý
   `raise NotImplementedError("chờ docs ctx7")`; chữ ký + kiểu `JevResult`/`JevError` đã cố định, ticket 15 dùng lại.
   Ô "Docs API Jev đã tra bằng ctx7" **để trống**.
 - Code: `answer/jev.py` (kiểu, `decide`, `JevGate`, env), `answer/prebuilt.py` (định dạng lưu, `top_k`, `record_from_turn`),
   cắm ở `answer/turn.py` (`answer_turn(jev_gate=...)`; `None` ⇒ theo env, mặc định tắt), `scripts/gen_prebuilt.py`.
 - Chi phí Jev vào `trace["chi_phi"]["total_usd"]` ⇒ `api/app.py` cộng vào `BudgetManager` như mọi chi phí LLM (test ở mức `answer_turn`).
 - Ngưỡng **tạm** (`Thresholds`: Q1 0,9 · Q2 0,9 · Q4 0,5 · sàn điểm khớp 0,6) và danh sách loại xe Q3 `VEHICLE_CHOICES` chưa
-  đối chiếu corpus: chọn trên dev set có cặp gần giống cố ý cần key TypeSafe + Arch.
+  đối chiếu corpus: chọn trên dev set có cặp gần giống cố ý cần gọi OpenRouter thật + Arch.
 - Còn trống: Q4 "không từ chối nhầm" trên dev; 30 câu dựng sẵn (cần LLM thật + chủ dự án duyệt, đặt `approved=true`; kiểm
   rời gold set ADR-0009 bằng tay); `top_k` với tín hiệu dense thật (mới có điểm BM25 + hook `dense`); số vận hành thật.
 - Lưu ý: turn bị chặn sớm / đi tắt không có `trace["analyzer"]` (`scripts/eval_answer.py` đọc khoá này) — harness chạy Jev tắt nên không đụng.

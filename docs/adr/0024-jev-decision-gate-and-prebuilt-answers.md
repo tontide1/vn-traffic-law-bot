@@ -78,6 +78,26 @@ LiteLLM router (ADR-0007 vẫn nguyên: LiteLLM chỉ dùng cho model sinh văn 
   `model` trong response là id OpenRouter thật (kèm hậu tố ngày) và được ghi vào trace cùng `provider`.
 - **Không dùng `typesafe/jev-router`**: đó là router chọn model + reasoning effort cho một lượt chat, trả **text** và
   giá biến động theo model được chọn. Dùng nó cho Q1–Q4 là mất toàn bộ câu trả lời có kiểu (probabilities).
+
+## Addendum 01/11/2026: OpenRouter là nguồn **duy nhất** cho Jev
+
+Chủ dự án chốt 01/11/2026: gọi Jev qua OpenRouter, **không** gọi thẳng TypeSafe nữa. Addendum 18/10/2026 ở trên đã kiểm
+đúng System One API của OpenRouter; addendum này bỏ nhánh "để trống = gọi thẳng TypeSafe" để không còn đường nào âm
+thầm dùng khoá/hoá đơn khác.
+
+- **Endpoint:** mặc định `https://openrouter.ai/api/v1/systemone` (`_BASE` trong `answer/jev.py`). `JEV_BASE_URL` chỉ còn
+  để trỏ nơi khác khi test.
+- **Khoá:** một khoá cho cả LLM sinh văn bản và Jev (ADR-0028): `OPENROUTER_API_KEY`. `JEV_API_KEY` vẫn đọc nếu có
+  (đặt trước, để chạy song song hai tài khoản), nhưng thiếu nó không còn chặn cổng quyết định.
+- **Model id:** `jev-latest` vẫn hợp lệ; OpenRouter route thành `~typesafe/jev-latest` (docs *System One*, đọc
+  01/11/2026). `model` trong response là id thật có hậu tố ngày, ghi vào trace; ghim phiên bản cụ thể vẫn là yêu cầu
+  trước lượt đo gold.
+- **Giá:** endpoint `typesafe/jev-1.14` báo `$42/1M` token vào, output `$0` — cùng mức addendum 18/10 ghi. Tiền tính vào
+  tài khoản OpenRouter, chung ngân sách với LLM sinh văn bản, nên Jev cũng nằm dưới `DAILY_BUDGET_USD`.
+- **Không dùng `typesafe/jev-router`** (lý do đã ghi ở addendum 18/10: nó trả text, không trả câu trả lời có kiểu).
+- **Hệ quả cho việc treo từ trước:** lý do "thiếu `JEV_API_KEY`" chặn ticket P4-13/14/15 và hàng RJ của RQ2 **hết hiệu
+  lực**; chặn còn lại là ngân sách OpenRouter và việc đóng băng câu hỏi/ngưỡng trước lượt đo.
+
 - **Hệ quả cần đo:** thêm một hop ⇒ phải đo lại độ trễ thật so với `JEV_TIMEOUT_SECONDS` (mặc định 1 s) trên Arch; hết
   credit OpenRouter thì Jev tắt theo — `JevGate` fail-open về `pipeline` nên lượt hỏi không hỏng.
 - **Ràng buộc học thuật giữ nguyên:** khi chốt ngưỡng Q1/Q2/Q4 và khi đo, ghim **model + nguồn**; đổi nguồn Jev là đổi

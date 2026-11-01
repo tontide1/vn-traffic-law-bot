@@ -6,17 +6,19 @@ dựng sẵn (top-k + "không khớp"), Q3 loại phương tiện, Q4 injection.
 Jev không bao giờ chặn đường chính: lỗi/timeout/hết quota ⇒ `pipeline` (xử ở
 `JevGate.run`, không ném lỗi).
 
-`ask_jev` gọi thẳng `POST https://api.typesafe.ai/v1/systemone` bằng httpx (docs sống
-`https://docs.typesafe.ai`, đọc 18/10/2026 qua skill `.agents/skills/typesafe-ai`; không
-dùng SDK: một request JSON, httpx đã có). Mọi thứ khác nhận hàm gọi qua tham số
-`ask` để test bơm Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
+`ask_jev` gọi `POST https://openrouter.ai/api/v1/systemone` bằng httpx — OpenRouter mở
+đúng System One API, cùng `model`/`state`/`questions` và cùng `answers`/`usage` như
+TypeSafe, nhưng khoá và tiền tính vào tài khoản OpenRouter (ADR-0024 addendum
+01/11/2026; docs OpenRouter *Jev SDK* + *System One*, đọc 01/11/2026). Không dùng SDK:
+một request JSON, httpx đã có. Mọi thứ khác nhận hàm gọi qua tham số `ask` để test bơm
+Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
 
-Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY`, `JEV_MODEL`
-(mặc định `jev-latest` — **alias trượt phiên bản**; ghim `jev-1.13.0` khi chốt ngưỡng),
-`JEV_BASE_URL` (để trống = gọi thẳng TypeSafe; `https://openrouter.ai/api` = gọi qua
-OpenRouter System One API — cùng request/response, docs OpenRouter 18/10/2026),
-`JEV_TIMEOUT_SECONDS` (mặc định 1), các ngưỡng `JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`.
-Ngưỡng dưới đây là **giá trị tạm** chưa chọn trên dev set (cần key + Arch).
+Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY` (rỗng thì dùng
+`OPENROUTER_API_KEY`), `JEV_MODEL` (mặc định `jev-latest` — **alias trượt phiên bản**;
+ghim `jev-1.13.0` khi chốt ngưỡng), `JEV_BASE_URL` (để trống = OpenRouter; chỉ đặt khi
+trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định 1), các ngưỡng
+`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng dưới đây là **giá trị tạm** chưa chọn
+trên dev set (cần Arch).
 """
 
 from __future__ import annotations
@@ -51,6 +53,8 @@ logger = logging.getLogger(__name__)
 
 ENABLED_ENV = "JEV_ENABLED"
 API_KEY_ENV = "JEV_API_KEY"
+# Một khoá cho cả LLM và Jev (ADR-0028): chỉ khai `OPENROUTER_API_KEY` là đủ.
+OR_KEY_ENV = "OPENROUTER_API_KEY"
 TIMEOUT_ENV = "JEV_TIMEOUT_SECONDS"
 MODEL_ENV = "JEV_MODEL"
 BASE_ENV = "JEV_BASE_URL"
@@ -113,8 +117,9 @@ class JevError(Exception):
 
 
 _URL_PATH = "/v1/systemone"
-_BASE = "https://api.typesafe.ai"
-# Alias trượt phiên bản (18/10/2026: `jev-latest` → jev-1.13.0, `jev-preview` → 1.14.0).
+_BASE = "https://openrouter.ai/api"
+# Alias trượt phiên bản: OpenRouter route `jev-latest` → `~typesafe/jev-latest`;
+# `model` trong response là id thật (kèm hậu tố ngày) và được ghi vào trace.
 _MODEL = "jev-latest"
 _USD_PER_INPUT_TOKEN = 0.042 / 1_000_000  # chỉ dùng khi response không trả `usage.cost`
 _Q = ("q1_y_dinh", "q2_khop", "q3_loai_xe", "q4_injection")
@@ -168,11 +173,10 @@ def _choice(answers: dict, qid: str, options: Sequence[str]) -> dict[str, float]
 
 
 def endpoint(base_url: str | None = None) -> str:
-    """URL System One API: `JEV_BASE_URL` (OpenRouter: `https://openrouter.ai/api`).
+    """URL System One API; mặc định OpenRouter (`https://openrouter.ai/api`).
 
-    Mặc định gọi thẳng TypeSafe. Hai nguồn dùng **cùng** request/response (docs
-    OpenRouter 18/10/2026), chỉ khác khoá API và chỗ tính tiền; OpenRouter trả thêm
-    `provider` và `usage.cost`.
+    `JEV_BASE_URL` chỉ để trỏ nơi khác khi test — sản phẩm luôn đi OpenRouter, nên không
+    có đường nào âm thầm quay lại gọi thẳng TypeSafe.
     """
     base = base_url if base_url is not None else os.environ.get(BASE_ENV, "")
     return (base.strip().rstrip("/") or _BASE) + _URL_PATH
@@ -192,9 +196,9 @@ async def ask_jev(
 
     `candidates` = [(id, câu hỏi dựng sẵn)] là các lựa chọn của Q2 (rỗng ⇒ bỏ Q2,
     coi như "không khớp"). `base_url`: `None` = `JEV_BASE_URL` trong env, để trống là
-    gọi thẳng TypeSafe; đặt `https://openrouter.ai/api` là gọi qua OpenRouter (khoá
-    OpenRouter). Ném `JevError`: `het_quota` (429/529: docs không có mã riêng cho hết
-    quota), `timeout`, `loi` (còn lại). `client`: test bơm transport giả.
+    OpenRouter (khoá: `JEV_API_KEY` hoặc `OPENROUTER_API_KEY`). Ném `JevError`:
+    `het_quota` (429/529: docs không có mã riêng cho hết quota), `timeout`, `loi`
+    (còn lại). `client`: test bơm transport giả.
     """
     body = {"state": question, "model": model, "questions": _questions(candidates)}
     url = endpoint(base_url)
@@ -413,9 +417,14 @@ def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
     """`JevGate` theo env; `None` khi `JEV_ENABLED` tắt (mặc định) hoặc thiếu khoá."""
     if os.environ.get(ENABLED_ENV, "").strip().lower() not in _TRUE:
         return None
-    key = os.environ.get(API_KEY_ENV, "")
+    key = os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, "")
     if not key:
-        logger.warning("%s bật nhưng thiếu %s: bỏ qua Jev", ENABLED_ENV, API_KEY_ENV)
+        logger.warning(
+            "%s bật nhưng thiếu %s và %s: bỏ qua Jev",
+            ENABLED_ENV,
+            API_KEY_ENV,
+            OR_KEY_ENV,
+        )
         return None
     try:
         timeout = float(os.environ.get(TIMEOUT_ENV, "1"))

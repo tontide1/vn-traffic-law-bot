@@ -28,14 +28,16 @@ Gold chạy **một lần** cùng mọi biến thể khác.
 `b2s1s3a` không rerank. Không đạt ⇒ RJ chỉ là một hàng của bảng ablation, kể cả kết quả âm.
 
 **Ghi trong báo cáo:** tên/phiên bản Jev mà API trả về (nếu có) + ngày đo; câu hỏi dev/gold và chunk (văn bản luật công khai)
-**được gửi tới TypeSafe** khi đo; đây là giới hạn tái lập của hàng RJ.
+**được gửi tới TypeSafe qua OpenRouter** khi đo (ADR-0026 addendum 01/11/2026); đây là giới hạn tái lập của hàng RJ. Khoá
+dùng là `OPENROUTER_API_KEY`, chung ngân sách với LLM sinh văn bản, nên ước chi phí lưới pool trước khi chạy.
 
 **Đọc trước:** **ADR-0026**, ADR-0024, ADR-0018, ADR-0019, ADR-0020, `retrieval/retriever.py`, `scripts/eval_retrieval.py`,
 harness P3-18 (`.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md`).
 
 **Chạy trên:** Arch (dense thật; Ubuntu chỉ viết code + test với Jev giả).
 
-**Blocked by:** 14 (client Jev dùng chung) — phần biến thể + cấu hình trong harness làm song song được
+**Blocked by:** 14 (client Jev dùng chung) — phần biến thể + cấu hình trong harness làm song song được. Khoá **không còn**
+là chặn; chặn thật là đóng băng câu hỏi Noul + ngân sách.
 
 **Status:** ready-for-agent
 

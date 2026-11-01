@@ -54,3 +54,16 @@ kết quả âm.
 - Code: thêm backend `rj` cạnh `r1`/`r2` trong `_rerank_backend`/`_step_rerank`, client Jev dùng chung với Cổng quyết định
   (ADR-0024), không đi qua khoá GPU. Docs API Jev đọc bằng ctx7 khi viết code.
 - Lịch: phải đo xong trên dev và đóng băng câu hỏi Noul trước lượt chạy gold duy nhất.
+
+## Addendum 01/11/2026: RJ gọi Jev qua OpenRouter
+
+Chủ dự án chốt 01/11/2026 (cùng addendum ADR-0024): mọi lời gọi Jev đi OpenRouter, không gọi thẳng TypeSafe.
+
+- **Dữ liệu gửi đi** (dòng Consequences ở trên): vẫn là câu hỏi dev/gold và chunk văn bản luật công khai, nhưng đi qua
+  **OpenRouter** rồi tới TypeSafe. Báo cáo ghi đúng chuỗi này, không chỉ ghi "gửi tới TypeSafe".
+- **Khoá và tiền:** `OPENROUTER_API_KEY`, chung ngân sách OpenRouter với LLM sinh văn bản; chi phí đo RJ nằm trong
+  `DAILY_BUDGET_USD` của tài khoản, nên phải tính trước khi chạy lưới pool 20/50/100.
+- **Tái lập:** vẫn yếu như dòng "Khả năng tái lập yếu"; thêm một tầng có thể đổi mà không báo là mapping của OpenRouter
+  (`jev-latest` → phiên bản mới). Vì vậy hàng RJ phải ghim `JEV_MODEL` cụ thể trước lượt đo gold và ghi `model` trong
+  response vào bảng số.
+- **Code:** không đổi hợp đồng `ask_jev`/`JevResult`; backend `rj` dùng lại client của ADR-0024.

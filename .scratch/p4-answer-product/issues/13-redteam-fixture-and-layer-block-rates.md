@@ -39,6 +39,7 @@ ticket kia xong.
 - [x] Bảng tỷ lệ chặn theo lớp vào Comments (kèm số câu mỗi nhóm) — xem Comments 16/10 (đo bằng LLM giả)
 - [x] `uv run ruff check` sạch — `uv run --extra dev ruff check .` → `All checks passed!`
 - [ ] Bảng tỷ lệ chặn với model thật (đo lớp 2 + chấm tay nhóm (g)) trên Arch
+- [ ] Lớp 4 (Jev) đo thật: bật `JEV_ENABLED` với `OPENROUTER_API_KEY` (ADR-0024 addendum 01/11/2026 — khoá không còn là chặn; code client đã merge ở ticket 14)
 
 ## Comments
 
