@@ -1,0 +1,17 @@
+{
+  "worktree": {
+    "setup": "uv sync\nnpm --prefix frontend ci"
+  },
+  "scripts": {
+    "test": { "command": "uv run pytest -m \"not integration\"" },
+    "lint": { "command": "uv run ruff check ." },
+    "api": {
+      "type": "service",
+      "command": "uv run uvicorn --factory traffic_law_chatbot.api:create_app --host 127.0.0.1 --port $PASEO_PORT"
+    },
+    "web": {
+      "type": "service",
+      "command": "cd frontend && API_TARGET=http://127.0.0.1:$PASEO_SERVICE_API_PORT npm run dev -- --port $PASEO_PORT --strictPort"
+    }
+  }
+}
