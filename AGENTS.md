@@ -6,15 +6,15 @@
 - Comment chỉ ghi điều code không tự nói được: lý do (why), ràng buộc ngoài, gotcha, tham chiếu ADR/ticket/điều luật, docstring API công khai, `ponytail:`. Cái gì diễn đạt được bằng tên, type, test hay luồng đơn giản thì để code nói; giải thích dài đưa vào docs/ticket. Comment thừa ngoài phạm vi task: báo lại, không tự sửa.
 - Test chỉ viết cho hợp đồng quan trọng, mỗi hợp đồng một test ở biên mạnh nhất; không viết unit test cho từng hàm. Trường hợp biên chưa test ghi vào Comments ticket. `MEMORY.md` chỉ ghi bài học dùng lại được. CI chạy bộ test sẵn có, không viết test riêng cho CI.
 - Khi chạy các scripts / command có workload nặng, luôn tự kiểm tra xem máy đang sử dụng là Ubuntu hay Arch (Omarchy). Nếu là Ubuntu thì không được chạy các scripts / command có workload nặng. Còn nếu là Arch thì có thể chạy.
-- Khi cần đọc, giao việc hoặc nhận/trả lời message giữa các agent ở pane Herdr khác, luôn dùng skill `herdr-orch` (`/herdr-orch`): mặc định chỉ đọc, chỉ giao việc khi người dùng yêu cầu, gửi theo phong bì `[herdr-orch]` có `TASK` + `REPORT BACK`, địa chỉ bằng pane ID, chỉ gửi khi peer `idle`/`done`.
+- Khi cần đọc, giao việc hoặc nhận/trả lời message giữa các agent ở pane Herdr khác, luôn dùng skill `herdr-orch` hoặc `herdr-app-orch` (`/herdr-orch` or `/herdr-app-orch`)
 
 ## Docs
 
-- `HANDOFF.md` (nếu có): trạng thái phiên gần nhất và việc tiếp theo. Đọc đầu tiên; xoá khi đã tiếp nhận xong.
+- `HANDOFF.md` (nếu có): trạng thái phiên gần nhất và việc tiếp theo. **Đọc đầu tiên, đọc xong giữ nguyên — không `rm`, không tự sửa.** Chỉ khi chủ dự án bảo "chuyển phiên" mới viết lại: xoá các mục đã làm xong, giữ và cập nhật TODO cho phiên sau.
 - `CONTEXT.md`: thuật ngữ (glossary). Dùng đúng thuật ngữ khi đặt tên issue, test, code.
-- `PLAN.md`: RQ, bảng ablation, các giai đoạn P0–P5, mốc freeze 31/10/2026.
+- `PLAN.md`: RQ, bảng ablation, các giai đoạn P0–P6, mốc freeze 20/11/2026.
 - `docs/adr/`: quyết định đã chốt. Nếu thấy mâu thuẫn thì nêu rõ, không âm thầm override.
-- `docs/corpus/candidates.md`: danh sách văn bản; chỉ ingest văn bản đã được đánh dấu ✅.
+- `docs/corpus/candidates.md`: danh sách văn bản; chỉ ingest văn bản đã được đánh dấu.
 - `MEMORY.md`: bài học và quy ước. Đọc khi bắt đầu phiên; thêm vào ngay khi rút ra một bài học mới (không ghi lịch sử phiên).
 - `docs/GUIDE_IMPECCABLE.md`: workflow skill thiết kế `impeccable` cho `frontend/` (init, lệnh, detector, cập nhật). Đọc trước khi sửa UI.
 

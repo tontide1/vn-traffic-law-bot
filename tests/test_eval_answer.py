@@ -123,6 +123,16 @@ def test_g0_g1_dung_chung_bang_chung_va_g1_sua_con_so(monkeypatch):
     assert g1["cite_p"] == 1.0 and g1["cite_r"] == 1.0
     assert g1["bo_cuoc"] == 0  # trả lời có `[n]` hợp lệ thì không phải bỏ cuộc
     assert g1["so"]["n"] == 1  # tầng "L1/SỐ" vào nhóm SỐ
+    # Row giữ chunk đã dùng để hậu kiểm được "sai vì chunk nào" (ticket 06, 31/10/2026).
+    assert [c["chunk_id"] for c in data["rows"]["g1"][0]["chunks"]] == [
+        "168/2024/NĐ-CP:Điều6.Khoản3.Điểma",
+        "168/2024/NĐ-CP:Điều6.Khoản5.Điểma",
+        "168/2024/NĐ-CP:Điều6.Khoản6",
+        "168/2024/NĐ-CP:Điều6.Khoản15",
+        "168/2024/NĐ-CP:Điều6.Khoản16",
+        "168/2024/NĐ-CP:Điều32.Khoản8.Điểma",
+        "41/VBHN-BCA@2025-09-11:Điều7.Khoản2",
+    ]
 
 
 def test_dem_rieng_cau_bi_lop_3_chuyen_thanh_tu_choi(monkeypatch):
