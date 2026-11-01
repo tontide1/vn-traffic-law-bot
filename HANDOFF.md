@@ -41,7 +41,21 @@ Tóm tắt: **R1 không tái lập trên gold** (R@5 −0.0000 p=0.952, dev từ
 2. **Phiên RQ1/RQ2** (chưa mở): câu chữ phải đổi theo số gold — "rerank tăng +0.1181 trên dev" ⇒ "không tái
    lập trên gold (n=95)". Không verdict ADR-0019 nào đổi (cổng xét trên dev).
 3. **P6**: RQ4 chunking A1–A3 (vẫn **hoãn** theo chủ dự án), lưới pool RQ2, chương 8 nhóm tiêu chí.
-4. Còn treo từ trước: P5-01 (hạn mức demo), ticket 08 (banner), ticket 13/14 (chặn vì thiếu `JEV_API_KEY`),
+4. **TODO: rà + sửa ADR để hết xung đột gây nhiễu** (chưa sửa tệp nào, chờ chủ dự án chốt). Hai agent đã
+   recheck độc lập 29 ADR (pi `t10` + antigravity `t8`); hội tụ ở 4 điểm: ADR-0007/0027 vẫn `status: accepted`
+   dù đã bị ADR-0028 thay; hàng RJ (ADR-0026) không có trong bảng đăng ký trước **và** không có trong code;
+   `b2s1s3a` không phải hàng đăng ký trước; addendum ADR-0027 để `MAX_TOKENS` 2048/4096 đã cũ. Thứ tự sửa:
+   - (a) ADR-0004 `:8/:20/:21` + ADR-0011 `:8`: thân ADR bị addendum 14/10 và 08/10 đảo ngược, và "kèm cảnh
+     báo" nay là **Từ chối** — chỗ dễ implement sai nhất.
+   - (b) ADR-0008 `:8` hứa bản public có reranker, ngược mặc định `none_rerank` của ADR-0020; chưa có chỗ nào
+     nối compose profile → `RETRIEVAL_PROFILE`. Phải chốt trước P5.
+   - (c) Metadata + đăng ký: `superseded` cho 0007/0027; ADR-0018/0013 ref sai ở ADR-0016 `:41/:53`; hàng RJ
+     và `b2s1s3a` vào bảng đăng ký kèm ghi chú đăng ký-sau.
+   - (d) ADR-0009 `:15` vs ADR-0029 `:113`: "một bản corpus khoá" trong khi `corpus_code` không chứa cấu hình
+     chunk ⇒ RQ4 phải lách `TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH`.
+   Còn lại: `0013:19` câu cụt, `0029:52` mô tả sai `TypeError`, p50 R1 8,9 vs 12,8 s không nêu tầng đo,
+   `PLAN.md:48` `RetrievalConfig` → `VariantConfig`, cổng dữ liệu cá nhân ở `0008:16` chưa có owner.
+5. Còn treo từ trước: P5-01 (hạn mức demo), ticket 08 (banner), ticket 13/14 (chặn vì thiếu `JEV_API_KEY`),
    `docs/explainer.html` lệch nội dung.
 
 ## 3. Chặn / việc chủ dự án
