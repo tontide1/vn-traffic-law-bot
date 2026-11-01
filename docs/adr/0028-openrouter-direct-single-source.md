@@ -1,6 +1,7 @@
 ---
 status: accepted
 date: 2026-10-29
+supersedes: [0007, 0027]
 ---
 
 # Một nguồn LLM duy nhất: app gọi thẳng OpenRouter; ghim provider chỉ cho lượt đo

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0028 (bỏ CLIProxyAPI, app gọi thẳng OpenRouter)
 date: 2026-10-19
 ---
 

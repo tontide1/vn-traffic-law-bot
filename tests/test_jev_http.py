@@ -85,7 +85,7 @@ def test_request_dung_hop_dong_docs():
     body = json.loads(req.content)
     assert (req.method, str(req.url)) == (
         "POST",
-        "https://api.typesafe.ai/v1/systemone",
+        "https://openrouter.ai/api/v1/systemone",
     )
     assert req.headers["authorization"] == "Bearer KHOA"
     assert "KHOA" not in req.content.decode()
@@ -120,17 +120,18 @@ def test_usage_thieu_thi_cost_none():
     assert _call(lambda r: _ok(r, usage={"input_tokens": None}))[0].cost_usd is None
 
 
-def test_base_url_tu_env_goi_jev_qua_openrouter(monkeypatch):
-    """Cùng request/response, chỉ đổi base URL (docs OpenRouter 18/10/2026)."""
+def test_mac_dinh_goi_jev_qua_openrouter(monkeypatch):
+    """Mặc định là OpenRouter; `JEV_BASE_URL` chỉ để trỏ nơi khác khi test."""
     monkeypatch.delenv("JEV_BASE_URL", raising=False)
-    assert jev.endpoint() == "https://api.typesafe.ai/v1/systemone"
-    monkeypatch.setenv("JEV_BASE_URL", "https://openrouter.ai/api/")
     assert jev.endpoint() == "https://openrouter.ai/api/v1/systemone"
 
     result, (req,) = _call(_ok)
     assert str(req.url) == "https://openrouter.ai/api/v1/systemone"
     assert result.base_url == "https://openrouter.ai/api/v1/systemone"
     assert result.provider == "TypeSafe"  # OpenRouter trả thêm `provider`
+
+    monkeypatch.setenv("JEV_BASE_URL", "https://jev.test/api/")
+    assert jev.endpoint() == "https://jev.test/api/v1/systemone"
 
 
 def test_cost_lay_tu_usage_cost_cua_openrouter(monkeypatch):

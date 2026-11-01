@@ -1,6 +1,7 @@
 ---
 status: accepted
 date: 2026-10-05
+supersedes: [0006]
 ---
 
 # Tự viết BM25 thuần stdlib thay BM25X

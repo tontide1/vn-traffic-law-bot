@@ -38,7 +38,7 @@ Ba cấu hình đã đo trên cùng bộ 19 đơn vị, cùng tokenizer (`uv run
 ⇒ Nâng trần lên 1024 **giảm 47% số chunk** (3.199 → 1.680; trung vị 164 → 254), nên đây là **trục ablation
 thật**, không phải thay đổi biên — và model nhúng train tới 2048 token nên 1024 là khả thi. Mở trục này hay
 không là quyết định của chủ dự án ở P2/P3 (ghi ở `HANDOFF.md`); nếu mở thì ngân sách token bằng chứng phải
-cố định khi so (ADR-0013).
+cố định khi so (ADR-0018).
 
 ## Considered Options
 
@@ -50,7 +50,7 @@ cố định khi so (ADR-0013).
 
 ## Consequences
 
-- Trần 512 so với 768 và các biến thể header là trục ablation trên dev set, tune ở **ngân sách token bằng chứng cố định** (ADR-0013 làm chunk lớn trúng gold dễ hơn, tune theo Recall@k trên số chunk sẽ trôi về chunk lớn). Đổi quy tắc chunk thì phải chạy lại toàn bộ bảng ablation.
+- Trần 512 so với 768 và các biến thể header là trục ablation trên dev set, tune ở **ngân sách token bằng chứng cố định** (ADR-0018; ADR-0013 làm chunk lớn trúng gold dễ hơn, tune theo Recall@k trên số chunk sẽ trôi về chunk lớn). Đổi quy tắc chunk thì phải chạy lại toàn bộ bảng ablation.
 - Độ trễ rerank phải đo lại với chunk thật (trung vị **164** token, p90 **377** trên 19 đơn vị; P0-08 chỉ đo bằng câu ngắn — 5,3 giây cho 20 ứng viên).
 - **Đã chạy lại toàn bộ thống kê trên đủ 19 đơn vị** ở máy Arch (08/10/2026) trước khi đóng băng tham số — số ở mục “Đóng băng tham số”.
 - **Chunk `article` thân rỗng** (14 ca) **giữ nguyên**: câu luật của các Điều đó nằm ở chính dòng tiêu đề Điều nên đã có trong `header`; dời tiêu đề vào thân sẽ lặp chữ và đổi số token.

@@ -41,5 +41,8 @@ Single-context: root `CONTEXT.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
 Skill `.agents/skills/typesafe-ai` (cài bằng `npx skills add typesafe-ai/skills --skill typesafe-ai --copy -a pi`, chỉ phạm vi
 project, lock `skills-lock.json`). Dùng khi làm việc với Jev/TypeSafe (`src/traffic_law_chatbot/answer/jev.py`, ticket 14/15):
-**đọc docs sống** `https://docs.typesafe.ai/llms.txt` trước khi viết/ sửa integration, không viết theo trí nhớ. `jev-latest` là
-alias trượt phiên bản ⇒ ghim `JEV_MODEL` khi đã chốt ngưỡng, và ghi `model` response vào trace.
+**đọc docs sống** `https://docs.typesafe.ai/llms.txt` (schema, primitives) **và**
+`https://openrouter.ai/docs/guides/community/typesafe-sdk` (đường gọi) trước khi viết/sửa integration, không viết theo trí nhớ.
+Jev đi qua OpenRouter System One API (`https://openrouter.ai/api/v1/systemone`, khoá `OPENROUTER_API_KEY` — ADR-0024 addendum
+01/11/2026), không gọi thẳng TypeSafe. `jev-latest` là alias trượt phiên bản ⇒ ghim `JEV_MODEL` khi đã chốt ngưỡng, và ghi
+`model` response vào trace.
