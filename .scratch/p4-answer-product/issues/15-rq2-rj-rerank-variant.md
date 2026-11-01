@@ -41,6 +41,12 @@ là chặn; chặn thật là đóng băng câu hỏi Noul + ngân sách.
 
 **Status:** ready-for-agent
 
+## Comments
+- **2026-11-01 — ước chi phí hàng RJ (đo thật qua OpenRouter, `typesafe/jev-1.14-20261014`):** $0,00023 (pool 20),
+  $0,00056 (pool 50), $0,00107 (pool 100) mỗi câu; 128 câu dev × 3 pool × 2 lượt ≈ **$0,48**, gold 100 câu một lượt ≈
+  **$0,19** ⇒ **≈ $0,67** cho cả hàng RJ. Độ trễ đo được p50 0,7–1,0 s, p95 ≤ 1,5 s ở cả ba pool (15 lượt) ⇒ cổng
+  p95 ≤ 2 s trông khả thi, nhưng phải đo đủ 128 câu trước khi trích vào báo cáo.
+
 - [ ] `b2rj`/`rj` chạy được với Jev giả; chỉ chấm lại ứng viên nội dung, chunk của S1/S3a/S2 giữ nguyên (test)
 - [ ] Mã băm cấu hình gồm cách gửi (một request nhiều chunk / mỗi chunk một request) và tên Jev
 - [ ] Hạ cấp: Jev lỗi/timeout ⇒ giữ thứ tự hybrid + `degraded_reason`; báo cáo nêu số câu bị hạ cấp

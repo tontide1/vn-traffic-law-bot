@@ -100,4 +100,9 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
   0,83 / sai 0,01 / `khong_khop` 0,16; Q3 `xe máy` 1,00; Q4 0,06. Khoá dùng: `OPENROUTER_API_KEY` (không cần `JEV_API_KEY`).
   **Phát hiện:** mặc định `JEV_TIMEOUT_SECONDS=1` thấp hơn độ trễ đo được ⇒ đã nâng lên 2 s; p95 thật chốt trên dev set.
   **Còn lại:** chọn ngưỡng Q1–Q4 trên dev, đóng băng 30 câu dựng sẵn, ghim `typesafe/jev-1.14-20261014`.
+- **2026-11-01 — đo lưới pool bằng chính `ask_jev`:** 15 lượt, state = câu hỏi dev + chunk A0 của văn bản gold, timeout rộng:
+  pool 20 → p50 731 ms / p95 1.535 ms; pool 50 → 855 / 922 ms; pool 100 → 1.044 / 1.083 ms; **0/15 lượt > 2 s**. Chi phí
+  $0,000229 / $0,000555 / $0,001071 mỗi câu (tổng lượt đo: $0,0084). Độ trễ **không** tăng theo pool như lo ngại ban đầu ⇒
+  mặc định 2 s là đủ; mẫu 15 lượt chưa thay được p95 trên dev 128 câu.
+
 

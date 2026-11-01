@@ -107,6 +107,20 @@ thầm dùng khoá/hoá đơn khác.
   ≤ 2 s" của ADR-0026 vì thế là **cổng thật**, không phải hình thức.
 - **Ghim phiên bản:** khi đóng băng, ghim `typesafe/jev-1.14-20261014` (không ghim `jev-1.13.0` như ghi cũ, và không dùng
   alias `jev-latest` cho lượt đo gold).
+**Đo lưới pool 01/11/2026** (15 lượt, state = câu hỏi dev thật + chunk A0 thật của văn bản gold, một lần gọi mỗi câu, timeout
+rộng để không cắt đuôi phân phối; `typesafe/jev-1.14-20261014`):
+
+| pool | n | p50 | p95 | max | > 2 s | $/câu |
+|---|---|---|---|---|---|---|
+| 20 | 6 | 731 ms | 1.535 ms | 1.535 ms | 0 | $0,000229 |
+| 50 | 5 | 855 ms | 922 ms | 922 ms | 0 | $0,000555 |
+| 100 | 4 | 1.044 ms | 1.083 ms | 1.083 ms | 0 | $0,001071 |
+
+- **Độ trễ gần như không phụ thuộc kích thước pool** (731 → 1.044 ms khi pool ×5) ⇒ mặc định 2 s là đủ cho cả pool 100,
+  và cổng "p95 bước rerank ≤ 2 s" của ADR-0026 **khả thi**; vẫn phải đo lại trên dev đủ 128 câu vì mẫu này chỉ 15 lượt.
+- **Chi phí:** $0,00023 / $0,00056 / $0,00107 mỗi câu. Cả lưới RQ2 (128 câu dev × 3 pool × **2 lượt** theo ticket P4-15)
+  ≈ **$0,48**, gold một lượt cho 100 câu ≈ **$0,19** ⇒ hàng RJ tốn **≈ $0,67**, bằng ~23% ngân sách OpenRouter còn lại.
+
 
 
 - **Hệ quả cần đo:** thêm một hop ⇒ phải đo lại độ trễ thật so với `JEV_TIMEOUT_SECONDS` (mặc định 1 s) trên Arch; hết
