@@ -3,10 +3,21 @@
 **What to build:** script dựng 3 artifact chunking cửa sổ từ `provisions.jsonl` **đã commit** (không parse lại nguồn), rồi tính
 ba chẩn đoán ngay lúc cắt. Không đụng `src/` — script gọi thẳng vào lớp dựng chunk sẵn có.
 
-**Tập dòng cắt:** đúng phần text A0 chunk hoá — văn bản `index = true`, dòng `kind ∈ {article, clause, item}`, text **sau**
-`apply_status`; **không** vượt ranh giới `doc_id` (mỗi cửa sổ nằm trong một văn bản). Cần vì `provisions.jsonl` có 32.040 dòng
-nhưng 20.161 dòng **không có `id`** và 15.573 dòng `kind = annex` (không index, ADR-0015), trong khi A0 chỉ sinh 3.190 chunk:
-nối "mọi provision theo `order`" sẽ nhét annex vào index và phá phép so.
+**Tập dòng cắt — KHÁC bản đăng ký trước, cần addendum trước khi implement:** ADR-0029 ghi `kind ∈ {article, clause, item}`
+nhưng **không phải** "đúng phần text A0 chunk hoá": `corpus/chunker.py:60` `_NODE_KINDS` gồm cả `content` và `table`, và
+`chunker.py:241-244` ghép text của chúng vào chunk cha. Kiểm trên artifact đã commit (`docs/corpus/artifacts`): **1.939/2.462**
+dòng `content`/`table` có text xuất hiện **nguyên văn** trong `chunks.jsonl` A0. Dựng cửa sổ chỉ từ `article/clause/item` sẽ
+**mất một lớp text mà A0 có index** ⇒ phép so A0↔A2/A3 không còn công bằng.
+
+- **Tập đúng:** dòng **`index = true` VÀ `kind ∈ _NODE_KINDS`** (`article`, `clause`, `item`, `content`, `table`), text **sau**
+  `apply_status`; **không** vượt ranh giới `doc_id`. Hai điều kiện đều cần: `annex` có 15.573 dòng mà **13.637 dòng vẫn
+  `index = true`** — bị loại **theo `kind`**, không theo cờ `index` (A0 loại ở `chunker.py:200` sau khi đã lọc cờ). Cùng cách
+  loại `preamble` (1.198 dòng `index = true`), `footnote` (564), `chapter`/`section`. `annex_extracted` hiện **0 dòng** trong
+  artifact nên không phải quyết định.
+- **Vì sao phải cắt theo tên chứ không "nối mọi provision"**: `provisions.jsonl` có 32.040 dòng, **20.161 dòng không có `id`**;
+  nối tất cả sẽ nhét annex/preamble vào index và phá phép so.
+- **Chặn:** sửa tập dòng cắt là sửa **đăng ký trước** ⇒ cần addendum ADR-0029 (kiến trúc sư) **trước** lượt đo đầu tiên.
+  Chưa có số nào của arm nên addendum vẫn hợp lệ; sau khi có số thì không đổi (ADR-0029).
 
 | arm | cửa sổ | chồng | header |
 |---|---|---|---|
@@ -44,10 +55,14 @@ chỉ dùng tham chiếu.
 - [ ] Guard sha256 `provisions.jsonl` chạy và đã chứng minh **đỏ** (đổi 1 byte ⇒ abort)
 - [ ] `chunk_id` tất định: chạy script hai lần ra file giống nhau từng byte
 - [ ] Bảng ba chẩn đoán của A0 + 3 arm → Comments (kèm số chunk và token trung vị/p90/max mỗi arm)
+- [ ] Kiểm lại sau khi cắt: 1.939 dòng `content`/`table` có text trong A0 phải có chỗ trong text của arm A2/A3/A3b (không mất lớp text)
+- [ ] Test: cửa sổ không vắt qua `doc_id` và không chứa dòng `annex`/`preamble`
 - [ ] Không có chunk nào > 512 token ở A3b (kiểm bằng test, không bằng mắt)
+
+**Blocked by:** addendum ADR-0029 cho tập dòng cắt (`content`/`table`)
 
 **Chạy trên:** dựng được ở cả hai máy (không cần Qdrant); đo lần thật nên chạy trên Arch.
 
-**Status:** ready-for-agent
+**Status:** needs-triage (chờ addendum ADR-0029; phần script viết trước được)
 
 ## Comments

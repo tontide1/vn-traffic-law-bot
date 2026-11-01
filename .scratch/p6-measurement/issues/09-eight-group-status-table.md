@@ -22,7 +22,9 @@ chương đánh giá production-ready (`PLAN.md:13`). **Chưa viết chương**;
 - [ ] Bảng injection pass/fail, ghi rõ ô nào là LLM giả
 - [ ] Chủ dự án đã duyệt nhãn của cả 8 nhóm (đây là lý do ticket là HITL)
 
-**Blocked by:** 04, 06, 08 (số RQ4, lưới pool, TTFT); 07 chỉ khi có `JEV_API_KEY`
+**Blocked by:** 04, 06, 08 (số RQ4, lưới pool, TTFT); 07 chỉ khi có `JEV_API_KEY`; **P4-13** phải chạy xong ô Arch (bảng tỷ lệ
+chặn với model thật + chấm tay nhóm (g)) thì cột injection mới có số, nếu không thì gắn nhãn `có instrumentation, chưa chạy`
+cho phần lớp 2/4
 
 **Chạy trên:** không cần máy mạnh.
 

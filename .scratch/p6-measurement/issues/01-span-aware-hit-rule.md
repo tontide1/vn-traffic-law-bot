@@ -15,9 +15,20 @@
 
 **Sửa hết các chỗ quyết định mẫu số**, không chỉ `branch_hit`: `hits_of`, `recall_at_k`, `reciprocal_rank`, `ndcg_at_k`,
 `evaluate`, `dedupe_provisions` (`retrieval/eval.py`), và trong `scripts/eval_retrieval.py`: `via_retriever` (dựng `rankings`),
-`indexed_provisions`, `scored_golds`. Ba chỗ ngoài đường eval chỉ cần **quyết định + ghi lý do**, không sửa nếu không cần:
-`embed_index.payload_of` (payload Qdrant cần `provision_id`/`status` vô hướng), `chunk_index.apply_status`,
-`EvidenceChunk.provision_id: str`.
+`indexed_provisions`, `scored_golds`, `unretrievable_golds` (quyết định **mẫu số**). Ba chỗ ngoài đường eval chỉ cần
+**quyết định + ghi lý do**, không sửa nếu không cần: `embed_index.payload_of` (payload Qdrant cần `provision_id`/`status` vô
+hướng), `chunk_index.apply_status`, `EvidenceChunk.provision_id: str`.
+
+**Hai chỗ ticket trước đây bỏ sót, phải xử lý trong ticket này:**
+
+- `scripts/eval_answer.py` (`E.hits_of`, `E.branch_hit`) — đường đo **RQ3**. Đổi chữ ký thì số RQ3 đã công bố trong
+  `docs/report/chuong-rq3.md` phải tái lập được; kiểm bằng chạy lại một lượt harness trả lời trên gold rồi so với RESULTS.
+- Test hợp đồng cũ gọi `branch_hit` bằng chuỗi: `tests/test_eval_retrieval.py`, `tests/test_address_lookup.py`. Cập nhật theo
+  chữ ký mới, **không** nới test để nó xanh.
+
+**Nguồn của `phủ`:** eval không có sẵn độ phủ trong `EvidenceChunk` (chỉ có `chunk_id`) và ticket này **cấm** sửa
+`retriever.py`. Vì vậy eval đọc bản đồ `chunk_id → [(provision_id, phủ)]` từ `chunks.jsonl` của artifact (bản đồ dựng **lúc
+cắt**, ticket 02) rồi tra theo `chunk_id` của mỗi mục hạng. Không thêm trường vào `EvidenceChunk`, không suy phủ bằng so chuỗi.
 
 **Bất biến phải kiểm trước khi tin bất kỳ số mới nào:** chạy đường đo mới trên **A0 + dev set** phải ra **đúng** Recall@5/@10,
 MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch thì sửa luật trúng, **không** sửa số.

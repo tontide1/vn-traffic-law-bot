@@ -1,6 +1,9 @@
 # 07: Hàng RJ trong lưới pool RQ2 (ADR-0026)
 
-**What to build:** chạy hàng **RJ** (Jev qua API) trong cùng lưới pool của ticket 06, để bảng RQ2 đủ năm cấu hình như `PLAN.md:19`.
+**What to build:** chạy hàng **RJ** (Jev qua API) trong cùng lưới pool của ticket 06, để bảng RQ2 đủ **bốn** cấu hình: `b2`
+(không rerank), `b2r1`, `b2r2`, `rj` — đúng danh sách "không rerank/R1/R2 (+RJ)" ở `PLAN.md:38`. **R3 (fine-tune) không tính**: là
+điều kiện "nếu kịp" (`PLAN.md:10`) và đứng đầu thứ tự cắt (`PLAN.md:35`, ADR-0020:28). `PLAN.md:19` vẽ cả chuỗi 5 bước nên
+không được đọc là "5 cấu hình phải chạy".
 
 **Chặn cứng:** biến thể `rj`/`b2rj` **chưa có trong code** — `VARIANTS` (`retriever.py:1359`) không có khoá nào cho Jev. Đó là code
 của ticket **P4-15**, không phải chỉ chạy lệnh. Và `JEV_API_KEY` **không có** trong `.env` (kiểm 01/11/2026) ⇒ cả P4-14, P4-15 và
