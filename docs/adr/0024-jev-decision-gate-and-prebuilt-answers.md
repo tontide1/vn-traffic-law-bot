@@ -98,6 +98,17 @@ thầm dùng khoá/hoá đơn khác.
 - **Hệ quả cho việc treo từ trước:** lý do "thiếu `JEV_API_KEY`" chặn ticket P4-13/14/15 và hàng RJ của RQ2 **hết hiệu
   lực**; chặn còn lại là ngân sách OpenRouter và việc đóng băng câu hỏi/ngưỡng trước lượt đo.
 
+**Đo thật 01/11/2026** (một lượt, 2 ứng viên Q2, qua đúng client `ask_jev`): endpoint `https://openrouter.ai/api/v1/systemone`,
+`model` yêu cầu `jev-latest` → phục vụ bởi **`typesafe/jev-1.14-20261014`**, `provider` = TypeSafe, `usage.cost` =
+`3,17e-05` USD, **1344 ms**. Q1/Q2/Q3/Q4 ra xác suất hợp lý (ý định `hoi_luat` 1,00; khớp câu dựng sẵn đúng 0,83 / sai 0,01).
+
+- **Hệ quả bắt buộc:** mặc định `JEV_TIMEOUT_SECONDS` cũ (1 s) **thấp hơn** độ trễ đo được ⇒ mọi lượt sẽ hạ cấp về
+  pipeline. Đã nâng mặc định lên **2 s**; p95 thật vẫn phải chốt trên dev set trước lượt đo gold, và cổng "p95 bước rerank
+  ≤ 2 s" của ADR-0026 vì thế là **cổng thật**, không phải hình thức.
+- **Ghim phiên bản:** khi đóng băng, ghim `typesafe/jev-1.14-20261014` (không ghim `jev-1.13.0` như ghi cũ, và không dùng
+  alias `jev-latest` cho lượt đo gold).
+
+
 - **Hệ quả cần đo:** thêm một hop ⇒ phải đo lại độ trễ thật so với `JEV_TIMEOUT_SECONDS` (mặc định 1 s) trên Arch; hết
   credit OpenRouter thì Jev tắt theo — `JevGate` fail-open về `pipeline` nên lượt hỏi không hỏng.
 - **Ràng buộc học thuật giữ nguyên:** khi chốt ngưỡng Q1/Q2/Q4 và khi đo, ghim **model + nguồn**; đổi nguồn Jev là đổi

@@ -16,9 +16,10 @@ Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
 Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY` (rỗng thì dùng
 `OPENROUTER_API_KEY`), `JEV_MODEL` (mặc định `jev-latest` — **alias trượt phiên bản**;
 ghim `jev-1.13.0` khi chốt ngưỡng), `JEV_BASE_URL` (để trống = OpenRouter; chỉ đặt khi
-trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định 1), các ngưỡng
-`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng dưới đây là **giá trị tạm** chưa chọn
-trên dev set (cần Arch).
+trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định 2 — đo thật 01/11/2026 qua
+OpenRouter: 1,34 s cho một lượt 2 ứng viên, nên mặc định 1 s cũ làm mọi lượt hạ cấp),
+các ngưỡng `JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng dưới đây là **giá trị tạm**
+chưa chọn trên dev set (cần Arch).
 """
 
 from __future__ import annotations
@@ -118,7 +119,8 @@ class JevError(Exception):
 
 _URL_PATH = "/v1/systemone"
 _BASE = "https://openrouter.ai/api"
-# Alias trượt phiên bản: OpenRouter route `jev-latest` → `~typesafe/jev-latest`;
+# Alias trượt phiên bản: OpenRouter route `jev-latest` → `~typesafe/jev-latest`.
+# Đo 01/11/2026: `jev-latest` phục vụ bởi `typesafe/jev-1.14-20261014`.
 # `model` trong response là id thật (kèm hậu tố ngày) và được ghi vào trace.
 _MODEL = "jev-latest"
 _USD_PER_INPUT_TOKEN = 0.042 / 1_000_000  # chỉ dùng khi response không trả `usage.cost`
@@ -335,7 +337,7 @@ class JevGate:
     bank: PrebuiltBank
     ask: Ask = ask_jev
     api_key: str = ""
-    timeout: float = 1.0
+    timeout: float = 2.0
     model: str = _MODEL
     thresholds: Thresholds = field(default_factory=Thresholds)
     top_k: int = TOP_K
@@ -427,9 +429,9 @@ def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
         )
         return None
     try:
-        timeout = float(os.environ.get(TIMEOUT_ENV, "1"))
+        timeout = float(os.environ.get(TIMEOUT_ENV, "2"))
     except ValueError:
-        timeout = 1.0
+        timeout = 2.0
     return JevGate(
         bank=bank if bank is not None else PrebuiltBank.from_env(),
         api_key=key,

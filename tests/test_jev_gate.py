@@ -123,7 +123,7 @@ def test_bat_nhung_thieu_khoa_thi_van_tat(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     assert jev.from_env(BANK) is None
     monkeypatch.setenv("JEV_API_KEY", "x")
-    assert jev.from_env(BANK).timeout == 1.0
+    assert jev.from_env(BANK).timeout == 2.0
 
 
 def test_khoa_openrouter_dung_duoc_cho_jev(monkeypatch):
@@ -131,7 +131,7 @@ def test_khoa_openrouter_dung_duoc_cho_jev(monkeypatch):
     monkeypatch.setenv("JEV_ENABLED", "true")
     monkeypatch.delenv("JEV_API_KEY", raising=False)
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
-    assert jev.from_env(BANK).timeout == 1.0
+    assert jev.from_env(BANK).timeout == 2.0
 
 
 @pytest.mark.parametrize(

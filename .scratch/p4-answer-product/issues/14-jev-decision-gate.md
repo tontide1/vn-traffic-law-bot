@@ -45,7 +45,7 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 
 **Blocked by:** 07 (cắm vào `turn.py` và luồng SSE — ADR-0024 chốt "code sau ticket P4-07")
 
-**Status:** ready-for-agent — code + client HTTP đã merge (`01baa41`, `bfb83f3`); **khoá không còn là chặn** (`OPENROUTER_API_KEY` có, ADR-0024 addendum 01/11/2026); còn chọn ngưỡng/Q4 trên dev và sinh + duyệt 30 câu dựng sẵn (Arch)
+**Status:** ready-for-agent — code + client HTTP đã merge (`01baa41`, `bfb83f3`); **khoá không còn là chặn** (`OPENROUTER_API_KEY` có, ADR-0024 addendum 01/11/2026); **đã gọi thật 1 lượt qua OpenRouter** (xem Comments); còn chọn ngưỡng/Q4 trên dev và sinh + duyệt 30 câu dựng sẵn (Arch)
 
 - [x] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
 - [x] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
@@ -95,3 +95,9 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
   (docs **không có mã riêng cho hết quota**, chỉ có 429 rate limit); timeout httpx ⇒ `timeout`; còn lại ⇒ `loi`.
 - Chưa chạy thật với key (không đọc `.env`); độ trễ/ngưỡng/số thật vẫn cần máy có key + mạng. Ô Q4 "không từ chối nhầm"
   trên dev và 30 câu dựng sẵn vẫn để trống.
+- **2026-11-01 — gọi thật qua OpenRouter (1 lượt):** endpoint `https://openrouter.ai/api/v1/systemone`; `jev-latest` →
+  `typesafe/jev-1.14-20261014`; `provider` TypeSafe; `usage.cost` 3,17e-05 USD; **1344 ms**; Q1 `hoi_luat` 1,00; Q2 đúng
+  0,83 / sai 0,01 / `khong_khop` 0,16; Q3 `xe máy` 1,00; Q4 0,06. Khoá dùng: `OPENROUTER_API_KEY` (không cần `JEV_API_KEY`).
+  **Phát hiện:** mặc định `JEV_TIMEOUT_SECONDS=1` thấp hơn độ trễ đo được ⇒ đã nâng lên 2 s; p95 thật chốt trên dev set.
+  **Còn lại:** chọn ngưỡng Q1–Q4 trên dev, đóng băng 30 câu dựng sẵn, ghim `typesafe/jev-1.14-20261014`.
+
