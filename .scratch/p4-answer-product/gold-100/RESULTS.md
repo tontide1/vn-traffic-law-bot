@@ -174,3 +174,67 @@ ghi vào hạn chế của chương RQ3.
 
 Đính chính kèm theo: §3 của tệp này từng viết "G1 trích ít hơn nhưng chính xác hơn" — sai chiều, `cite P`
 **giảm**; cái về 0 là cột `ngoài chunk trích`.
+
+## 9. Bảng kết quả với công thức sửa (02/11/2026 — hậu kiểm, không tốn API)
+
+Metric chính **đổi tập đo, không đổi định nghĩa "con số đúng"**: tập đo = câu mà **nhánh gold** có ≥1 con
+số (gold-100: **28/100**), rồi lấy trung bình **theo câu** của `n_correct / n_numbers`; câu không đưa ra
+con số nào tính **0**. Câu hỏi "chọn mẫu theo output hay theo gold" là chỗ sai của bản §2 — lý lẽ và bằng
+chứng ở §8, quyết định ở `docs/adr/0021-*` addendum 02/11/2026. Mọi ô dưới đây **tính lại từ `raw.json`
+của lượt 31/10**, không chạy lại model; số ở §2 **giữ nguyên** (ADR-0009: số đã đo không đổi).
+
+### 9.1 Vì sao phải đổi: micro đổi dấu kết quả
+
+| | số model sinh | số đúng | micro |
+|---|---|---|---|
+| 28 câu gold **có** số | 131 → 121 | 97 → 91 | 0,740 → **0,752** |
+| 72 câu gold **không** có số | 28 → **35** | 0 → 0 | 0 → 0 |
+| tổng (bảng §2) | 159 → 156 | 97 → 91 | 0,610 → **0,583** |
+
+Toàn bộ −2,7 điểm của bảng §2 nằm ở dòng giữa: **7 con số G1 nói thêm ở 72 câu mà nhãn gold không có con
+số nào để đối chiếu**, nên mỗi con số đó bị đếm "sai" theo cấu tạo. Ở chính 28 câu có nhãn số, G1 **hơn**
+1,2 điểm micro, +2,6 điểm macro và +10,7 điểm nhị phân. Mẫu số của metric cũ do **model** quyết định.
+
+### 9.2 Metric chất lượng — 28 câu gold-có-số (metric chính từ 02/11/2026)
+
+| | g0 | g1 | Δ | CI 95 % | p |
+|---|---|---|---|---|---|
+| **tỷ lệ số đúng, macro, bỏ cuộc = 0 (chính)** | 0,637 | **0,663** | **+2,6 điểm** | [−0,7; +7,2] | 0,169 |
+| câu trả lời đúng **hết** con số (phụ) | 0,429 | **0,536** | **+10,7 điểm** | [+0,0; +25,0] | 0,085 |
+| micro `Σđúng/Σsố sinh` (đối chiếu) | 0,740 (97/131) | 0,752 (91/121) | +1,2 điểm | — | — |
+| cite P micro / macro | 0,403 / 0,591 | 0,375 / 0,528 | −2,8 / −6,3 điểm | — | — |
+| cite R micro (`Σ gold trúng/Σ gold`) / macro | 0,600 / 0,667 | 0,533 / 0,583 | −6,7 / −8,4 điểm | — | — |
+| từ chối / bỏ cuộc / sinh lại | 0 / 1 / 0 | 0 / 1 / 1 | — | — | — |
+
+### 9.3 Metric vận hành — toàn 100 câu (không phụ thuộc công thức)
+
+| | g0 | g1 |
+|---|---|---|
+| con số nằm ngoài chunk được trích | 4/159 = 0,025 | **0/156 = 0,000** |
+| từ chối / bỏ cuộc / lớp 3→Từ chối | 2 / 1 / 0 | 2 / 1 / 0 |
+| số đúng macro (mọi câu, bỏ cuộc = 0) | 0,178 | 0,186 (Δ +0,7 điểm, CI [−0,2; +2,0], p=0,163) |
+| đúng hết con số (mọi câu) | 0,120 | 0,150 (Δ +3,0 điểm, CI [+0,0; +7,0], p=0,092) |
+| cite P macro / cite R macro | 0,515 / 0,708 | 0,486 / 0,665 |
+| p50 / p95 | 11,3 / 27,2 s | 11,7 / 27,1 s |
+| $/câu (g1 là giá **ấm**, không dự toán) | **0,00086** | 0,00048 |
+
+Khác biệt so với §7.2: bảng ở §7.2 dùng 2 000 mẫu bootstrap; ở đây 10 000 mẫu. p trùng (0,085); cận trên
+lệch (25,0 so với 21,4 điểm) là nhiễu bootstrap với n = 28.
+
+### 9.4 Dùng bảng nào ở đâu
+
+- **Chương RQ3 in cả hai.** §4.1 giữ bảng gốc (số đã đo, đã công bố); thêm bảng 9.2 làm "cách tính thay
+  thế" kèm một câu: metric cũ có mẫu số do model quyết định nên đổi dấu.
+- **Kết luận không đổi về chất:** cả ba cách tính đều nói G1 ≥ G0, **không cách nào đạt p < 0,05** ở
+  N = 100 ⇒ RQ3 vẫn là "cơ chế đúng, kích thước vấn đề nhỏ", không phải "G1 tốt hơn về độ đúng".
+- **Bỏ** câu "tổng −2,7 điểm" ra khỏi phần diễn giải; nếu cần nêu thì nêu kèm bảng 9.1.
+
+### 9.5 Nếu chạy lại với gold mới lớn hơn (không phải gold-100 — ADR-0009)
+
+| metric (9.2) | N = 100 | **N = 300** (84 câu có số) | N = 600 (168 câu) |
+|---|---|---|---|
+| tỷ lệ số đúng macro | power 13 % | power **66 %**, CI [+0,4; +4,9 điểm] | power 96 % |
+| đúng hết con số | power 36 % | power **98,5 %**, CI [+4,2; +17,3 điểm] | power 100 % |
+
+Dự phóng giả định phân bố câu không đổi khi hái mẫu mới. Cách rẻ hơn tăng N: **tăng mật độ câu có số**
+trong gold mới (28 % → 60 % thì 300 câu cho 180 câu có số, power > 99 % ở metric chính).
