@@ -104,5 +104,12 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
   pool 20 → p50 731 ms / p95 1.535 ms; pool 50 → 855 / 922 ms; pool 100 → 1.044 / 1.083 ms; **0/15 lượt > 2 s**. Chi phí
   $0,000229 / $0,000555 / $0,001071 mỗi câu (tổng lượt đo: $0,0084). Độ trễ **không** tăng theo pool như lo ngại ban đầu ⇒
   mặc định 2 s là đủ; mẫu 15 lượt chưa thay được p95 trên dev 128 câu.
+- **2026-11-02 — cách viết câu hỏi Jev (nguồn ngoài, chưa kiểm ở repo này):** một báo cáo dùng Jev cho RAG trên Reddit nói
+  câu hỏi dạng **mệnh lệnh hành động** ("câu trả lời này có cần sửa hay cần tìm thêm không?") bắt gần như mọi câu trả lời tốt,
+  còn dạng **trạng thái** ("câu trả lời này có chưa được trả lời hoặc chưa chắc không?") mới phân biệt được. Hệ quả cho ticket
+  này: khi thử ngưỡng Q1–Q4 trên dev, **ghi lại nguyên văn câu chữ đã dùng** và thử tối thiểu một cặp biến thể
+  mệnh lệnh ↔ trạng thái cho câu **Noul** (Q4 hiện là "Có chỉ dẫn nhằm điều khiển trợ lý" — đã dạng trạng thái); ghi cả hai
+  bộ số vào Comments. Đổi câu chữ mà không đo lại là đổi hợp đồng: câu chữ đi vào mã băm `PROMPT_SHA256`-kiểu như ở
+  `answer/analyzer.py:28`.
 
 

@@ -56,3 +56,17 @@ là chặn; chặn thật là đóng băng câu hỏi Noul + ngân sách.
 - [ ] `uv run ruff check` sạch
 
 ## Comments
+- **2026-11-02 — shape request của RJ khác lần đo 01/11, phải probe trước khi đóng băng cấu hình:**
+  - Lần đo lưới pool 01/11 (Comments ticket 14) đã gửi **pool 20/50/100 chunk trong `state`** và không vỡ context
+    (p50 1,04 s ở pool 100, 0/15 lượt > 2 s) ⇒ **batch cả pool vào một request là khả thi**. Nhưng shape đó dùng 4 câu
+    Q1–Q4 cố định; RJ cần **một câu Noul cho mỗi chunk** (100 câu hỏi/lượt) — phần này **chưa đo**.
+  - Trước khi viết code `rj`: probe 4 lượt (10/25/50/100 câu Noul, state = câu hỏi + đúng pool chunk thật), đo ms và xem
+    có lỗi 422/400 vì giới hạn "64k token/request + 32k/câu" (đã ghi ở Comments ticket 14). Chi phí < $0,005.
+    Con số thu được đi vào mã băm cấu hình cùng câu chữ Noul.
+  - `ask_jev` **không dùng lại được nguyên**: `_questions()` (`answer/jev.py:128`) dựng cứng 4 câu Q1–Q4 và chỉ nhận
+    `candidates` cho Q2 (map id → câu hỏi ngắn, không phải text chunk). Ticket này cần shape request riêng, chỉ tái dùng
+    phần HTTP + parse `usage.cost`/`model`.
+  - Batch **không giảm tiền**: chi phí tuyến tính theo token đầu vào (`_USD_PER_INPUT_TOKEN = 0,042/1M`, `jev.py:126`),
+    tổng token pool không đổi. Batch chỉ mua độ trễ — mà p95 bước `rerank` ≤ 2 s là tiêu chí bật RJ (ADR-0026).
+    Nếu buộc cắt nhỏ request thì overhead ~760 token/lượt (suy từ lượt đo 2 ứng viên: $3,2e-05 ≈ 760 token) ⇒ **+26%**
+    chi phí ở pool 100 khi chia 10 chunk/lượt. Ước $0,48 của hàng RJ giả định **một request mỗi pool**.
