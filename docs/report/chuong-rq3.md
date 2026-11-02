@@ -131,7 +131,7 @@ theo output; bản 1 000 mẫu ghép 32 câu của lượt 31/10 ở `RESULTS.md
 
 Khoảng tin cậy chứa 0 ⇒ **không có bằng chứng thống kê** rằng G1 khác G0 về tỷ lệ số đúng trên gold-100.
 
-(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §2`)
+(nguồn: `.scratch/p4-answer-product/gold-100/RESULTS.md §9`)
 
 ### 4.3 Bảng phụ — câu trả lời đúng hết con số
 
