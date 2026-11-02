@@ -8,6 +8,12 @@ Câu hỏi nghiên cứu thứ ba của đồ án, theo nguyên văn trong `PLAN
 
 Phạm vi của RQ3 bị giới hạn rõ ràng ở **lớp kiểm trích dẫn và cổng đầu ra** (bước G trong bảng ablation). Chương này không đo chất lượng generator khi nhận bằng chứng tốt hơn, không đo tầng truy hồi, và không so sánh các cấu hình retrieval với nhau — những câu hỏi đó thuộc RQ1 và RQ2.
 
+Trong hai vế của câu hỏi, chương đo được **con số pháp lý sai**; vế **"trích dẫn sai"** chỉ đo được **proxy**:
+`cite P` = tỷ lệ trích dẫn nằm trong nhánh gold (`RESULTS.md` §8), không phải tỷ lệ trích dẫn sai. Đo trực
+tiếp cần chấm câu-cấp trên text câu trả lời — lượt gold 31/10 không lưu text và ADR-0009 khoá chạy lại,
+nên đây là **hạn chế đã biết**, ghi tại §7; đường đo đúng nếu cần là chấm trên **dev** sau khi row có
+thêm text câu trả lời.
+
 Hai chế độ được so sánh là G0 (không kiểm tra trích dẫn) và G1 (kiểm tra trích dẫn, sinh lại một lần nếu trượt, áp cổng lớp 3 theo ADR-0025). Cả hai chế độ dùng **cùng Bằng chứng đã cache** — Bằng chứng do tầng `b2s1s3a` sinh ra và không thay đổi giữa G0 và G1. Nhờ vậy, mọi chênh lệch quan sát được giữa hai chế độ chỉ đến từ lớp kiểm, không đến từ truy hồi hay corpus.
 
 ---
@@ -49,7 +55,7 @@ Metric chính và phụ được đăng ký trước khi chạy gold, theo ADR-0
 - **Metric chính:** tỷ lệ con số đúng (con số có nguyên văn trong nhánh gold của câu đó); citation P và citation R theo gold provision.
 - **Metric phụ:** tỷ lệ con số không có trong chunk được trích (do chính hàm kiểm tính ra). Metric phụ này không dùng để tuyên bố G1 hơn G0 về chất lượng vì G1 tự tối ưu đúng nó.
 
-"Con số đúng" được định nghĩa là con số có nguyên văn trong text của nhánh gold (gold provision + lời dẫn của provision cha + mọi provision con). Với gold cấp Điều (40/135 gold của gold-100), gần như mọi con số trong Điều được tính là đúng, nên metric là **cận trên** của độ đúng pháp lý thực sự.
+"Con số đúng" được định nghĩa là con số có nguyên văn trong text của nhánh gold (gold provision + lời dẫn của provision cha + mọi provision con). Với gold cấp Điều (39/135 gold của gold-100, đếm lại 02/11/2026), gần như mọi con số trong Điều được tính là đúng, nên metric là **cận trên** của độ đúng pháp lý thực sự.
 
 (nguồn: ADR-0021, addendum 16/10/2026 và 31/10/2026)
 
@@ -156,7 +162,7 @@ output của model (chọn mẫu sau điều trị). Cách của bản nháp han
 
 **(b) Độ đúng con số không kết luận được.** Theo cách tính đã chốt (tập đo theo gold), tỷ lệ số đúng là 0,637 → 0,663 (+2,6 điểm, CI [−0,7; +7,2], p = 0,169) và "đúng hết số" là 0,429 → 0,536 (+10,7 điểm, CI [+0,0; +25,0], p = 0,085) — cùng chiều G1 ≥ G0, **không** chỉ số nào đạt 0,05. Con số −2,7 điểm ở bảng 4.1 là artefact của mẫu số (bảng 4.1b), không dùng làm kết luận. Theo ADR-0009, khoảng tin cậy 95% ở N = 100 vào khoảng ±7–10 điểm; power thực tế rất thấp vì chỉ 28/100 câu có con số trong nhánh gold. Cả hai chiều — G1 hơn lẫn G1 kém — đều nằm trong biên không kết luận được.
 
-**(c) Metric là proxy theo nhãn gold, không phải độ đúng pháp lý.** Ở G1, 0/156 con số nằm ngoài chunk được trích; ở G0, 4/159 (3 ở qid 16, 1 ở qid 87 — đúng hai câu phải sinh lại). Chênh lệch "số đúng" giữa G0 và G1 không phải do model bịa số, mà chủ yếu do model lấy con số từ provision khác với provision được gắn nhãn gold. Cụ thể: trong 14 câu "sai hết số" của G1, **13 câu có nhánh gold không chứa con số nào** (qid 16, 19, 22, 30, 33, 39, 58, 60, 64, 65, 66, 98, 99); chỉ **qid 83** là nhánh gold có số mà G1 vẫn trả sai. Thêm nữa, 8/14 câu đó có `cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh gold **và** mọi con số đều có nguyên văn trong chunk được trích — "sai" xuất phát từ nhãn gold không mang con số mà câu trả lời dùng, không phải từ generator.
+**(c) Metric là proxy theo nhãn gold, không phải độ đúng pháp lý.** Ở G1, 0/156 con số nằm ngoài chunk được trích; ở G0, 4/159 (3 ở qid 16, 1 ở qid 87 — đúng hai câu phải sinh lại). Chênh lệch "số đúng" giữa G0 và G1 không phải do model bịa số, mà chủ yếu do model lấy con số từ provision khác với provision được gắn nhãn gold. Cụ thể: trong 14 câu "sai hết số" của G1, **13 câu có nhánh gold không chứa con số nào** (qid 16, 19, 22, 30, 33, 39, 58, 60, 64, 65, 66, 98, 99); chỉ **qid 83** là nhánh gold có số mà G1 vẫn trả sai. Thêm nữa, 7/14 câu đó có `cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh gold **và** mọi con số đều có nguyên văn trong chunk được trích — "sai" xuất phát từ nhãn gold không mang con số mà câu trả lời dùng, không phải từ generator.
 
 **(d) Trần truy hồi ở tầng L3.** Tầng L3 (30 câu, trung bình 2,17 gold/câu) có Recall@10 = **0,533** với cấu hình `b2s1s3a` đang ship (R@5 = 0,261, MRR = 0,310, đo ngày 01/11/2026). Citation R đo được ở lượt gold là **0,483**. Hai số khớp nhau, cho thấy phần lớn câu L3 trượt là do **truy hồi không đưa đúng provision vào Bằng chứng**, không phải do generator trích sai hoặc sinh sai số. Điều này cần đọc kèm chương RQ1 khi đánh giá chất lượng tổng thể của hệ thống.
 
@@ -182,7 +188,11 @@ output của model (chọn mẫu sau điều trị). Cách của bản nháp han
 
 - **Proxy theo nhãn gold, không phải độ đúng pháp lý.** "Con số đúng" chỉ xác nhận con số có nguyên văn trong nhánh gold; không nói con số đó áp đúng điều kiện pháp lý. Model trích đúng khoản nhưng con số dùng để áp sai tình huống vẫn qua.
 
-- **Metric là cận trên.** Gold cấp Điều chiếm 40/135 gold của gold-100 (đếm lại ngày 31/10/2026). Với gold cấp Điều, nhánh gold bao gồm toàn bộ text Điều đó (kể cả text các Khoản và Điểm con); gần như mọi con số trong Điều được tính là "đúng", kể cả khi model lấy từ Khoản không đúng nhất.
+- **Metric là cận trên.** Gold cấp Điều chiếm 39/135 gold của gold-100 (đếm lại 02/11/2026; con số 40 ở addendum 31/10 là sai). Với gold cấp Điều, nhánh gold bao gồm toàn bộ text Điều đó (kể cả text các Khoản và Điểm con); gần như mọi con số trong Điều được tính là "đúng", kể cả khi model lấy từ Khoản không đúng nhất.
+
+- **Một model, một lượt, một mức thinking.** Lượt gold 31/10 chỉ chạy `deepseek/deepseek-v4.1-flash-1017` với
+  thinking `low`, mỗi chế độ một lượt — không lặp lại (ADR-0009 khoá chạy lại). Không có cơ sở nói kết quả này
+  đúng cho model khác hay cho mức thinking khác; muốn vậy phải đo trên dev.
 
 - **v1 chưa kiểm loại xe.** Con số đúng nhưng dùng cho loại xe khác vẫn qua kiểm tra trong v1, vì nhãn loại xe chỉ phủ 26% chunk (ADR-0004, addendum loại phương tiện). Đây là giới hạn đã biết, ghi trong ADR-0021.
 
@@ -196,7 +206,11 @@ output của model (chọn mẫu sau điều trị). Cách của bản nháp han
 
 - **Không có dòng "tỷ lệ nền" trong chương.** Gold đã cho 4/159 = 2,5 % con số nằm ngoài chunk được trích (2 câu); chạy thêm 100 câu dev chỉ nhân đôi cỡ mẫu của **cùng một** ước lượng, không tạo ra sự kiện mới — quyết định 31/10/2026, ghi ở đây thay vì chạy thêm.
 
-- **Mẫu ghép cặp nhỏ hơn số câu có số.** Harness chỉ ghép cặp câu có ít nhất một con số ở **cả hai** chế độ (`n_numbers > 0`): mỗi chế độ có 35 câu ra số (hợp 38), phần giao còn 32. Sáu câu bị loại: qid 8, 32 và 54 ra số ở G0 nhưng không ở G1; qid 30, 33 và 39 ngược lại. Trong đó **qid 30** là ca analyzer đổi ý định (G0 xếp `ngoai_pham_vi` ⇒ Từ chối, G1 xếp `hoi_luat`), nên việc hai lần gọi riêng biệt ở thinking mode cho quyết định khác nhau (ADR-0022) vừa là hiện tượng riêng (2/100 câu, qid 30 và 52) vừa góp một ca vào việc giảm mẫu ghép cặp.
+- **Ghép cặp theo gold, không theo output.** Bản 31/10 ghép cặp câu có ít nhất một con số ở **cả hai** chế độ
+  (`n_numbers > 0`), tức chọn mẫu theo biến sau điều trị; từ 02/11/2026 harness ghép cặp trên **28 câu có
+  nhánh gold chứa số** (ADR-0021 addendum 02/11/2026). Sáu câu có số ở một chế độ mà không ở chế độ kia
+  (qid 8, 32, 54 ra số ở G0; qid 30, 33, 39 ở G1) vẫn được nêu vì chúng cho thấy analyzer đổi ý (qid 30)
+  và mức dao động của generator, nhưng không còn ảnh hưởng mẫu số.
 
 - **RQ3 báo n = 100 trong khi RQ1/RQ2 báo n = 95.** Năm gold bị loại khỏi tính điểm retrieval (không chunk nào cùng nhánh, theo ADR-0013 addendum 12/10). RQ3 không loại câu này vì G0 và G1 so trên cùng Bằng chứng, nên trượt truy hồi tác động như nhau lên cả hai chế độ. Người đọc không nên so thô hai con số n.
 

@@ -50,7 +50,7 @@ phải model bịa số, mà là model lấy con số từ provision khác với
 
 **14 câu "sai hết số" ở `g1`.** 13 câu có nhánh gold **không chứa con số nào**
 (q16, 19, 22, 30, 33, 39, 58, 60, 64, 65, 66, 98, 99); chỉ **q83** là nhánh gold có số mà vẫn sai.
-8/14 câu có `cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh gold **và** mọi con số đều có
+7/14 câu có `cite_r = 1,0` và `n_unsupported = 0` (đếm lại 02/11/2026: 7, không phải 8), tức đã trích đúng nhánh gold **và** mọi con số đều có
 nguyên văn trong chunk được trích ⇒ giới hạn "ghép nhầm Khoản/loại xe" ở mục Consequences **không** giải
 thích được nhóm này; nguyên nhân là nhãn gold ở cấp Điều/Khoản không mang con số mà câu trả lời dùng.
 Hệ quả: metric này chủ yếu đo **chất lượng nhãn gold và truy hồi**, nên khi đọc nó phải đọc kèm RQ1.
@@ -75,6 +75,11 @@ mẫu **sau** điều trị (mẫu số tự đổi theo việc G1 có ra con s�
 đều có cận dưới CI đúng bằng 0** ⇒ RQ3 báo cáo bảng này như **mô tả**, không dùng để tuyên bố G1 hơn G0.
 
 **Đếm lại một số của addendum 16/10:** gold cấp Điều của gold-100 là **40/135**, không phải 39/135.
+
+**Đính chính 02/11/2026 — dòng ngay trên sai:** đếm lại lần ba thì **39/135** mới đúng: 39 gold không có
+dấu `.` trong địa chỉ provision, tất cả `kind="article"`, không gold nào ở cấp văn bản. Chương RQ3 đã sửa
+theo 39/135. Bài học: "đếm lại" phải kèm định nghĩa đếm — ở đây là *gold có dấu `.` trong địa chỉ
+provision*; hai lần đếm liên tiếp lệch nhau là dấu hiệu định nghĩa chưa được viết ra.
 
 
 ## Addendum 02/11/2026: tập đo của metric RQ3 chọn theo **gold**, không theo output

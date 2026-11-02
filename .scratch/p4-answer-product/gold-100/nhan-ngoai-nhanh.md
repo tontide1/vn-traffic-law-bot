@@ -1,16 +1,17 @@
-# Chấm nhãn 142 lượt trích ngoài nhánh gold (RQ3, hậu kiểm 02/11/2026)
+# Chấm nhãn lượt trích ngoài nhánh gold (RQ3, hậu kiểm 02/11/2026)
 
 ## Vì sao cần
 
-`cite P` của G1 = 0,486 đo "tỷ lệ trích dẫn nằm trong **nhánh gold**", không đo "trích dẫn đúng/sai"
-(`RESULTS.md` §8). 240 lượt trích của G1: **98 trong nhánh**, **142 ngoài nhánh**. Nếu phần lớn 142 lượt đó
-đúng luật (chỉ là gold không ghi nhãn), thì một câu trong chương RQ3 phải viết lại thành "cite P là **cận
-dưới**". Muốn biết thì chỉ có một cách: chấm bằng người.
+`cite P` (G1 = 0,486) đo "tỷ lệ trích dẫn nằm trong **nhánh gold**", không đo "trích dẫn đúng/sai"
+(`RESULTS.md` §8). Câu chữ RQ3 trong `PLAN.md:11` hỏi **"giảm tỷ lệ trích dẫn sai"** — vế này hiện **chưa
+có số**. Muốn có thì chỉ có một cách: chấm bằng người.
 
-## Chấm cái gì (không cần câu trả lời của model)
+**Cần cả hai chế độ.** Tsv có cột `che_do` (g0/g1): **288 lượt** (g0 146, g1 142). Chỉ chấm G1 thì đo được
+*mức*, không đo được *giảm* — mà RQ3 hỏi "giảm bao nhiêu".
 
-`raw.json` **không lưu text câu trả lời**, nên đừng cố chấm "trích dẫn này có chống lưng cho câu đó không".
-Câu hỏi chấm được, và cũng là câu hỏi RQ3 cần:
+## Chấm cái gì (không cần text câu trả lời)
+
+`raw.json` không lưu text câu trả lời, nên câu chấm được là:
 
 > **Provision này có phải căn cứ pháp lý cho câu hỏi này không?**
 
@@ -18,42 +19,31 @@ Câu hỏi chấm được, và cũng là câu hỏi RQ3 cần:
 
 | nhãn | nghĩa |
 |---|---|
-| `dung_luat` | Là căn cứ pháp lý đúng cho câu hỏi (dù gold không ghi nhãn) — ví dụ Điều quy định mức phạt chung, Khoản về loại xe khác trong cùng Điều |
+| `dung_luat` | Là căn cứ pháp lý đúng cho câu hỏi, dù gold không ghi nhãn (ví dụ Điều quy định mức phạt chung, Khoản cho loại xe khác trong cùng Điều) |
 | `lien_quan` | Cùng chủ đề nhưng **không** phải căn cứ để trả lời (định nghĩa, phạm vi, thủ tục, thẩm quyền) |
 | `sai` | Không liên quan tới câu hỏi, hoặc sai văn bản / đã bị thay thế |
 
-Cột `ghi_chu` để trống hoặc ghi một dòng khi ca khó.
+## Cột trong `nhan-ngoai-nhanh.tsv`
 
-## Tệp và cột
+`che_do`, `qid`, `tier`, `cau_hoi`, `gold`, `trich_dan`, `address`, `hieu_luc`, **`tro_giup`** (`cung_text` =
+text trùng với một provision trong nhánh gold — 14 dòng, khả năng `dung_luat` rất cao), `co_canh_tham_chieu`,
+`text` (400 ký tự đầu), **`nhan`** (`?` = chưa chấm; điền `dung_luat` / `lien_quan` / `sai`).
+Ghi chú dài thì thêm vào cuối dòng bằng ` | ` trong chính ô `nhan`, hoặc ghi ra tệp riêng.
 
-`nhan-ngoai-nhanh.tsv` — 142 dòng, mỗi dòng một lượt trích của **G1** (chế độ đang ship):
+## Thời lượng thực tế
 
-`qid`, `tier`, `cau_hoi`, `gold` (provision gold của câu), `trich_dan` (provision model trích), `address`,
-`hieu_luc` (trạng thái hiệu lực), `co_canh_tham_chieu` (`y` = có cạnh `tham_chieu` trực tiếp với gold trong
-`relations.jsonl`), `text` (400 ký tự đầu của provision), `nhan`, `ghi_chu`.
-
-Lọc trước nếu muốn nhanh: 66 dòng `cung_van_ban_khac_dieu` (cùng văn bản, khác Điều — khả năng `dung_luat`
-cao nhất), 68 dòng khác văn bản, **4 dòng có `hieu_luc = bi_sua_doi`** (đọc kỹ, dễ sai thật).
-
-## Đã tự động hoá được gì
-
-- **8/142** là **cùng một quy phạm** với nhánh gold (heuristic: text khớp ≥ 40 ký tự hoặc tương đồng > 0,85
-  sau khi bỏ số/mục đầu dòng) — không cần chấm, đọc lại một lần rồi đánh `dung_luat` nếu đồng ý.
-- **0/142** là bản hợp nhất (VBHN) của chính văn bản gold theo `relations.jsonl` — giả thuyết "phần lớn là
-  bản hợp nhất" **không** đúng.
-- **134/142** cần mắt người.
-
-## Thời lượng và cỡ mẫu
-
-- Chấm hết 134 dòng: **~90–120 phút** (mỗi dòng ~40–50 s đọc 400 ký tự + đối chiếu câu hỏi).
-- Nếu chỉ muốn một con số đủ chắc: chấm **60 dòng ngẫu nhiên** (seed cố định) → CI 95% ±13 điểm ở trường
-  hợp xấu nhất (tỉ lệ 50 %); chấm 134 dòng → ±8 điểm. Ghi rõ đã chấm bao nhiêu dòng trong báo cáo.
+- **Chấm hết 288 dòng: ~3–4 giờ.** Chấm theo câu **không** giúp giảm việc: 63 câu đã chiếm 275 dòng (câu
+  nhiều nhất có 11 lượt).
+- Nếu chỉ cần một con số để nêu khi bảo vệ: **chấm 100 dòng ngẫu nhiên seed cố định** (~1–1,5 giờ) → CI 95%
+  ±10 điểm ở trường hợp xấu nhất (tỉ lệ 50 %). Ghi rõ đã chấm bao nhiêu dòng.
+- Nhóm chấm trước: 4 dòng có `hieu_luc = bi_sua_doi` (dễ sai thật) và các dòng có `co_canh_tham_chieu`.
 
 ## Cách dùng kết quả
 
-1. Tính `tỷ lệ dung_luat` trên phần đã chấm.
-2. Nếu tỷ lệ đó **cao** (≥ 50 %): thêm một câu vào chương RQ3 — "cite P 0,486 là **cận dưới**: trong X/Y
-   lượt trích ngoài nhánh được chấm, Z % là căn cứ pháp lý đúng nhưng gold không ghi nhãn".
-3. Nếu **thấp**: giữ nguyên cách đọc hiện tại và ghi "đã chấm, phần ngoài nhánh chủ yếu không phải căn cứ".
+1. Tính theo từng chế độ: `tỷ lệ sai = (sai + 0,5 × lien_quan) / số dòng` — hoặc báo cả ba nhãn riêng, đừng
+   gộp tuỳ tiện; nếu gộp thì ghi rõ trọng số.
+2. Δ (g0 − g1) trên cùng tập câu: đó là câu trả lời cho vế "trích dẫn sai" của RQ3.
+3. Nếu tỷ lệ `dung_luat` trong phần ngoài nhánh **cao** (≥50 %): thêm đúng một câu vào chương — "`cite P`
+   0,486 là **cận dưới**".
 4. Cả hai trường hợp: **không** đổi `cite P` đã công bố; chỉ thêm câu diễn giải + đường dẫn tới tệp này.
-5. Bảng nhãn đã chấm xong: đổi tên `nhan-ngoai-nhanh-da-cham.tsv` để phiên sau không chấm lại.
+5. Chấm xong: đổi tên `nhan-ngoai-nhanh-da-cham.tsv` để phiên sau không chấm lại.

@@ -92,8 +92,8 @@ Bảng §2 giữ nguyên làm số chính thức. Mục này là những gì **�
 **7.1 "Con số đúng" là proxy theo nhãn gold** (định nghĩa gốc: ADR-0021; cách đọc: addendum ADR-0021
 31/10/2026). Ở `g1`, **0/156** con số nằm ngoài chunk được trích; ở `g0` là **4/159** (3 ở q16, 1 ở q87 —
 đúng hai câu phải sinh lại). Cổng chỉ kích hoạt ở **2/100 câu**. Trong 14 câu "sai hết số" của `g1`,
-**13 câu có nhánh gold không chứa con số nào**; chỉ **q83** là nhánh gold có số mà vẫn sai. 8/14 câu đó có
-`cite_r = 1,0` và `n_unsupported = 0`, tức đã trích đúng nhánh **và** mọi con số đều có nguyên văn trong
+**13 câu có nhánh gold không chứa con số nào**; chỉ **q83** là nhánh gold có số mà vẫn sai. 7/14 câu đó có
+`cite_r = 1,0` và `n_unsupported = 0` (đếm lại 02/11/2026: **7**, không phải 8; ở `g0` là 6/14), tức đã trích đúng nhánh **và** mọi con số đều có nguyên văn trong
 chunk được trích ⇒ phần lớn "sai số" là **nhãn gold không mang con số mà luật dùng**, không phải model bịa.
 
 **7.2 Bảng phụ "câu trả lời đúng hết con số"** (bảng phụ của RQ3, nhãn hậu kiểm). Ba cách định nghĩa "câu
