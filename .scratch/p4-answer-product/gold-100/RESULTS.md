@@ -238,3 +238,43 @@ lệch (25,0 so với 21,4 điểm) là nhiễu bootstrap với n = 28.
 
 Dự phóng giả định phân bố câu không đổi khi hái mẫu mới. Cách rẻ hơn tăng N: **tăng mật độ câu có số**
 trong gold mới (28 % → 60 % thì 300 câu cho 180 câu có số, power > 99 % ở metric chính).
+
+## 10. Chấm mẫu "trích dẫn sai" (02/11/2026 — vế thứ nhất của RQ3)
+
+`cite P` chỉ nói trích dẫn có nằm trong nhánh gold hay không (§8). Vế **"trích dẫn sai"** của RQ3 cần một
+phép chấm khác. Lấy **100/288 dòng** ngẫu nhiên (seed `20261102`, cả g0 và g1) trong
+`nhan-ngoai-nhanh.tsv`, chấm theo thang ba mức ở `nhan-ngoai-nhanh.md`; nhãn đã gán ở
+`nhan-mau-100-da-gan.tsv`.
+
+**Ba mức:** `dung_luat` = provision là căn cứ pháp lý cho câu hỏi, dù gold không ghi nhãn; `lien_quan` =
+cùng chủ đề nhưng không phải căn cứ để trả lời; `sai` = không liên quan / sai văn bản.
+
+| | n | tỷ lệ | CI 95% (Wilson) |
+|---|---|---|---|
+| `dung_luat` | 46 | **46 %** | [36,6; 55,7] |
+| `lien_quan` | 49 | 49 % | [39,4; 58,7] |
+| **`sai`** | **5** | **5 %** | **[2,2; 11,2]** |
+
+Theo chế độ: `g0` 25/27/2 trên 54 dòng (46,3 / 50,0 / **3,7 %**); `g1` 21/22/3 trên 46 dòng
+(45,7 / 47,8 / **6,5 %**). Δ tỷ lệ "sai" (g1 − g0) = **+2,8 điểm, CI [−5,2; +11,5]** ⇒ **không kết luận**.
+
+**Đọc ra ba điều:**
+
+1. **Phần lớn "ngoài nhánh" không phải trích sai:** 46 % là căn cứ đúng, 49 % liên quan, chỉ **5 % sai**.
+   Ngoại suy cho toàn bộ 240 lượt trích của g1 (98 trong nhánh + 142 ngoài nhánh): ≈ 9 lượt sai ⇒ **≈ 3,8 %**;
+   g0 ≈ 5/250 ⇒ **≈ 2,2 %**. Ở mức câu hỏi, **trích dẫn sai là chuyện hiếm**.
+2. **Kiểm tra trích dẫn không làm giảm nó.** Δ "sai" giữa hai chế độ nằm trong nhiễu; thứ G1 xoá được là
+   **con số nằm ngoài chunk được trích** (4/159 → 0/156), không phải trích dẫn sai.
+3. **`cite P` đã công bố là cận dưới.** Nếu `dung_luat` tính là đúng: `P_eff` = 0,740 (g0) / **0,720 (g1)**,
+   CI ≈ [0,65; 0,80]; nếu "không sai" tính là đúng: 0,982 / 0,966. Ở cả hai cách, **thứ hạng g0 > g1 không
+   đổi** — nên không có chuyện P thấp là artefact riêng của G1.
+
+**Hai hạn chế phải nói khi trích con số này:**
+
+- **Người chấm là agent** (`deepseek-v4.1-flash`, rubric ở `nhan-ngoai-nhanh.md`), **một người chấm, không có
+  đồng thuận giữa hai người chấm**, và **trùng dòng model với model đã sinh câu trả lời** trong lượt gold —
+  thiên vị cùng nguồn không loại trừ được. Cần người chấm lại **20–30 dòng** (`nhan-mau-100-da-gan.tsv`,
+  cột `nhan`) trước khi dùng con số trong báo cáo; lệch nhiều thì chấm lại toàn bộ 100 dòng.
+- Phép chấm ở **mức câu hỏi**, không phải mức câu trả lời: nó trả lời "provision này có phải căn cứ cho câu
+  hỏi", không trả lời "trích dẫn này có chống lưng cho đúng câu văn". Vế sau cần text câu trả lời, hiện không
+  lưu trong row (và gold đã khoá theo ADR-0009).

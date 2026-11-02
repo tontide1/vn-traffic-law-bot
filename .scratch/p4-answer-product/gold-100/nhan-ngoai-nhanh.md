@@ -38,6 +38,27 @@ Ghi chú dài thì thêm vào cuối dòng bằng ` | ` trong chính ô `nhan`, 
   ±10 điểm ở trường hợp xấu nhất (tỉ lệ 50 %). Ghi rõ đã chấm bao nhiêu dòng.
 - Nhóm chấm trước: 4 dòng có `hieu_luc = bi_sua_doi` (dễ sai thật) và các dòng có `co_canh_tham_chieu`.
 
+## Kết quả mẫu 100 dòng (02/11/2026) — **nhãn do agent gán, chưa có người chấm lại**
+
+Mẫu 100/288 dòng, seed `20261102`, nhãn ở `nhan-mau-100-da-gan.tsv`:
+
+| nhãn | n | tỷ lệ | CI 95 % |
+|---|---|---|---|
+| `dung_luat` | 46 | 46 % | [36,6; 55,7] |
+| `lien_quan` | 49 | 49 % | [39,4; 58,7] |
+| **`sai`** | **5** | **5 %** | **[2,2; 11,2]** |
+
+Theo chế độ: g0 46,3 / 50,0 / **3,7 %** (n=54); g1 45,7 / 47,8 / **6,5 %** (n=46). Δ "sai" = +2,8 điểm,
+CI [−5,2; +11,5] ⇒ không kết luận. Chi tiết và cách đọc: `RESULTS.md` §10.
+
+**Hai điều phải ghi khi trích con số này:** người chấm là **agent** (`deepseek-v4.1-flash`, một người chấm,
+**trùng dòng model đã sinh câu trả lời** trong lượt gold), chưa có đồng thuận giữa hai người chấm; và phép
+chấm ở **mức câu hỏi**, không phải mức câu trả lời.
+
+**Việc còn lại của người:** chấm lại 20–30 dòng trong `nhan-mau-100-da-gan.tsv` (cột `nhan` đã điền sẵn để
+đối chiếu, sửa trực tiếp nếu thấy sai). Lệch nhiều thì chấm lại cả 100 dòng; khớp thì ghi vào báo cáo là
+"agent gán nhãn, người xác nhận N/30 dòng".
+
 ## Cách dùng kết quả
 
 1. Tính theo từng chế độ: `tỷ lệ sai = (sai + 0,5 × lien_quan) / số dòng` — hoặc báo cả ba nhãn riêng, đừng
