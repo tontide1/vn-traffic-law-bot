@@ -112,9 +112,16 @@ deterministic lookup works, which I suspect doesn't transfer to English legal te
 
 **Rủi ro phải biết**
 
-- `cite P` 0,486 có thể là **artefact của metric**: gold chỉ ghi tập provision của đáp án mẫu, còn câu trả
-  lời trích thêm Điều/Khoản lân cận vẫn đúng luật. Chưa kiểm trên `raw.json` — nếu người trả lời bắt bẻ thì
-  câu hỏi 4 sẽ bị lệch hướng. Kiểm trước khi đăng nếu muốn chắc.
+- `cite P` 0,486 **đã kiểm trên `raw.json` (02/11/2026) — không phải artefact của khớp chuỗi**: metric
+  đã tính trúng theo nhánh gold (cha/con/đúng provision); nếu chỉ khớp đúng provision gold thì P = 0,218.
+  Con số thấp vì gold chỉ có 1,35 provision/câu trong khi câu trả lời trích 2,47 provision/câu — 59 % lượt
+  trích nằm ngoài nhánh gold (29,6 % khác văn bản, 21,2 % cùng văn bản khác Điều, 8,3 % cùng Điều khác
+  Khoản). Nếu người trả lời bắt bẻ, câu trả lời là: **P đo tỷ lệ trích trong nhánh gold, không đo "trích
+  dẫn sai"** — chấm nghĩa pháp lý của provision ngoài nhánh thì gold-100 không có nhãn. Chi tiết:
+  `.scratch/p4-answer-product/gold-100/RESULTS.md` §8.
+- Nếu đăng, nên ghi kèm ngay dưới dòng `citation precision 0.486`: *"precision measured against a
+  135-provision gold label; 41 % of citations fall in the gold branch (parent/child included), the rest
+  are other provisions pulled into the evidence set"* — để câu hỏi 4 nhận đúng câu trả lời cần thiết.
 - Câu hỏi 1 và 3 có thể nhận khuyên **ngược** kế hoạch P6 đang đăng ký (agentic loop = đổi kiến trúc giữa
   lúc freeze). Giá trị thật khi đó là ghi vào *Future work* của báo cáo, không implement trong 3 tuần.
 - Không có dữ liệu nhạy cảm trong post: không key, không tên trường, không đường dẫn nội bộ.

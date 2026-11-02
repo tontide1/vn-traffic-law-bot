@@ -45,9 +45,10 @@ Paired bootstrap G1−G0 (số đúng, **32 câu** ghép cặp, 1000 mẫu): **+
 - **Mẫu số nhỏ là điểm yếu thật của phép đo này:** chỉ 35/100 câu có con số hợp pháp, 32 câu ghép cặp
   ⇒ power rất thấp. Muốn tuyên bố về độ đúng con số phải tăng số câu có `SỐ` trong gold (không được sửa
   gold), hoặc báo cáo như mô tả định tính.
-- `cite P` giảm nhẹ (0,515 → 0,486) và `cite R` giảm (0,708 → 0,665): G1 trích ít hơn nhưng chính xác
-  hơn về mặt "không bịa số". Đừng đọc P/R của G0 là "tốt hơn": P chỉ tính trên câu **có** trích dẫn, và
-  G0 không bị kiểm nên trích nhiều hơn.
+- `cite P` giảm nhẹ (0,515 → 0,486) và `cite R` giảm (0,708 → 0,665): G1 trích **ít hơn** và trích **kém
+  chính xác hơn** theo hai metric này. Chỗ G1 hơn G0 là cột `ngoài chunk trích` (0,025 → 0,000), không phải
+  P/R. Đừng đọc P/R của G0 là "tốt hơn": P chỉ tính trên câu **có** trích dẫn, và G0 không bị kiểm nên
+  trích nhiều hơn (2,60 so với 2,47 provision/câu).
 
 ## 4. Ba câu bất thường phải nêu (kiểm từng hàng, không chỉ đọc bảng)
 
@@ -125,3 +126,51 @@ dùng **cùng** Bằng chứng), nhưng phải ghi khi so RQ3 với RQ1. Chi ti�
 **không** chép ra `--out`, nên lượt này không hậu kiểm được từng ca "sai vì chunk nào" (không có text, không
 có chunk_id). Từ 01/11/2026 row có trường `chunks` (chỉ thêm chỗ ghi, không đổi hành vi); lượt gold 31/10
 không tái dựng được phần này.
+
+## 8. Hậu kiểm `cite P` — 02/11/2026 (không tốn API)
+
+Nghi vấn: `cite P = 0,486` là **artefact của metric** (khớp chuỗi provision) hay số thật? Kiểm bằng `raw.json`
++ `docs/gold/gold-100.md` + `parent_of` đọc từ `docs/corpus/artifacts/provisions.jsonl` (cùng Bản corpus
+`2026-10-08@bfc575b04422`), dùng chính `E.branch_hit`/`E.hits_of` của `retrieval/eval.py`.
+
+**Kết luận: không phải artefact.** `cite P` của lượt này **đã** tính trúng theo nhánh gold (cha/con/đúng
+provision), không phải khớp chuỗi — tính lại từ `raw.json` ra đúng số đã lưu, cả hai chế độ:
+
+| | cite P lưu | tính lại theo nhánh | nếu **chỉ** khớp đúng provision gold | cite R lưu / tính lại |
+|---|---|---|---|---|
+| `g0` | 0,515 | 0,515 | 0,232 | 0,708 / 0,708 |
+| `g1` | 0,486 | 0,486 | **0,218** | 0,665 / 0,665 |
+
+Nhánh gold đang **cứu** 57/240 lượt trích của `g1` (32 trích cấp cha, 25 trích cấp con); bỏ nhánh đi thì
+42 câu mất ít nhất một trích dẫn đúng. Nếu `cite P` là artefact khớp chuỗi thì số phải là 0,218, không phải
+0,486.
+
+**Phân loại 240 lượt trích của `g1`** (mỗi lượt trích = một provision, đã khử trùng theo câu):
+
+| loại | n | tỷ lệ |
+|---|---|---|
+| đúng provision gold | 41 | 17,1 % |
+| provision **cha** của gold (trích cấp Điều/Khoản) | 32 | 13,3 % |
+| provision **con** của gold (trích cấp Điểm) | 25 | 10,4 % |
+| **trong nhánh gold** | **98** | **40,8 %** |
+| anh em — cùng Điều, khác Khoản | 20 | 8,3 % |
+| cùng văn bản, khác Điều | 51 | 21,2 % |
+| khác văn bản | 71 | 29,6 % |
+
+Trong 142 lượt ngoài nhánh, chỉ **15 (10,6 %)** có cạnh `tham_chieu` trực tiếp tới gold
+(`relations.jsonl`) ⇒ phần ngoài nhánh **không** phải chủ yếu là "provision lân cận được luật dẫn tới".
+
+**Vì sao 0,486 vẫn là số thấp, và nó đo cái gì.** Gold có **1,35** provision/câu (70 câu 1 gold, 25 câu 2,
+5 câu 3) trong khi câu trả lời trích **2,47** provision/câu. P là trung bình **không trọng số** trên từng
+câu nên bị chi phối bởi số trích dẫn thêm — và trích thêm chỉ có thể là provision **đã nằm trong Bằng
+chứng**: model không thể trích chunk không được đưa. Theo số gold/câu: 1 gold → P 0,466; 2 gold → 0,517;
+3 gold → 0,600. Phân bố P theo câu: 29 câu = 1,0; 18 câu = 0,5; 23 câu = 0,0 (23 câu này đều `cite_r = 0`,
+tức truy hồi trượt chứ không phải trích sai).
+
+⇒ Cách đọc đúng: `cite P` là **tỷ lệ trích dẫn nằm trong nhánh gold**, bị chặn trên bởi độ hẹp của nhãn
+gold và bởi việc Bằng chứng chứa provision ngoài nhánh; **không** đọc là "51 % trích dẫn sai". Muốn một
+số đo "trích dẫn sai" thật thì phải chấm provision ngoài nhánh theo nghĩa pháp lý (hiện không có nhãn) —
+ghi vào hạn chế của chương RQ3.
+
+Đính chính kèm theo: §3 của tệp này từng viết "G1 trích ít hơn nhưng chính xác hơn" — sai chiều, `cite P`
+**giảm**; cái về 0 là cột `ngoài chunk trích`.
