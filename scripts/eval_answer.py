@@ -24,6 +24,12 @@ viết lại của hai chế độ có thể khác; Bằng chứng thì dùng ch
   Provision con được tính vì gold ở cấp Khoản/Điều (ADR-0013) mà con số nằm ở Điểm;
   ADR-0021 chỉ nói "kèm lời dẫn của provision cha" — đây là một giả định, nới hơn chữ
   ADR. Metric là cận trên của độ đúng.
+- **metric chính** (sửa 02/11/2026, ADR-0021 addendum): tập đo **cố định theo gold** —
+  chỉ câu mà nhánh gold có ≥1 con số (gold-100: 28/100) — rồi trung bình **theo câu**
+  của `n_correct / n_numbers` (câu không đưa ra số nào = 0). Micro
+  `Σđúng/Σsố model sinh`
+  chỉ còn để đối chiếu: mẫu số của nó do **model** quyết định nên đổi dấu kết quả —
+  `.scratch/p4-answer-product/gold-100/RESULTS.md` §9.
 - **citation P/R**: chunk `[n]` trong câu trả lời → provision; trúng gold theo nhánh
   (ADR-0013). P = trung bình trên câu có ≥1 trích dẫn; R = trung bình trên **mọi** câu
   (không trích = 0).
@@ -165,6 +171,11 @@ def _score(question, result, ctx) -> dict:
         "y_dinh_dung": trace["y_dinh_dung"],
         "n_numbers": len(numbers),
         "n_correct": correct,
+        # Tập đo của metric chính chọn theo **gold** (nhánh có con số hay không), không
+        # theo model sinh bao nhiêu số ⇒ mẫu số không phụ thuộc điều trị.
+        "gold_co_so": bool(gold_set),
+        "so_dung_cau": correct / len(numbers) if numbers else 0.0,
+        "dung_het_so": bool(numbers) and correct == len(numbers),
         "n_unsupported": unsupported,
         "cited": cited,
         # Chunk đã dùng (có `chunk_id` ⇒ tra lại text trong Bản corpus) để hậu kiểm
@@ -275,7 +286,13 @@ def _mean(values: list[float]) -> float | None:
 
 
 def summarize(rows: list[dict]) -> dict:
-    """Metric gộp của một (model, chế độ); `so_*` là nhóm câu có `SỐ` trong tầng."""
+    """Metric gộp của một (model, chế độ).
+
+    `so_dung_macro`/`dung_het_so` là metric chính (tập đo = `gold_co_so`, câu bỏ cuộc
+    tính 0); `so_dung` là micro trên **số model sinh** — giữ để đối chiếu, không
+    dùng kết luận.
+    `so_*` là nhóm câu có `SỐ` trong tầng.
+    """
 
     def block(subset: list[dict]) -> dict:
         n_num = sum(r["n_numbers"] for r in subset)
@@ -294,9 +311,13 @@ def summarize(rows: list[dict]) -> dict:
         }
 
     lat = [r["ms_total"] for r in rows]
+    co_so = [r for r in rows if r["gold_co_so"]]
     summary = block(rows)
     summary.update(
         {
+            "n_gold_co_so": len(co_so),
+            "so_dung_macro": _mean([r["so_dung_cau"] for r in co_so]),
+            "dung_het_so": _mean([r["dung_het_so"] for r in co_so]),
             "so": block([r for r in rows if "SỐ" in r["tier"]]),
             "p50_ms": _pct(lat, 0.5),
             "p95_ms": _pct(lat, 0.95),
@@ -395,14 +416,18 @@ def _print(args, questions, results, summaries) -> None:
             f"!! {degraded} lượt có Bằng chứng hạ cấp (thiếu dense): số đo là cận dưới"
         )
     head = (
-        "model | chế độ | số đúng | ngoài chunk trích | cite P | cite R | từ chối | "
-        "bỏ cuộc | sinh lại | lớp 3→Từ chối | fb analyzer | p50 ms | p95 ms | $/câu"
+        "model | chế độ | số đúng (macro) | đúng hết số | micro | ngoài chunk trích | "
+        "cite P | cite R | từ chối | bỏ cuộc | sinh lại | lớp 3→Từ chối | fb analyzer "
+        "| p50 ms | p95 ms | $/câu"
     )
     print(head)
     for model, by_mode in summaries.items():
         for mode, s in by_mode.items():
             print(
-                f"{model} | {mode} | {_fmt(s['so_dung'])} ({s['n_numbers']} số)"
+                f"{model} | {mode} | {_fmt(s['so_dung_macro'])}"
+                f" ({s['n_gold_co_so']} câu gold-có-số)"
+                f" | {_fmt(s['dung_het_so'])}"
+                f" | {_fmt(s['so_dung'])} ({s['n_numbers']} số)"
                 f" | {_fmt(s['ngoai_chunk_trich'])} | {_fmt(s['cite_p'])}"
                 f" | {_fmt(s['cite_r'])} | {_fmt(s['tu_choi'])}"
                 f" | {s['bo_cuoc']}/{s['n']} | {_fmt(s['regen'])}"
@@ -422,21 +447,36 @@ def _print(args, questions, results, summaries) -> None:
 
 
 def _bootstrap(results, samples: int) -> dict:
+    """Paired bootstrap trên **tập đo cố định theo gold**, không theo output của model.
+
+    `diff/lo/hi/p_value` ở tầng ngoài là metric chính (tỷ lệ số đúng macro theo câu, câu
+    không đưa số nào tính 0); `nhi_phan` là metric phụ "đúng hết con số". Ghép cặp theo
+    `gold_co_so` chứ không theo `n_numbers`: lọc theo `n_numbers` là chọn mẫu sau
+    điều trị.
+    """
     out = {}
     for model, data in results.items():
         rows = data["rows"]
         if "g0" not in rows or "g1" not in rows:
             continue
-        score = {
-            mode: {
-                r["qid"]: r["n_correct"] / r["n_numbers"]
-                for r in rows[mode]
-                if r["n_numbers"]
-            }
+        cau = {
+            mode: {r["qid"]: r for r in rows[mode] if r["gold_co_so"]}
             for mode in ("g0", "g1")
         }
-        out[model] = E.paired_bootstrap(score["g1"], score["g0"], samples=samples)
-        out[model]["n_paired"] = len(set(score["g0"]) & set(score["g1"]))
+        qids = set(cau["g0"]) & set(cau["g1"])
+        out[model] = {
+            **E.paired_bootstrap(
+                {q: cau["g1"][q]["so_dung_cau"] for q in qids},
+                {q: cau["g0"][q]["so_dung_cau"] for q in qids},
+                samples=samples,
+            ),
+            "n_paired": len(qids),
+            "nhi_phan": E.paired_bootstrap(
+                {q: cau["g1"][q]["dung_het_so"] for q in qids},
+                {q: cau["g0"][q]["dung_het_so"] for q in qids},
+                samples=samples,
+            ),
+        }
     return out
 
 
@@ -522,9 +562,14 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
     boots = _bootstrap(results, args.bootstrap)
     for model, b in boots.items():
         print(
-            f"paired bootstrap G1−G0 (số đúng, N ghép cặp={b['n_paired']}/"
+            f"paired bootstrap G1−G0 (số đúng macro, N ghép cặp={b['n_paired']}/"
             f"{len(questions)} câu, {b['samples']} mẫu) {model}:"
             f" {b['diff']:+.4f} [{b['lo']:+.4f}; {b['hi']:+.4f}] p={b['p_value']:.3f}"
+        )
+        n = b["nhi_phan"]
+        print(
+            f"  phụ — đúng hết con số: {n['diff']:+.4f}"
+            f" [{n['lo']:+.4f}; {n['hi']:+.4f}] p={n['p_value']:.3f}"
         )
     if args.out:
         args.out.write_text(

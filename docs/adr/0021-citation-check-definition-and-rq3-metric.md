@@ -76,3 +76,25 @@ mẫu **sau** điều trị (mẫu số tự đổi theo việc G1 có ra con s�
 
 **Đếm lại một số của addendum 16/10:** gold cấp Điều của gold-100 là **40/135**, không phải 39/135.
 
+
+## Addendum 02/11/2026: tập đo của metric RQ3 chọn theo **gold**, không theo output
+
+Lượt gold 31/10/2026 tính `so_dung = Σ n_correct / Σ n_numbers`, tức mẫu số là **số con số model tự
+sinh**. Mẫu số đó phụ thuộc chính điều trị đang so: G1 nhả ít số hơn ở câu có nhãn (`131 → 121`) nhưng nhả
+**nhiều hơn** ở câu mà nhánh gold **không** có con số nào (`28 → 35`). Vì mọi con số ở nhóm sau đều bị đếm
+sai theo cấu tạo, tổng micro đổi dấu: bảng chính báo G1 kém 2,7 điểm, còn ở **28 câu gold có số** G1 hơn
+1,2 điểm micro, +2,6 điểm macro và +10,7 điểm "đúng hết số" (`.scratch/p4-answer-product/gold-100/RESULTS.md`
+§9.1). Cùng lỗi chọn mẫu nằm ở `_bootstrap` cũ: ghép cặp chỉ trên câu có `n_numbers > 0` ở **cả hai** chế
+độ, nên 6 câu bị loại (qid 8/30/32/33/39/54) đúng là nhóm analyzer đổi ý giữa hai lượt.
+
+Quyết định:
+- **Metric chính**: tập đo = câu mà **nhánh gold** (gold + cha + con, mục 16/10) có ≥1 con số; điểm mỗi
+  câu = `n_correct / n_numbers`, câu không đưa ra con số nào = **0**; gộp bằng trung bình **theo câu**;
+  paired bootstrap cũng trên đúng tập đó.
+- Micro `Σđúng/Σsố sinh` giữ lại **chỉ để đối chiếu**, không dùng để kết luận; khi in phải in kèm tập đo.
+- Metric phụ "câu trả lời đúng **hết** con số" dùng chung tập đo đó — không còn là "bảng phụ hậu kiểm"
+  (mục 31/10), cũng không cần bảng 4 cách định nghĩa mẫu số.
+- **Không chạy lại gold-100** (ADR-0009). Bảng mới là hậu kiểm trên `raw.json` của lượt 31/10; bảng cũ giữ
+  nguyên trong báo cáo.
+- Hạn chế còn lại: hậu kiểm không sửa được chất lượng pháp lý của các trích dẫn ngoài nhánh gold — cần
+  nhãn người, xem danh sách ở `.scratch/p4-answer-product/gold-100/nhan-ngoai-nhanh.tsv`.

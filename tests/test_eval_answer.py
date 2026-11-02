@@ -29,6 +29,8 @@ GOLD = "168/2024/NĐ-CP:Điều6.Khoản5.Điểma"
 SAI = "Phạt 4.000.000 đồng đến 7.000.000 đồng [2]."
 DUNG = "Phạt 4.000.000 đồng đến 6.000.000 đồng [2]."
 KHONG_TRICH_DAN = "Phạt nặng lắm."
+# Con số hợp lệ với chunk [2] (qua cổng lớp 3) nhưng ngoài nhánh gold Điều 2.
+MOT_SO = "Phạt 4.000.000 đồng [2]."
 
 
 class _Retriever:
@@ -96,7 +98,7 @@ def _llm(
     monkeypatch.setattr(llm, "chat_completion", fake)
 
 
-def _run(retriever, **kwargs):
+def _run(retriever, questions=None, **kwargs):
     q = GoldQuestion(
         qid="1",
         question="vượt đèn đỏ phạt bao nhiêu",
@@ -105,7 +107,7 @@ def _run(retriever, **kwargs):
         golds=(GOLD,),
     )
     return asyncio.run(
-        eval_answer.run([q], retriever, models=["fake/model"], **kwargs)
+        eval_answer.run(questions or [q], retriever, models=["fake/model"], **kwargs)
     )["fake/model"]
 
 
@@ -154,6 +156,42 @@ def test_dem_cau_model_tu_bo_cuoc_du_bang_chung_binh_thuong(monkeypatch):
     assert g1["bo_cuoc"] == 1 and g1["tu_choi"] == 0.0
     assert g1["cite_p"] is None and g1["cite_r"] == 0.0
     assert g1["so"]["bo_cuoc"] == 1  # nhóm SỐ cũng đếm (tầng "L1/SỐ")
+
+
+def test_metric_chinh_co_dinh_tap_do_theo_gold(monkeypatch):
+    # q2 có nhánh gold **không** chứa con số nào ⇒ micro (mẫu số = số model sinh) đếm
+    # con số của nó là sai, còn metric chính (tập đo theo gold) không thấy q2. Lọc theo
+    # `n_numbers` là chọn mẫu sau điều trị — lỗi đã sửa 02/11/2026.
+    q1 = GoldQuestion(
+        qid="1",
+        question="vượt đèn đỏ phạt bao nhiêu",
+        tier="L1/SỐ",
+        doc_id="168/2024/NĐ-CP",
+        golds=(GOLD,),
+    )
+    q2 = GoldQuestion(
+        qid="2",
+        question="nghị định này áp dụng cho ai",
+        tier="L1",
+        doc_id="168/2024/NĐ-CP",
+        golds=("168/2024/NĐ-CP:Điều2",),
+    )
+    # Thứ tự gọi generator: (q1,g0), (q1,g1), (q2,g0), (q2,g1).
+    _llm(monkeypatch, [SAI, DUNG, MOT_SO, MOT_SO])
+    data = _run(_Retriever(), questions=[q1, q2])
+    g0 = eval_answer.summarize(data["rows"]["g0"])
+    g1 = eval_answer.summarize(data["rows"]["g1"])
+    assert g0["n_gold_co_so"] == g1["n_gold_co_so"] == 1
+    # micro: 2 con số sai của q2 vào mẫu số (1/3 so với 2/3) — dấu do model quyết định.
+    assert g0["so_dung"] == pytest.approx(1 / 3)
+    assert g1["so_dung"] == pytest.approx(2 / 3)
+    # metric chính: chỉ câu gold-có-số, trung bình theo câu.
+    assert g0["so_dung_macro"] == pytest.approx(0.5)
+    assert g1["so_dung_macro"] == pytest.approx(1.0)
+    assert g0["dung_het_so"] == 0.0 and g1["dung_het_so"] == 1.0
+    b = eval_answer._bootstrap({"fake/model": data}, 50)["fake/model"]
+    assert b["n_paired"] == 1 and b["diff"] == pytest.approx(0.5)
+    assert b["nhi_phan"]["diff"] == pytest.approx(1.0)
 
 
 def test_dem_cau_co_y_dinh_khac_nhau_giua_g0_va_g1(monkeypatch):
