@@ -555,9 +555,10 @@ def test_bien_the_s1_di_qua_bo_truy_hoi_khong_con_duong_ghep_thu_hai():
     assert harness.rerank_base("b2r2") == ("b2", "r2")
 
 
-def test_via_retriever_truyen_luoi_tune_s2_xuong_cau_hinh():
-    """Ticket P3-18: `--s2-seeds` (m) và `--cap-s2` (e) phải **tới được** cấu hình;
-    cờ bị bỏ qua im lặng là lỗi đã có tiền lệ (P3-13 với `--url`/`--collection`)."""
+def test_via_retriever_truyen_co_luoi_xuong_cau_hinh():
+    """Ticket P3-18 + P6-06: `--s2-seeds`/`--cap-s2`/`--pool` phải **tới được** cấu
+    hình; cờ bị bỏ qua im lặng là lỗi đã có tiền lệ (P3-13 với `--url`/`--collection`).
+    `--pool 20` phải ra đúng cấu hình đã đăng ký (giữ số cũ so được)."""
     from pathlib import Path
 
     harness = _cli_module()
@@ -588,6 +589,14 @@ def test_via_retriever_truyen_luoi_tune_s2_xuong_cau_hinh():
             cap_s2=5,
         )
         assert (seen["config"].s2_seeds, seen["config"].cap_s2) == (2, 5)
+        _, info20, _ = harness.via_retriever(
+            questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10, pool=20
+        )
+        assert info20 == f"N=10 hash={VARIANTS['b0'].config_hash}"
+        _, info50, _ = harness.via_retriever(
+            questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10, pool=50
+        )
+        assert seen["config"].pool == 50 and info50 != info20
         # `0` = không ghi đè, giữ nguyên giá trị đã đăng ký của Biến thể.
         harness.via_retriever(
             questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10
@@ -596,6 +605,7 @@ def test_via_retriever_truyen_luoi_tune_s2_xuong_cau_hinh():
         harness.Retriever.search = real_search
     assert seen["config"].s2_seeds == VARIANTS["b0"].s2_seeds
     assert seen["config"].cap_s2 == VARIANTS["b0"].cap_s2
+    assert seen["config"].pool == VARIANTS["b0"].pool
 
 
 def test_cli_out_ghi_per_question_tang_va_do_tre(tmp_path):

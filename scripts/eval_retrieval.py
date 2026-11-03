@@ -128,6 +128,7 @@ def via_retriever(
     gold: str | Path | None = None,
     s2_seeds: int = 0,
     cap_s2: int = 0,
+    pool: int = 0,
 ) -> tuple[dict[str, list[str]], str, dict[str, float]]:
     """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13, P3-18).
 
@@ -138,8 +139,9 @@ def via_retriever(
     `dense` (ticket P3-13: trước đây bị bỏ qua im lặng). `gold` là đường dẫn tệp
     gold của lần đo: dòng có khoá `parts` chạy nhiều phần (ticket P3-17), dòng
     không có chạy như một phần. `s2_seeds` (m) và `cap_s2` (e) ghi đè lưới tune S2
-    của ticket P3-18 (`0` = theo cấu hình). Trả thêm **độ trễ từng câu** (tổng `ms`
-    các bước trong vết) để hàng ablation ghi được p50/p95.
+    của ticket P3-18 (`0` = theo cấu hình). `pool` ghi đè pool hybrid mỗi nguồn
+    (lưới RQ2, ticket P6-06; `0` = theo cấu hình). Trả thêm **độ trễ từng câu**
+    (tổng `ms` các bước trong vết) để hàng ablation ghi được p50/p95.
     """
     retriever = Retriever.build(
         artifacts, dense_url=dense_url, dense_collection=dense_collection
@@ -153,6 +155,8 @@ def via_retriever(
         config = replace(config, s2_seeds=s2_seeds)
     if cap_s2 > 0:
         config = replace(config, cap_s2=cap_s2)
+    if pool > 0:
+        config = replace(config, pool=pool)
     parts_of = _parts_by_qid(gold)
     evidences = {
         q.qid: retriever.search(_query_of(q, parts_of), config) for q in questions
@@ -313,6 +317,12 @@ def main(argv: list[str] | None = None) -> int:
         default=0,
         help="ghi đè e của S2 (trần ô; 0 = theo cấu hình) — lưới tune ticket 18",
     )
+    parser.add_argument(
+        "--pool",
+        type=int,
+        default=0,
+        help="ghi đè pool hybrid mỗi nguồn (0 = theo cấu hình) — lưới RQ2",
+    )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
     args = parser.parse_args(argv)
 
@@ -387,6 +397,7 @@ def main(argv: list[str] | None = None) -> int:
             gold=args.gold,
             s2_seeds=args.s2_seeds,
             cap_s2=args.cap_s2,
+            pool=args.pool,
             **overrides,
         )
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
