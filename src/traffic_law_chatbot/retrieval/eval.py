@@ -26,9 +26,11 @@ from pathlib import Path
 
 __all__ = [
     "GoldQuestion",
+    "RankedItem",
     "branch_hit",
     "dedupe_provisions",
     "evaluate",
+    "hits_of",
     "load_gold",
     "ndcg_at_k",
     "paired_bootstrap",
@@ -40,6 +42,9 @@ __all__ = [
 
 _MD_ROW = re.compile(r"^\|")
 _MD_SEP = re.compile(r"^\|[\s:|-]+\|$")
+
+# Một mục hạng = một chunk: các `(provision_id, độ phủ)` mà span của chunk phủ.
+RankedItem = tuple[tuple[str, float], ...]
 
 
 @dataclass(frozen=True)
@@ -172,48 +177,91 @@ def branch_hit(
 
 
 def hits_of(
-    ranked: Sequence[str], golds: Iterable[str], parent_of: dict[str, str | None]
+    ranked: Sequence["RankedItem"],
+    golds: Iterable[str],
+    parent_of: dict[str, str | None],
+    *,
+    min_coverage: float = 1.0,
 ) -> set[str]:
-    """Các gold provision được trúng bởi bất kỳ provision nào trong `ranked`."""
+    """Các gold provision được trúng bởi bất kỳ mục hạng nào trong `ranked`."""
     return {
         gold
         for gold in golds
-        if any(branch_hit(pid, gold, parent_of) for pid in ranked)
+        if any(_item_hits(item, gold, parent_of, min_coverage) for item in ranked)
     }
 
 
-def dedupe_provisions(ranked: Sequence[str]) -> list[str]:
-    """Khử trùng provision giữ thứ tự (đơn vị chunk, ticket P3-09)."""
-    return list(dict.fromkeys(ranked))
+def _span_in_branch(
+    item: "RankedItem", gold_id: str, parent_of: dict[str, str | None]
+) -> bool:
+    """Span của chunk nằm **trọn** trong nhánh `gold_id` (mọi provision phủ đều là gold
+    hoặc hậu duệ) — luật con cháu ADR-0013. Rỗng ⇒ không kết luận."""
+    return bool(item) and all(
+        pid == gold_id or gold_id in _ancestors(pid, parent_of) for pid, _ in item
+    )
+
+
+def _item_hits(
+    item: "RankedItem",
+    gold_id: str,
+    parent_of: dict[str, str | None],
+    min_coverage: float,
+) -> bool:
+    """Một mục hạng có trúng `gold_id` không: (a) phủ ≥ X cùng nhánh, hoặc (b) span
+    nằm trọn trong nhánh gold (ADR-0029). A0/A1 (một provision, phủ 1,0) cho kết quả
+    **y hệt** `branch_hit`."""
+    covered = any(
+        coverage >= min_coverage and branch_hit(pid, gold_id, parent_of)
+        for pid, coverage in item
+    )
+    return covered or _span_in_branch(item, gold_id, parent_of)
+
+
+def dedupe_provisions(ranked: Sequence["RankedItem"]) -> list["RankedItem"]:
+    """Khử trùng **mục hạng** (một chunk) giữ thứ tự.
+
+    A0/A1: mỗi mục một provision ⇒ khử trùng theo provision như trước (P3-09).
+    Cửa sổ trượt: hai mục trùng span là cùng chunk nên bị khử.
+    """
+    return list(dict.fromkeys(tuple(item) for item in ranked))
 
 
 def recall_at_k(
-    ranked: Sequence[str],
+    ranked: Sequence["RankedItem"],
     golds: Sequence[str],
     parent_of: dict[str, str | None],
     k: int,
+    *,
+    min_coverage: float = 1.0,
 ) -> float:
-    """Recall@k trên **k chunk đầu** rồi khử trùng provision (đơn vị P3-09)."""
+    """Recall@k trên **k chunk đầu** rồi hợp provision được phủ (đơn vị P3-09)."""
     if not golds:
         return 0.0
     window = dedupe_provisions(ranked[:k])
-    return len(hits_of(window, golds, parent_of)) / len(golds)
+    hits = hits_of(window, golds, parent_of, min_coverage=min_coverage)
+    return len(hits) / len(golds)
 
 
 def reciprocal_rank(
-    ranked: Sequence[str], golds: Sequence[str], parent_of: dict[str, str | None]
+    ranked: Sequence["RankedItem"],
+    golds: Sequence[str],
+    parent_of: dict[str, str | None],
+    *,
+    min_coverage: float = 1.0,
 ) -> float:
-    for rank, pid in enumerate(dedupe_provisions(ranked), start=1):
-        if any(branch_hit(pid, gold, parent_of) for gold in golds):
+    for rank, item in enumerate(dedupe_provisions(ranked), start=1):
+        if any(_item_hits(item, gold, parent_of, min_coverage) for gold in golds):
             return 1.0 / rank
     return 0.0
 
 
 def ndcg_at_k(
-    ranked: Sequence[str],
+    ranked: Sequence["RankedItem"],
     golds: Sequence[str],
     parent_of: dict[str, str | None],
     k: int,
+    *,
+    min_coverage: float = 1.0,
 ) -> float:
     """nDCG@k ở mức provision: gain của một mục = **số gold MỚI** mà nó trúng.
 
@@ -223,11 +271,11 @@ def ndcg_at_k(
     """
     gains: list[float] = []
     seen: set[str] = set()
-    for pid in dedupe_provisions(ranked[:k]):
+    for item in dedupe_provisions(ranked[:k]):
         new_golds = {
             gold
             for gold in golds
-            if gold not in seen and branch_hit(pid, gold, parent_of)
+            if gold not in seen and _item_hits(item, gold, parent_of, min_coverage)
         }
         seen |= new_golds
         gains.append(float(len(new_golds)))
@@ -260,28 +308,52 @@ def _ideal_dcg(
     return total
 
 
+# Mức phủ báo cáo: `1,0` là metric chính (ADR-0029), `0,5` là metric phụ.
+COVERAGES: tuple[float, ...] = (1.0, 0.5)
+
+
 def evaluate(
-    rankings: dict[str, Sequence[str]],
+    rankings: dict[str, Sequence["RankedItem"]],
     golds: dict[str, Sequence[str]],
     parent_of: dict[str, str | None],
     ks: Sequence[int] = (5, 10),
+    *,
+    coverages: Sequence[float] = COVERAGES,
 ) -> dict:
     """Điểm theo câu + trung bình, ở mức provision.
 
-    `rankings`: qid → danh sách `provision_id` theo thứ tự điểm giảm dần.
+    `rankings`: qid → danh sách **mục hạng** (một chunk mang độ phủ, ADR-0029) theo
+    thứ tự điểm giảm dần; A0/A1 mỗi mục một tuple `(provision_id, 1.0)`.
+    `coverages`: các mức X cần báo; mức 1,0 giữ tên cũ (`recall@5`, `mrr`, …) — bất
+    biến A0 — mức khác mang hậu tố (`recall@5@0.5`).
     Trả `{"per_question": {qid: {...}}, "mean": {...}, "no_gold_found": [...]}`.
     """
     per_question: dict[str, dict[str, float]] = {}
     for qid, gold in golds.items():
         ranked = list(rankings.get(qid, ()))
-        row = {
-            f"recall@{k}": recall_at_k(ranked, gold, parent_of, k) for k in ks
-        }
-        row["mrr"] = reciprocal_rank(ranked, gold, parent_of)
-        row["ndcg@10"] = ndcg_at_k(ranked, gold, parent_of, 10)
-        row["max_recall"] = (
-            len(hits_of(ranked, gold, parent_of)) / len(gold) if gold else 0.0
-        )
+        row: dict[str, float] = {}
+        for coverage in coverages:
+            suffix = "" if coverage >= 1.0 else f"@{coverage:g}"
+            row.update(
+                {
+                    f"recall@{k}{suffix}": recall_at_k(
+                        ranked, gold, parent_of, k, min_coverage=coverage
+                    )
+                    for k in ks
+                }
+            )
+            row[f"mrr{suffix}"] = reciprocal_rank(
+                ranked, gold, parent_of, min_coverage=coverage
+            )
+            row[f"ndcg@10{suffix}"] = ndcg_at_k(
+                ranked, gold, parent_of, 10, min_coverage=coverage
+            )
+            row[f"max_recall{suffix}"] = (
+                len(hits_of(ranked, gold, parent_of, min_coverage=coverage))
+                / len(gold)
+                if gold
+                else 0.0
+            )
         per_question[qid] = row
 
     keys = sorted(next(iter(per_question.values()), {}))
@@ -293,7 +365,9 @@ def evaluate(
         )
         for key in keys
     }
-    no_gold = [qid for qid, row in per_question.items() if row["max_recall"] == 0.0]
+    no_gold = [
+        qid for qid, row in per_question.items() if row.get("max_recall", 0.0) == 0.0
+    ]
     return {"per_question": per_question, "mean": mean, "no_gold_found": no_gold}
 
 

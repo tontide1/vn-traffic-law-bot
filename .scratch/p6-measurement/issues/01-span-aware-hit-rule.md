@@ -38,14 +38,47 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
 
 **Tiêu chí:**
 
-- [ ] `evaluate()` nhận hạng list-of-list; `X` chọn được, mặc định 1,0 và báo thêm 0,5
-- [ ] Test ở biên `evaluate()`: (a) mục phủ 2 provision với X=1,0 vs 0,5; (b) gold cấp Điều có span nằm trọn trong Khoản vẫn trúng; (c) dạng A0 (một tuple, phủ 1,0) ra đúng số của luật cũ
-- [ ] Bất biến A0 + dev: số cũ tái lập **từng chữ số** → Comments kèm `config_hash` và ngày chạy
-- [ ] Đã rà đủ 9 chỗ quyết định mẫu số; 3 chỗ ngoài đường eval có quyết định + lý do trong Comments
-- [ ] Diff `retriever.py` rỗng (sản phẩm không đổi)
+- [x] `evaluate()` nhận hạng list-of-list; `X` chọn được, mặc định 1,0 và báo thêm 0,5
+- [x] Test ở biên `evaluate()`: (a) mục phủ 2 provision với X=1,0 vs 0,5; (b) gold cấp Điều có span nằm trọn trong Khoản vẫn trúng; (c) dạng A0 (một tuple, phủ 1,0) ra đúng số của luật cũ
+- [ ] Bất biến A0 + dev: số cũ tái lập **từng chữ số** → Comments kèm `config_hash` và ngày chạy (**chờ GPU** — P6-06 đang chiếm máy)
+- [x] Đã rà đủ 9 chỗ quyết định mẫu số; 3 chỗ ngoài đường eval có quyết định + lý do trong Comments
+- [x] Diff `retriever.py` rỗng (sản phẩm không đổi)
 
 **Chạy trên:** code + test viết được ở cả hai máy; **bất biến A0 cần Arch** (dense thật + Qdrant).
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent — code + test xong trên nhánh `p6-01-span-aware` (xem Comments); còn **bất biến A0 + dev**
+(chờ lưới P6-06 nhả GPU)
 
 ## Comments
+
+## Comments
+
+### 03/11/2026 — đổi kiểu hạng sang mục mang độ phủ (nhánh `p6-01-span-aware`)
+
+- `eval.py`: thêm `RankedItem = tuple[tuple[provision_id, phủ], ...]`; `hits_of`/`recall_at_k`/`reciprocal_rank`/
+  `ndcg_at_k`/`evaluate` nhận hạng list-of-list, tham số `min_coverage` (mặc định 1,0). `_item_hits` = (a) phủ ≥ X **và**
+  `branch_hit`, hoặc (b) `_span_in_branch` (mọi provision của mục là gold/hậu duệ). `dedupe_provisions` khử theo **mục**
+  (tuple) — A0/A1 khử theo provision y như cũ.
+- `evaluate(..., coverages=(1.0, 0.5))`: mức 1,0 giữ tên cũ (`recall@5`, `mrr`, `ndcg@10`, `max_recall`) ⇒ số đã công bố
+  không đổi tên; mức 0,5 mang hậu tố (`recall@5@0.5`, …). `_print_metrics` chỉ đọc key cũ nên bảng harness không đổi.
+- `scripts/eval_retrieval.py`: `rankings[qid] = [((chunk.provision_id, 1.0),) for chunk in evidence.chunks]` (A0/A1 một
+  tuple, phủ 1,0). `scripts/eval_answer.py`: `hits_of(cited, …)` → đếm bằng `branch_hit` trên `cited` (cùng ngữ nghĩa,
+  `cited` không có span). 7 test `test_eval_answer.py` xanh.
+- Test mới ở `tests/test_eval_retrieval.py`: `test_do_phu_chon_nguong_va_span_trong_nhanh_gold`,
+  `test_muc_a0_mot_provision_phu_1_tra_dung_luat_cu`, `test_evaluate_bao_ca_hai_muc_phu`. 40 test (2 tệp eval) xanh;
+  `ruff check` sạch; `ruff format --diff` không tăng so với HEAD (nợ có sẵn ở `eval.py`/`test_eval_retrieval.py`).
+- **9 chỗ quyết định mẫu số:** 6 chỗ trong `eval.py` đã sửa (`hits_of`, `dedupe_provisions`, `recall_at_k`,
+  `reciprocal_rank`, `ndcg_at_k`, `evaluate`); `via_retriever` dựng `rankings` đã đổi kiểu; `indexed_provisions` **giữ
+  nguyên** — nó trả tập `provision_id` của chunk, đúng nghĩa "có chunk chạm provision"; `scored_golds`/`unretrievable_golds`
+  giữ `branch_hit` đơn provision.
+- **Giới hạn phải xử khi P6-02 có bản đồ phủ:** `indexed_provisions` (và do đó `unretrievable_golds`) chỉ thấy
+  `provision_id` của chunk, nên với arm cửa sổ một gold **bị phủ đủ nhưng không phải token đầu** có thể bị loại oan khỏi
+  mẫu số. Khi `chunks.jsonl` có trường phủ (ticket 02), `indexed_provisions` phải hợp cả các provision có phủ ≥ X. A0/A1
+  không bị ảnh hưởng.
+- **3 chỗ ngoài đường eval (quyết định, không sửa):** (1) `embed_index.payload_of` giữ `provision_id`/`status` vô hướng —
+  Qdrant payload chỉ lọc vô hướng, bản đồ phủ thuộc đường đo nên để ở `chunks.jsonl`; (2) `chunk_index.apply_status` giữ
+  nguyên — luật cắt text của cửa sổ là việc của ticket 02; (3) `EvidenceChunk.provision_id: str` giữ nguyên — độ phủ
+  không thuộc hợp đồng sản phẩm.
+- **Còn thiếu:** bất biến A0 + dev phải chạy lại đường đo trên Arch (Qdrant + dense thật) và so **từng chữ số** với
+  `artifacts/p6-pool/b2-pool20.json` (code cũ, chạy 03/11/2026, `config_hash` ghi trong tệp). Máy đang chạy lưới P6-06
+  nên chưa chạy được — **không tin số mới của RQ4 trước khi bất biến này xanh**.
