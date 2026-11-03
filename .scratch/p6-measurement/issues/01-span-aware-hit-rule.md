@@ -57,8 +57,9 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
 
 - `eval.py`: thêm `RankedItem = tuple[tuple[provision_id, phủ], ...]`; `hits_of`/`recall_at_k`/`reciprocal_rank`/
   `ndcg_at_k`/`evaluate` nhận hạng list-of-list, tham số `min_coverage` (mặc định 1,0). `_item_hits` = (a) phủ ≥ X **và**
-  `branch_hit`, hoặc (b) `_span_in_branch` (mọi provision của mục là gold/hậu duệ). `dedupe_provisions` khử theo **mục**
-  (tuple) — A0/A1 khử theo provision y như cũ.
+  `branch_hit`, hoặc (b) `_span_in_branch` (mọi provision của mục là gold/hậu duệ). So ngưỡng bằng
+  `coverage >= min_coverage - 1e-9` (phủ chia bằng float ở ticket 02 có thể ra 0,9999999999999999). `dedupe_provisions`
+  khử theo **vệt phủ** — A0/A1 khử theo provision y như cũ.
 - `evaluate(..., coverages=(1.0, 0.5))`: mức 1,0 giữ tên cũ (`recall@5`, `mrr`, `ndcg@10`, `max_recall`) ⇒ số đã công bố
   không đổi tên; mức 0,5 mang hậu tố (`recall@5@0.5`, …). `_print_metrics` chỉ đọc key cũ nên bảng harness không đổi.
 - `scripts/eval_retrieval.py`: `rankings[qid] = [((chunk.provision_id, 1.0),) for chunk in evidence.chunks]` (A0/A1 một
@@ -71,14 +72,26 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
   `reciprocal_rank`, `ndcg_at_k`, `evaluate`); `via_retriever` dựng `rankings` đã đổi kiểu; `indexed_provisions` **giữ
   nguyên** — nó trả tập `provision_id` của chunk, đúng nghĩa "có chunk chạm provision"; `scored_golds`/`unretrievable_golds`
   giữ `branch_hit` đơn provision.
-- **Giới hạn phải xử khi P6-02 có bản đồ phủ:** `indexed_provisions` (và do đó `unretrievable_golds`) chỉ thấy
-  `provision_id` của chunk, nên với arm cửa sổ một gold **bị phủ đủ nhưng không phải token đầu** có thể bị loại oan khỏi
-  mẫu số. Khi `chunks.jsonl` có trường phủ (ticket 02), `indexed_provisions` phải hợp cả các provision có phủ ≥ X. A0/A1
-  không bị ảnh hưởng.
+- **Lỗ hổng mẫu số — chỗ hỏng thật của phép so A0↔cửa sổ (QA 03/11/2026 bắt, tôi ghi sai phạm vi lần đầu):**
+  `indexed_provisions` (và do đó `unretrievable_golds` → `scored_golds`) chỉ thấy `provision_id` của chunk. `missing`
+  được tính **một lần cho cả lượt** từ artifact của lượt đó nên nó **không** thiên vị arm nào *trong* lượt; nhưng mỗi arm
+  chạy một lượt với artifact riêng ⇒ **hai lượt có mẫu số khác nhau**. Với cửa sổ trượt hợp lý, phần lớn provision không
+  bao giờ là token đầu của cửa sổ nên rất nhiều gold bị loại khỏi mẫu số: mô phỏng trên cây provision thật cho 144/247
+  gold của dev (cửa sổ ~1.100 ký tự) tới 215/247 (bước nhảy = cửa sổ). Hệ quả: cổng "ΔRecall@10 > 0" đang so hai mẫu số
+  khác nhau ⇒ **mất hiệu lực**. Ticket 02 phải: (i) `chunks.jsonl` mang bản đồ phủ; (ii) `indexed_provisions` hợp cả
+  provision có phủ ≥ X; (iii) chốt **một** X cho guard mẫu số, nếu không recall ở X = 1,0 và 0,5 có mẫu số khác nhau.
+  A0/A1 không bị ảnh hưởng (mỗi chunk một provision).
 - **3 chỗ ngoài đường eval (quyết định, không sửa):** (1) `embed_index.payload_of` giữ `provision_id`/`status` vô hướng —
   Qdrant payload chỉ lọc vô hướng, bản đồ phủ thuộc đường đo nên để ở `chunks.jsonl`; (2) `chunk_index.apply_status` giữ
   nguyên — luật cắt text của cửa sổ là việc của ticket 02; (3) `EvidenceChunk.provision_id: str` giữ nguyên — độ phủ
   không thuộc hợp đồng sản phẩm.
-- **Còn thiếu:** bất biến A0 + dev phải chạy lại đường đo trên Arch (Qdrant + dense thật) và so **từng chữ số** với
-  `artifacts/p6-pool/b2-pool20.json` (code cũ, chạy 03/11/2026, `config_hash` ghi trong tệp). Máy đang chạy lưới P6-06
-  nên chưa chạy được — **không tin số mới của RQ4 trước khi bất biến này xanh**.
+- **Bất biến A0 (đã xanh một phần, 03/11/2026):** `test_cli_parity_union_b2_b2s1_tren_devset` chạy **CLI thật** trên
+  `devset-v1+devset-v1-llm` (127 câu, Qdrant + dense thật, `b2` và `b2s1`) và so với số đã ghim ở P3-13 — xanh, tức đường
+  đo mới ra đúng số cũ. Bản đầy đủ 255 câu + `config_hash` vẫn phải chạy một lượt trên Arch và so với
+  `artifacts/p6-pool/b2-pool20.json` (code cũ, 03/11/2026); máy đang chạy lưới P6-06 nên để sau — **không tin số mới của
+  RQ4 trước khi lượt đó xanh**.
+- **`dedupe_provisions` KHÔNG khử theo `chunk_id`** dù ADR-0029 viết vậy: khử theo chunk_id phá bất biến A0 (MRR
+  0,1961 → 0,19599 trên test parity) vì A0 có provision bị cắt nhiều chunk. Đã ghi addendum ADR-0029 03/11/2026. Mục
+  hạng rỗng (`()`) **vẫn chiếm** suất hạng vì `recall_at_k` cắt theo chunk ⇒ ticket 02 phải lọc chúng lúc dựng rankings.
+- **`no_gold_found`** chỉ có nghĩa ở X = 1,0; `coverages` thiếu 1,0 thì trả danh sách rỗng thay vì gán nhãn "không trúng
+  gold nào" cho mọi câu (bug tiềm ẩn do QA bắt, có test).

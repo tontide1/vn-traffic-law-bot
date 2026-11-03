@@ -44,6 +44,11 @@ _MD_ROW = re.compile(r"^\|")
 _MD_SEP = re.compile(r"^\|[\s:|-]+\|$")
 
 # Một mục hạng = một chunk: các `(provision_id, độ phủ)` mà span của chunk phủ.
+# Không mang `chunk_id`: ADR-0029 viết "khử trùng theo `chunk_id`", nhưng A0 có
+# provision bị cắt nhiều chunk nên khử theo chunk_id phá bất biến "A0 tái lập được"
+# (test parity `test_cli_parity_union_b2_b2s1_tren_devset`: MRR 0,1961 → 0,19599).
+# Khử theo **vệt phủ** cho A0 đúng số cũ; với cửa sổ, hai mục cùng vệt phủ là hai
+# cửa sổ gần trùng nội dung.
 RankedItem = tuple[tuple[str, float], ...]
 
 
@@ -210,20 +215,32 @@ def _item_hits(
     """Một mục hạng có trúng `gold_id` không: (a) phủ ≥ X cùng nhánh, hoặc (b) span
     nằm trọn trong nhánh gold (ADR-0029). A0/A1 (một provision, phủ 1,0) cho kết quả
     **y hệt** `branch_hit`."""
+    # Sai số 1 ulp khi ticket 02 chia độ phủ bằng float: "phủ đủ" không được trượt
+    # ngưỡng 1,0 vì 0,9999999999999999.
     covered = any(
-        coverage >= min_coverage and branch_hit(pid, gold_id, parent_of)
+        coverage >= min_coverage - 1e-9 and branch_hit(pid, gold_id, parent_of)
         for pid, coverage in item
     )
     return covered or _span_in_branch(item, gold_id, parent_of)
 
 
 def dedupe_provisions(ranked: Sequence["RankedItem"]) -> list["RankedItem"]:
-    """Khử trùng **mục hạng** (một chunk) giữ thứ tự.
+    """Khử trùng mục hạng theo **vệt phủ**, giữ thứ tự.
 
-    A0/A1: mỗi mục một provision ⇒ khử trùng theo provision như trước (P3-09).
-    Cửa sổ trượt: hai mục trùng span là cùng chunk nên bị khử.
+    A0/A1: mỗi mục một tuple ⇒ khử theo provision y như trước (P3-09), nên số đã công bố
+    không đổi. Mục rỗng (chunk không phủ provision nào) **vẫn chiếm** suất hạng vì
+    `recall_at_k` cắt `ranked[:k]` theo chunk; harness phải lọc chúng lúc dựng rankings
+    nếu ticket 02 sinh ra chunk như vậy.
     """
-    return list(dict.fromkeys(tuple(item) for item in ranked))
+    out: list[RankedItem] = []
+    seen: set[RankedItem] = set()
+    for item in ranked:
+        key = tuple(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(key)
+    return out
 
 
 def recall_at_k(
@@ -365,8 +382,13 @@ def evaluate(
         )
         for key in keys
     }
+    # `no_gold_found` chỉ có nghĩa ở mức X = 1,0; `coverages` không chứa 1,0 thì không
+    # kết luận thay vì gán nhãn sai cho mọi câu.
+    primary = any(coverage >= 1.0 for coverage in coverages)
     no_gold = [
-        qid for qid, row in per_question.items() if row.get("max_recall", 0.0) == 0.0
+        qid
+        for qid, row in per_question.items()
+        if primary and row.get("max_recall", 0.0) == 0.0
     ]
     return {"per_question": per_question, "mean": mean, "no_gold_found": no_gold}
 

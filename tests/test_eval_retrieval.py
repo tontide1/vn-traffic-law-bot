@@ -15,6 +15,7 @@ import pytest
 
 from traffic_law_chatbot.retrieval.eval import (
     GoldQuestion,
+    RankedItem,
     branch_hit,
     evaluate,
     load_gold,
@@ -113,9 +114,13 @@ def test_load_gold_jsonl(tmp_path):
 # --- luật trúng gold (ADR-0013) ---------------------------------------------
 
 
+def _I(*covers: tuple[str, float], chunk: str = "") -> RankedItem:
+    return tuple(covers)
+
+
 def _R(*pids: str) -> list:
     """Hạng theo kiểu P6-01: mỗi mục là một chunk mang `(provision_id, phủ)`."""
-    return [((pid, 1.0),) for pid in pids]
+    return [_I((pid, 1.0)) for pid in pids]
 
 
 def test_branch_hit_nhan_chinh_no_to_tien_con_chau():
@@ -384,17 +389,21 @@ def test_do_phu_chon_nguong_va_span_trong_nhanh_gold():
     """
     gold = ("D:Điều2.Khoản1",)
     # (a) provision Điều 2 phủ 1,0 thì trúng; hạ phủ còn 0,4 thì trượt ở X=0,5.
-    assert recall_at_k([(("D:Điều2", 1.0),)], gold, PARENT, 1) == 1.0
-    assert recall_at_k([(("D:Điều2", 0.4),)], gold, PARENT, 1) == 0.0
-    assert recall_at_k([(("D:Điều2", 0.4),)], gold, PARENT, 1, min_coverage=0.5) == 0.0
-    assert recall_at_k([(("D:Điều2", 0.4),)], gold, PARENT, 1, min_coverage=0.4) == 1.0
+    assert recall_at_k([_I(("D:Điều2", 1.0))], gold, PARENT, 1) == 1.0
+    assert recall_at_k([_I(("D:Điều2", 0.4))], gold, PARENT, 1) == 0.0
+    assert recall_at_k([_I(("D:Điều2", 0.4))], gold, PARENT, 1, min_coverage=0.5) == 0.0
+    assert recall_at_k([_I(("D:Điều2", 0.4))], gold, PARENT, 1, min_coverage=0.4) == 1.0
     # (b) gold cấp Điều: chunk nằm sâu trong Khoản (phủ thấp từng Điểm) vẫn trúng.
     dieu = ("D:Điều1",)
-    sau_khoan = [(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều1.Khoản1.Điểmb", 0.3))]
+    sau_khoan = [
+        _I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều1.Khoản1.Điểmb", 0.3))
+    ]
     assert recall_at_k(sau_khoan, dieu, PARENT, 1, min_coverage=1.0) == 1.0
     assert reciprocal_rank(sau_khoan, dieu, PARENT) == 1.0
     # Mục có một provision ngoài nhánh ⇒ span KHÔNG nằm trọn trong gold ⇒ trượt.
-    lan_sang_nhanh_khac = [(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều9", 0.3))]
+    lan_sang_nhanh_khac = [
+        _I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều9", 0.3))
+    ]
     assert recall_at_k(lan_sang_nhanh_khac, dieu, PARENT, 1) == 0.0
 
 
@@ -427,7 +436,7 @@ def test_muc_a0_mot_provision_phu_1_tra_dung_luat_cu():
 def test_evaluate_bao_ca_hai_muc_phu():
     """P6-01: `evaluate()` mặc định báo X = 1,0 (metric chính) **và** X = 0,5."""
     golds = {"q": ("D:Điều2.Khoản1",)}
-    rankings = {"q": [(("D:Điều2", 0.6),)]}
+    rankings = {"q": [_I(("D:Điều2", 0.6))]}
     row = evaluate(rankings, golds, PARENT, ks=(1,))["per_question"]["q"]
     assert row["recall@1"] == 0.0  # X = 1,0: chưa phủ đủ
     assert row["recall@1@0.5"] == 1.0  # X = 0,5: đủ
@@ -442,6 +451,29 @@ def test_evaluate_bao_ca_hai_muc_phu():
         "max_recall",
         "max_recall@0.5",
     }
+
+
+def test_no_gold_found_khong_gan_nhan_khi_thieu_muc_1_0():
+    """`no_gold_found` chỉ có nghĩa ở X = 1,0; thiếu mức đó thì không kết luận (QA P6-01
+    bắt: `row.get("max_recall", 0.0)` gán nhãn mọi câu là "không trúng gold nào")."""
+    golds = {"q": ("D:Điều2.Khoản1",)}
+    rankings = {"q": [_I(("D:Điều9", 1.0))]}
+    out = evaluate(rankings, golds, PARENT, ks=(1,), coverages=(0.5,))
+    assert out["no_gold_found"] == []
+    # Có mức 1,0 thì vẫn báo đúng câu trượt.
+    out = evaluate(rankings, golds, PARENT, ks=(1,))
+    assert out["no_gold_found"] == ["q"]
+
+
+def test_muc_rong_van_chiem_suat_hang_theo_chunk():
+    """Chunk không phủ provision nào vẫn là một chunk trong `k` (ADR-0029: cắt theo
+    chunk); harness phải lọc chúng lúc dựng rankings nếu arm sinh ra."""
+    gold = ("D:Điều1",)
+    ranked = [(), _I(("D:Điều1", 1.0))]
+    assert recall_at_k(ranked, gold, PARENT, 1) == 0.0
+    assert recall_at_k(ranked, gold, PARENT, 2) == 1.0
+    # MRR/nDCG: mục rỗng chiếm hạng 1, gold ở hạng 2.
+    assert reciprocal_rank(ranked, gold, PARENT) == pytest.approx(0.5)
 
 
 def test_load_gold_nhan_dinh_dang_dev_set(tmp_path):

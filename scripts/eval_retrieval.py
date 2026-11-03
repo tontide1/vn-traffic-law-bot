@@ -358,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         f" | rrf-k={args.rrf_k}"
     )
 
-    rankings: dict[str, dict[str, list[str]]] = {}
+    rankings: dict[str, dict[str, list[E.RankedItem]]] = {}
     configs: dict[str, str] = {}
     results: dict[str, dict] = {}
     latencies: dict[str, dict[str, float]] = {}
