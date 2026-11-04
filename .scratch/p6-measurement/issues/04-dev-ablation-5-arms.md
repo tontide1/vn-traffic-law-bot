@@ -100,7 +100,6 @@ Recall của arm cửa sổ** vì chưa dựng collection.
 lưu trace). Kết luận RQ4 vẫn phải chờ bước sau.
 
 ### 04/11/2026 — Ghi TRƯỚC lượt đo đầu: mẫu số vẫn lệch giữa arm (đóng băng sau mục này)
-
 QA P6-04 bắt; tôi **đo lại bằng `indexed_provisions` + `unretrievable_golds` + `scored_golds`** trên đúng
 6 tệp dev, không chép số báo cáo. Đơn vị ghi rõ: **gold tuple** (mỗi câu giữ danh sách gold) và **gold
 provision duy nhất**.
@@ -128,5 +127,27 @@ provision duy nhất**.
 - **NIT (không sửa):** `_chunk_span`/`_coverage` trong `eval_retrieval.py` trùng ý với
   `build_window_artifacts.py` nhưng khác chữ ký/kiểu lỗi; giữ tách để harness không import script dựng
   artifact — nếu đổi công thức phủ phải sửa **cả hai** và chạy lại test.
+
+### 04/11/2026 — Chủ dự án chốt: ÉP MẪU SỐ CHUNG cho bảng RQ4 (đóng băng, ghi trước lượt đo đầu)
+
+Mục ngay trên ghi nhận mẫu số lệch; chủ dự án đã chốt **không giữ cách đó** cho bảng RQ4. Từ đây, mọi số
+RQ4 dùng **một** mẫu số cho cả năm arm:
+
+- **Loại khỏi MỌI arm:** câu `devset-v1-llm-addr:4` cùng gold `151/2024/NĐ-CP:Điều25.Khoản1` ⇒ **255 câu /
+  334 gold tuple / 237 provision gold duy nhất** cho A0, A1, A2, A3, A3b.
+- **Cách làm (phải xong trước lượt đo đầu):** thêm cờ `--drop-gold <qid>:<provision_id>` (lặp được) vào
+  `scripts/eval_retrieval.py`, áp **sau** `scored_golds`; câu hết gold thì loại hẳn (luật `scored_golds`
+  sẵn có). Cờ này **không** được dùng cho RQ1/RQ2/RQ3 — số đã công bố của các RQ đó giữ nguyên.
+- **Lệnh đăng ký cho bảng RQ4:** `--drop-gold devset-v1-llm-addr:4:151/2024/NĐ-CP:Điều25.Khoản1` trên
+  cùng 6 tệp dev. Bảng phải ghi rõ mẫu số 255/334/237 và việc loại câu này.
+- **Đây là lệch so với ADR-0013** (luật "bỏ gold không thể trúng **theo từng** arm"): cần **addendum
+  ADR-0013** ghi phép so nhiều arm phải cùng mẫu số, và ghi rõ ngoại lệ này **chỉ** cho bảng RQ4. Chưa
+  viết addendum ⇒ chưa được chạy lượt đo RQ4 nào.
+- **Giữ nguyên, KHÔNG sửa** ở bảng RQ4:
+  - `paired_bootstrap` vốn ghép theo giao `qid`; với mẫu số chung thì giao = toàn bộ 255 câu.
+  - A3b vẫn chỉ phủ tối đa **0,613** ở `236/2026/NĐ-CP:Điều6` ⇒ **không trúng được ở X=1,0** dù vẫn nằm
+    trong mẫu số. Ghi chú ngay dưới bảng: A3b bị phạt ở metric chính, không phải lỗi retriever.
+  - Báo **cả** X=1,0 và X=0,5 như ADR-0029; A3b trúng gold đó ở X=0,5.
+
 
 
