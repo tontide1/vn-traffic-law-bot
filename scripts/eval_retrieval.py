@@ -25,6 +25,10 @@ này. Mọi kết quả in kèm **mã Bản corpus** (ADR-0009).
 Gold **không thể trúng** (không chunk nào cùng nhánh trong index: bãi bỏ/annex/
 `index = false`) bị loại khỏi mẫu số Recall/MRR/nDCG (ADR-0013, addendum
 12/10/2026); danh sách in ra và ghi ở `excluded_unretrievable` trong `--out`.
+
+Cờ `--drop-gold <qid> <provision_id>` (lặp được, mỗi lần hai tham số) bỏ thêm gold
+đăng ký trước **sau** luật trên để ép mẫu số chung giữa các arm — **chỉ** cho bảng
+RQ4 (ADR-0013 addendum 04/11/2026), cấm dùng cho RQ1/RQ2/RQ3.
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ from traffic_law_chatbot.retrieval.retriever import Query, Retriever, VARIANTS
 
 __all__ = [
     "corpus_meta",
+    "drop_golds",
     "rerank_base",
     "via_retriever",
 ]
@@ -300,6 +305,26 @@ def scored_golds(
     return out
 
 
+def drop_golds(
+    golds: dict[str, list[str]], pairs: list[tuple[str, str]]
+) -> dict[str, list[str]]:
+    """Bỏ gold đăng ký trước khỏi **đúng** câu, sau `scored_golds`; câu hết gold bị
+    loại hẳn (ADR-0013 addendum 04/11/2026, ngoại lệ chỉ cho bảng RQ4).
+
+    Mỗi lần hai tham số `<qid> <provision_id>` vì cả hai đều chứa `:`, ghép một chuỗi
+    thì không parse chắc chắn được.
+    """
+    dropped: dict[str, set[str]] = {}
+    for qid, provision_id in pairs:
+        dropped.setdefault(qid, set()).add(provision_id)
+    out: dict[str, list[str]] = {}
+    for qid, kept in golds.items():
+        rest = [g for g in kept if g not in dropped.get(qid, ())]
+        if rest:
+            out[qid] = rest
+    return out
+
+
 def _print_metrics(
     name: str,
     result: dict,
@@ -391,6 +416,16 @@ def main(argv: list[str] | None = None) -> int:
         default=0,
         help="ghi đè pool hybrid mỗi nguồn (0 = theo cấu hình) — lưới RQ2",
     )
+    parser.add_argument(
+        "--drop-gold",
+        action="append",
+        nargs=2,
+        metavar=("QID", "PROVISION_ID"),
+        default=[],
+        help="bỏ gold <provision_id> của câu <qid> khỏi mẫu số, áp sau luật gold "
+        "không thể trúng (lặp được) — ép mẫu số chung giữa các arm, CHỈ cho bảng "
+        "RQ4 (ADR-0013 addendum 04/11/2026)",
+    )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
     args = parser.parse_args(argv)
 
@@ -404,15 +439,28 @@ def main(argv: list[str] | None = None) -> int:
     if not questions:
         raise SystemExit(f"gold rỗng: {args.gold}")
 
+    # Bắt lỗi gõ trước khi đo: cặp `--drop-gold` phải trỏ đúng một gold của câu (kiểm
+    # trên gold đã nạp, vì `scored_golds` có thể đã bỏ gold đó ở arm đang chạy).
+    if args.drop_gold:
+        known = {q.qid: set(q.golds) for q in questions}
+        for qid, provision_id in args.drop_gold:
+            if provision_id not in known.get(qid, ()):
+                raise SystemExit(
+                    f"--drop-gold: câu {qid!r} không có gold {provision_id!r}"
+                )
+
     rows, code = corpus_meta(args.artifacts)
     parent_of = {row["id"]: row.get("parent") for row in rows if row.get("id")}
     missing = unretrievable_golds(
         questions, indexed_provisions(args.artifacts), parent_of
     )
     golds = scored_golds(questions, missing)
+    if args.drop_gold:
+        golds = drop_golds(golds, args.drop_gold)
     if not golds:
         raise SystemExit(
-            f"không còn câu nào để đo: mọi gold của {args.gold} đều không thể trúng"
+            f"không còn câu nào để đo: mọi gold của {args.gold} đều "
+            + ("bị --drop-gold loại" if args.drop_gold else "không thể trúng")
         )
     n_loaded = len(questions)
     questions = [q for q in questions if q.qid in golds]
@@ -435,6 +483,17 @@ def main(argv: list[str] | None = None) -> int:
         f"biến thể: {args.variant} | k={ks} | baseline={args.baseline}"
         f" | rrf-k={args.rrf_k}"
     )
+    if args.drop_gold:
+        gold_tuples = sum(len(v) for v in golds.values())
+        unique_golds = len({g for v in golds.values() for g in v})
+        print(
+            "drop-gold (mẫu số chung, CHỈ bảng RQ4 — ADR-0013 addendum 04/11/2026): "
+            + ", ".join(f"{qid}:{pid}" for qid, pid in args.drop_gold)
+        )
+        print(
+            f"  mẫu số: {len(questions)} câu / {gold_tuples} gold tuple / "
+            f"{unique_golds} provision gold duy nhất"
+        )
 
     rankings: dict[str, dict[str, list[E.RankedItem]]] = {}
     configs: dict[str, str] = {}
@@ -494,31 +553,34 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.out:
+        payload = {
+            "corpus": code,
+            "gold": str(args.gold),
+            "subset": subset,
+            "gold_is_draft": draft,
+            "questions": n_loaded,
+            "questions_scored": len(questions),
+            "excluded_unretrievable": missing,
+            "k": ks,
+            "bootstrap": args.bootstrap,
+            "configs": configs,
+            "results": {n: r["mean"] for n, r in results.items()},
+            # Ticket P3-18: điểm **từng câu** + tầng + độ trễ ms, đủ để cắt số
+            # theo tầng sau **một** lần chạy. Chỉ thêm khoá, không đổi
+            # `results`/`configs` của bất kỳ lần chạy nào trước đó.
+            "tiers": {q.qid: q.tier for q in questions},
+            "per_question": {n: r["per_question"] for n, r in results.items()},
+            "latency_ms": latencies,
+        }
+        # Không có cờ ⇒ tệp JSON y hệt lần chạy trước (không thêm khoá nào).
+        if args.drop_gold:
+            payload |= {
+                "drop_gold": [f"{qid}:{pid}" for qid, pid in args.drop_gold],
+                "gold_tuples": gold_tuples,
+                "unique_gold_provisions": unique_golds,
+            }
         args.out.write_text(
-            json.dumps(
-                {
-                    "corpus": code,
-                    "gold": str(args.gold),
-                    "subset": subset,
-                    "gold_is_draft": draft,
-                    "questions": n_loaded,
-                    "questions_scored": len(questions),
-                    "excluded_unretrievable": missing,
-                    "k": ks,
-                    "bootstrap": args.bootstrap,
-                    "configs": configs,
-                    "results": {n: r["mean"] for n, r in results.items()},
-                    # Ticket P3-18: điểm **từng câu** + tầng + độ trễ ms, đủ để cắt số
-                    # theo tầng sau **một** lần chạy. Chỉ thêm khoá, không đổi
-                    # `results`/`configs` của bất kỳ lần chạy nào trước đó.
-                    "tiers": {q.qid: q.tier for q in questions},
-                    "per_question": {n: r["per_question"] for n, r in results.items()},
-                    "latency_ms": latencies,
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         print(f"đã ghi {args.out}")
     return 0

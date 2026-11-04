@@ -889,3 +889,113 @@ def test_harness_doc_parts_va_truyen_cau_hoi_con(tmp_path):
         "hành vi đua xe trái phép bị phạt thế nào",
     )
     assert rankings["ghep"] and rankings["don"]
+
+
+def test_cli_drop_gold_bo_gold_va_loai_cau_het_gold(tmp_path, capsys):
+    """ADR-0013 addendum 04/11/2026 (chỉ bảng RQ4): `--drop-gold <qid> <provision_id>`
+    bỏ gold khỏi **đúng** câu sau luật gold không thể trúng, câu hết gold rời mẫu số;
+    không cờ thì kết quả y hệt lần chạy trước (không thêm khoá nào)."""
+    other = "58/VBHN-BXD@2026-07-02#p1:Điều21"
+    gold = tmp_path / "gold-drop.jsonl"
+    # Câu 1 hai gold: chỉ gold 301/2025 trúng trong top 10 ⇒ Recall@10 = 0,5. Câu 2 một
+    # gold `other` ⇒ bỏ nó thì câu 2 hết gold.
+    _write_gold(
+        gold,
+        [
+            {
+                "qid": "1",
+                "question": "lệ phí bảo trì kết cấu hạ tầng nội bộ",
+                "gold": ["301/2025/NĐ-CP:Điều2.Khoản1", other],
+            },
+            {
+                "qid": "2",
+                "question": "thời hạn kiểm định xe ô tô chở người",
+                "gold": [other],
+            },
+        ],
+    )
+    args = [
+        "--gold",
+        str(gold),
+        "--artifacts",
+        "tests/fixtures/p3-artifacts",
+        "--variant",
+        "b0",
+        "--k",
+        "10",
+    ]
+    module = _cli_module()
+    base_path = tmp_path / "base.json"
+    assert module.main([*args, "--out", str(base_path)]) == 0
+    again_path = tmp_path / "again.json"
+    assert module.main([*args, "--out", str(again_path)]) == 0
+    base = json.loads(base_path.read_text(encoding="utf-8"))
+    # Chỉ `latency_ms` là số đo đồng hồ tường từng lần chạy, phần còn lại phải trùng.
+    assert base | {"latency_ms": {}} == json.loads(
+        again_path.read_text(encoding="utf-8")
+    ) | {"latency_ms": {}}
+    assert "drop_gold" not in base and "gold_tuples" not in base
+    assert base["questions_scored"] == 2
+    assert base["results"]["b0"]["recall@10"] == pytest.approx(0.75)
+
+    out_path = tmp_path / "dropped.json"
+    assert (
+        module.main(
+            [
+                *args,
+                "--drop-gold",
+                "1",
+                other,
+                "--drop-gold",
+                "2",
+                other,
+                "--out",
+                str(out_path),
+            ]
+        )
+        == 0
+    )
+    printed = capsys.readouterr().out
+    assert "mẫu số: 1 câu / 1 gold tuple / 1 provision gold duy nhất" in printed
+    dropped = json.loads(out_path.read_text(encoding="utf-8"))
+    assert dropped["drop_gold"] == [f"1:{other}", f"2:{other}"]
+    assert dropped["questions_scored"] == 1
+    assert dropped["gold_tuples"] == 1
+    assert dropped["unique_gold_provisions"] == 1
+    assert set(dropped["per_question"]["b0"]) == {"1"}
+    assert set(dropped["tiers"]) == {"1"}
+    # Câu 1 chỉ còn gold trúng ⇒ Recall@10 lên 1,0: gold bị bỏ đúng ở câu đó.
+    assert dropped["results"]["b0"]["recall@10"] == pytest.approx(1.0)
+    # Phần còn lại của lần chạy không đổi (cờ chỉ đụng mẫu số).
+    for key in (
+        "corpus",
+        "gold",
+        "subset",
+        "gold_is_draft",
+        "questions",
+        "excluded_unretrievable",
+        "k",
+        "bootstrap",
+        "configs",
+    ):
+        assert dropped[key] == base[key]
+
+
+def test_cli_drop_gold_tu_choi_cap_khong_ton_tai(tmp_path):
+    """Cặp `--drop-gold` gõ sai phải nổ, không im lặng đo sai mẫu số."""
+    gold = tmp_path / "gold-drop-typo.jsonl"
+    _write_gold(gold, [{"qid": "1", "question": Q_DEN_DO, "gold": [REACHABLE]}])
+    with pytest.raises(SystemExit, match="không có gold"):
+        _cli_module().main(
+            [
+                "--gold",
+                str(gold),
+                "--artifacts",
+                "tests/fixtures/p3-artifacts",
+                "--variant",
+                "b0",
+                "--drop-gold",
+                "1",
+                "168/2024/NĐ-CP:Điều1",
+            ]
+        )
