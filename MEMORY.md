@@ -70,6 +70,8 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 - Chi phí một lượt ở dự án này do **prompt Bằng chứng** chi phối (~4 000 token), không do thinking: hạ `low` → `none` chỉ rẻ hơn 14 % ($0,00058 → $0,00050/câu) trong khi p50 từ 12,4 s xuống 4,7 s. Muốn giảm tiền thì giảm số chunk, không phải tắt thinking (31/10/2026).
 - Câu trả lời đúng chuỗi cố định `Kết luận: không tìm thấy căn cứ` (prompt quy định khi không chunk nào liên quan) có `status="answer"` ⇒ **không** vào cột `từ chối` và bị loại khỏi `cite P` (câu không trích dẫn); nó chỉ hiện một phần ở `cite R`. Đừng đọc bảng metric của harness là đã phủ hết kiểu hỏng "model bỏ cuộc": phải đọc định tính hoặc đếm riêng chuỗi đó (31/10/2026, ticket 06). Đếm lại **được** từ JSON cũ mà không tốn API: ở chế độ `g1`, cổng lớp 3 bảo đảm "có `[n]` hợp lệ **hoặc** câu cố định" nên `status="answer"` + `cited=[]` chính là bỏ cuộc (đo được `none` 6/30, `low` 1/30, `high`/`max` 2/30) — phép suy này chỉ đúng khi có cổng, đừng áp cho `g0`.
 
+- **Worktree mới = `uv sync --all-extras`, không phải `uv sync`.** `uv sync` trơn thiếu `qdrant_client`/`sentence_transformers`, bước `dense` **hạ cấp im lặng** (`degraded: True`, `dense candidates 0`) và `b2` cho ra đúng số của `b0` (0,3725 → 0,3941 ở R@5) — đọc như thể đường đo mới sai. Trước khi tin bất kỳ số truy hồi nào: kiểm `degraded == False` và `dense candidates > 0`. Lưới P6-06 (04/11/2026) suýt bị đọc nhầm vì đúng lý do này.
+
 ## Conventions
 
 - Chạy Python qua `uv run`. Fine-tune reranker (R3) chạy trên Kaggle; nhúng, Qdrant, rerank và đo hybrid chạy trên máy Arch; Ubuntu chỉ việc nhẹ và test nhắm đích (AGENTS.md, HANDOFF §7).
