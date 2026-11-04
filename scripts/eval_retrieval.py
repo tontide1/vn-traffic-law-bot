@@ -220,6 +220,17 @@ def via_retriever(
             for evidence in evidences.values()
         )
         print(f"  S1 phân giải: {dict(counts)}")
+    # Cổng đo của lưới RQ4: số câu phải hạ cấp dense (0 mới đọc được số) và số ứng
+    # viên dense thực nhận — không in thì một lượt OOM sẽ lặng lẽ rơi về b0.
+    if "dense" in config.steps:
+        degraded = sum(1 for e in evidences.values() if e.degraded)
+        candidates = Counter(
+            e.trace["steps"]["dense"].get("candidates", 0) for e in evidences.values()
+        )
+        print(
+            f"  dense: hạ cấp {degraded}/{len(evidences)} câu, "
+            f"ứng viên {dict(candidates)}"
+        )
     # Nạp một lần: arm cửa sổ mang độ phủ trong `chunks.jsonl`; A0/A1 không có.
     spans_by_chunk = _span_map(artifacts)
     rankings = {
