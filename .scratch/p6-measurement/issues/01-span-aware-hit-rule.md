@@ -40,7 +40,7 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
 
 - [x] `evaluate()` nhận hạng list-of-list; `X` chọn được, mặc định 1,0 và báo thêm 0,5
 - [x] Test ở biên `evaluate()`: (a) mục phủ 2 provision với X=1,0 vs 0,5; (b) gold cấp Điều có span nằm trọn trong Khoản vẫn trúng; (c) dạng A0 (một tuple, phủ 1,0) ra đúng số của luật cũ
-- [ ] Bất biến A0 + dev: số cũ tái lập **từng chữ số** → Comments kèm `config_hash` và ngày chạy (**chờ GPU** — P6-06 đang chiếm máy)
+- [x] Bất biến A0 + dev: số cũ tái lập **từng chữ số** → Comments kèm `config_hash` và ngày chạy
 - [x] Đã rà đủ 9 chỗ quyết định mẫu số; 3 chỗ ngoài đường eval có quyết định + lý do trong Comments
 - [x] Diff `retriever.py` rỗng (sản phẩm không đổi)
 
@@ -85,7 +85,11 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
   Qdrant payload chỉ lọc vô hướng, bản đồ phủ thuộc đường đo nên để ở `chunks.jsonl`; (2) `chunk_index.apply_status` giữ
   nguyên — luật cắt text của cửa sổ là việc của ticket 02; (3) `EvidenceChunk.provision_id: str` giữ nguyên — độ phủ
   không thuộc hợp đồng sản phẩm.
-- **Bất biến A0 (đã xanh một phần, 03/11/2026):** `test_cli_parity_union_b2_b2s1_tren_devset` chạy **CLI thật** trên
+- **Bất biến A0 — XANH ĐẦY ĐỦ (04/11/2026, Arch, Qdrant `traffic_law_chunks` 3.190 điểm):** chạy
+  `scripts/eval_retrieval.py --gold <6 tệp dev> --variant b2 --k 5,10` bằng code của nhánh này trên **255 câu**:
+  `recall@5 0,3725 / recall@10 0,4667 / mrr 0,3149 / ndcg@10 0,3402`, `config_hash da7cd78817744376`. So **từng chữ số**
+  với `artifacts/p6-pool/b2-pool20.json` (code cũ, 03/11/2026): 255 câu × 5 key, **lệch 0**; chỉ thêm 5 key `@0.5`.
+  Bản trước đó: `test_cli_parity_union_b2_b2s1_tren_devset` chạy **CLI thật** trên
   `devset-v1+devset-v1-llm` (127 câu, Qdrant + dense thật, `b2` và `b2s1`) và so với số đã ghim ở P3-13 — xanh, tức đường
   đo mới ra đúng số cũ. Bản đầy đủ 255 câu + `config_hash` vẫn phải chạy một lượt trên Arch và so với
   `artifacts/p6-pool/b2-pool20.json` (code cũ, 03/11/2026); máy đang chạy lưới P6-06 nên để sau — **không tin số mới của
@@ -95,3 +99,7 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
   hạng rỗng (`()`) **vẫn chiếm** suất hạng vì `recall_at_k` cắt theo chunk ⇒ ticket 02 phải lọc chúng lúc dựng rankings.
 - **`no_gold_found`** chỉ có nghĩa ở X = 1,0; `coverages` thiếu 1,0 thì trả danh sách rỗng thay vì gán nhãn "không trúng
   gold nào" cho mọi câu (bug tiềm ẩn do QA bắt, có test).
+- **Sự cố khi chạy lại (ghi để không lặp):** worktree mới `uv sync` (không `--all-extras`) thiếu `qdrant_client`, bước
+  `dense` **hạ cấp im lặng** (`degraded: True`, `dense candidates 0`) và `b2` cho ra đúng số của `b0` (0,3941/0,4765) —
+  dễ tưởng là đường đo mới sai. `--all-extras` rồi chạy lại thì khớp. Khi so số đường đo, luôn kiểm `degraded` và
+  `dense candidates > 0` trước khi kết luận.
