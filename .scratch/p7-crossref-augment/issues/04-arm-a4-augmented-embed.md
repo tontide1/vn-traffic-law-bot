@@ -43,8 +43,8 @@ y hệt A0, không lặp lại lỗ hổng mẫu số của addendum ADR-0029 03
 **Lệnh dự kiến:**
 
 ```
-uv run python -m traffic_law_chatbot.retrieval.embed_index index \
-  --artifacts docs/corpus/artifacts --collection a4 --recreate --with-ref-text
+uv run python -m traffic_law_chatbot.retrieval.embed_index \
+  --artifacts docs/corpus/artifacts --collection a4 index --recreate --with-ref-text
 uv run python scripts/eval_retrieval.py --gold <6 tệp dev> --variant b2 --group \
   --collection a4 --artifacts docs/corpus/artifacts
 ```
