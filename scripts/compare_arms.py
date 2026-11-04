@@ -84,6 +84,11 @@ def main(argv: list[str] | None = None) -> int:
             key = f"recall@{max(run['k'])}"
             run["scores"] = {
                 q: {"recall@k_arm": row[key]}
+                | (
+                    {"recall@k_arm@0.5": row[f"{key}@0.5"]}
+                    if f"{key}@0.5" in row
+                    else {}
+                )
                 | {
                     m: v
                     for m, v in row.items()
