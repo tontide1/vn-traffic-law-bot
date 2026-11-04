@@ -26,3 +26,25 @@ cấu hình của ticket 04 đã đóng băng. Không tune trên gold, không l�
 **Status:** needs-triage
 
 ## Comments
+
+### 05/11/2026 — ĐĂNG KÝ TRƯỚC lượt chạy gold (SA ghi **trước** khi chạy, không sửa sau)
+
+Gold-100 cũng lệch mẫu số giữa arm y như bảng dev: A0 tự loại **5** gold không thể trúng (95 câu / 130 tuple / 118
+provision) trong khi A2/A3/A3b chỉ loại 2 (98/133/121). Áp đúng nguyên tắc addendum ADR-0013 04/11/2026 (phép so nhiều arm
+phải cùng mẫu số), **chỉ** cho bảng RQ4:
+
+- **Drop chung cho CẢ 5 arm** — hợp của các gold không thể trúng, đúng 5 cặp đã ghi ở addendum ADR-0013 12/10/2026:
+  ```
+  --drop-gold 55 151/2024/NĐ-CP:Điều18
+  --drop-gold 56 151/2024/NĐ-CP:Điều8
+  --drop-gold 96 72/2024/TT-BCA:Điều5.Khoản3.Điểmb
+  --drop-gold 97 151/2024/NĐ-CP:Điều12.Khoản3
+  --drop-gold 98 151/2024/NĐ-CP:Điều25.Khoản1
+  ```
+- **Mẫu số chung:** **95 câu / 130 gold tuple / 118 provision gold duy nhất** cho A0, A1, A2, A3, A3b. Lệch ⇒ bỏ số, không đọc.
+- **Mốc kiểm A0 (không cần cờ vẫn phải ra đúng số này):** `artifacts/p3-ablation/gold-100.json` `results.b2` =
+  `recall@10 0.7000`, `recall@5 0.6000`, `mrr 0.5362`, `ndcg@10 0.5488`, `questions_scored 95`, `config_hash da7cd78817744376`.
+  Lượt gold mới phải trùng **từng bit** với tệp đó (trừ `latency_ms`) — lệch là dừng.
+- Hai ngân sách như bảng dev: `--k 5,10` (N=10) và `--k <k_arm>` (equal-token; k_arm 12/7/5/5/5). Cột equal-token báo
+  `Recall@k_arm`.
+- Vẫn là **một lượt duy nhất** trên gold (ADR-0009). Không tune, không chạy lại để chọn tham số.
