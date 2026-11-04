@@ -10,6 +10,7 @@ import importlib.util
 import json
 import math
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -235,7 +236,6 @@ def test_bootstrap_bo_qua_cau_khong_co_o_ca_hai():
     assert out["samples"] == 0 and out["diff"] == 0.0
 
 
-
 def test_rrf_fuse_cong_diem_theo_hang():
     b0 = {"q1": ["A", "B"]}
     b1 = {"q1": ["B", "C"]}
@@ -395,15 +395,11 @@ def test_do_phu_chon_nguong_va_span_trong_nhanh_gold():
     assert recall_at_k([_I(("D:Điều2", 0.4))], gold, PARENT, 1, min_coverage=0.4) == 1.0
     # (b) gold cấp Điều: chunk nằm sâu trong Khoản (phủ thấp từng Điểm) vẫn trúng.
     dieu = ("D:Điều1",)
-    sau_khoan = [
-        _I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều1.Khoản1.Điểmb", 0.3))
-    ]
+    sau_khoan = [_I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều1.Khoản1.Điểmb", 0.3))]
     assert recall_at_k(sau_khoan, dieu, PARENT, 1, min_coverage=1.0) == 1.0
     assert reciprocal_rank(sau_khoan, dieu, PARENT) == 1.0
     # Mục có một provision ngoài nhánh ⇒ span KHÔNG nằm trọn trong gold ⇒ trượt.
-    lan_sang_nhanh_khac = [
-        _I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều9", 0.3))
-    ]
+    lan_sang_nhanh_khac = [_I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều9", 0.3))]
     assert recall_at_k(lan_sang_nhanh_khac, dieu, PARENT, 1) == 0.0
 
 
@@ -713,6 +709,88 @@ def test_via_retriever_truyen_co_luoi_xuong_cau_hinh():
     assert seen["config"].pool == VARIANTS["b0"].pool
 
 
+def _window_chunk(chunk_id: str, provision_id: str, spans: list[list]) -> dict:
+    """Một dòng `chunks.jsonl` của arm cửa sổ (đủ trường để `read_chunks` đọc)."""
+    return {
+        "corpus": "2026-10-08@bfc575b04422",
+        "chunk_id": chunk_id,
+        "provision_id": provision_id,
+        "provision_spans": spans,
+    }
+
+
+def _write_chunks(path, rows):
+    path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+
+def test_via_retriever_dung_do_phu_tu_provision_spans(tmp_path, monkeypatch):
+    """P6-04 bước 0: chunk cửa sổ dựng `RankedItem` từ độ phủ, không phải
+    `(provision_id, 1.0)`; chunk A0/A1 (không có spans) giữ nguyên đường cũ."""
+    _write_chunks(
+        tmp_path / "chunks.jsonl",
+        [
+            _window_chunk(
+                "D:w100-300",
+                "D:Điều1",
+                [["D:Điều1", 0, 250], ["D:Điều1.Khoản1.Điểma", 200, 300]],
+            ),
+            {
+                "corpus": "2026-10-08@bfc575b04422",
+                "chunk_id": "D:Điều2",
+                "provision_id": "D:Điều2",
+            },
+        ],
+    )
+    harness = _cli_module()
+    evidence = SimpleNamespace(
+        chunks=[
+            SimpleNamespace(chunk_id="D:w100-300", provision_id="D:Điều1"),
+            SimpleNamespace(chunk_id="D:Điều2", provision_id="D:Điều2"),
+        ],
+        trace={"steps": {}},
+    )
+
+    class FakeRetriever:
+        def search(self, query, config=None):
+            return evidence
+
+    monkeypatch.setattr(
+        harness.Retriever, "build", staticmethod(lambda *a, **k: FakeRetriever())
+    )
+    question = GoldQuestion(
+        qid="1", question="x", tier="L1", doc_id="D", golds=("D:Điều1",)
+    )
+    rankings, _, _ = harness.via_retriever([question], tmp_path, "b0", budget=10)
+    item = rankings["1"][0]
+    assert len(item) >= 2
+    assert all(0 < coverage <= 1 for _, coverage in item)
+    assert min(coverage for _, coverage in item) < 1.0
+    assert rankings["1"][1] == (("D:Điều2", 1.0),)
+
+
+def test_indexed_provisions_dung_guard_phu_0_5_cho_cua_so(tmp_path):
+    """P6-04 bước 0: mẫu số của arm cửa sổ hợp provision phủ ≥ 0,5; provision chỉ
+    chạm một phần nhỏ bị loại, còn chunk A0/A1 giữ nguyên `provision_id`."""
+    _write_chunks(
+        tmp_path / "chunks.jsonl",
+        [
+            _window_chunk("D:w0-100", "D:Điều1", [["D:Điều1", 0, 100]]),
+            _window_chunk(
+                "D:w100-200", "D:Điều1.Khoản1", [["D:Điều1.Khoản1", 100, 400]]
+            ),
+            {
+                "corpus": "2026-10-08@bfc575b04422",
+                "chunk_id": "D:Điều2",
+                "provision_id": "D:Điều2",
+            },
+        ],
+    )
+    assert _cli_module().indexed_provisions(tmp_path) == {"D:Điều1", "D:Điều2"}
+
+
 def test_cli_out_ghi_per_question_tang_va_do_tre(tmp_path):
     """Ticket P3-18: `--out` ghi điểm **từng câu** + tầng + độ trễ ms (đủ để cắt số
     theo tầng sau một lần chạy); `results` (trung bình) giữ nguyên."""
@@ -795,8 +873,11 @@ def test_harness_doc_parts_va_truyen_cau_hoi_con(tmp_path):
     try:
         questions = harness.E.load_gold(gold)
         rankings, _, _ = harness.via_retriever(
-            questions, Path("tests/fixtures/p3-artifacts"), "b0",
-            budget=10, gold=gold,
+            questions,
+            Path("tests/fixtures/p3-artifacts"),
+            "b0",
+            budget=10,
+            gold=gold,
         )
     finally:
         harness.Retriever.search = real_search
