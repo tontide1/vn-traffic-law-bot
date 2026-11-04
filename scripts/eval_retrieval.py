@@ -168,7 +168,7 @@ def via_retriever(
         )
         print(f"  S1 phân giải: {dict(counts)}")
     rankings = {
-        qid: [chunk.provision_id for chunk in evidence.chunks]
+        qid: [((chunk.provision_id, 1.0),) for chunk in evidence.chunks]
         for qid, evidence in evidences.items()
     }
     # Độ trễ từng câu = tổng `ms` các bước trong vết (không tính lúc dựng bộ truy hồi).
@@ -368,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
         f" | rrf-k={args.rrf_k}"
     )
 
-    rankings: dict[str, dict[str, list[str]]] = {}
+    rankings: dict[str, dict[str, list[E.RankedItem]]] = {}
     configs: dict[str, str] = {}
     results: dict[str, dict] = {}
     latencies: dict[str, dict[str, float]] = {}

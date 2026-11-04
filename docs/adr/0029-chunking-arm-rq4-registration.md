@@ -163,3 +163,28 @@ Chốt: A1 giữ `provisions.jsonl` **byte-identical** (như probe 31/10 đã l�
 dùng chung một mã: `retrieval/startup.py:300` chỉ ném `CorpusMismatchError` khi **lệch mã** giữa artifact/Qdrant/PG, nên mã
 trùng thì `verify` qua bình thường. Nếu chạy arm mà thấy lệch mã thì đó là dấu hiệu artifact bị dựng lại từ nguồn, không phải chuyện bình thường phải
 bỏ qua bằng cờ.
+
+## Addendum 03/11/2026 — khử trùng theo **vệt phủ**, không theo `chunk_id`
+
+Phần "Đơn vị đo" ở trên viết "khử trùng theo `chunk_id`". Khi cài P6-01 thì chữ đó **mâu thuẫn với bất biến A0**:
+`chunks.jsonl` của A0 có provision bị cắt thành nhiều chunk (cùng `provision_id`, khác `chunk_id`), nên khử theo
+`chunk_id` giữ hai mục cho cùng một provision và làm hạng nén khác đi. Đo được: `scripts/eval_retrieval.py` trên
+`devset-v1+devset-v1-llm` (127 câu), `b2` → MRR **0,1961 → 0,19599** (test `test_cli_parity_union_b2_b2s1_tren_devset`
+đỏ) — tức phá đúng bất biến mà mục Consequences đòi.
+
+Chốt lại: `dedupe_provisions` khử theo **vệt phủ** (tuple `(provision_id, phủ)` của mục). Với A0/A1, vệt phủ chính là
+provision ⇒ trùng khít luật P3-09 cũ và số đã công bố tái lập từng chữ số. Với cửa sổ trượt, hai mục cùng vệt phủ là
+hai cửa sổ cùng phủ đúng tập provision đó — gần trùng nội dung, khử không làm mất ứng viên thật.
+
+Hai hệ quả khác của P6-01, ghi ở đây thay vì sửa thân văn bản:
+
+- **Ngưỡng phủ so với dung sai 1e-9**: `phủ` tính bằng phép chia float ở ticket 02 nên "phủ đủ" có thể ra
+  `0,9999999999999999`; so `coverage >= min_coverage - 1e-9` để không trượt ngưỡng X = 1,0 một cách giả tạo.
+- **Mẫu số của `unretrievable_golds` là chỗ hỏng thật của phép so, không phải trong một lượt.** `missing` được tính
+  **một lần cho cả lượt** từ `chunks.jsonl` của artifact của lượt đó, nên nó không thiên vị arm nào *trong* lượt; nhưng
+  mỗi arm chạy một lượt với artifact riêng ⇒ hai lượt có **mẫu số khác nhau**. Với cửa sổ trượt hợp lý (bước nhảy
+  ~1.000–2.000 ký tự), phần lớn provision không bao giờ là token đầu của cửa sổ nên `indexed_provisions` bỏ sót nhiều
+  gold: mô phỏng trên cây provision thật cho thấy 144/247 gold của dev bị loại khỏi mẫu số (cửa sổ ~1.100 ký tự), tới
+  215/247 khi bước nhảy bằng cửa sổ. Cổng "ΔRecall@10 > 0" vì thế đang so hai mẫu số khác nhau ⇒ **mất hiệu lực** cho
+  tới khi `indexed_provisions` hợp cả các provision được phủ ≥ X (việc của ticket 02). Phải chốt **một** X cho guard
+  mẫu số, nếu không recall ở X = 1,0 và X = 0,5 có mẫu số khác nhau và không so được với nhau.

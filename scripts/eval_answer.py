@@ -151,7 +151,11 @@ def _score(question, result, ctx) -> dict:
         )
     cited = _cited_provisions(text, result.evidence)
     parent_of = ctx["parent_of"]
-    hit_gold = E.hits_of(cited, question.golds, parent_of)
+    hit_gold = {
+        gold
+        for gold in question.golds
+        if any(E.branch_hit(p, gold, parent_of) for p in cited)
+    }
     good_cited = [
         p for p in cited if any(E.branch_hit(p, g, parent_of) for g in question.golds)
     ]
