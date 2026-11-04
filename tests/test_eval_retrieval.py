@@ -10,11 +10,13 @@ import importlib.util
 import json
 import math
 import sys
+from types import SimpleNamespace
 
 import pytest
 
 from traffic_law_chatbot.retrieval.eval import (
     GoldQuestion,
+    RankedItem,
     branch_hit,
     evaluate,
     load_gold,
@@ -113,6 +115,15 @@ def test_load_gold_jsonl(tmp_path):
 # --- luật trúng gold (ADR-0013) ---------------------------------------------
 
 
+def _I(*covers: tuple[str, float], chunk: str = "") -> RankedItem:
+    return tuple(covers)
+
+
+def _R(*pids: str) -> list:
+    """Hạng theo kiểu P6-01: mỗi mục là một chunk mang `(provision_id, phủ)`."""
+    return [_I((pid, 1.0)) for pid in pids]
+
+
 def test_branch_hit_nhan_chinh_no_to_tien_con_chau():
     gold = "D:Điều1.Khoản1.Điểma"
     assert branch_hit(gold, gold, PARENT)  # chính nó
@@ -125,7 +136,7 @@ def test_branch_hit_nhan_chinh_no_to_tien_con_chau():
 
 def test_recall_at_k_tinh_tay():
     golds = ("D:Điều1.Khoản1",)
-    ranked = ["D:Điều2", "D:Điều1.Khoản1.Điểma", "D:Điều1"]
+    ranked = _R("D:Điều2", "D:Điều1.Khoản1.Điểma", "D:Điều1")
     assert recall_at_k(ranked, golds, PARENT, 1) == 0.0
     assert recall_at_k(ranked, golds, PARENT, 2) == 1.0  # Điểm a là con cháu gold
 
@@ -133,15 +144,15 @@ def test_recall_at_k_tinh_tay():
 def test_recall_nhieu_gold_la_ty_le():
     golds = ("D:Điều1.Khoản1", "D:Điều2.Khoản1")
     # Cả hai đều là tổ tiên của một gold → recall@2 = 1,0.
-    assert recall_at_k(["D:Điều1", "D:Điều2"], golds, PARENT, 2) == 1.0
+    assert recall_at_k(_R("D:Điều1", "D:Điều2"), golds, PARENT, 2) == 1.0
     # Chỉ trúng gold 1 (hai mục đều thuộc nhánh Điều 1) → 0,5.
-    assert recall_at_k(["D:Điều1", "D:Điều1.Khoản1"], golds, PARENT, 2) == 0.5
+    assert recall_at_k(_R("D:Điều1", "D:Điều1.Khoản1"), golds, PARENT, 2) == 0.5
 
 
 def test_hai_chunk_cung_provision_chi_dem_mot_lan():
     """Đơn vị P3-09: hai chunk cùng provision không đếm hai lần (P3-09)."""
     golds = ("D:Điều1.Khoản1",)
-    ranked = ["D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1.Điểmb", "D:Điều2"]
+    ranked = _R("D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1.Điểmb", "D:Điều2")
     assert recall_at_k(ranked, golds, PARENT, 2) == 1.0
     assert reciprocal_rank(ranked, golds, PARENT) == 1.0
     assert ndcg_at_k(ranked, golds, PARENT, 10) == 1.0
@@ -150,16 +161,16 @@ def test_hai_chunk_cung_provision_chi_dem_mot_lan():
 def test_k_chunk_dau_chu_khong_phai_k_provision_quyet_dinh():
     """Đơn vị P3-09: cắt k **chunk** đầu rồi mới khử trùng (P3-09)."""
     golds = ("D:Điều2.Khoản1",)
-    ranked = ["D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1.Điểmb", "D:Điều2.Khoản1"]
+    ranked = _R("D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1.Điểmb", "D:Điều2.Khoản1")
     assert recall_at_k(ranked, golds, PARENT, 2) == 0.0
     assert recall_at_k(ranked, golds, PARENT, 3) == 1.0
 
 
 def test_reciprocal_rank_lay_hang_dau_tien_trung():
     golds = ("D:Điều1.Khoản1",)
-    assert reciprocal_rank(["D:Điều2", "D:Điều2.Khoản1"], golds, PARENT) == 0.0
+    assert reciprocal_rank(_R("D:Điều2", "D:Điều2.Khoản1"), golds, PARENT) == 0.0
     assert reciprocal_rank(
-        ["D:Điều2", "D:Điều2.Khoản1", "D:Điều1"], golds, PARENT
+        _R("D:Điều2", "D:Điều2.Khoản1", "D:Điều1"), golds, PARENT
     ) == pytest.approx(1 / 3)
 
 
@@ -168,7 +179,7 @@ def test_ndcg_at_10_tinh_tay():
     IDCG = 1/log2(2) + 1/log2(3)."""
     golds = ("D:Điều1.Khoản1", "D:Điều2.Khoản1")
     # hạng 2 là mục ngoài mọi nhánh gold (trượt), hạng 3 trúng gold 2
-    ranked = ["D:Điều1", "D:Điều9", "D:Điều2.Khoản1"]
+    ranked = _R("D:Điều1", "D:Điều9", "D:Điều2.Khoản1")
     dcg = 1.0 + 1.0 / math.log2(4)
     idcg = 1.0 + 1.0 / math.log2(3)
     assert ndcg_at_k(ranked, golds, PARENT, 10) == pytest.approx(dcg / idcg)
@@ -178,8 +189,8 @@ def test_ndcg_at_10_tinh_tay():
 def test_evaluate_tra_trung_binh_va_cau_khong_trung_gold():
     golds = {"q1": ("D:Điều1.Khoản1",), "q2": ("D:Điều2.Khoản1",)}
     rankings = {
-        "q1": ["D:Điều1"],  # trúng (tổ tiên) ở hạng 1
-        "q2": ["D:Điều1.Khoản1.Điểma"],  # không liên quan tới Điều 2
+        "q1": _R("D:Điều1"),  # trúng (tổ tiên) ở hạng 1
+        "q2": _R("D:Điều1.Khoản1.Điểma"),  # không liên quan tới Điều 2
     }
     result = evaluate(rankings, golds, PARENT, ks=(1, 2))
     assert result["per_question"]["q1"]["recall@1"] == 1.0
@@ -223,7 +234,6 @@ def test_bootstrap_tat_dinh_theo_seed():
 def test_bootstrap_bo_qua_cau_khong_co_o_ca_hai():
     out = paired_bootstrap({"q1": 1.0}, {"q2": 1.0}, samples=50)
     assert out["samples"] == 0 and out["diff"] == 0.0
-
 
 
 def test_rrf_fuse_cong_diem_theo_hang():
@@ -363,12 +373,103 @@ def test_ndcg_khong_vuot_1_khi_nhieu_muc_cung_nhanh_gold():
     """Hồi quy: nDCG phải ≤ 1 — nhiều mục cùng trúng *một* gold (Điểm, Khoản, Điều
     của cùng nhánh — ADR-0013) không được cộng dồn thành điểm > 1."""
     gold = "D:Điều1.Khoản1.Điểma"
-    ranked = ["D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1", "D:Điều1"]
+    ranked = _R("D:Điều1.Khoản1.Điểma", "D:Điều1.Khoản1", "D:Điều1")
     assert ndcg_at_k(ranked, (gold,), PARENT, 10) == pytest.approx(1.0)
     # Hai gold cùng nhánh (Khoản + Điểm): một mục trúng cả hai → nDCG vẫn ≤ 1.
     same_branch = ("D:Điều1.Khoản1", "D:Điều1.Khoản1.Điểma")
     assert ndcg_at_k(ranked, same_branch, PARENT, 10) == pytest.approx(1.0)
-    assert ndcg_at_k(["D:Điều9"], same_branch, PARENT, 10) == 0.0
+    assert ndcg_at_k(_R("D:Điều9"), same_branch, PARENT, 10) == 0.0
+
+
+def test_do_phu_chon_nguong_va_span_trong_nhanh_gold():
+    """P6-01 (ADR-0029): một mục hạng mang nhiều provision cùng độ phủ.
+
+    (a) phủ ≥ X: mục phủ Điều 2 ở mức 0,4 nên trượt ở X=0,5 nếu chỉ dựa vào (a);
+    (b) span nằm trọn trong nhánh gold: mọi provision phủ đều là hậu duệ ⇒ vẫn trúng.
+    """
+    gold = ("D:Điều2.Khoản1",)
+    # (a) provision Điều 2 phủ 1,0 thì trúng; hạ phủ còn 0,4 thì trượt ở X=0,5.
+    assert recall_at_k([_I(("D:Điều2", 1.0))], gold, PARENT, 1) == 1.0
+    assert recall_at_k([_I(("D:Điều2", 0.4))], gold, PARENT, 1) == 0.0
+    assert recall_at_k([_I(("D:Điều2", 0.4))], gold, PARENT, 1, min_coverage=0.5) == 0.0
+    assert recall_at_k([_I(("D:Điều2", 0.4))], gold, PARENT, 1, min_coverage=0.4) == 1.0
+    # (b) gold cấp Điều: chunk nằm sâu trong Khoản (phủ thấp từng Điểm) vẫn trúng.
+    dieu = ("D:Điều1",)
+    sau_khoan = [_I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều1.Khoản1.Điểmb", 0.3))]
+    assert recall_at_k(sau_khoan, dieu, PARENT, 1, min_coverage=1.0) == 1.0
+    assert reciprocal_rank(sau_khoan, dieu, PARENT) == 1.0
+    # Mục có một provision ngoài nhánh ⇒ span KHÔNG nằm trọn trong gold ⇒ trượt.
+    lan_sang_nhanh_khac = [_I(("D:Điều1.Khoản1.Điểma", 0.3), ("D:Điều9", 0.3))]
+    assert recall_at_k(lan_sang_nhanh_khac, dieu, PARENT, 1) == 0.0
+
+
+def test_muc_a0_mot_provision_phu_1_tra_dung_luat_cu():
+    """Bất biến P6-01: A0/A1 là trường hợp riêng (một tuple, phủ 1,0) ⇒ mọi metric
+    phải **trùng khít** luật `branch_hit` cũ, nếu không số đã công bố mất hiệu lực."""
+    golds = ("D:Điều1.Khoản1", "D:Điều2.Khoản1")
+    pids = [
+        "D:Điều1",
+        "D:Điều1.Khoản1",
+        "D:Điều1.Khoản1.Điểma",
+        "D:Điều2",
+        "D:Điều9",
+    ]
+    ranked = _R(*pids)
+    for k in (1, 2, 3, 5):
+        old = len(
+            {g for g in golds if any(branch_hit(p, g, PARENT) for p in pids[:k])}
+        ) / len(golds)
+        assert recall_at_k(ranked, golds, PARENT, k) == pytest.approx(old)
+    assert reciprocal_rank(ranked, golds, PARENT) == pytest.approx(
+        1 / next(i for i, p in enumerate(pids, 1) if p == "D:Điều1")
+    )
+    # X = 0,5 cho đúng cùng số khi mọi mục phủ 1,0.
+    row = evaluate({"q": ranked}, {"q": golds}, PARENT, ks=(2,))["per_question"]["q"]
+    assert row["recall@2"] == row["recall@2@0.5"]
+    assert row["mrr"] == row["mrr@0.5"]
+
+
+def test_evaluate_bao_ca_hai_muc_phu():
+    """P6-01: `evaluate()` mặc định báo X = 1,0 (metric chính) **và** X = 0,5."""
+    golds = {"q": ("D:Điều2.Khoản1",)}
+    rankings = {"q": [_I(("D:Điều2", 0.6))]}
+    row = evaluate(rankings, golds, PARENT, ks=(1,))["per_question"]["q"]
+    assert row["recall@1"] == 0.0  # X = 1,0: chưa phủ đủ
+    assert row["recall@1@0.5"] == 1.0  # X = 0,5: đủ
+    assert row["mrr"] == 0.0 and row["mrr@0.5"] == 1.0
+    assert set(evaluate(rankings, golds, PARENT, ks=(1,))["mean"]) == {
+        "recall@1",
+        "recall@1@0.5",
+        "mrr",
+        "mrr@0.5",
+        "ndcg@10",
+        "ndcg@10@0.5",
+        "max_recall",
+        "max_recall@0.5",
+    }
+
+
+def test_no_gold_found_khong_gan_nhan_khi_thieu_muc_1_0():
+    """`no_gold_found` chỉ có nghĩa ở X = 1,0; thiếu mức đó thì không kết luận (QA P6-01
+    bắt: `row.get("max_recall", 0.0)` gán nhãn mọi câu là "không trúng gold nào")."""
+    golds = {"q": ("D:Điều2.Khoản1",)}
+    rankings = {"q": [_I(("D:Điều9", 1.0))]}
+    out = evaluate(rankings, golds, PARENT, ks=(1,), coverages=(0.5,))
+    assert out["no_gold_found"] == []
+    # Có mức 1,0 thì vẫn báo đúng câu trượt.
+    out = evaluate(rankings, golds, PARENT, ks=(1,))
+    assert out["no_gold_found"] == ["q"]
+
+
+def test_muc_rong_van_chiem_suat_hang_theo_chunk():
+    """Chunk không phủ provision nào vẫn là một chunk trong `k` (ADR-0029: cắt theo
+    chunk); harness phải lọc chúng lúc dựng rankings nếu arm sinh ra."""
+    gold = ("D:Điều1",)
+    ranked = [(), _I(("D:Điều1", 1.0))]
+    assert recall_at_k(ranked, gold, PARENT, 1) == 0.0
+    assert recall_at_k(ranked, gold, PARENT, 2) == 1.0
+    # MRR/nDCG: mục rỗng chiếm hạng 1, gold ở hạng 2.
+    assert reciprocal_rank(ranked, gold, PARENT) == pytest.approx(0.5)
 
 
 def test_load_gold_nhan_dinh_dang_dev_set(tmp_path):
@@ -548,16 +649,17 @@ def test_bien_the_s1_di_qua_bo_truy_hoi_khong_con_duong_ghep_thu_hai():
         questions, Path("tests/fixtures/p3-artifacts"), "s1", budget=10
     )
     assert info == f"N=10 hash={VARIANTS['s1'].config_hash}"
-    assert rankings["1"][0] == "58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản4.Điểmc"
+    assert rankings["1"][0] == (("58/VBHN-BXD@2026-07-02#p1:Điều4.Khoản4.Điểmc", 1.0),)
     assert set(latency) == {"1"} and latency["1"] >= 0.0
     # Bảng ánh xạ rerank giữ nguyên (bộ test rerank ghim) dù đường chạy đã đổi.
     assert harness.rerank_base("r1") == ("b2s1", "r1")
     assert harness.rerank_base("b2r2") == ("b2", "r2")
 
 
-def test_via_retriever_truyen_luoi_tune_s2_xuong_cau_hinh():
-    """Ticket P3-18: `--s2-seeds` (m) và `--cap-s2` (e) phải **tới được** cấu hình;
-    cờ bị bỏ qua im lặng là lỗi đã có tiền lệ (P3-13 với `--url`/`--collection`)."""
+def test_via_retriever_truyen_co_luoi_xuong_cau_hinh():
+    """Ticket P3-18 + P6-06: `--s2-seeds`/`--cap-s2`/`--pool` phải **tới được** cấu
+    hình; cờ bị bỏ qua im lặng là lỗi đã có tiền lệ (P3-13 với `--url`/`--collection`).
+    `--pool 20` phải ra đúng cấu hình đã đăng ký (giữ số cũ so được)."""
     from pathlib import Path
 
     harness = _cli_module()
@@ -588,6 +690,14 @@ def test_via_retriever_truyen_luoi_tune_s2_xuong_cau_hinh():
             cap_s2=5,
         )
         assert (seen["config"].s2_seeds, seen["config"].cap_s2) == (2, 5)
+        _, info20, _ = harness.via_retriever(
+            questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10, pool=20
+        )
+        assert info20 == f"N=10 hash={VARIANTS['b0'].config_hash}"
+        _, info50, _ = harness.via_retriever(
+            questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10, pool=50
+        )
+        assert seen["config"].pool == 50 and info50 != info20
         # `0` = không ghi đè, giữ nguyên giá trị đã đăng ký của Biến thể.
         harness.via_retriever(
             questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10
@@ -596,6 +706,89 @@ def test_via_retriever_truyen_luoi_tune_s2_xuong_cau_hinh():
         harness.Retriever.search = real_search
     assert seen["config"].s2_seeds == VARIANTS["b0"].s2_seeds
     assert seen["config"].cap_s2 == VARIANTS["b0"].cap_s2
+    assert seen["config"].pool == VARIANTS["b0"].pool
+
+
+def _window_chunk(chunk_id: str, provision_id: str, spans: list[list]) -> dict:
+    """Một dòng `chunks.jsonl` của arm cửa sổ (đủ trường để `read_chunks` đọc)."""
+    return {
+        "corpus": "2026-10-08@bfc575b04422",
+        "chunk_id": chunk_id,
+        "provision_id": provision_id,
+        "provision_spans": spans,
+    }
+
+
+def _write_chunks(path, rows):
+    path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+
+def test_via_retriever_dung_do_phu_tu_provision_spans(tmp_path, monkeypatch):
+    """P6-04 bước 0: chunk cửa sổ dựng `RankedItem` từ độ phủ, không phải
+    `(provision_id, 1.0)`; chunk A0/A1 (không có spans) giữ nguyên đường cũ."""
+    _write_chunks(
+        tmp_path / "chunks.jsonl",
+        [
+            _window_chunk(
+                "D:w100-300",
+                "D:Điều1",
+                [["D:Điều1", 0, 250], ["D:Điều1.Khoản1.Điểma", 200, 300]],
+            ),
+            {
+                "corpus": "2026-10-08@bfc575b04422",
+                "chunk_id": "D:Điều2",
+                "provision_id": "D:Điều2",
+            },
+        ],
+    )
+    harness = _cli_module()
+    evidence = SimpleNamespace(
+        chunks=[
+            SimpleNamespace(chunk_id="D:w100-300", provision_id="D:Điều1"),
+            SimpleNamespace(chunk_id="D:Điều2", provision_id="D:Điều2"),
+        ],
+        trace={"steps": {}},
+    )
+
+    class FakeRetriever:
+        def search(self, query, config=None):
+            return evidence
+
+    monkeypatch.setattr(
+        harness.Retriever, "build", staticmethod(lambda *a, **k: FakeRetriever())
+    )
+    question = GoldQuestion(
+        qid="1", question="x", tier="L1", doc_id="D", golds=("D:Điều1",)
+    )
+    rankings, _, _ = harness.via_retriever([question], tmp_path, "b0", budget=10)
+    item = rankings["1"][0]
+    assert len(item) >= 2
+    assert all(0 < coverage <= 1 for _, coverage in item)
+    assert min(coverage for _, coverage in item) < 1.0
+    assert rankings["1"][1] == (("D:Điều2", 1.0),)
+
+
+def test_indexed_provisions_dung_guard_phu_0_5_cho_cua_so(tmp_path):
+    """P6-04 bước 0: mẫu số của arm cửa sổ hợp provision phủ ≥ 0,5; provision chỉ
+    chạm một phần nhỏ bị loại, còn chunk A0/A1 giữ nguyên `provision_id`."""
+    _write_chunks(
+        tmp_path / "chunks.jsonl",
+        [
+            _window_chunk("D:w0-100", "D:Điều1", [["D:Điều1", 0, 100]]),
+            _window_chunk(
+                "D:w100-200", "D:Điều1.Khoản1", [["D:Điều1.Khoản1", 100, 400]]
+            ),
+            {
+                "corpus": "2026-10-08@bfc575b04422",
+                "chunk_id": "D:Điều2",
+                "provision_id": "D:Điều2",
+            },
+        ],
+    )
+    assert _cli_module().indexed_provisions(tmp_path) == {"D:Điều1", "D:Điều2"}
 
 
 def test_cli_out_ghi_per_question_tang_va_do_tre(tmp_path):
@@ -680,8 +873,11 @@ def test_harness_doc_parts_va_truyen_cau_hoi_con(tmp_path):
     try:
         questions = harness.E.load_gold(gold)
         rankings, _, _ = harness.via_retriever(
-            questions, Path("tests/fixtures/p3-artifacts"), "b0",
-            budget=10, gold=gold,
+            questions,
+            Path("tests/fixtures/p3-artifacts"),
+            "b0",
+            budget=10,
+            gold=gold,
         )
     finally:
         harness.Retriever.search = real_search

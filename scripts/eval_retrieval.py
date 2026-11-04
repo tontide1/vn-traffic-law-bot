@@ -49,6 +49,10 @@ __all__ = [
     "via_retriever",
 ]
 
+# Ngưỡng phủ của guard mẫu số cho arm cửa sổ (ADR-0029 addendum 03/11/2026):
+# provision chỉ được coi là "có trong index" khi chunk phủ ≥ X = 0,5.
+INDEXED_COVERAGE = 0.5
+
 
 def rerank_base(variant: str) -> tuple[str, str]:
     """(biến thể nền, khoá model) cho biến thể rerank. Thuần (để test).
@@ -115,6 +119,48 @@ def _query_of(q: E.GoldQuestion, parts_of: dict[str, list[str]]) -> Query:
     return Query(parts=tuple(parts), raw=q.question)
 
 
+def _chunk_span(chunk_id: str) -> tuple[int, int]:
+    """Offset `(start, end)` trong `chunk_id` tất định `<doc_id>:w<start>-<end>`."""
+    _doc_id, separator, raw = chunk_id.rpartition(":w")
+    if not separator:
+        raise ValueError(f"chunk_id không đúng dạng w<start>-<end>: {chunk_id}")
+    start, _, end = raw.partition("-")
+    return int(start), int(end)
+
+
+def _coverage(chunk_start: int, chunk_end: int, start: int, end: int) -> float:
+    """Tỷ lệ span provision `[start, end)` nằm trong span chunk."""
+    return (min(chunk_end, end) - max(chunk_start, start)) / (end - start)
+
+
+def _span_map(artifacts: Path) -> dict[str, list[list]]:
+    """Bản đồ `chunk_id → provision_spans` của artifact cửa sổ.
+
+    Arm A0/A1 không có trường `provision_spans` nên không vào bản đồ; `chunks.jsonl`
+    đã áp trạng thái và `chunk_id` là nguồn duy nhất của span chunk (ADR-0029).
+    """
+    chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
+    return {
+        chunk["chunk_id"]: chunk["provision_spans"]
+        for chunk in chunks
+        if chunk.get("provision_spans")
+    }
+
+
+def _ranked_item(chunk, spans_by_chunk: dict[str, list[list]]) -> E.RankedItem:
+    """Mục hạng mang độ phủ của chunk cửa sổ; chunk A0/A1 giữ `(id, 1.0)`."""
+    spans = spans_by_chunk.get(chunk.chunk_id)
+    if not spans:
+        return ((chunk.provision_id, 1.0),)
+    start, end = _chunk_span(chunk.chunk_id)
+    covers: list[tuple[str, float]] = []
+    for pid, extent_start, extent_end in spans:
+        coverage = _coverage(start, end, extent_start, extent_end)
+        if coverage > 0:
+            covers.append((pid, coverage))
+    return tuple(covers)
+
+
 def via_retriever(
     questions: list[E.GoldQuestion],
     artifacts: Path,
@@ -128,18 +174,22 @@ def via_retriever(
     gold: str | Path | None = None,
     s2_seeds: int = 0,
     cap_s2: int = 0,
+    pool: int = 0,
 ) -> tuple[dict[str, list[str]], str, dict[str, float]]:
     """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13, P3-18).
 
     Đơn vị đo thống nhất: **k chunk đầu của Bằng chứng**, đổi sang provision rồi
-    khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). `rerank_pool` ghi đè
+    khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). Chunk của arm cửa sổ mang
+    **độ phủ** dựng từ `provision_spans` trong `chunks.jsonl`; chunk A0/A1 giữ
+    `(provision_id, 1.0)` nên số cũ không đổi (ADR-0029). `rerank_pool` ghi đè
     pool rerank của cấu hình (tách khỏi N/k); `r2_weights` ghi đè trọng số R2;
     `dense_url`/`dense_collection` truyền cờ `--url`/`--collection` xuống bước
     `dense` (ticket P3-13: trước đây bị bỏ qua im lặng). `gold` là đường dẫn tệp
     gold của lần đo: dòng có khoá `parts` chạy nhiều phần (ticket P3-17), dòng
     không có chạy như một phần. `s2_seeds` (m) và `cap_s2` (e) ghi đè lưới tune S2
-    của ticket P3-18 (`0` = theo cấu hình). Trả thêm **độ trễ từng câu** (tổng `ms`
-    các bước trong vết) để hàng ablation ghi được p50/p95.
+    của ticket P3-18 (`0` = theo cấu hình). `pool` ghi đè pool hybrid mỗi nguồn
+    (lưới RQ2, ticket P6-06; `0` = theo cấu hình). Trả thêm **độ trễ từng câu**
+    (tổng `ms` các bước trong vết) để hàng ablation ghi được p50/p95.
     """
     retriever = Retriever.build(
         artifacts, dense_url=dense_url, dense_collection=dense_collection
@@ -153,6 +203,8 @@ def via_retriever(
         config = replace(config, s2_seeds=s2_seeds)
     if cap_s2 > 0:
         config = replace(config, cap_s2=cap_s2)
+    if pool > 0:
+        config = replace(config, pool=pool)
     parts_of = _parts_by_qid(gold)
     evidences = {
         q.qid: retriever.search(_query_of(q, parts_of), config) for q in questions
@@ -163,8 +215,10 @@ def via_retriever(
             for evidence in evidences.values()
         )
         print(f"  S1 phân giải: {dict(counts)}")
+    # Nạp một lần: arm cửa sổ mang độ phủ trong `chunks.jsonl`; A0/A1 không có.
+    spans_by_chunk = _span_map(artifacts)
     rankings = {
-        qid: [chunk.provision_id for chunk in evidence.chunks]
+        qid: [_ranked_item(chunk, spans_by_chunk) for chunk in evidence.chunks]
         for qid, evidence in evidences.items()
     }
     # Độ trễ từng câu = tổng `ms` các bước trong vết (không tính lúc dựng bộ truy hồi).
@@ -188,9 +242,27 @@ def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
 
 
 def indexed_provisions(artifacts: Path) -> set[str]:
-    """Provision có chunk **trong index**: đọc tệp chunk đã áp trạng thái."""
+    """Provision có chunk **trong index**: đọc tệp chunk đã áp trạng thái.
+
+    Arm cửa sổ (có `provision_spans`): hợp mọi provision được phủ ≥
+    `INDEXED_COVERAGE` — guard mẫu số đã chốt ở ADR-0029 addendum 03/11/2026.
+    A0/A1 (không có trường): giữ nguyên `provision_id` của chunk.
+    """
     chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
-    return {chunk["provision_id"] for chunk in chunks}
+    indexed: set[str] = set()
+    for chunk in chunks:
+        spans = chunk.get("provision_spans")
+        if not spans:
+            indexed.add(chunk["provision_id"])
+            continue
+        start, end = _chunk_span(chunk["chunk_id"])
+        indexed.update(
+            pid
+            for pid, extent_start, extent_end in spans
+            if _coverage(start, end, extent_start, extent_end)
+            >= INDEXED_COVERAGE - 1e-9
+        )
+    return indexed
 
 
 def unretrievable_golds(
@@ -313,6 +385,12 @@ def main(argv: list[str] | None = None) -> int:
         default=0,
         help="ghi đè e của S2 (trần ô; 0 = theo cấu hình) — lưới tune ticket 18",
     )
+    parser.add_argument(
+        "--pool",
+        type=int,
+        default=0,
+        help="ghi đè pool hybrid mỗi nguồn (0 = theo cấu hình) — lưới RQ2",
+    )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
     args = parser.parse_args(argv)
 
@@ -358,7 +436,7 @@ def main(argv: list[str] | None = None) -> int:
         f" | rrf-k={args.rrf_k}"
     )
 
-    rankings: dict[str, dict[str, list[str]]] = {}
+    rankings: dict[str, dict[str, list[E.RankedItem]]] = {}
     configs: dict[str, str] = {}
     results: dict[str, dict] = {}
     latencies: dict[str, dict[str, float]] = {}
@@ -387,6 +465,7 @@ def main(argv: list[str] | None = None) -> int:
             gold=args.gold,
             s2_seeds=args.s2_seeds,
             cap_s2=args.cap_s2,
+            pool=args.pool,
             **overrides,
         )
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
