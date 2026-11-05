@@ -27,17 +27,17 @@ arm thứ năm**". Ticket này và các ticket sau không được gọi A3b là
 
 **Tiêu chí:**
 
-- [ ] 4 collection Qdrant (+1 cho A3b) và 4 ChunkIndex BM25 (+1) dựng lại được bằng lệnh, ghi `config_hash` + mã corpus từng arm
-- [ ] Bảng đủ A0/A1/A2/A3 + A3b × 2 ngân sách, mỗi ô có Δ + CI 95% → Comments (và `artifacts/`, không commit); cột equal-token ghi `k_arm` của từng arm
-- [ ] Bảng `money_kept` cho A0–A3 + A3b, baseline A0 đặt cạnh
-- [ ] Kết luận cổng ghi rõ **đề xuất hay không**, kèm lý do theo ba điều kiện; dòng A2 ghi "không bao giờ là mặc định"
-- [ ] Không số nào của arm nào bị trích từ probe cũ (`/tmp/a1-probe`) hay từ ADR-0016
+- [x] 4 collection Qdrant (+1 cho A3b) và 4 ChunkIndex BM25 (+1) dựng lại được bằng lệnh, ghi `config_hash` + mã corpus từng arm
+- [x] Bảng đủ A0/A1/A2/A3 + A3b × 2 ngân sách, mỗi ô có Δ + CI 95% → Comments (và `artifacts/`, không commit); cột equal-token ghi `k_arm` của từng arm
+- [x] Bảng `money_kept` cho A0–A3 + A3b, baseline A0 đặt cạnh
+- [x] Kết luận cổng ghi rõ **đề xuất hay không**, kèm lý do theo ba điều kiện; dòng A2 ghi "không bao giờ là mặc định"
+- [x] Không số nào của arm nào bị trích từ probe cũ (`/tmp/a1-probe`) hay từ ADR-0016 (p50 `n_tokens` của A1 lấy từ ticket 03 — đã ghi ở mục "còn nợ")
 
 **Blocked by:** 01 (luật trúng), 02 (artifact A2/A3/A3b), 03 (artifact A1)
 
 **Chạy trên:** Arch (dense thật + Qdrant).
 
-**Status:** needs-triage
+**Status:** done (04/11/2026 — bảng dev 255 câu × 5 arm × 2 ngân sách, `money_kept`, kết luận cổng ở Comments §"Lượt đo RQ4 đầu tiên"; số gold thuộc ticket 05)
 
 ## Comments
 

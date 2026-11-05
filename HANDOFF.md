@@ -117,3 +117,65 @@ Bằng chứng QA của tester: `/tmp/p6-rq4-check/` (check.py, gold-check.py, c
 
 Số chi tiết, bảng ablation, lý do từng quyết định: nằm trong ticket 04/05, `spec.md §9`, `TRUTH.md`, ADR và git history. Không có
 secret.
+
+## 9. Ghi thêm 06/11/2026 — TODO.md + Human-in-loop (chủ dự án yêu cầu note để grill lại)
+
+Định nghĩa **"xong RQ" = có số + bảng trong ticket** (chủ dự án chốt); chương viết **sau freeze** như `PLAN.md:3`.
+Thứ tự đầu việc ngắn hạn nay nằm ở **`TODO.md`** (không phải file này): Khối 1 (RQ2 trục thời gian) → Khối 2 (hàng RJ) →
+Khối 3 (P7/tầng) → Khối 4 (chương, sau freeze). `PLAN.md:4` đã sửa để hết câu "không có file TODO.md riêng".
+
+Trạng thái theo định nghĩa mới: **RQ1 xong**, **RQ3 xong**, **RQ4 xong** (còn K3-3 phân tích tầng), **RQ2 chưa** — RQ duy nhất
+còn chặn, gồm K1 (đường cong `--rerank-candidates`) và K2 (hàng RJ).
+
+**Chờ human-in-loop (grill lại với chủ dự án, chưa được tự quyết):**
+
+1. **Số dư OpenRouter**: chủ dự án nói > $2,5 ngày 06/11/2026; agent **chưa tự kiểm** (không đọc `.env`, không gọi API).
+   P6-07 đã được duyệt ≈ $0,67 trên cơ sở số đó.
+2. **Dòng S3b "nón bảo hiểm → mũ bảo hiểm"** trong `docs/corpus/query_normalization.toml` vẫn chưa duyệt; nó đổi câu chữ mục S3b
+   của chương RQ1 và/hoặc cần thêm câu vào dev set.
+3. **Push 19 commit** trên `main` (cộng việc chưa commit của phiên này) — chỉ push khi có lệnh.
+4. **Purge `reference/`** (91 MB, có chuỗi giống key) trước khi public repo.
+5. **Kiểm chứng độc lập P3-18** vẫn chưa ai làm (`p3-retrieval-seam/issues/18-…md:18`).
+6. **Trigger cần quyết mới**: nếu lưới K1 cho thấy trục thời gian không dùng được (vd. độ trễ không đổi giữa các pool như
+   ticket 06), phải chốt lại cách phát biểu vế "/100 ms" của RQ2 — agent không tự đổi đăng ký trước.
+7. **Định nghĩa xong RQ** dựa trên mốc freeze 20/11/2026; nếu freeze dời thì chương RQ2/RQ4 vẫn treo tới sau freeze.
+
+**Đang chạy lúc ghi:** dev (w5:p3) làm **K1-1** = ticket `.scratch/p6-measurement/issues/10-rerank-candidates-curve.md`
+(đăng ký trước, không chạy). Agent đã đổi tên lại: `w5:p3` = `dev`, `w5:p2` = `reviewer`.
+
+### K1-1 — ba câu human-in-loop đã chốt 06/11/2026
+
+1. **Giữ lưới 6 điểm** `{b2r1, b2r2} × {10, 20, 50}`, chạy qua đêm (`nohup`), ước ≈6,3 h chạy / ≈7,5 h wall-clock. **Không**
+   cắt `rc=50` — nó là đầu mút bão hoà, trả lời đúng câu "chấm thêm có mua được Recall không".
+2. **Giữ nhãn `{10, 20, 50}`** nhưng bảng RQ2 phải ghi rõ `rc=50` = **"rerank hết ứng viên hiện có"** (≤ ~40/câu một phần với
+   pool 20/nguồn), **không** được viết là "50 ứng viên".
+3. **Δ nằm trong nhiễu ở cả hai phía ⇒ "không đọc được độ dốc" là câu trả lời hợp lệ** cho RQ2 (cùng mẫu P6-08 TTFT), kèm
+   giá p50 bằng số. Không chạy thêm lưới để "cứu" kết quả.
+
+**Trạng thái K1-1:** ticket do dev viết (`.scratch/p6-measurement/issues/10-rerank-candidates-curve.md`, `ready-for-human`,
+chưa commit, chưa chạy lượt nào). SA đã tự kiểm lần ba: 6 `config_hash` **tái lập đúng từng giá trị**, hai hash `rc=20` trùng
+hash đã chạy ở ticket 06; cơ chế `retriever.py:529` (`group[:rerank_pool]`) + `_merge_by_quota` (`:295-322`, không cắt về N)
+đúng như ticket nói; `--out` (`scripts/eval_retrieval.py:568-588`) **không** lưu `steps` nên "không đếm được số cặp đã chấm" là
+nợ thật, không phải bỏ sót. Reviewer đang QA độc lập; ba quyết định trên sẽ được dev ghi vào ticket **trước** khi commit.
+
+### K1-1 — QA của reviewer (06/11/2026): 8 PASS / 1 FAIL, đã xác nhận reviewer đúng
+
+Báo cáo đầy đủ: `/tmp/p6-10-review.md` (299 dòng). Reviewer **không** sửa gì, không chạy lưới.
+
+- **Lỗi thật, SA tự tính lại xác nhận:** câu "p50 +1,1 % ở `b2`; hai hàng rerank còn *giảm* 1–2 %" ở ticket 06 (và ticket 10 chép
+  lại) là **sai**. Số đúng (p50, `pct` của `artifacts/p6-pool/phan-tich.py`, 255 câu): `b2` **+1,6 % / +3,5 %**; `b2r1`
+  **−1,5 % / −1,4 %**; `b2r2` **+0,3 % / +0,2 %** (tăng). Mean giảm nhiều hơn (b2 −5,1 %, b2r1 −9,5 %, b2r2 −0,6 %).
+  **Kết luận của ticket 06 không đổi** (`|Δp50| ≤ 3,5 %` ⇒ độ trễ gần như không đổi ⇒ ΔRecall/100 ms không tính được ở trục
+  `--pool`), nên không mở lại ticket 06 — chỉ thêm mục đính chính có ngày.
+- **Lỗi đăng ký trước đã chặn:** thiếu ngưỡng cho kịch bản "`p50(rc=50) ≈ p50(rc=20)` ⇒ trần là pool" (chữ "≈" vô nghĩa ⇒ người
+  viết Comments buộc tự đặt ngưỡng **sau** khi thấy số). Nay chốt: `|Δp50| < 100 ms` ⇒ không in độ dốc; nếu đồng thời là cặp
+  `rc=50` ⇒ thêm nhãn `trần là pool`; thứ tự ưu tiên `trần là pool` → `độ trễ không tách được` → `trong nhiễu` → mới in số.
+- **Mâu thuẫn nội bộ:** mục 2 đòi ghi cột `$/1.000 câu` nhưng Bảng 1 không có cột đó ⇒ nay thêm cột (giá trị 0).
+- **Thiếu bằng chứng bền:** phải giữ `artifacts/p6-curve/chay.sh` + `run.log` và dán mốc đầu/cuối mỗi lượt vào Comments
+  (`artifacts/` gitignored ⇒ bảng Comments là bằng chứng duy nhất).
+- **Lệch với TODO.md:** `TODO.md:34` ghi "p50/p95 bước rerank", ticket đăng ký "cả lượt truy hồi". Quyết: giữ **cả lượt** (chỉ số
+  có sẵn; rerank chiếm ~99 % p50), SA đã sửa `TODO.md:34`, ticket chỉ thêm một dòng ghi chú khác biệt.
+- **Ba câu human-in-loop của K1-1 đã chốt** (mục trên) và sẽ được ghi thành tiêu chí trong ticket, **trước** khi commit.
+
+**Còn treo cho lần grill sau:** ước 551 ms/ứng viên được reviewer xác nhận là **cận trên** (số cặp/câu ≥ 20), nhưng chưa định
+lượng được vì `--out` không lưu `steps.rerank.candidates`; tỷ lệ câu nhiều phần cũng chưa đo — cả hai vẫn là nợ của ticket 10.

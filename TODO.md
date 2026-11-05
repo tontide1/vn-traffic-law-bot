@@ -1,0 +1,109 @@
+# TODO — đầu việc ngắn hạn (tới freeze 20/11/2026)
+
+Danh sách **thứ tự thực hiện** các đầu việc ngắn hạn còn lại. Nguồn chuẩn vẫn là `PLAN.md` và ticket trong `.scratch/`:
+file này **không** đổi phạm vi, không đổi đăng ký trước, không thay quyết định nào trong `docs/adr/`. Mục nào xong thì tick
+và ghi Commit/ngày (một dòng); khi hết việc thì xoá mục đã xong.
+
+Trạng thái RQ chốt ngày 06/11/2026 tại `544e5b8`:
+
+| RQ | Số đo | Chương | Thiếu |
+|---|---|---|---|
+| RQ1 cấu trúc | ✅ dev 255 câu + gold 95 câu (`.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:111-135`) | ❌ | kiểm chứng độc lập P3-18; câu chữ S3b |
+| RQ2 rerank | 🟡 3/4 cấu hình (`.scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md:40-52`); thiếu trục thời gian | ❌ | Khối 1, Khối 2 |
+| RQ3 trích dẫn | ✅ | ✅ `docs/report/chuong-rq3.md` | — |
+| RQ4 chunking | ✅ dev + gold (`.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:85-125`) | ❌ | K3-3 (phân tích tầng, rẻ); K3-1/K3-2 là việc của **P7**, chỉ chặn chương RQ4 chứ không chặn RQ4 |
+
+**Định nghĩa "xong RQ" (chủ dự án chốt 06/11/2026): có số + bảng trong ticket.** Chương **không** thuộc định nghĩa xong — viết
+sau freeze như `PLAN.md:3`. Vì vậy đường găng trước 20/11 là **Khối 1 + Khối 2 + Khối 3**; Khối 4 để sau.
+
+**Quy ước bắt buộc (từ `AGENTS.md` + `PLAN.md`):** đăng ký trước phải **commit trước** lượt đo; số phải chạy trên **Arch**;
+không chạy hai job GPU cùng lúc; `.env` không đọc (dùng `set -a; . ./.env; set +a` rồi in masked); không sửa sau khi có số.
+
+---
+
+## Khối 1 — RQ2: đường cong thời gian theo `--rerank-candidates`
+
+**Đã duyệt 06/11/2026 — làm**, không dùng nhãn "không đo được".
+
+Lý do: ticket 06 tự kết luận trục thời gian đúng là `--rerank-candidates`, **không phải** `pool`
+(`.scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md:57-59`). Trong repo **không có** bảng số 12/20/50 — câu
+"P0 đo 12/20/50" chỉ là help text của cờ (`scripts/eval_retrieval.py`, commit `96e1a4f`). Số thật đang có: pool 10 vs 20 chỉ
+R@5 (`p3-retrieval-seam/issues/12-…md:59-61`), độ trễ chỉ ở pool 20 (p50 8,9 s dev / 10,3–10,5 s gold).
+
+- [ ] **K1-1** Mở ticket `P6-10` trong `.scratch/p6-measurement/issues/`: lưới `--rerank-candidates {10, 20, 50}` ×
+      `{b2r1, b2r2}`, dev 255 câu, metric R@5/R@10/MRR/nDCG + p50/p95 **cả lượt truy hồi** (`--out` không lưu `steps` nên
+      không có p50 riêng bước rerank), câu mô tả `ΔRecall mỗi 100 ms`.
+      Đăng ký trước các điểm lưới và **commit trước khi chạy**. *Trạng thái 06/11: ticket đã viết + QA xong, chờ commit.*
+- [ ] **K1-2** Chạy lưới trên Arch, **chạy qua đêm** bằng `nohup`: ước **≈6,3 h chạy / ≈7,5 h wall-clock**, **$0** (rerank cục bộ).
+      Ghi `config_hash` từng điểm.
+- [ ] **K1-3** Bảng + kết luận vào Comments ticket; nếu trục thời gian không đủ ý nghĩa thì ghi thẳng "không đo được" theo
+      mẫu P6-08 (TTFT), không suy diễn.
+
+**Điều kiện xong:** có bảng 2 cấu hình × 3 pool, mỗi ô có Δ + CI 95%, p50/p95 và câu trả lời bằng số cho "bao nhiêu
+Recall@10 mỗi 100 ms" — hoặc nhãn "không đo được" kèm lý do.
+
+## Khối 2 — RQ2: hàng RJ (Jev qua API, ADR-0026)
+
+Chặn thật: `rj`/`b2rj` **chưa có trong code** (`src/traffic_law_chatbot/retrieval/retriever.py:1359-1381` — `VARIANTS` không
+có khoá nào cho Jev) ⇒ đây là code của P4-15, không phải chỉ chạy lệnh.
+
+- [ ] **K2-1** **P4-15** — backend `rj` + biến thể `rj`/`b2rj` theo hợp đồng `_step_rerank`; đóng băng câu hỏi Noul + ghi mã
+      băm; ghim `JEV_MODEL` (không dùng alias `jev-latest`); hạ cấp `degraded_reason` khi Jev lỗi/timeout/hết quota (có test).
+      Nguồn: `.scratch/p4-answer-product/issues/15-rq2-rj-rerank-variant.md`.
+- [x] **K2-2** Duyệt chi phí 06/11/2026: **≈ $0,67 cho P6-07**, chủ dự án xác nhận số dư OpenRouter **> $2,5**. Khi chạy vẫn ước
+      trên ~5 câu trước lượt thật.
+- [ ] **K2-3** **P6-07** — chạy lưới pool 20/50/100 cho `rj`/`b2rj` trên dev; báo p50/p95 bước `rerank` (gồm mạng), $/câu,
+      tỷ lệ hạ cấp; chạy lại dev 2 lần và báo % câu có top-10 trùng nhau. Lượt nào có câu hạ cấp thì báo số câu đó, **không**
+      tính như số của RJ.
+
+**Điều kiện xong:** bảng RQ2 đủ 4 cấu hình (`b2`, `b2r1`, `b2r2`, `rj`) × 3 pool, hoặc ghi rõ RJ **chưa đo** nếu chủ dự án
+không duyệt chi phí.
+
+## Khối 3 — RQ4 + P7: hai bảng cross-ref + phân tích theo tầng
+
+Cả ba việc **không cần GPU, không tốn tiền**. Chỉ **K3-3** nằm trong định nghĩa xong của RQ4; **K3-1/K3-2** là điều kiện của
+**P7** và là cổng PLAN đặt trước khi viết chương RQ4 (`PLAN.md:39`).
+
+- [ ] **K3-1** **P7-02** `scripts/crossref_metrics.py`: 3 cột `phủ@tautology`/`@200`/`@full` + bảng "trần cấu trúc" trên **dev
+      và** gold-100. Nguồn: `.scratch/p7-crossref-augment/issues/02-crossref-metrics-and-structural-ceiling.md` (`ready-for-agent`).
+- [ ] **K3-2** **P7-03** cờ `--group` (`ref`/`plain`) cho `scripts/eval_retrieval.py` + lượt baseline nhóm `ref` trên dev.
+      Nguồn: `.scratch/p7-crossref-augment/issues/03-eval-cross-ref-group.md`.
+- [ ] **K3-3** Cắt số RQ4 **theo tầng** (`tiers` đã có trong JSON, chưa phân tích) — nợ ghi ở
+      `.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:158`. Tuỳ chọn: đo `cat_provision`/`missing_lead_in` cho A1
+      (nợ ở ticket 04).
+
+**Điều kiện xong:** hai bảng số + tầng nhóm nằm trong ticket, không còn mục "chưa kiểm / còn nợ" nào thuộc RQ4.
+
+## Khối 4 — Chương RQ1 / RQ2 / RQ4 (sau freeze, không thuộc định nghĩa xong RQ)
+
+Khuôn theo `docs/report/chuong-rq3.md` (293 dòng, §1–§8: câu hỏi → thiết kế đo → điều kiện chạy → kết quả → đọc kết quả →
+bất thường → hạn chế → kết luận). Chỉ dùng số đã có, không chạy lại.
+
+- [ ] **K4-1** Chương RQ1 — dùng bảng gold 10 hàng + bảng theo tầng. **Phải nói rõ giá của S3a** (câu chữ đã chốt 06/11/2026:
+      nói thẳng, không grill lại): `b2s1s3a` MRR **0,3797**
+      so `b2` 0,5362 (Δ −0,1565, p=0,004) và R@5 0,6509 so `b2s1` 0,7158 — S3a bật vì **đúng đắn**, trả giá bằng thứ hạng
+      (ADR-0020 addendum 01/11). Kèm kết quả âm S2/S3b và hạn chế cỡ mẫu tầng.
+- [ ] **K4-2** Chương RQ2 — chỉ viết sau Khối 1 + Khối 2. Nếu RJ không chạy được thì ghi lựa chọn API là **chưa đo**.
+- [ ] **K4-3** Chương RQ4 — chỉ viết sau Khối 3. Kết luận đã hình thành: ở N=10 A3 hơn A0 (+0,1549 dev; gold +0,0632 CI chứa 0
+      ⇒ **chưa đủ lực**), ở equal-token Δ≈0 ⇒ ưu thế là **ngân sách token**, không phải ranh giới cắt; A2 giảm `money_kept`
+      (603/607) nên không bao giờ là mặc định.
+
+---
+
+## Việc nhỏ đang treo
+
+- [x] Tick lại trạng thái `P6-04`/`P6-05` từ `needs-triage` → `done` (06/11/2026, chưa commit).
+- [ ] Kiểm chứng độc lập **P3-18** (việc của kiến trúc sư, ghi ở `p3-retrieval-seam/issues/18-…md:18`).
+- [ ] Duyệt dòng S3b "nón bảo hiểm" trong `docs/corpus/query_normalization.toml` (hoặc đưa câu đó vào dev set) — **chủ dự án**.
+- [ ] Push 19 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
+- [ ] Xoá `reference/` (91 MB) trước khi public repo — **chủ dự án**.
+
+## Đã chốt 06/11/2026 (chủ dự án)
+
+1. **"Xong RQ" = có số + bảng** trong ticket; chương viết sau freeze, không chặn việc đóng RQ.
+2. **Làm Khối 1** — không khai báo trục thời gian RQ2 là "không đo được".
+3. **Duyệt $0,67** cho P6-07; số dư OpenRouter hiện **> $2,5**.
+4. **S3a: nói thẳng** như K4-1.
+
+Thứ tự thực hiện từ đây: **K1-1 → K1-2 → K1-3** (không có code, chỉ ticket + chạy) song song được với **K2-1** (code P4-15,
+không cần GPU); sau đó **K2-3** (cần GPU + tiền) và **K3**; cuối cùng mới tới **K4**.

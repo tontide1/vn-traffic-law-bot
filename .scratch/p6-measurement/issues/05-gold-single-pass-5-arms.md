@@ -14,16 +14,16 @@ cấu hình của ticket 04 đã đóng băng. Không tune trên gold, không l�
 
 **Tiêu chí:**
 
-- [ ] Một lượt chạy cho cả A0–A3 + A3b, ghi rõ là lượt duy nhất, kèm ngày + `config_hash` + sha256
-- [ ] Bảng số gold đủ A0–A3 + A3b × 2 ngân sách × 2 giá trị X → Comments, cột equal-token ghi `k_arm`
-- [ ] Không có lần chạy thứ hai nào trên gold trong Comments/CI/script (kiểm bằng `git log` và `artifacts/`)
-- [ ] Giới hạn A2/A3 (chỉ đo truy hồi, không đo trả lời) đã ghi vào phần kết luận
+- [x] Một lượt chạy cho cả A0–A3 + A3b, ghi rõ là lượt duy nhất, kèm ngày + `config_hash` + sha256
+- [x] Bảng số gold đủ A0–A3 + A3b × 2 ngân sách × 2 giá trị X → Comments, cột equal-token ghi `k_arm`
+- [x] Không có lần chạy thứ hai nào trên gold trong Comments/CI/script (kiểm bằng `git log` và `artifacts/`)
+- [x] Giới hạn A2/A3 (chỉ đo truy hồi, không đo trả lời) đã ghi vào phần kết luận
 
 **Blocked by:** 04
 
 **Chạy trên:** Arch.
 
-**Status:** needs-triage
+**Status:** done (05/11/2026 — lượt gold duy nhất, 10 lần chạy, mẫu số chung 95/130/118; bảng 1–4 và kết luận ở Comments)
 
 ## Comments
 
