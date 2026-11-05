@@ -67,3 +67,24 @@ thể nhảy lên trước chunk mà cả hai nguồn đều xếp hạng khá �
 trễ chỉ dùng để nói "không tăng", không dùng để so chính xác); (3) hàng `b2r2` dùng `checkpoint-4500` qua
 `--r2-weights`, đúng cấu hình đã đăng ký; (4) máy chạy liền 5,3 giờ, không chạy việc khác trong lúc đo (một process
 Python khác không dùng GPU/Qdrant có chạy — chấp nhận vì độ trễ chỉ là số phụ).
+
+### 06/11/2026 — đính chính p50 (QA ticket 10 bắt)
+
+Câu ở mục *Đường cong* phía trên — "p50 +1,1 % ở `b2`; hai hàng rerank p50 còn *giảm* 1–2 %" — **sai cả hai vế**. Số p50 tính
+lại bằng đúng hàm `pct` của `artifacts/p6-pool/phan-tich.py` trên 255 câu (SA tính lại 06/11/2026 từ
+`artifacts/p6-pool/*.json`, thuần Python — không chạy lưới, không GPU/Qdrant):
+
+| cấu hình | p50 pool 20 | p50 pool 50 | p50 pool 100 | Δ so pool 20 |
+|---|---:|---:|---:|---|
+| `b2` | 125,1 ms | 127,1 ms | 129,4 ms | **+1,6 % / +3,5 %** |
+| `b2r1` | 11 146,5 ms | 10 981,4 ms | 10 986,4 ms | −1,5 % / −1,4 % |
+| `b2r2` | 10 962,7 ms | 10 996,2 ms | 10 983,7 ms | **+0,3 % / +0,2 %** |
+
+Câu đúng: **|Δp50| ≤ 3,5 % ở mọi hàng**; `b2` **tăng** 1,6–3,5 %, `b2r1` giảm ~1,5 %, còn `b2r2` **tăng** nhẹ (±0,3 %) —
+không có hàng rerank nào "giảm 1–2 %". **Mean** thì **giảm** nhiều hơn (`b2` −5,1 %, `b2r1` −9,5 %, `b2r2` −0,6 %), nhưng bảng
+này đọc theo **p50**; không lẫn p50 với mean.
+
+**Kết luận của ticket không đổi:** độ trễ gần như không đổi theo pool, nên "bao nhiêu Recall mỗi 100 ms" vẫn không tính được
+trên trục `--pool`; trục thời gian đúng vẫn là `--rerank-candidates` (ticket 10). Đính chính chỉ sửa một câu chữ ở mục
+*Đường cong* (không phải số của bảng kết quả) ⇒ **không mở lại ticket**, không chạy lại lưới, phần cũ ở trên giữ nguyên làm
+lịch sử.
