@@ -30,14 +30,15 @@ Lý do: ticket 06 tự kết luận trục thời gian đúng là `--rerank-cand
 "P0 đo 12/20/50" chỉ là help text của cờ (`scripts/eval_retrieval.py`, commit `96e1a4f`). Số thật đang có: pool 10 vs 20 chỉ
 R@5 (`p3-retrieval-seam/issues/12-…md:59-61`), độ trễ chỉ ở pool 20 (p50 8,9 s dev / 10,3–10,5 s gold).
 
-- [ ] **K1-1** Mở ticket `P6-10` trong `.scratch/p6-measurement/issues/`: lưới `--rerank-candidates {10, 20, 50}` ×
+- [x] **K1-1** Mở ticket `P6-10` trong `.scratch/p6-measurement/issues/`: lưới `--rerank-candidates {10, 20, 50}` ×
       `{b2r1, b2r2}`, dev 255 câu, metric R@5/R@10/MRR/nDCG + p50/p95 **cả lượt truy hồi** (`--out` không lưu `steps` nên
       không có p50 riêng bước rerank), câu mô tả `ΔRecall mỗi 100 ms`.
-      Đăng ký trước các điểm lưới và **commit trước khi chạy**. *Trạng thái 06/11: ticket đã viết + QA xong, chờ commit.*
-- [ ] **K1-2** Chạy lưới trên Arch, **chạy qua đêm** bằng `nohup`: ước **≈6,3 h chạy / ≈7,5 h wall-clock**, **$0** (rerank cục bộ).
-      Ghi `config_hash` từng điểm.
-- [ ] **K1-3** Bảng + kết luận vào Comments ticket; nếu trục thời gian không đủ ý nghĩa thì ghi thẳng "không đo được" theo
-      mẫu P6-08 (TTFT), không suy diễn.
+      Đăng ký trước các điểm lưới và **commit trước khi chạy**. Ticket `10-…md` đã commit `bb0d912`; QA 2 vòng + 1 vòng số, số tái lập 36/36 ô.
+- [x] **K1-2** Chạy lưới trên Arch, **chạy qua đêm** bằng `nohup`: ước **≈6,3 h chạy / ≈7,5 h wall-clock**, **$0** (rerank cục bộ).
+      Xong 06/11 06:38:57: **5 h 33** (nhanh hơn ước vì `rc=50` chỉ chấm ~35 ứng viên — pool 20/nguồn chặn ở ~40).
+- [x] **K1-3** Bảng + kết luận vào Comments ticket; nếu trục thời gian không đủ ý nghĩa thì ghi thẳng "không đo được" theo
+      mẫu P6-08 (TTFT), không suy diễn. **Xong:** điểm gối `rc=20`; `b2r1` 10→20 = +0,000926 R@10/100 ms; 20→50 không đọc được;
+      `b2r2` 20→50 = −0,000401 (hại, p=0,046) và MRR ủng hộ `rc=10`.
 
 **Điều kiện xong:** có bảng 2 cấu hình × 3 pool, mỗi ô có Δ + CI 95%, p50/p95 và câu trả lời bằng số cho "bao nhiêu
 Recall@10 mỗi 100 ms" — hoặc nhãn "không đo được" kèm lý do.

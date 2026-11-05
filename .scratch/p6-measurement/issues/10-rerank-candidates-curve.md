@@ -182,42 +182,46 @@ GPU).
 
 ## Tiêu chí
 
-- [ ] Ticket này **được commit trước** khi chạy lượt nào (kỷ luật `TODO.md:19`, khuôn ticket 05)
-- [ ] Đủ 6 tệp `artifacts/p6-curve/<cfg>-rc<n>.json`, mỗi tệp `questions_scored = 255`, cùng Bản corpus; `configs` ghi đúng
+- [x] Ticket này **được commit trước** khi chạy lượt nào (kỷ luật `TODO.md:19`, khuôn ticket 05)
+- [x] Đủ 6 tệp `artifacts/p6-curve/<cfg>-rc<n>.json`, mỗi tệp `questions_scored = 255`, cùng Bản corpus; `configs` ghi đúng
       6 hash đã đăng ký ở mục 1 (lệch ⇒ dừng)
-- [ ] Cổng mốc: hai hàng `rc=20` trùng từng bit `artifacts/p6-pool/{b2r1,b2r2}-pool20.json` (trừ `latency_ms`)
-- [ ] Bảng 1 (6 hàng, đủ metric + p50/p95 + ΔR@10 [CI95] + p + ΔR@10/100 ms + `$/1.000 câu` = 0) và Bảng 2 (ma trận Δ)
+- [x] Cổng mốc: hai hàng `rc=20` trùng từng bit `artifacts/p6-pool/{b2r1,b2r2}-pool20.json` (trừ `latency_ms`)
+- [x] Bảng 1 (6 hàng, đủ metric + p50/p95 + ΔR@10 [CI95] + p + ΔR@10/100 ms + `$/1.000 câu` = 0) và Bảng 2 (ma trận Δ)
       trong Comments, kèm ngày + máy + `config_hash`; ghi cạnh bảng `questions` 256 / `questions_scored` 255 /
       `excluded_unretrievable`
-- [ ] Giữ `artifacts/p6-curve/chay.sh` **và** `run.log` (như lưới pool) và dán **mốc giờ đầu/cuối từng lượt** vào Comments
+- [x] Giữ `artifacts/p6-curve/chay.sh` **và** `run.log` (như lưới pool) và dán **mốc giờ đầu/cuối từng lượt** vào Comments
       — `/artifacts/` **gitignored** (`.gitignore:22`) nên bảng Comments là bằng chứng **bền duy nhất**; không có log thì
       không kiểm được "chạy liền mạch" và ước wall-clock
-- [ ] Câu trả lời bằng số cho "bao nhiêu Recall@10 mỗi 100 ms" ở **từng cấu hình**, hoặc nhãn "trong nhiễu"/"độ trễ không
+- [x] Câu trả lời bằng số cho "bao nhiêu Recall@10 mỗi 100 ms" ở **từng cấu hình**, hoặc nhãn "trong nhiễu"/"độ trễ không
       tách được" theo đúng luật đọc ở mục 3
-- [ ] Ghi rõ số ứng viên thực chấm ở `rc=50` **nếu** đọc được từ log/trace; nếu không, ghi vào *Chưa kiểm / còn nợ*
-- [ ] Không chạy gold, không thêm cờ, không sửa `src/`/`scripts/`, không đổi tham số sau khi thấy số
-- [ ] Dòng kết luận cho RQ2 ghi thẳng cái giá: p50 tăng bao nhiêu ms để đổi lấy bao nhiêu điểm Recall@10
-- [ ] Ba quyết định ở mục *Đã chốt 06/11/2026 (chủ dự án)* có trong ticket **trước** commit đăng ký (giữ 6 điểm; nhãn
+- [x] Ghi rõ số ứng viên thực chấm ở `rc=50` **nếu** đọc được từ log/trace; nếu không, ghi vào *Chưa kiểm / còn nợ*
+- [x] Không chạy gold, không thêm cờ, không sửa `src/`/`scripts/`, không đổi tham số sau khi thấy số
+- [x] Dòng kết luận cho RQ2 ghi thẳng cái giá: p50 tăng bao nhiêu ms để đổi lấy bao nhiêu điểm Recall@10
+- [x] Ba quyết định ở mục *Đã chốt 06/11/2026 (chủ dự án)* có trong ticket **trước** commit đăng ký (giữ 6 điểm; nhãn
       `rc=50` = "rerank hết ứng viên hiện có"; "không đọc được độ dốc" là câu trả lời hợp lệ)
 
 **Chạy trên:** Arch (dense/rerank thật, Qdrant sống).
 
-**Status:** ready-for-human — **chờ SA commit đăng ký trước rồi mới được chạy** (kỷ luật ADR-0019 + `TODO.md:19`).
+**Status:** done (06/11/2026 — 6/6 lượt liền mạch 01:05:52→06:38:57, 6 `config_hash` khớp đăng ký, cổng mốc PASS cả hai hàng
+`rc=20`; bảng 1–2 và kết luận ở Comments), chờ SA commit.
 
 ## Chưa kiểm / còn nợ
 
-- **Chưa có lượt nào chạy.** Ticket này chỉ là đăng ký trước; 6 `config_hash` ở mục 1 là **dự kiến**, tính bằng snippet
-  thuần Python (không GPU, không Qdrant), chưa đối chiếu với tệp `--out` thật.
-- **Chưa biết số ứng viên thực sự đưa vào rerank ở `rc=50`.** Danh sách ứng viên của một phần là **hợp** BM25 top-`pool` và
-  dense top-`pool` (`retriever.py:332`, `:402`, `:472`), nên với câu một phần, `rc=50` chỉ chấm được tối đa ~40 chunk chứ
-  không phải 50. Hệ quả phải đọc đúng khi có số: nếu `p50(rc=50) ≈ p50(rc=20)` thì **trần là pool**, và kết luận phải là
-  "không thêm được ứng viên", **không** được nói "50 ứng viên không giúp gì". `--out` **không** lưu
-  `steps.rerank.candidates` (payload `scripts/eval_retrieval.py:567-585`, chỉ có `latency_ms` là **tổng** các bước); muốn có số
-  đó phải thêm instrumentation ⇒ ngoài phạm vi ticket này (không sửa code), ghi là nợ.
+- **Đã chạy xong 6 lượt** (06–07/11/2026, xem Comments): 6 hash khớp đăng ký, cổng mốc PASS, 255 câu/lượt. Hết nợ "chưa
+  chạy"; 6 `config_hash` không còn là "dự kiến".
+- **Vẫn chưa đọc được số ứng viên thực sự đưa vào rerank ở `rc=50`** (và `rc=10/20`): payload `--out` **không** lưu
+  `steps.rerank.candidates` (`scripts/eval_retrieval.py:567-585`, chỉ có `latency_ms` là **tổng** các bước); muốn có số đó
+  phải thêm instrumentation ⇒ ngoài phạm vi ticket (không sửa code). Suy ra từ độ trễ: `rc=50` chấm ≈ **35 ứng viên** trung
+  bình (Δp50 +8 282 ms ÷ 551 ms/ứng viên ≈ 15 ứng viên thêm so `rc=20`) — **là suy ra, không phải số đo trực tiếp**.
+- **Danh sách ứng viên của một phần là hợp** BM25 top-`pool` và dense top-`pool` (`retriever.py:332`, `:402`, `:472`), nên
+  nhãn đúng cho điểm cuối là **"rerank hết ứng viên hiện có"**, và trần lý thuyết là ~40/câu một phần. Đo được: p50 `rc=50`
+  chỉ gấp **1,75 lần** p50 `rc=20` (không phải 2,5 lần) ⇒ trần có tác dụng, nhưng **không** bão hoà tới mức
+  `p50(rc=50) ≈ p50(rc=20)` ⇒ nhãn `trần là pool` không bắn ở lượt nào.
 - **Giả định tuyến tính theo số ứng viên** (≈551 ms/ứng viên, và đó là **cận trên**) chỉ dựa trên **một** điểm đo (`rc=20`);
-  batch, độ dài chunk và tranh chấp GPU có thể làm `rc=50` rẻ hơn hoặc đắt hơn ước.
+  batch, độ dài chunk và tranh chấp GPU có thể làm `rc=50` rẻ hơn hoặc đắt hơn ước. **Kiểm lại sau khi chạy:** Δp50 của
+  `rc=50` (≈8,3 s) khớp mô hình tuyến tính với ≈15 ứng viên thêm, tức mô hình dùng được ở mức ±10 %.
 - **Độ trễ một lượt mỗi điểm**, không lặp lại ⇒ chỉ đọc được "tăng/giảm rõ rệt", không đọc được chênh lệch nhỏ (giống hạn
-  chế đã ghi ở ticket 06).
+  chế đã ghi ở ticket 06). Độ trễ **không** so được với lưới pool (p50 `rc=20` lệch 1,3 % giữa hai lượt) — chỉ so trong lưới này.
 - **Dev set tổng hợp, không phải gold** — kết luận chỉ nói về dev (ADR-0009).
 
 ## Đã chốt 06/11/2026 (chủ dự án)
@@ -233,3 +237,109 @@ Ba câu trước đây còn treo đã có quyết định — ghi ở đây **tr
 
 Ngoài ra, một lệch có chủ ý so với đầu việc đã duyệt: trước 06/11 `TODO.md:34` ghi "p50/p95 **bước rerank**", ticket này đăng ký
 **p50/p95 cả lượt** (lý do ở mục 2) — chủ dự án đã sửa câu chữ `TODO.md:34`, không đổi đăng ký ở đây.
+
+## Comments
+
+### 06–07/11/2026 — lưới chạy xong: 6 lượt trên dev 255 câu (K1-2 + K1-3)
+
+**Máy + điều kiện:** Arch/Omarchy `7.2.15-1-omarchy`, GTX 1660 SUPER (chỉ browser + VSCode giữ ~1,1 GB), Qdrant `healthz`
+OK, không job GPU nào khác. Bản corpus `2026-10-08@bfc575b04422`, `questions` 256 / `questions_scored` **255** ở cả 6 lượt;
+`excluded_unretrievable`: **1 câu** `devset-v1-llm-addr:4` → `151/2024/NĐ-CP:Điều25.Khoản1`, **giống nhau ở cả 6 lượt**
+(cùng cách với bảng RQ4) — nhờ đó cặp `questions` 256 / `questions_scored` 255 mới đủ nghĩa: 255 = 256 − 1 gold không thể trúng.
+
+**Chạy:** `nohup bash artifacts/p6-curve/chay.sh > artifacts/p6-curve/run.log 2>&1 &` — `chay.sh` chép **nguyên văn** khối
+*Lệnh chạy* ở trên (đã `diff` lại với bản commit `bb0d912`), không `--pool`, không gold, không cờ thêm. Bắt đầu
+**01:05:52**, xong **06:38:57** ⇒ **5 giờ 33 phút** (không bị ngắt lượt nào, chạy liền mạch).
+
+| # | lượt | bắt đầu | kết thúc | thời gian |
+|---:|---|---|---|---:|
+| 1 | `b2r1` rc=10 | 01:06:12 | 01:32:52 | 26,7 phút |
+| 2 | `b2r1` rc=20 | 01:32:52 | 02:24:40 | 51,8 phút |
+| 3 | `b2r1` rc=50 | 02:24:40 | 03:53:29 | 88,8 phút |
+| 4 | `b2r2` rc=10 | 03:53:29 | 04:18:29 | 25,0 phút |
+| 5 | `b2r2` rc=20 | 04:18:29 | 05:10:07 | 51,6 phút |
+| 6 | `b2r2` rc=50 | 05:10:07 | 06:38:57 | 88,8 phút |
+
+Tệp: `artifacts/p6-curve/{<cfg>-rc<n>.json,chay.sh,run.log,phan-tich.py,ket-qua.txt}` (`/artifacts/` gitignored).
+
+**`config_hash` thật — khớp 6/6 đăng ký ở mục 1:** `b2r1` rc10 `6a163fbe7d364237`, rc20 `8ce2df7b5d3ed317`, rc50
+`1b098a766f02e1de`; `b2r2` rc10 `7e697e1db00d72ea`, rc20 `7416d353915ee480`, rc50 `bebf982732bc83b7`.
+
+**CỔNG MỐC — PASS, định nghĩa SA chốt 06/11/2026, kiểm bằng `artifacts/p6-curve/phan-tich.py` (chạy TRƯỚC khi đọc số):**
+
+> "Trùng từng bit **trên mọi khoá chung** của `results` và `per_question` (bỏ `latency_ms`), cùng tập qid; khoá thêm phải
+> **đúng là khối `@0.5`** do Bước 0 sinh ra sau lượt lưới pool, và **mỗi khoá `@0.5` phải bằng đúng bản X=1,0 của nó**."
+
+| hàng | hash | lệch khoá chung `results` | lệch `per_question` | cùng tập qid | khoá thêm | `@0.5` khác X=1,0 |
+|---|---|---|---|---|---|---|
+| `b2r1` rc=20 | `8ce2df7b5d3ed317` | **0/5** | **0/1275** | có (255) | 5 khoá `@0.5` | **0** |
+| `b2r2` rc=20 | `7416d353915ee480` | **0/5** | **0/1275** | có (255) | 5 khoá `@0.5` | **0** |
+
+5 khoá thêm đúng là `recall@5@0.5`, `recall@10@0.5`, `mrr@0.5`, `ndcg@10@0.5`, `max_recall@0.5`. Δ lấy từ
+`eval.paired_bootstrap` (1.000 mẫu, seed như `scripts/compare_arms.py`) và **đã đối chiếu lại bằng chính lệnh đã đăng ký**
+(`phan-tich.py` gọi `scripts/compare_arms.py` rồi so Δ — khớp).
+
+#### Bảng 1 — 6 điểm (255 câu, N = 10, mốc = `rc=20` cùng cấu hình)
+
+| cấu hình | rc | R@5 | R@10 | MRR | nDCG@10 | ΔR@10 [CI95] | p | p50 | p95 | Δp50 | ΔR@10/100 ms | $/1.000 câu |
+|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---|---:|
+| `b2r1` | 10 | 0,4333 | 0,4765 | 0,3839 | 0,3931 | **−0,0490 [−0,0882, −0,0157]** | 0,004 | 5 707 ms | 10 920 ms | −5 293 ms | +0,000926 | 0 |
+| `b2r1` | 20 | 0,4627 | 0,5255 | 0,3987 | 0,4133 | mốc | — | 11 001 ms | 21 324 ms | 0 ms | mốc | 0 |
+| `b2r1` | 50 | 0,4608 | 0,5294 | 0,4028 | 0,4167 | +0,0039 [−0,0176, +0,0294] | 0,772 | 19 283 ms | 36 842 ms | +8 282 ms | trong nhiễu | 0 |
+| `b2r2` | 10 | 0,4196 | 0,4804 | 0,3673 | 0,3782 | −0,0078 [−0,0392, +0,0255] | 0,650 | 5 457 ms | 10 329 ms | −5 527 ms | trong nhiễu | 0 |
+| `b2r2` | 20 | 0,4118 | 0,4882 | 0,3529 | 0,3696 | mốc | — | 10 984 ms | 21 319 ms | 0 ms | mốc | 0 |
+| `b2r2` | 50 | 0,3902 | 0,4549 | 0,3446 | 0,3563 | **−0,0333 [−0,0667, −0,0020]** | 0,046 | 19 293 ms | 36 824 ms | +8 309 ms | −0,000401 | 0 |
+
+Nhãn theo đúng luật đọc mục 3: không hàng nào bắn `trần là pool` (|Δp50| ≈ 5,3–8,3 s, rất xa ngưỡng 100 ms) và không hàng
+nào bắn `độ trễ không tách được`. Ô "trong nhiễu" **chỉ ghi nhãn** (số để trong `ket-qua.txt`, không dùng để kết luận).
+Ghi chú nhãn `rc=50`: đây là **"rerank hết ứng viên hiện có"** (suy ra ≈ **35 ứng viên** trung bình từ Δp50 + 551 ms/ứng
+viên), **không** phải "50 ứng viên" — trần là hợp BM25 top-20 ∪ dense top-20.
+
+#### Bảng 2 — ma trận Δ so mốc `rc=20` (paired bootstrap, 1.000 mẫu, so từng câu)
+
+| cấu hình | cặp | ΔR@5 | ΔR@10 [CI95] | p | ΔMRR | ΔnDCG@10 | Δp50 |
+|---|---|---|---|---:|---|---|---:|
+| `b2r1` | rc10 vs rc20 | −0,0294 | −0,0490 [−0,0882, −0,0157] | 0,004 | −0,0148 | −0,0203 | −5 293 ms |
+| `b2r1` | rc50 vs rc20 | −0,0020 | +0,0039 [−0,0176, +0,0294] | 0,772 | +0,0041 | +0,0034 | +8 282 ms |
+| `b2r2` | rc10 vs rc20 | +0,0078 | −0,0078 [−0,0392, +0,0255] | 0,650 | +0,0144 | +0,0086 | −5 527 ms |
+| `b2r2` | rc50 vs rc20 | −0,0216 | −0,0333 [−0,0667, −0,0020] | 0,046 | −0,0083 | −0,0133 | +8 309 ms |
+
+#### Kết luận (3 câu, mỗi cấu hình một câu)
+
+- **`b2r1`:** từ 10 lên 20 mua **+4,90 điểm** Recall@10 với giá **+5,3 s** p50 (CI 95 % không chứa 0, p = 0,004); từ 20 lên 50
+  chỉ thêm +0,39 điểm (CI 95 % chứa 0, p = 0,772) mà p50 **gần gấp đôi** (11,0 → 19,3 s) ⇒ **điểm gối là 20**.
+- **`b2r2`:** 10 so 20 **trong nhiễu** ở Recall@10 (−0,78 điểm, p = 0,650) dù tiết kiệm 5,5 s; 20 lên 50 **mất 3,33 điểm**
+  Recall@10 (CI 95 % [−0,0667, −0,0020], p = 0,046) mà vẫn thêm 8,3 s p50 ⇒ thêm ứng viên vừa chậm vừa **hại**. **Đính chính
+  cách đọc:** nhãn `trong nhiễu` ở hàng `b2r2 rc=10` **chỉ đúng cho R@10** — **MRR thì ngoài nhiễu theo hướng ngược lại**
+  (+0,0144 [+0,0004, +0,0291] p = 0,044 ⇒ `rc=10` xếp hạng tốt hơn **và** rẻ hơn 5,5 s); R@5 (+0,0078) và nDCG@10 (+0,0086)
+  vẫn trong nhiễu.
+- **Cả hai cấu hình:** không có bằng chứng nào cho việc tăng `--rerank-candidates` quá 20. Câu **"điểm gối là 20" chỉ đúng
+  cho Recall@10 của `b2r1`**; với `b2r2` thì **MRR ủng hộ `rc=10`** (ngoài nhiễu, rẻ hơn 5,5 s) ⇒ **không** được trích thành
+  "dưới 20 thì không khác gì".
+
+#### Trả lời thẳng RQ2 — "bao nhiêu Recall@10 mỗi 100 ms"
+
+- **`b2r1`: +0,000926 Recall@10 mỗi 100 ms** trên đoạn 10 → 20 (tức ≈ **+0,09 điểm/100 ms**, 0,0490 điểm cho 5 293 ms; CI của
+  ΔRecall@10 không chứa 0 nên đọc được). Trên đoạn 20 → 50: **không đọc được độ dốc** (ΔRecall@10 trong nhiễu trong khi p50
+  tăng 8,3 s).
+- **`b2r2`: không đọc được độ dốc** ở đoạn 10 → 20 (Δ trong nhiễu); đoạn 20 → 50 dốc **âm**: **−0,000401 Recall@10 mỗi 100 ms**
+  (mất 3,33 điểm trong khi p50 +8 309 ms, p = 0,046).
+- Giá p50 bằng số, để chương RQ2 trích thẳng: p50 **5,7 s / 11,0 s / 19,3 s** ở `b2r1` và **5,5 s / 11,0 s / 19,3 s** ở `b2r2`
+  cho rc = 10 / 20 / 50; p95 tương ứng 10,9 / 21,3 / 36,8 s.
+
+#### Ghi chú phương pháp
+
+- p50/p95 lấy từ `latency_ms[<cfg>]` (tổng các bước trong vết), không phải `per_question`; hàm `pct` y hệt
+  `artifacts/p6-pool/phan-tich.py`.
+- **Làm tròn:** các ô Δ in ra được tính từ **giá trị chưa làm tròn**; nếu lấy hai số **đã in** trong bảng trừ nhau thì 3 ô
+  lệch 1 đơn vị cuối (`Δp50` `b2r1` rc10 −5 293 vs −5 294; `ΔR@5` −0,0020 vs −0,0019; `ΔnDCG` −0,0203 vs −0,0202) — **không**
+  phải lỗi số.
+- **Đầu vào của rerank không đổi giữa 6 lượt (bằng chứng phụ để quy Δ về đúng một tham số):** `run.log` in **cùng một dòng**
+  `dense: hạ cấp 0/255 câu, ứng viên {20: 215, 37: 3, …, 40: 19, …}` ở cả 6 lượt ⇒ kết quả dense (và do đó BM25 + RRF) y hệt
+  nhau; biến duy nhất giữa sáu ô là **`rerank_pool`**.
+- **Độ trễ không tái lập từng bit:** hàng `b2r1 rc=20` ở lưới này p50 **11 001 ms** so lưới pool-20 **11 147 ms** (−1,3 %) —
+  bình thường với số đo thời gian; **số metric thì trùng từng bit** (cổng mốc ở trên). Vì vậy độ trễ chỉ so **trong** lưới này.
+- **Ước thời gian đã lệch:** thực tế **5,55 giờ** so ước **7,2–7,5 giờ**, vì `rc=50` chỉ chấm ≈35 ứng viên (không phải 50) —
+  Δp50 +8,3 s ứng với ≈15 ứng viên thêm, đúng như cảnh báo "trần là pool" ở mục *Chưa kiểm*.
+- `mean` (tham chiếu, **không** dùng để kết luận): `b2r1` 6,3 / 12,2 / 20,9 s; `b2r2` 5,9 / 12,1 / 20,9 s cho rc 10/20/50.
+- Chi phí **$0** ở cả 6 lượt: BM25 + dense + rerank cục bộ, không gọi LLM/API.
