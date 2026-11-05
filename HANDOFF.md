@@ -1,96 +1,119 @@
-# HANDOFF — 01/11/2026 (phiên 2) — Jev sang OpenRouter, P6 thành 9 ticket
+# HANDOFF — 05/11/2026 (sáng) — P6-04/P6-05 xong: bảng RQ4 dev + gold; P7 mở rồi đóng A4
 
-Phiên trước: `git show e8397a5:HANDOFF.md`. Mọi commit trước tệp này đã push (`origin/main` = `9c3786e`).
+Phiên trước: `git show 383bd87:HANDOFF.md` (bản 04/11 tối) hoặc `git show 9c3786e:HANDOFF.md` (bản 01/11).
+Đọc `AGENTS.md` trước. Máy hiện tại: **Arch (Omarchy)** ⇒ được chạy workload nặng (index/eval dense).
 
 ## 0. Trạng thái git
 
-`main` = `origin/main` = `9c3786e`, tree sạch. Sáu commit của phiên này:
+`main` = **`3958758`**, `origin/main` = `c1e3a4b`, **18 commit chưa push**. Tree sạch, trừ
+` M .scratch/p4-answer-product/issues/15-rq2-rj-rerank-variant.md` — dirty từ **agent phiên khác**, không phải của phiên này:
+không commit, không revert.
+
+7 commit của phiên này:
 
 | sha | nội dung |
 |---|---|
-| `268f925` | `docs(p6)`: tách P6 thành 9 ticket ở `.scratch/p6-measurement/issues/` |
-| `f816c18` | `fix(p6)`: sửa 9 ticket theo review độc lập (tập dòng cắt, mã corpus A1, tên lớp, TTFT) |
-| `594b84e` | `docs(adr,p6)`: addendum ADR-0029 + TTFT gắn nhãn `không đo được` |
-| `d14d769` | `feat(jev)`: chuyển Jev sang OpenRouter, một khoá `OPENROUTER_API_KEY` |
-| `c078e4e` | `fix(jev)`: nâng `JEV_TIMEOUT_SECONDS` mặc định 1 → 2 s theo độ trễ đo thật |
-| `9c3786e` | `docs(jev)`: ghi số đo lưới pool 20/50/100 (độ trễ, chi phí) |
+| `af87a7a` | `docs(p7)`: spec + `TRUTH.md` (kiểm chứng paper StrucChunk) + 4 ticket; chốt chỉ 02+03, A4 đóng |
+| `855f842` | `docs(adr)`: addendum ADR-0013 — phép so nhiều arm phải cùng mẫu số (chỉ bảng RQ4) |
+| `5b6a03f` | `feat(eval)`: cờ `--drop-gold <qid> <provision_id>` (2 tham số, áp sau `scored_golds`) |
+| `f1be5fa` | `feat(eval)`: in cổng dense (hạ cấp + ứng viên) + `scripts/compare_arms.py` |
+| `f60b3a2` | `docs(p6)`: bảng RQ4 đầu tiên — 5 arm × 2 ngân sách, mẫu số 255/334/237 |
+| `74cc791` | `docs(p6)`: **đăng ký trước** lượt gold P6-05 — mẫu số 95/130/118 (commit trước khi chạy) |
+| `3958758` | `docs(p6)`: lượt gold P6-05 + sửa ô Bảng 2/A3 (QA bắt) |
 
 ## 1. Đã xong trong phiên này (đừng làm lại)
 
-- **P6 → 9 ticket** (`.scratch/p6-measurement/issues/`), rồi **review độc lập** bằng agent `pi/opencode-go/glm-5.3-flash`
-  thinking `max`: 7 phát hiện, tự kiểm lại bằng lệnh → sửa 6, bác 1. Báo cáo review: `/tmp/p6-ticket-review-2026-11-01.md`
-  (không commit; nếu cần thì xin lại từ phiên trước).
-- **ADR-0029 addendum 01/11/2026** — hai lỗi đặc tả của bản đăng ký trước:
-  - tập dòng cắt A2/A3/A3b phải là **`index = true` VÀ `kind ∈ _NODE_KINDS`** (gồm cả `content`/`table`; **1.939/2.462** dòng có
-    text trong `chunks.jsonl` của A0). Câu "annex không index" sai: **13.637/15.573** dòng `annex` vẫn `index = true`, bị loại
-    **theo `kind`** ở `chunker.py:200`.
-  - **A1 không mint Bản corpus mới**: mã corpus nằm trong từng dòng `provisions.jsonl` và `_corpus_code` buộc documents +
-    provisions cùng mã ⇒ mint mã mới là phá chính bất biến sha256. Giữ `provisions.jsonl` byte-identical.
-  - Hệ quả: mọi arm dùng chung một mã corpus ⇒ **không cần** `TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH=1`.
-- **TTFT: chốt `không đo được`** (P6-08 `done`). Kiến trúc **không stream token**: `llm.py:148` không có `stream=True`,
-  `turn.py:479-481` phát `answer` một lần, `sse.ts` chỉ có 9 event rời rạc. `PLAN.md:38` đã bỏ vế "bổ sung TTFT".
-- **Jev chuyển sang OpenRouter là nguồn duy nhất** (ADR-0024 + ADR-0026 addendum 01/11/2026): `_BASE` =
-  `https://openrouter.ai/api`, khoá `JEV_API_KEY` **hoặc** `OPENROUTER_API_KEY`, `JEV_BASE_URL` chỉ còn để test.
-- **Đo thật qua OpenRouter (16 lượt, $0,0084)**: `jev-latest` → `typesafe/jev-1.14-20261014`, `provider` TypeSafe,
-  `usage.cost` ≈ 3,2e-05 USD/lượt. Lưới pool: **20 → p50 731 / p95 1.535 ms; 50 → 855 / 922; 100 → 1.044 / 1.083; 0/15 lượt > 2 s**;
-  $/câu 0,000229 / 0,000555 / 0,001071. Độ trễ **không** tăng theo pool.
-- **`JEV_TIMEOUT_SECONDS` 1 → 2 s**: mặc định cũ thấp hơn p50 đo được ⇒ mọi lượt sẽ hết hạn và hạ cấp im lặng.
-- `PLAN.md`: tick khoá Jev (không cần `JEV_API_KEY`), thay rủi ro "thiếu key" bằng rủi ro **ngân sách**, bỏ câu "mint Bản corpus
-  mới" ở trục 1024, bỏ cờ mismatch, cập nhật trạng thái P4/P6.
+- **P6-04 `done`** — index 4 collection (`a1/a2/a3/a3b`, A0 dùng lại `traffic_law_chunks`), chạy `b2` × 5 arm × 2 ngân sách.
+  Số + lệnh + `config_hash` ở `.scratch/p6-measurement/issues/04-dev-ablation-5-arms.md` mục
+  `### 04/11/2026 — Lượt đo RQ4 đầu tiên`. Cổng 1 (A0 khớp `artifacts/p6-pool/b2-pool20.json` **từng bit**) và cổng 2 (ADR-0019,
+  A3 qua) đều đã qua; QA độc lập bằng 3 nguồn (dev, tester, SA) trùng khít.
+- **P6-05 `done`** — gold một lượt cho 5 arm; mẫu số chung **95 câu / 130 gold tuple / 118 provision**; A0 khớp `artifacts/
+  p3-ablation/gold-100.json` **từng bit** (475/475 ô). Bảng + kết luận ở ticket 05 §Comments.
+- **`--drop-gold`** (ADR-0013 addendum 04/11/2026): dạng **2 tham số** vì cả `qid` lẫn `provision_id` đều chứa `:`; là **no-op
+  với A0** (bất biến: nếu A0 đổi khi bật cờ ⇒ bug), chỉ có tác dụng với A1–A3b.
+- **P7 mở rồi chốt phạm vi** (`.scratch/p7-crossref-augment/`): `TRUTH.md` kiểm chứng paper arXiv 2610.26313v1 + repo
+  `SinghSuryaDeep/legal-rag-strucchunk-1` HEAD `a4d2e21`. **A4 (nhồi `ref_text` vào input embed) đóng `wontfix`**, ticket 01
+  cũng `wontfix`; còn **P7-02** (`scripts/crossref_metrics.py`) và **P7-03** (`--group`), cả hai không GPU, 03 phải sau P6-04
+  (đã hết chặn). 20 quyết định ở `spec.md §9`.
+- **`PLAN.md`**: thêm dòng P7, cập nhật trạng thái P6, sửa thứ tự cờ của lệnh `embed_index`.
 
 ## 2. Việc tiếp, theo thứ tự
 
-1. **P6-01** (đường đo span-aware), **P6-02** (artifact cửa sổ A2/A3/A3b), **P6-03** (artifact A1), **P6-06** (`--pool` + lưới
-   RQ2) — cả bốn đang `ready-for-agent`, không phụ thuộc gì. 01 là điều kiện của 04.
-2. **P4-14**: chọn ngưỡng Q1–Q4 trên dev 128 câu (**~$0,03**) + sinh/duyệt 30 câu dựng sẵn; ghim
-   `typesafe/jev-1.14-20261014` trước khi đo.
-3. **P4-15**: code biến thể `rj`/`r` trong harness (chưa có trong `VARIANTS`), đóng băng câu hỏi Noul, chạy dev **hai lượt**
-   cho cả lưới pool. Chi phí ước **≈ $0,67** cho cả hàng RJ (128 câu × 3 pool × 2 lượt ≈ $0,48 + gold ≈ $0,19) — **xin ý
-   trước khi chạy**.
-4. **P6-04 → P6-05** (dev rồi gold một lượt cho A0–A3 + A3b) — cần 01/02/03 xong.
-5. **P6-09** (bảng 8 nhóm tiêu chí) — HITL, cần số của 04/06 và ô Arch của P4-13.
-6. **Chương RQ1/RQ2**: chưa viết; phải **grill câu chữ với chủ dự án** trước (số ở ticket P3-18: rerank +0,1181 trên dev
-   nhưng −0.0000 trên gold, p=0,952; `b1` ≈ `b2` +0.0298 p=0.370). Chương RQ4 viết sau khi có số P6.
-7. **Treo**: P5-01 (hạn mức demo), ticket P4-08 (chụp banner), `docs/explainer.html` lệch nội dung.
-8. **3 chỗ LiteLLM còn sót trong ADR** (ngoài phạm vi đã chốt, chờ chủ dự án): `0011:17`, `0022:6` và `:12`, `0024:56,71`.
+1. **P4-15** (`rj`/`b2rj` trong `retriever.VARIANTS`, ADR-0026) — code, không tốn tiền. Đây là đường găng còn lại.
+   → **P6-07** lưới RJ (pool 20/50/100): **≈ $0,67, phải xin chủ dự án duyệt trước khi chạy.** Số dư OpenRouter ≈ $2,95 là số
+   handoff cũ, **chưa ai tự kiểm**.
+2. **P6-09** bảng 8 nhóm tiêu chí (cần số của 04/05/07).
+3. **P7-02** (`crossref_metrics.py`: 3 cột `phủ@tautology`/`@200`/`@full` + bảng trần cấu trúc trên dev **và** gold-100 + tự sinh
+   60 cặp phân tầng cho tester đọc) → **P7-03** (`--group`, nhóm `ref`/`plain`).
+4. **Chương RQ4** (gồm mục "so với StrucChunk"), **chương RQ1/RQ2** (chờ chủ dự án grill câu chữ; hàng RJ của RQ2 còn thiếu).
+5. **P5-01** nguồn LLM + hạn mức demo — việc của chủ dự án.
+6. 18 commit chưa push — **chỉ push khi chủ dự án bảo**.
 
-## 3. Chặn / cần chủ dự án
+## 3. Bẫy đã gặp / đã kiểm trong phiên này
 
-- **Ngân sách OpenRouter còn ≈ $2,95** (đã tiêu $0,0084). Hàng RJ ≈ $0,67 ⇒ phải đồng ý trước khi chạy; nếu cạn thì cắt lượt
-  thứ hai của dev trước, rồi mới cắt hàng RJ.
-- **Mục treo nhóm (a)/(b)** vẫn cần chủ dự án chốt: ADR-0004/0011 thân bị addendum đảo, ADR-0008 hứa reranker ngược ADR-0020.
-- **Full suite 1009 test vẫn chưa chạy xong** (>600 s). Phiên này chỉ chạy hẹp: `test_jev_http`, `test_jev_gate`,
-  `test_adr_metadata` → **54 passed**; `ruff check src/ tests/` sạch.
-- **Nợ có sẵn, đừng sửa lẫn**: `ruff format --check tests/test_jev_gate.py` đỏ từ HEAD (lambda ở `~:415`), không phải do phiên này.
+- **`embed_index`: `--artifacts`/`--collection`/`--url`/`--device` là cờ TOÀN CỤC**, phải đứng **trước** subcommand `index`.
+  Ticket/PLAN cũ ghi sau ⇒ argparse nổ. Đã sửa tài liệu.
+- **`money_kept` của arm cửa sổ chỉ đúng khi dùng `_diagnose_windows`** (hoặc đọc `artifacts/p6-window/report.json`). Gọi
+  `_diagnose_a0` cho A3 cho ra 267/607 — trông như số bịa nhưng là dùng sai hàm (A0 giả định chunk thuộc đúng một provision).
+- **Đăng ký trước phải commit TRƯỚC lượt đo** (`74cc791` rồi mới chạy gold). Không được sửa sau khi có số.
+- **Ngân sách equal-token**: `k_arm = max(5, 2000 // p50 n_tokens)` = **A0 12, A1 7, A2 5, A3 5, A3b 5**; truyền `--k <k_arm>`
+  vì `eval_retrieval.py:521` đặt `budget = depth = max(ks)`. A2/A3b có p50 = 512 đúng trần ⇒ "equal-token" của chúng là Recall@5.
+- **Đọc RQ4 phải đọc cả hai ngân sách**: ở N=10 A3 hơn A0 +15,5 điểm (dev) nhưng ở equal-token Δ ≈ 0 ⇒ lợi thế Recall là
+  **ngân sách token** (10 chunk A3 ≈ 5.850 token vs ≈1.640 của A0), không phải ranh giới cắt. Cái còn lại là MRR/nDCG.
+- **Gold có CI rộng ~2,4×** vì chỉ 95 câu: gold **không phủ định** kết quả dev, chỉ không đủ lực xác nhận ΔR@10; R@5 thì xác nhận.
+- **Đừng viết CI bằng trí nhớ** — SA suýt ghi sai CI của A2/A3b trong ticket 05; luôn chạy `paired_bootstrap` rồi mới dán số.
+- `artifacts/p6-window/report.json` là **nguồn duy nhất** của `money_kept` (không nằm trong JSON eval).
+- Số **624/3.190** chunk-có-tham-chiếu trong spec P7 cũ **không tái lập được**; số đúng là **569** (strict) / 570.
 
-## 4. Quy ước phiên sau
+## 4. Tệp quan trọng (đừng đọc lại cả repo)
 
-- `.env` **không đọc**; cần biến thì `set -a; . ./.env; set +a` và in masked.
-- Máy này là **Arch (Omarchy)** ⇒ được chạy workload nặng.
-- `/artifacts/` không commit ⇒ số nào cần sống thì ghi vào ticket/ADR.
-- Không tạo agent Paseo `full-access` cho việc chỉ đọc; agent review độc lập là tốt, nhưng **phải kiểm lại từng phát hiện bằng
-  lệnh của mình** — phiên này 6/7 phát hiện đúng, 1 phát hiện đúng nhưng phóng đại mức.
-- Mọi khẳng định phải có lệnh đã chạy.
-- `rg -rn` là `--replace n`, không phải đệ quy — xem `MEMORY.md`.
+- `.scratch/p6-measurement/issues/{01..09}*.md` — 04 và 05 là hai ticket có **bảng số + Comments** của phiên này; 07 (RJ, chờ
+  tiền), 09 (bảng 8 nhóm).
+- `docs/adr/0013-gold-hit-same-branch.md` (+ addendum 04/11), `0029` (+2 addendum), `0018`, `0019`, `0012`, `0021`, `0026`.
+- `.scratch/p7-crossref-augment/{spec.md,TRUTH.md,issues/}` — spec §9 = 20 quyết định; TRUTH = verdict từng khẳng định của paper.
+- `scripts/eval_retrieval.py` (`--drop-gold`, dòng in cổng dense), `scripts/compare_arms.py` (paired bootstrap giữa các arm),
+  `scripts/build_window_artifacts.py`, `scripts/build_a1_artifact.py`.
+- `artifacts/p6-rq4/` (20 tệp dev+gold, **gitignored**, 1,3 MB), `artifacts/p6-window/report.json`, `artifacts/p6-a1/`,
+  `artifacts/p6-pool/`, `docs/corpus/artifacts/` — gitignored; dựng lại được bằng script (63 s cho window+A1).
+- `PLAN.md` (dòng P6/P7), `MEMORY.md`.
 
-## 5. Tệp quan trọng (đừng đọc lại toàn bộ repo)
+## 5. Vận hành
 
-- `.scratch/p6-measurement/issues/` — 9 ticket; 01/02/03/06 `ready-for-agent`, 04/05/07/09 `needs-triage`, 08 `done`
-- `docs/adr/0029-chunking-arm-rq4-registration.md` — addendum 01/11/2026 (đọc trước khi viết script chunking)
-- `docs/adr/0024-jev-decision-gate-and-prebuilt-answers.md` — addendum 01/11/2026 + bảng đo Jev
-- `docs/adr/0026-jev-as-reranker-rq2-variant.md` — addendum 01/11/2026 (chi phí, tái lập)
-- `src/traffic_law_chatbot/answer/jev.py` — nguồn gọi, khoá, timeout
-- `PLAN.md` — dòng 10 (RQ2 + lưới pool), 13 (8 nhóm tiêu chí), 38 (hàng P6), 42–49 (ràng buộc kỹ thuật)
-- `.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md` — số RQ1/RQ2 trên dev và gold
-- `.scratch/p4-answer-product/gold-100/{RESULTS.md,grill-rq3-31-10.md,raw.json}` — số RQ3
+- Qdrant: container `traffic_law_chunks`; nay có **5 collection**: `traffic_law_chunks` (A0, 3.190 điểm) + `a1` (1.676) /
+  `a2` (1.051) / `a3` (1.051) / `a3b` (1.290). **Không** `docker compose down -v` (mất 51 phút index lại).
+- GPU GTX 1660 SUPER 6 GB, **không tensor core**: index 4 arm = **51 phút**; mỗi lượt eval `b2` 44–57 s (255 câu).
+- `.env` **không đọc**; cần biến thì `set -a; . ./.env; set +a` rồi in masked. Worktree mới phải `uv sync --all-extras` (không thì
+  dense hạ cấp im lặng) — kiểm bằng dòng `dense: hạ cấp 0/N câu` mà harness in ra.
+- RQ4 **không đụng PG**; không chạy hai job GPU cùng lúc (một tiến trình embed là cả GPU).
 
-## 6. Skill nên gọi
+## 6. Đội agent (Herdr)
+
+`herdr agent list` là nguồn đúng. Tên agent **reset** khi tiến trình trong pane bị thay ⇒ phải `herdr agent rename` lại.
+
+| pane | kind | name | vai |
+|---|---|---|---|
+| `w5:p1` | pi | `sa` | kiến trúc sư: quyết định, giao việc, kiểm lần ba, commit |
+| `w5:p2` | pi | `tester` | QA độc lập (không tự sửa code) |
+| `w5:p3` | pi | `dev` | implement + chạy đo |
+| `w5:p6` | pi | `paper` | đã xong việc đọc paper (giữ để hỏi lại), cwd `/tmp/p7-paper` |
+
+Quy ước chạy (giữ tiếp): SA viết envelope → dev implement/đo, **không commit** → tester QA độc lập → SA kiểm lần ba → SA commit.
+Envelope mẫu: `/tmp/orch-p6-04.txt`, `/tmp/orch-p6-05.txt`, `/tmp/orch-drop-gold.txt`, `/tmp/orch-tester-baseline.txt`.
+Bằng chứng QA của tester: `/tmp/p6-rq4-check/` (check.py, gold-check.py, compare-dev-table.py, gold-report.md).
+
+## 7. Skill nên gọi
 
 | Việc | Skill |
 |---|---|
-| Review độc lập bằng agent khác | `paseo-committee` (model `muse-spark-1.3` cao nhất là `xhigh`, không có `max`) |
-| Điều phối agent/terminal khác | `paseo`, `herdr-orch`, `herdr-app-orch` |
-| Grill câu chữ RQ1/RQ2 | `grilling` |
-| Viết code/ticket xong | `implement`, rồi `code-review` |
-| Đụng test | `test-audit` trước khi viết/sửa test |
-| Chuyển phiên lần nữa | `handoff` |
+| Giao việc / đọc / nhận report từ agent pane khác | `herdr-orch` |
+| Viết/sửa test cho harness đo | `test-audit` |
+| Review diff trước khi chốt số | `code-review` hoặc `ponytail-review` |
+| Sửa ADR / chốt câu chữ chương | `domain-modeling`, `grilling` |
+| Tách bước còn lại thành ticket con | `to-issues` |
+| Số lạ, nghi dense hạ cấp, lưới ra kết quả không tin | `diagnose` |
+| Chuyển phiên | `handoff` |
+
+## 8. Không có trong file này (theo chủ ý)
+
+Số chi tiết, bảng ablation, lý do từng quyết định: nằm trong ticket 04/05, `spec.md §9`, `TRUTH.md`, ADR và git history. Không có
+secret.
