@@ -379,7 +379,7 @@ reviewer.
 
 **K3-3 (cắt theo tầng)** — không số nào lệch ticket 04/05; A3 hơn ở L1/compound, equal-token gần như biến mất.
 
-**Deck `slide/`** (yêu cầu của chủ dự án): 23 slide, `index.html` + `README.md` (bản đồ bằng chứng), render kiểm 1440/1024/390, in 23
+**Deck `slide/`** (yêu cầu của chủ dự án): **24 slide** (thêm slide 04 “Cách đọc — ký hiệu và chỉ số”), `index.html` + `README.md` (bản đồ bằng chứng), render kiểm 1440/1024/390, in 24
 trang 960×540 pt. Agent riêng `slides` (`w5:p8`) làm. **Hai lỗi của agent đã bị bắt bằng dữ liệu, không bằng lý lẽ:** (1) nói `3190` là
 "cặp (index,target)" — sai, `wc -l chunks.jsonl` = 3190 chunk; (2) tự "chỉnh đơn vị" theo hướng đó ⇒ phải bắt đổi lại. Deck ghi 13
 quyết định agent tự làm, mỗi mục có cột "ai phải trả giá" + trích dẫn.

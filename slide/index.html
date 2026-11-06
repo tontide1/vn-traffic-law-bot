@@ -120,7 +120,7 @@
 <div id="fit">
 <div id="stage">
 
-  <!-- 01 — bìa -->
+  <!-- bìa -->
   <section class="slide" data-sec="Bìa">
     <div class="body" style="display:flex;flex-direction:column;padding-top:96px;grid-row:1 / -1">
       <p class="note" style="margin-bottom:26px">Báo cáo tiến độ · 06/11/2026 · HEAD <span class="font-mono">957fbb7</span></p>
@@ -138,7 +138,7 @@
     </div>
   </section>
 
-  <!-- 02 — dự án là gì -->
+  <!-- dự án là gì -->
   <section class="slide" data-sec="Dự án">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Dự án là gì</span></header>
     <div class="body">
@@ -158,10 +158,10 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">PLAN.md:3-8 · CONTEXT.md · .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:41-46</span><span class="pg">02 / 23</span></footer>
+    <footer class="foot"><span class="src">PLAN.md:3-8 · CONTEXT.md · .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:41-46</span><span class="pg">02 / 24</span></footer>
   </section>
 
-  <!-- 03 — bốn RQ -->
+  <!-- bốn RQ -->
   <section class="slide" data-sec="Bốn câu hỏi">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Bốn câu hỏi nghiên cứu</span></header>
     <div class="body">
@@ -189,10 +189,56 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">PLAN.md:9-12 (phát biểu gốc)</span><span class="pg">03 / 23</span></footer>
+    <footer class="foot"><span class="src">PLAN.md:9-12 (phát biểu gốc)</span><span class="pg">03 / 24</span></footer>
   </section>
 
-  <!-- 04 — RQ1 -->
+  <!-- chú giải ký hiệu + chỉ số -->
+  <section class="slide" data-sec="Cách đọc">
+    <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Cách đọc · ký hiệu và chỉ số</span></header>
+    <div class="body">
+      <h2 style="font-size:36px;max-width:44ch">Ký hiệu và chỉ số — mỗi chỗ một dòng, để khỏi phải nhớ</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:16px;font-size:13.5px;line-height:1.42">
+        <div>
+          <p class="lbl" style="margin-bottom:6px">Tên cấu hình — chuỗi bước chạy</p>
+          <table class="tbl" style="font-size:13.5px">
+            <tbody>
+              <tr><td class="font-mono" style="width:104px;padding:4px 8px 4px 0;white-space:nowrap">b0 · b1</td><td style="padding:4px 0">chỉ <b>từ khoá</b> (BM25) · chỉ <b>vector</b> (ngữ nghĩa)</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">b2</td><td style="padding:4px 0"><b>hybrid</b> = từ khoá + vector, gộp bằng RRF. Đây là <b>mốc</b> mọi bảng so vào</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">b2r1 <span class="den">R1</span></td><td style="padding:4px 0">b2 + reranker <b>gốc</b> <span class="font-mono text-xs">AITeamVN/Vietnamese_Reranker</span>, chạy GPU</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">b2r2 <span class="den">R2</span></td><td style="padding:4px 0">b2 + reranker <b>đã fine-tune</b> trên dự án (<span class="font-mono text-xs">checkpoint-4500</span>)</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">b2rj <span class="den">RJ</span></td><td style="padding:4px 0">b2 + <b>Jev</b> xếp lại qua <b>API</b> (Jev = model của TypeSafe, gọi qua OpenRouter)</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">b2s1 · b2s1s3a</td><td style="padding:4px 0">b2 + bước cấu trúc S1 · b2 + S1 + S3a</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">rc</td><td style="padding:4px 0"><b>rerank-candidates</b>: đưa bao nhiêu ứng viên vào bước xếp lại</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">k · N</td><td style="padding:4px 0">số mảnh trả về; <span class="font-mono text-xs">k_arm</span> = k riêng của từng arm khi so cùng token</td></tr>
+            </tbody>
+          </table>
+          <p class="lbl" style="margin:14px 0 6px">Hai họ tên còn lại</p>
+          <p style="font-size:13px;line-height:1.42"><b class="font-mono">A0–A3b</b> — 5 <b>kiểu cắt văn bản</b> (RQ4): A0 theo Điều/Khoản/Điểm · A1 cùng cây, trần 1024 · A2 cửa sổ trượt 512/50 không header · A3 như A2 + header ngoài trần · A3b header nằm <i>trong</i> trần 512.</p>
+          <p style="font-size:13px;line-height:1.42;margin-top:8px"><b class="font-mono">S1 S2 S3a S3b</b> — 4 <b>bước cấu trúc</b> (RQ1): S1 tra theo địa chỉ nêu trong câu · S2 mở rộng sang provision được dẫn chiếu · S3a ghi chú hiệu lực (bãi bỏ / bị sửa) · S3b chuẩn hoá từ đời thường sang thuật ngữ luật.</p>
+        </div>
+        <div>
+          <p class="lbl" style="margin-bottom:6px">Chỉ số — đo cái gì, và để làm gì</p>
+          <table class="tbl" style="font-size:13.5px">
+            <tbody>
+              <tr><td class="font-mono" style="width:112px;padding:4px 8px 4px 0;white-space:nowrap">Recall@5/10</td><td style="padding:4px 0">trong 5 (hoặc 10) mảnh đầu <b>có</b> điều luật đúng không. 0,70 = 70 % câu tìm ra. <b>Không</b> quan tâm đứng hạng mấy</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">MRR</td><td style="padding:4px 0"><b>vị trí</b>: đúng ở hạng 1 tính 1,0 · hạng 2 tính 0,5 · hạng 10 tính 0,1, rồi lấy trung bình</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">nDCG@10</td><td style="padding:4px 0">chất lượng <b>cả danh sách</b> 10 mảnh, hạng càng cao càng nặng điểm; khác MRR ở chỗ tính <b>nhiều</b> kết quả đúng</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0;white-space:nowrap">Δ · CI · p</td><td style="padding:4px 0">chênh lệch so mốc · khoảng tin cậy 95 % · xác suất chênh lệch chỉ do may mắn. <b>p &lt; 0,05</b> mới đọc là khác thật; CI chứa 0 = chưa kết luận</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">paired bootstrap</td><td style="padding:4px 0">cách tính CI: rút lại mẫu <b>trên cùng bộ câu</b> 1.000 lần, nên so được từng cặp câu chứ không so hai nhóm rời</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">p50 · p95</td><td style="padding:4px 0"><b>độ trễ</b>: nửa số câu nhanh hơn p50; 5 % câu chậm hơn p95 — p95 để thấy đuôi chậm</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">$/1.000 câu</td><td style="padding:4px 0"><b>tiền</b> để trả lời 1.000 câu, chỉ tính phần gọi API</td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">degraded</td><td style="padding:4px 0">số câu bị <b>hạ cấp</b> (API lỗi / timeout / hết quota ⇒ trả kết quả không rerank). Cổng đăng ký trước: <b>&lt; 1 %</b></td></tr>
+              <tr><td class="font-mono" style="padding:4px 8px 4px 0">cùng số token</td><td style="padding:4px 0">so <b>công bằng theo ngân sách token</b>: kiểu cắt nào cũng chỉ được ~2.000 token, nên số mảnh mỗi arm khác nhau</td></tr>
+            </tbody>
+          </table>
+          <p class="note" style="margin-top:12px;padding-top:9px;border-top:1px solid var(--hair);font-size:12.5px"><b>Tầng câu hỏi</b> (dùng ở slide RQ4 theo tầng): <span class="font-mono">L1</span> nêu địa chỉ · <span class="font-mono">L2</span> đời thường · <span class="font-mono">L3</span> cần nhiều provision · <span class="font-mono">compound</span> nhiều phần trong một câu.</p>
+        </div>
+      </div>
+    </div>
+    <footer class="foot"><span class="src">Chuỗi bước: retriever.py:1397-1436 · kiểu cắt: ADR-0029:20-36 · bước cấu trúc: docs/p3-ablation-registration.md:56-62</span><span class="pg">04 / 24</span></footer>
+  </section>
+
+  <!-- RQ1 -->
   <section class="slide" data-sec="RQ1 · cấu trúc">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">RQ1 · cấu trúc</span></header>
     <div class="body">
@@ -218,10 +264,10 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">dev: artifacts/p3-ablation/bang.md:15,18 · ticket 18:59 · gold: ticket 18:123,133</span><span class="pg">04 / 23</span></footer>
+    <footer class="foot"><span class="src">dev: artifacts/p3-ablation/bang.md:15,18 · ticket 18:59 · gold: ticket 18:123,133</span><span class="pg">05 / 24</span></footer>
   </section>
 
-  <!-- 05 — RQ2 -->
+  <!-- RQ2 -->
   <section class="slide" data-sec="RQ2 · rerank">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">RQ2 · rerank</span></header>
     <div class="body">
@@ -248,10 +294,10 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">.scratch/p6-measurement/issues/07-rq2-rj-row.md:307-317 · bảng 1 mục 1 (dòng rc20)</span><span class="pg">05 / 23</span></footer>
+    <footer class="foot"><span class="src">.scratch/p6-measurement/issues/07-rq2-rj-row.md:307-317 · bảng 1 mục 1 (dòng rc20)</span><span class="pg">06 / 24</span></footer>
   </section>
 
-  <!-- 06 — RQ3 -->
+  <!-- RQ3 -->
   <section class="slide" data-sec="RQ3 · trích dẫn">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">RQ3 · trích dẫn</span></header>
     <div class="body">
@@ -278,10 +324,10 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">docs/report/chuong-rq3.md:106-107,141-147,276-280 · .scratch/p4-answer-product/gold-100/RESULTS.md §2, §9</span><span class="pg">06 / 23</span></footer>
+    <footer class="foot"><span class="src">docs/report/chuong-rq3.md:106-107,141-147,276-280 · .scratch/p4-answer-product/gold-100/RESULTS.md §2, §9</span><span class="pg">07 / 24</span></footer>
   </section>
 
-  <!-- 07 — RQ4 -->
+  <!-- RQ4 -->
   <section class="slide" data-sec="RQ4 · chia văn bản">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">RQ4 · chia văn bản</span></header>
     <div class="body">
@@ -308,10 +354,10 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">dev: ticket 04:260-276 · gold: ticket 05:91-125 · ADR-0029 (đăng ký trước 4 arm)</span><span class="pg">07 / 23</span></footer>
+    <footer class="foot"><span class="src">dev: ticket 04:260-276 · gold: ticket 05:91-125 · ADR-0029 (đăng ký trước 4 arm)</span><span class="pg">08 / 24</span></footer>
   </section>
 
-  <!-- 08 — bảng tổng -->
+  <!-- bảng tổng -->
   <section class="slide" data-sec="Tổng">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Bảng tổng</span></header>
     <div class="body">
@@ -329,10 +375,10 @@
       </table>
       <p class="note" style="margin-top:26px">Chương viết sau freeze 20/11/2026 — chưa có chương nào cho RQ1, RQ2, RQ4, và điều đó <b>không</b> tính là thiếu theo định nghĩa đã chốt.</p>
     </div>
-    <footer class="foot"><span class="src">TODO.md:9-15 · HANDOFF.md:123-127</span><span class="pg">08 / 23</span></footer>
+    <footer class="foot"><span class="src">TODO.md:9-15 · HANDOFF.md:123-127</span><span class="pg">09 / 24</span></footer>
   </section>
 
-  <!-- 09 — timeline -->
+  <!-- timeline -->
   <section class="slide" data-sec="Ngày 06/11">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Đã làm gì trong ngày</span></header>
     <div class="body">
@@ -351,10 +397,10 @@
       </table>
       <p class="note" style="margin-top:22px">Tổng chiều nay: <b class="tn">$0,511</b> trên trần <span class="tn">$0,65</span> (ngân sách đã duyệt $0,67). Không lượt nào bị ngắt; 6/6 hash khớp đăng ký trước.</p>
     </div>
-    <footer class="foot"><span class="src">HANDOFF.md:208-236,249-331 · git log 06/11 · ticket 07:222-235, 293</span><span class="pg">09 / 23</span></footer>
+    <footer class="foot"><span class="src">HANDOFF.md:208-236,249-331 · git log 06/11 · ticket 07:222-235, 293</span><span class="pg">10 / 24</span></footer>
   </section>
 
-  <!-- 10 — kết quả RQ2: rerank có cần -->
+  <!-- kết quả RQ2: rerank có cần -->
   <section class="slide" data-sec="Kết quả · RQ2">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Kết quả · RQ2</span></header>
     <div class="body">
@@ -375,10 +421,10 @@
       </div>
       <p class="note" style="margin-top:20px;padding-top:14px;border-top:1px solid var(--hair)"><b>So với R2</b> (checkpoint-4500), so cặp trên cùng 255 câu, <b class="son">không đăng ký trước</b>: Recall@10 <b>+0,0471</b> [+0,0176; +0,0765] p = 0,002 · MRR <b>+0,1041</b> [+0,0638; +0,1507] p = 0,000 · Recall@5 +0,0882 p = 0,000 · nDCG@10 +0,0890 p = 0,000 — RJ hơn cả bốn chỉ số.</p>
     </div>
-    <footer class="foot"><span class="src">ticket 07:226-235 (bảng rc20), 307-317, 309-321 (bổ sung R2) · artifacts/p6-rj/b2rj-rc20.json · dev 255 câu</span><span class="pg">10 / 23</span></footer>
+    <footer class="foot"><span class="src">ticket 07:226-235 (bảng rc20), 307-317, 309-321 (bổ sung R2) · artifacts/p6-rj/b2rj-rc20.json · dev 255 câu · chỉ số: slide 04</span><span class="pg">11 / 24</span></footer>
   </section>
 
-  <!-- 11 — điểm gối -->
+  <!-- điểm gối -->
   <section class="slide" data-sec="Kết quả · RQ2">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Kết quả · RQ2 · đường cong</span></header>
     <div class="body">
@@ -401,10 +447,10 @@
         <p class="note"><b>Vì sao rc=50 ≈ rc=20:</b> ở pool 20/nguồn chỉ có ~35 ứng viên để chấm ⇒ 50 đã là “chấm hết”, <em>không</em> phải “50 ứng viên không giúp gì”.</p>
       </div>
     </div>
-    <footer class="foot"><span class="src">ticket 10:282-320 (bảng 1, kết luận) · HANDOFF.md:208-226 — dev 255 câu, paired bootstrap 1.000 mẫu</span><span class="pg">11 / 23</span></footer>
+    <footer class="foot"><span class="src">ticket 10:282-320 (bảng 1, kết luận) · HANDOFF.md:208-226 — dev 255 câu, paired bootstrap 1.000 mẫu · chỉ số: slide 04</span><span class="pg">12 / 24</span></footer>
   </section>
 
-  <!-- 12 — RQ4 kết quả -->
+  <!-- RQ4 kết quả -->
   <section class="slide" data-sec="Kết quả · RQ4">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Kết quả · RQ4</span></header>
     <div class="body">
@@ -435,10 +481,10 @@
       </div>
       <p class="note" style="margin-top:24px;padding-top:14px;border-top:1px solid var(--hair)">Đây là đo <b>truy hồi</b>, không phải trả lời. Kết luận đúng là “chunking thô không mất Recall”, <b>không</b> phải “nên đổi sang chunking thô” — sản phẩm vẫn cần địa chỉ provision để trích dẫn.</p>
     </div>
-    <footer class="foot"><span class="src">ticket 04:260-276 (dev) · ticket 05:91-125 (gold) · ADR-0012, ADR-0021</span><span class="pg">12 / 23</span></footer>
+    <footer class="foot"><span class="src">ticket 04:260-276 (dev) · ticket 05:91-125 (gold) · ADR-0012, ADR-0021 · chỉ số: slide 04</span><span class="pg">13 / 24</span></footer>
   </section>
 
-  <!-- 13 — trần cấu trúc + theo tầng -->
+  <!-- trần cấu trúc + theo tầng -->
   <section class="slide" data-sec="Kết quả · RQ4 theo tầng">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Kết quả · RQ4 · theo tầng</span></header>
     <div class="body">
@@ -471,10 +517,10 @@
       <p class="note" style="margin-top:22px;padding-top:14px;border-top:1px solid var(--hair)">Đọc theo tầng thì lợi thế ở N = 10 tập trung đúng vào hai tầng mà gold là Điều/Khoản lớn (L1, compound), và <b>gần như biến mất</b> khi so cùng token. Câu chữ đúng vẫn là: chunking thô <b>không mất</b> Recall — <b>không</b> phải “nên đổi sang chunking thô”.</p>
       <p class="note" style="margin-top:12px"><b>Trần cấu trúc</b> đo trên <b>335 cặp câu × provision</b> của dev và <b>135 cặp</b> của gold — không phải toàn kho. Con số <b>569/3 190 chunk</b> ở slide 16 là tỷ lệ <b>chunk</b> có tham chiếu đi ra (mẫu số = số chunk của A0, khớp collection Qdrant).</p>
     </div>
-    <footer class="foot"><span class="src">artifacts/p7/crossref-metrics.json (B_tran_cau_truc: dev p99 173/max 185, gold p99 204/max 230, &gt;512 = 0) · artifacts/p6-rq4-theo-tang/ket-qua.txt · ticket 05:163-228</span><span class="pg">13 / 23</span></footer>
+    <footer class="foot"><span class="src">artifacts/p7/crossref-metrics.json · artifacts/p6-rq4-theo-tang/ket-qua.txt · ticket 05:163-228 · chỉ số: slide 04</span><span class="pg">14 / 24</span></footer>
   </section>
 
-  <!-- 14 — RQ1 kết quả -->
+  <!-- RQ1 kết quả -->
   <section class="slide" data-sec="Kết quả · RQ1">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Kết quả · RQ1</span></header>
     <div class="body">
@@ -495,10 +541,10 @@
       </div>
       <p class="note" style="margin-top:20px">Tầng <span class="font-mono">L3</span> của gold: cấu hình đang ship đạt Recall@10 0,5333 — trần truy hồi của tầng này, đo được cite R 0,483 ở lượt RQ3.</p>
     </div>
-    <footer class="foot"><span class="src">ticket 18:59-64, 117-135, 143-152 · dev: artifacts/p3-ablation/bang.md:15,18,21</span><span class="pg">14 / 23</span></footer>
+    <footer class="foot"><span class="src">ticket 18:59-64, 117-135, 143-152 · dev: artifacts/p3-ablation/bang.md:15,18,21 · chỉ số: slide 04</span><span class="pg">15 / 24</span></footer>
   </section>
 
-  <!-- 15 — RQ3 kết quả -->
+  <!-- RQ3 kết quả -->
   <section class="slide" data-sec="Kết quả · RQ3">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Kết quả · RQ3</span></header>
     <div class="body">
@@ -529,10 +575,10 @@
       </div>
       <p class="note" style="margin-top:26px;padding-top:14px;border-top:1px solid var(--hair)">Phần lớn “sai số” không phải model bịa: 13/14 câu sai hết số ở G1 là câu mà nhánh gold <b>không chứa con số nào</b>. Chỉ số “con số đúng” đang phản ánh chất lượng nhãn gold nhiều hơn chất lượng cổng kiểm.</p>
     </div>
-    <footer class="foot"><span class="src">docs/report/chuong-rq3.md:100-190, 270-293 · gold 100 câu, một lượt 31/10/2026</span><span class="pg">15 / 23</span></footer>
+    <footer class="foot"><span class="src">docs/report/chuong-rq3.md:100-190, 270-293 · gold 100 câu, một lượt 31/10/2026</span><span class="pg">16 / 24</span></footer>
   </section>
 
-  <!-- 16 — phê bình paper StrucChunk -->
+  <!-- phê bình paper StrucChunk -->
   <section class="slide" data-sec="Kết quả · phủ tham chiếu">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Kết quả · phủ tham chiếu</span></header>
     <div class="body">
@@ -556,10 +602,10 @@
         <p class="note">Định nghĩa thứ ba (khớp spec, khác hai cái trên): chunk có chứa tham chiếu = <b>569/3190 = 17,8 %</b> — nhưng nó <em>giữ</em> tự tham chiếu và <em>loại</em> đích đã bị bãi bỏ. Ba con số, ba câu hỏi khác nhau; không cái nào thay được cái nào.</p>
       </div>
     </div>
-    <footer class="foot"><span class="src">.scratch/p7-crossref-augment/issues/02-crossref-metrics-and-structural-ceiling.md:104-147 · scripts/crossref_metrics.py · artifacts/p7/crossref-metrics.json</span><span class="pg">16 / 23</span></footer>
+    <footer class="foot"><span class="src">.scratch/p7-crossref-augment/issues/02-crossref-metrics-and-structural-ceiling.md:104-147 · scripts/crossref_metrics.py · artifacts/p7/crossref-metrics.json</span><span class="pg">17 / 24</span></footer>
   </section>
 
-  <!-- 17 — hạn chế 1 -->
+  <!-- hạn chế 1 -->
   <section class="slide" data-sec="Hạn chế">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Hạn chế · 1/2</span></header>
     <div class="body">
@@ -583,10 +629,10 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">ticket 05:126-140 · ticket 07:262, 270-277 · ticket 18:143-152 · ticket 18:41-45 (dev set)</span><span class="pg">17 / 23</span></footer>
+    <footer class="foot"><span class="src">ticket 05:126-140 · ticket 07:262, 270-277 · ticket 18:143-152 · ticket 18:41-45 (dev set)</span><span class="pg">18 / 24</span></footer>
   </section>
 
-  <!-- 18 — hạn chế 2 -->
+  <!-- hạn chế 2 -->
   <section class="slide" data-sec="Hạn chế">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Hạn chế · 2/2</span></header>
     <div class="body">
@@ -611,10 +657,10 @@
       </div>
       <p class="note" style="margin-top:22px">Bốn chỗ trên không làm mất hiệu lực của các con số đã đo; chúng nói rõ <b>phạm vi</b> mà mỗi con số nói được — điều hội đồng sẽ hỏi trước tiên.</p>
     </div>
-    <footer class="foot"><span class="src">ticket 07:270-285 · ticket 08:1-27 (TTFT) · chuong-rq3.md:209-212 · ticket 18:41-46</span><span class="pg">18 / 23</span></footer>
+    <footer class="foot"><span class="src">ticket 07:270-285 · ticket 08:1-27 (TTFT) · chuong-rq3.md:209-212 · ticket 18:41-46</span><span class="pg">19 / 24</span></footer>
   </section>
 
-  <!-- 19 — quyết định tự làm 1 -->
+  <!-- quyết định tự làm 1 -->
   <section class="slide" data-sec="Agent tự quyết">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Agent tự quyết · cách đo</span></header>
     <div class="body">
@@ -629,10 +675,10 @@
         </tbody>
       </table>
     </div>
-    <footer class="foot"><span class="src">Đã tự kiểm từng mục bằng tệp/commit — mục nào không kiểm được đã bỏ khỏi bộ slide này</span><span class="pg">19 / 23</span></footer>
+    <footer class="foot"><span class="src">Đã tự kiểm từng mục bằng tệp/commit — mục nào không kiểm được đã bỏ khỏi bộ slide này</span><span class="pg">20 / 24</span></footer>
   </section>
 
-  <!-- 20 — quyết định tự làm 2 -->
+  <!-- quyết định tự làm 2 -->
   <section class="slide" data-sec="Agent tự quyết">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Agent tự quyết · phạm vi</span></header>
     <div class="body">
@@ -648,10 +694,10 @@
         </tbody>
       </table>
     </div>
-    <footer class="foot"><span class="src">Mục 5–9 tự kiểm bằng tệp/commit; “6 câu nghi hạ cấp + 4 câu đối chứng” và con số 1 485 ms trong bản nháp <b>không</b> tìm thấy trong repo nên đã bỏ</span><span class="pg">20 / 23</span></footer>
+    <footer class="foot"><span class="src">Mục 5–9 tự kiểm bằng tệp/commit; “6 câu nghi hạ cấp + 4 câu đối chứng” và con số 1 485 ms trong bản nháp <b>không</b> tìm thấy trong repo nên đã bỏ</span><span class="pg">21 / 24</span></footer>
   </section>
 
-  <!-- 21 — quyết định tự làm 3 -->
+  <!-- quyết định tự làm 3 -->
   <section class="slide" data-sec="Agent tự quyết">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Agent tự quyết · quy trình</span></header>
     <div class="body">
@@ -667,10 +713,10 @@
       </table>
       <p class="note" style="margin-top:22px;padding-top:14px;border-top:1px solid var(--hair)"><b>Một chỗ đã nói sai, đã sửa:</b> phát biểu “rc=10 thì Recall bất biến” là <b>sai</b>. Nó chỉ bất biến với <b>tập</b> và chỉ với câu một phần (215/255 câu lấy đúng 10 ứng viên đầu). 40 câu nhiều phần vẫn đổi tập vì <span class="font-mono text-xs">quota = 5</span> mỗi phần — nên ΔRecall ở rc=10 là hiệu ứng <em>tập ứng viên</em>, không phải chất lượng xếp hạng. <span class="font-mono text-xs">ticket 07:274-280</span></p>
     </div>
-    <footer class="foot"><span class="src">Mục 10–13 và dòng sai-sót tự kiểm bằng HANDOFF/ticket/commit; nguồn duy nhất cho mục 13 là hash <span class="font-mono">per_chunk</span> trong commit 9951460</span><span class="pg">21 / 23</span></footer>
+    <footer class="foot"><span class="src">Mục 10–13 và dòng sai-sót tự kiểm bằng HANDOFF/ticket/commit; nguồn duy nhất cho mục 13 là hash <span class="font-mono">per_chunk</span> trong commit 9951460</span><span class="pg">22 / 24</span></footer>
   </section>
 
-  <!-- 22 — đã hỏi -->
+  <!-- đã hỏi -->
   <section class="slide" data-sec="Đã được duyệt">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Ranh giới · đã hỏi</span></header>
     <div class="body">
@@ -684,10 +730,10 @@
         <div style="border-top:1px solid var(--rule);padding-top:12px"><h3>Giữ đủ 6 điểm lưới, không cắt rc=50</h3><p class="note" style="margin-top:6px">rc=50 là đầu mút bão hoà — trả lời đúng câu “chấm thêm có mua được Recall không”. <span class="font-mono text-xs">HANDOFF.md:146-152</span></p></div>
       </div>
     </div>
-    <footer class="foot"><span class="src">Sáu mục này đều có ghi “chủ dự án duyệt/chốt” trong HANDOFF hoặc TODO — khác với 13 mục ở slide 19-21</span><span class="pg">22 / 23</span></footer>
+    <footer class="foot"><span class="src">Sáu mục này đều có ghi “chủ dự án duyệt/chốt” trong HANDOFF hoặc TODO — khác với 13 mục ở slide 19-21</span><span class="pg">23 / 24</span></footer>
   </section>
 
-  <!-- 23 — tiếp + câu hỏi -->
+  <!-- tiếp + câu hỏi -->
   <section class="slide" data-sec="Tiếp theo">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Tiếp theo</span></header>
     <div class="body">
@@ -716,7 +762,7 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">TODO.md:52-75, 96-108 · HANDOFF.md:133-142, 320-339</span><span class="pg">23 / 23</span></footer>
+    <footer class="foot"><span class="src">TODO.md:52-75, 96-108 · HANDOFF.md:133-142, 320-339</span><span class="pg">24 / 24</span></footer>
   </section>
 
   <div class="progress" aria-hidden="true"><i style="width:0"></i></div>

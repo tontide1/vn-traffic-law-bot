@@ -1,7 +1,7 @@
 # slide — báo cáo 06/11/2026
 
 Bộ slide báo cáo cho chủ dự án (không phải dev): 4 câu hỏi nghiên cứu, phần đã đo, hạn chế, và những quyết
-định agent đã tự làm. **23 slide, một tệp duy nhất**, không cần build.
+định agent đã tự làm. **24 slide, một tệp duy nhất**, không cần build.
 
 ## Mở
 
@@ -27,7 +27,7 @@ chromium --headless --no-pdf-header-footer --print-to-pdf=/tmp/deck.pdf \
 ```
 
 `@page` đặt `size: 1280px 720px; margin: 0` và mỗi slide `break-after: page` ⇒ **1 slide/trang, đúng 16:9, không
-trang trắng**. Đã kiểm: 23 trang, page size 960 × 540 pt (= 1280 × 720 px @ 96 dpi).
+trang trắng**. Đã kiểm: 24 trang, page size 960 × 540 pt (= 1280 × 720 px @ 96 dpi).
 
 ## Danh sách slide
 
@@ -36,20 +36,21 @@ trang trắng**. Đã kiểm: 23 trang, page size 960 × 540 pt (= 1280 × 720 p
 | 1 | Bìa | tên, ngày 06/11/2026, HEAD `957fbb7`, tổng tiền đã tiêu |
 | 2 | Dự án là gì | truy hồi provision → trả lời có trích dẫn; Recall@10/MRR/p50/hạ cấp |
 | 3 | Bốn câu hỏi | RQ1–RQ4 bằng lời thường, mỗi câu kèm "quyết định gì" |
-| 4–7 | RQ1 / RQ2 / RQ3 / RQ4 | cùng khuôn: câu hỏi → tác dụng → số → kết luận |
-| 8 | Bảng tổng | 4 RQ × trạng thái, "xong = có số + bảng" |
-| 9 | Ngày 06/11 | timeline 7 mốc + commit + tiền |
-| 10 | Kết quả RQ2 | không rerank / R1 / RJ trên 255 câu |
-| 11 | Kết quả RQ2 | đường cong `--rerank-candidates`, điểm gối 20 |
-| 12 | Kết quả RQ4 | N=10 so equal-token, dev so gold |
-| 13 | Kết quả RQ4 | trần 512 token + cắt số theo tầng |
-| 14 | Kết quả RQ1 | S1 mua gì, S3a trả giá gì |
-| 15 | Kết quả RQ3 | 0,025 → 0,000 và cái cổng không làm được |
-| 16 | Kết quả phủ tham chiếu | phê bình metric 97,6 % của paper StrucChunk bằng số |
-| 17–18 | Hạn chế | 4 + 4 hạn chế, mỗi cái ghi rõ nó làm yếu kết luận nào |
-| 19–21 | Agent tự quyết | 13 mục: cách đo · phạm vi · quy trình, kèm bằng chứng từng mục |
-| 22 | Đã hỏi & được duyệt | 6 mục để thấy ranh giới |
-| 23 | Tiếp theo | việc còn lại + 3 câu đang chờ chủ dự án |
+| 4 | Cách đọc | **ký hiệu** (`b2`, `b2r1`/R1, `b2r2`/R2, `b2rj`/RJ, `A0–A3b`, `S1…S3b`, `rc`, `k`) + **chỉ số** (Recall, MRR, nDCG, Δ/CI/p, p50/p95, $/1.000 câu, `degraded`) — mỗi cái một dòng "đo gì, để làm gì" |
+| 5–8 | RQ1 / RQ2 / RQ3 / RQ4 | cùng khuôn: câu hỏi → tác dụng → số → kết luận |
+| 9 | Bảng tổng | 4 RQ × trạng thái, "xong = có số + bảng" |
+| 10 | Ngày 06/11 | timeline 7 mốc + commit + tiền |
+| 11 | Kết quả RQ2 | không rerank / R1 / RJ trên 255 câu |
+| 12 | Kết quả RQ2 | đường cong `--rerank-candidates`, điểm gối 20 |
+| 13 | Kết quả RQ4 | N=10 so equal-token, dev so gold |
+| 14 | Kết quả RQ4 | trần 512 token + cắt số theo tầng |
+| 15 | Kết quả RQ1 | S1 mua gì, S3a trả giá gì |
+| 16 | Kết quả RQ3 | 0,025 → 0,000 và cái cổng không làm được |
+| 17 | Kết quả phủ tham chiếu | phê bình metric 97,6 % của paper StrucChunk bằng số |
+| 18–19 | Hạn chế | 4 + 4 hạn chế, mỗi cái ghi rõ nó làm yếu kết luận nào |
+| 20–22 | Agent tự quyết | 13 mục: cách đo · phạm vi · quy trình, kèm bằng chứng từng mục |
+| 23 | Đã hỏi & được duyệt | 6 mục để thấy ranh giới |
+| 24 | Tiếp theo | việc còn lại + 3 câu đang chờ chủ dự án |
 
 ## Bản đồ bằng chứng
 
@@ -70,7 +71,23 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | Định nghĩa provision (Điều › Khoản › Điểm) | `CONTEXT.md`; `docs/adr/0016-*.md` |
 | Hai bước truy hồi → sinh trả lời | `PLAN.md:6-8` |
 
-### Slide 4 (RQ1)
+### Slide 4 (cách đọc — ký hiệu và chỉ số)
+
+| Nội dung | Nguồn |
+|---|---|
+| `b0`/`b1`/`b2` = BM25 · dense · hybrid RRF | `src/traffic_law_chatbot/retrieval/retriever.py:1397-1399` |
+| `b2r1` = R1 (`AITeamVN/Vietnamese_Reranker`), `b2r2` = R2 (fine-tune `checkpoint-4500`) | `retriever.py:1406-1411`, `rerank.py:28-29` |
+| `b2rj` = RJ (Jev qua OpenRouter) | `retriever.py:1423-1426`, `docs/adr/0024-*.md` addendum 01/11/2026 |
+| `rc` = rerank-candidates; `k`/`N`; `k_arm` khi so cùng token | `scripts/eval_retrieval.py` (`--rerank-candidates`), `T04:20-22` |
+| `A0–A3b` = 5 kiểu cắt (A0 cây provision 512 · A1 cây 1024 · A2 cửa sổ 512/50 không header · A3 + header ngoài trần · A3b header trong trần) | `docs/adr/0029-*.md:20-36` |
+| `S1` tra theo địa chỉ · `S2` mở rộng tham chiếu · `S3a` ghi chú hiệu lực · `S3b` chuẩn hoá truy vấn | `docs/p3-ablation-registration.md:56-62` |
+| Định nghĩa Recall / MRR / nDCG@10 | định nghĩa chuẩn IR; công thức cài đặt ở `src/traffic_law_chatbot/eval.py` |
+| `paired bootstrap 1.000`, Δ + CI 95 % + p | `eval.py` (`paired_bootstrap`); ngưỡng đọc `p < 0,05` ghi ở `T10` §3 |
+| `p50`/`p95` cả lượt (không phải riêng bước rerank) | `T07:247-251` — hai định nghĩa, cột phải ghi rõ |
+| `$/1.000 câu` · `degraded` < 1 % | `T07:226-235`; cổng hạ cấp `docs/adr/0026-*.md` |
+| Tầng `L1`/`L2`/`L3`/`compound` | `T05:127-160` (bảng theo tầng), nhãn tầng trong `devset` |
+
+### Slide 5 (RQ1)
 
 | Số | Nguồn |
 |---|---|
@@ -79,7 +96,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | 45 câu nêu địa chỉ (dev) +0,7778 R@5, p=0,000 | `T02:59` |
 | 12 câu nêu địa chỉ (gold) R@5 1,0000, MRR +0,8866 | `T02:133` |
 
-### Slide 5–6 (RQ2, RQ3)
+### Slide 6–7 (RQ2, RQ3)
 
 | Số | Nguồn |
 |---|---|
@@ -90,7 +107,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | 2/100 câu sinh lại, 0 câu hạ "từ chối" | `Q3:106-107, 194` |
 | +2,6 điểm, CI [−0,7;+7,2], p=0,169 | `Q3:141-147`; `RES §9` |
 
-### Slide 7 (RQ4)
+### Slide 8 (RQ4)
 
 | Số | Nguồn |
 |---|---|
@@ -100,7 +117,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | equal-token: dev −0,0039 p=0,906; gold +0,0018 p=0,930 | `T04:270-276`; `T05:111-118` |
 | 585 token so 164 token mỗi mảnh | `T05:145-149` |
 
-### Slide 8–9 (bảng tổng, timeline)
+### Slide 9–10 (bảng tổng, timeline)
 
 | Nội dung | Nguồn |
 |---|---|
@@ -111,7 +128,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | P6-07: 4 lượt + 1 lượt bị loại | `T07:222-235`; `H:306-317` |
 | $0,511 = probe $0,02499 + 5 lượt $0,48568; trần $0,65 | `T07:293`; `H:309` |
 
-### Slide 10–11 (kết quả RQ2)
+### Slide 11–12 (kết quả RQ2)
 
 | Số | Nguồn |
 |---|---|
@@ -125,11 +142,11 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | rc=50 ≈ 35 ứng viên ⇒ "trần là pool" | `H:214-218`; `T07:250-256` |
 | p95 21 s → 37 s | `T10:287-291` |
 
-### Slide 12–13 (kết quả RQ4, trần + tầng)
+### Slide 13–14 (kết quả RQ4, trần + tầng)
 
 | Số | Nguồn |
 |---|---|
-| Bảng N=10 và equal-token (dev/gold) | như slide 7 |
+| Bảng N=10 và equal-token (dev/gold) | như slide 8 |
 | 607/607 → 603/607 (`money_kept` của A2) | `T04:280-286` |
 | Trần 512: dev p99 173 / max 185 / >512 = 0 (335 cặp) | `artifacts/p7/crossref-metrics.json` → `B_tran_cau_truc[0]`; `artifacts/p7/crossref-metrics.txt:35-45` |
 | Trần 512: gold p99 204 / max 230 / >512 = 0 (135 cặp) | `...json` → `B_tran_cau_truc[1]`; `...txt:77-85` |
@@ -139,7 +156,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | Phạm vi "0 provision > 512 token": 335 cặp dev + 135 cặp gold, **không** phải toàn kho | `artifacts/p7/crossref-metrics.txt:35-45, 77-85` |
 | `569/3 190 chunk` = tỷ lệ **chunk** có tham chiếu đi ra; mẫu số 3 190 = số chunk của A0 | `wc -l docs/corpus/artifacts/chunks.jsonl` = 3190; `P02:73, 141-144` (`cột "chunk"`, hàng "cả hai `index` + đích KHÔNG bị bãi bỏ \| 1413 \| 569/3190 \| 0,1784`) |
 
-### Slide 14–15 (kết quả RQ1, RQ3)
+### Slide 15–16 (kết quả RQ1, RQ3)
 
 | Số | Nguồn |
 |---|---|
@@ -151,7 +168,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | Câu đúng hết số 0,429 → 0,536 (+10,7 điểm, p=0,085) | `Q3:149-160` |
 | 13/14 câu "sai hết số" là câu gold không có số | `Q3:270-293` |
 
-### Slide 16 (phủ tham chiếu)
+### Slide 17 (phủ tham chiếu)
 
 | Số | Nguồn |
 |---|---|
@@ -162,7 +179,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | 1778/3276 cặp nguồn không có chunk cùng id (item 1349 · clause 419 · article 10) | `P02:126-129` |
 | 569/3190 = 17,8 % (định nghĩa thứ ba) | `P02:139-147` |
 
-### Slide 17–18 (hạn chế)
+### Slide 18–19 (hạn chế)
 
 | Nội dung | Nguồn |
 |---|---|
@@ -176,26 +193,26 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | 3 so sánh ngoài cổng đăng ký trước | `T07:185` (cổng (d) chỉ đăng ký Δ trong cùng cấu hình) so với `T07:307-317` |
 | Dev set tổng hợp 6 tệp | `T02:41-45` |
 
-### Slide 19–21 (agent tự quyết)
+### Slide 20–22 (agent tự quyết)
 
 | # | Quyết định | Bằng chứng |
 |---:|---|---|
 | 1 | Định nghĩa cổng mốc `rc=20` (trùng bit trên khoá chung + khoá `@0.5` phải bằng X=1,0) | `H:194-206` |
 | 2 | Mốc Δ = `b2rj` rc=20; không dùng `b2r1`/`b2r2` làm mốc | `T07:78-80` |
 | 3 | Chặn trần tiền theo số lượt tối đa (5) | `T07:150-160`; commit `a735b80` |
-| 4 | Nâng trần $0,60 → $0,65 | `H:289` → `H:296`; `T07:153` |
-| 5 | Bỏ hàng `rj` (bản có S1) | `H:297-301`; `T07:82-86` |
-| 6 | Không thêm `degraded_reason` vào `--out` | `T07:270-277`; `H:331-333` |
-| 7 | Thêm khoá `jev` + `top10` vào `--out` | commit `a735b80` (`scripts/eval_retrieval.py`) |
-| 8 | Lượt hỏng chạy lại bằng tag mới `rc20c` | `T07:169` |
-| 9 | Nâng trần probe từ < $0,005 (kế hoạch ticket 15) lên $0,05 | `H:256` (SA sửa 06/11: "chủ dự án duyệt việc probe; trần $0,05 là SA tự nâng"); `T15:66,102` |
-| 10 | Cấm sửa `src/` khi lưới 6 lượt đang chạy | `H:190-192` |
-| 11 | Sửa ticket + thêm `exact_order` ngay trước lượt chạy | `a735b80` (12:36:54) so lượt đầu 12:37:34 (`T07:256`); `exact_order` định nghĩa ở `T07:135-138` |
-| 12 | Tự tính 3 so sánh ngoài đăng ký trước | `T07:307-317` + `T07:309-321` (so với R2, SA bổ sung 06/11) — cả ba là hậu định |
-| 13 | dev tự chọn `per_chunk` mặc định trước khi có probe (sau đổi `batch`); `retries` = số lần thử lại | `H:245-247`; hash `per_chunk` ở commit `9951460`; `src/traffic_law_chatbot/retrieval/rerank.py:57-59` |
+| 5 | Nâng trần $0,60 → $0,65 | `H:289` → `H:296`; `T07:153` |
+| 6 | Bỏ hàng `rj` (bản có S1) | `H:297-301`; `T07:82-86` |
+| 7 | Không thêm `degraded_reason` vào `--out` | `T07:270-277`; `H:331-333` |
+| 8 | Thêm khoá `jev` + `top10` vào `--out` | commit `a735b80` (`scripts/eval_retrieval.py`) |
+| 9 | Lượt hỏng chạy lại bằng tag mới `rc20c` | `T07:169` |
+| 10 | Nâng trần probe từ < $0,005 (kế hoạch ticket 15) lên $0,05 | `H:256` (SA sửa 06/11: "chủ dự án duyệt việc probe; trần $0,05 là SA tự nâng"); `T15:66,102` |
+| 11 | Cấm sửa `src/` khi lưới 6 lượt đang chạy | `H:190-192` |
+| 12 | Sửa ticket + thêm `exact_order` ngay trước lượt chạy | `a735b80` (12:36:54) so lượt đầu 12:37:34 (`T07:256`); `exact_order` định nghĩa ở `T07:135-138` |
+| 13 | Tự tính 3 so sánh ngoài đăng ký trước | `T07:307-317` + `T07:309-321` (so với R2, SA bổ sung 06/11) — cả ba là hậu định |
+| 14 | dev tự chọn `per_chunk` mặc định trước khi có probe (sau đổi `batch`); `retries` = số lần thử lại | `H:245-247`; hash `per_chunk` ở commit `9951460`; `src/traffic_law_chatbot/retrieval/rerank.py:57-59` |
 | — | Phát biểu "rc=10 thì Recall bất biến" đã sửa thành "chỉ bất biến với tập, và chỉ với câu một phần" | `T07:274-280` |
 
-### Slide 22–23 (đã duyệt, tiếp theo)
+### Slide 23–24 (đã duyệt, tiếp theo)
 
 | Nội dung | Nguồn |
 |---|---|
@@ -222,25 +239,25 @@ không suy diễn:
 3. Con số "1 485 ms" bị bỏ khỏi Comments — không xuất hiện ở bất kỳ tệp nào trong repo (grep toàn `.scratch/`,
    `docs/`, `HANDOFF.md`).
 4. ~~"Chọn trần probe $0,05"~~ — **đã giải quyết 06/11/2026**: SA sửa `H:256` thành "chủ dự án duyệt *việc
-   probe*; *trần $0,05 là SA tự nâng*" ⇒ mục này nay là quyết định **số 9** ở slide 20, và slide 22 vẫn giữ "probe
+   probe*; *trần $0,05 là SA tự nâng*" ⇒ mục này nay là quyết định **số 9** ở slide 21, và slide 23 vẫn giữ "probe
    đã được duyệt" (đúng cả hai vế).
 
 ## Chỗ số liệu lệch giữa các nguồn
 
 - **Trần tiền P6-07**: `H:289` ghi "Trần cứng $0,60" (lúc lập kế hoạch), `H:296` và `T07:153` ghi $0,65. Không mâu
-  thuẫn — đó là hai thời điểm; slide 19 ghi cả hai.
+  thuẫn — đó là hai thời điểm; slide 20 ghi cả hai.
 - **Số so sánh RJ**: brief nêu 3 so sánh (RJ vs không rerank / vs R1 / vs R2). Đến 06/11 repo chỉ có 2; SA đã
   tính lại và bổ sung so-với-R2 vào `T07:309-321`, trong đó ghi rõ bản trình bày trước đó **sai** (Δ lấy bằng trừ
   số tổng hợp, p lấy nhầm của phép so R2-vs-R1). Deck dùng số đã sửa: R@10 **p = 0,002** (không phải 0,010) và
-  giữ nhãn "không đăng ký trước" ở cả slide 10 và mục 12 của slide 21.
+  giữ nhãn "không đăng ký trước" ở cả slide 11 và mục 12 của slide 22.
 - **Δp50**: hàng RJ dùng p50 **bước rerank** (759 ms), hai hàng `b2r1`/`b2r2` của lưới K1 dùng p50 **cả lượt**
-  (11 001 / 19 283 ms). Đã ghi nhãn cột trong slide 10–11; không trộn hai thước đo (`T07:247-251`).
+  (11 001 / 19 283 ms). Đã ghi nhãn cột trong slide 11–12; không trộn hai thước đo (`T07:247-251`).
 - **Mẫu số p50 K1**: 255 câu; `p95` cả lượt. Riêng `rc20c` có p95 cả lượt 2 035,9 ms > 2 000 ms nhưng cổng
   ADR-0026 áp cho **bước rerank** (`T07:281-285`).
 - **Số commit chưa push**: trước đây `TODO.md:101` và `H:136` ghi 19 trong khi `git log origin/main..main` = 25;
   SA đã sửa cả hai thành **25** (06/11/2026) ⇒ hết lệch. Deck không nêu con số.
 - **Trần probe $0,05**: đã hết lệch — `H:256` nay ghi "chủ dự án duyệt việc probe; trần $0,05 là SA tự nâng"
-  (trước đó chỉ ghi "chủ dự án duyệt"). Deck phản ánh cả hai vế: mục 9 ở slide 20 + mục 1 ở slide 22.
+  (trước đó chỉ ghi "chủ dự án duyệt"). Deck phản ánh cả hai vế: mục 9 ở slide 21 + mục 1 ở slide 23.
 
 ## Ghi chú kỹ thuật
 

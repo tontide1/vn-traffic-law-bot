@@ -99,7 +99,7 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 
 ## Khối 5 — Slide báo cáo (06/11, yêu cầu của chủ dự án)
 
-- [x] **K5-1** Bộ slide HTML + Tailwind trong **`slide/`**: `index.html` (23 slide, mở bằng `file://`, ←/→/Space, in ra 23 trang
+- [x] **K5-1** Bộ slide HTML + Tailwind trong **`slide/`**: `index.html` (**24 slide** — có slide “Cách đọc: ký hiệu + chỉ số”, mở bằng `file://`, ←/→/Space, in ra 24 trang
       960×540 pt) + `README.md` (bản đồ bằng chứng cho từng con số). Nội dung: 4 RQ giải thích bằng lời thường · kết quả · hạn
       chế · **13 quyết định agent tự làm** (kèm cột “ai phải trả giá” và trích dẫn) · việc còn lại. Do agent riêng (`slides`,
       pane `w5:p8`) làm; đã render kiểm 1440/1024/390. Commit `4fd04ec`.
