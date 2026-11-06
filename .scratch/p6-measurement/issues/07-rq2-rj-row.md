@@ -320,3 +320,49 @@ R1). Sai. Số đúng dưới đây chạy `scripts/compare_arms.py` với **m�
 
 Δ thoạt nhìn gần giống bản sai (vì Δ từng câu ổn định) nhưng **p đúng là 0,002 cho Recall@10**, không phải 0,010. Đây vẫn là **so sánh hậu
 định** (không có trong đăng ký trước) — mọi bảng trích số này phải ghi nhãn đó.
+
+### 06/11/2026 — chủ dự án duyệt đo lại để lấy `degraded_reason` (lượt `rc20d`)
+
+**Quyết định của chủ dự án:** câu hỏi mở "vì sao phải thêm `degraded_reason`, đo lại luôn (tốn tiền vẫn chấp nhận)" ⇒ duyệt
+**một** lượt `b2rj` rc=20 nữa. Không phải điểm đo mới: **hash không đổi** `6641849036d6118e`, mode `batch`, cùng 255 câu, cùng
+Bản corpus — chỉ thêm một khoá **additive** trong tệp `--out`.
+
+**Vì sao cần:** cổng "< 1 %" của ADR-0026 hiện **không hành động được**. Hàng rc=20 chạy hợp lệ có 0/255 hạ cấp, nhưng `rc20c`
+2/255 = 0,78 % (sát ngưỡng) và `rc20b` **7/255 = 2,7 %** bị loại — lý do thì **không đọc lại được**: vết chỉ giữ **một** ô
+`degraded_reason` cho cả lượt, `--out` không lưu nó, và lượt chẩn đoán 15 request riêng (`chan-doan.py`) **không tái hiện** được lỗi
+nào. Không biết là `timeout` thì sửa `JEV_TIMEOUT_SECONDS`, là `het_quota` thì sửa semaphore/retry, là schema thì sửa request — ba
+hướng sửa khác nhau, nên đoán là vô nghĩa.
+
+**Thay đổi code (additive, không đổi số):** `scripts/eval_retrieval.py::_jev_summary` thêm
+`degraded_reasons = {qid: lý do}` cho đúng những câu mà **bước rerank** bị hạ cấp; tệp của biến thể không RJ vẫn **không có** khoá
+`jev` nên mọi tệp cũ y hệt. Test `tests/test_eval_retrieval.py::test_jev_summary_cong_don_va_tra_none_khi_khong_phai_rj` cập nhật
+theo hợp đồng mới.
+
+**Lượt chạy:** `artifacts/p6-rj/one.sh 20 rc20d` → `artifacts/p6-rj/b2rj-rc20d.json`, log `turn-rc20d.log`. Không dùng làm hàng
+số chính thức (hàng rc=20 vẫn là `rc20`); đây là **lượt chẩn đoán** có cùng hash. Trần tiền: $0,5107 đã tiêu + ≈ $0,095 ⇒ ≈ $0,606,
+vẫn dưới trần cứng $0,65 đã đăng ký. Hết trần ⇒ **không** chạy thêm lượt nào nữa nếu chưa xin chủ dự án.
+
+**Kết quả lượt `rc20d` (23:20:28 → 23:25:21 ngày 06/11/2026, 4 ph 53 s):**
+
+| | `rc20` (chính thức) | `rc20c` (cặp ổn định) | **`rc20d` (chẩn đoán)** |
+|---|---:|---:|---:|
+| Recall@5 | 0,5000 | 0,5078 | 0,5000 |
+| Recall@10 | 0,5353 | 0,5471 | 0,5431 |
+| MRR | 0,4569 | 0,4600 | 0,4547 |
+| nDCG@10 | 0,4585 | 0,4649 | 0,4590 |
+| hạ cấp bước rerank | 0/255 | 2/255 | **1/255 = 0,39 %** |
+| tiền | $0,09544 | $0,09450 | **$0,09514** |
+| retries (429/529) | 0 | 0 | **0** |
+| `ms_p50` / `ms_p95` bước rerank | 758,6 / 1 542,1 ms | 758,1 / 1 555,8 ms | 773,7 / 1 537,2 ms |
+
+**Lý do hạ cấp, đo được (lần đầu):** `{"devset-v1:35": "rerank tắt (timeout): giữ thứ tự cũ"}` — **1 câu, lý do `timeout`**.
+`retries = 0` loại trừ 429/529 (`het_quota` luôn thử lại trước khi hạ cấp), schema cũng loại luôn (schema hỏng thì mọi câu trong lượt
+hỏng, không phải 1). Tức cơ chế là **đuôi độ trễ vượt `JEV_TIMEOUT_SECONDS` = 2 s** (mặc định trong code, `.env` để trống) — khớp
+với p95 bước rerank 1 537 ms của chính lượt này.
+
+**Ba số R@10 của ba lượt cùng hash:** 0,5353 · 0,5471 · 0,5431 (biên độ 1,2 điểm) ⇒ lượt chẩn đoán nằm gọn trong phân bố đã biết,
+không phải điểm đo mới và **không** thay hàng chính thức.
+
+**Trạng thái cổng ADR-0026:** 1/255 = 0,39 % **< 1 %** ⇒ đạt. Không cần sửa code để ship. Nhưng biên an toàn mỏng (p95 1,5 s so trần
+2 s) ⇒ nếu muốn chắc, nâng `JEV_TIMEOUT_SECONDS` lên 3 trong `.env` rồi đo lại **một** lượt để xác nhận hạ cấp về 0; lượt đó tốn
+≈ $0,095 và **vượt trần $0,65** (đã tiêu $0,60581) nên phải xin chủ dự án trước.

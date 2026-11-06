@@ -1053,18 +1053,19 @@ def test_cli_drop_gold_tu_choi_cap_khong_ton_tai(tmp_path):
         )
 
 
-def _fake_evidence(cost=None, restart=None):
+def _fake_evidence(cost=None, restart=None, reason=None):
     """Bằng chứng giả: chỉ cần `trace["steps"]` để kiểm tổng hợp bước rerank."""
     step = {"candidates": 3, "ms": restart.pop("ms", 100.0)}
     step.update(restart)
     if cost is not None:
         step["cost_usd"] = cost
-    return SimpleNamespace(trace={"steps": {"rerank": step}})
+    return SimpleNamespace(trace={"steps": {"rerank": step}, "degraded_reason": reason})
 
 
 def test_jev_summary_cong_don_va_tra_none_khi_khong_phai_rj():
     """Khoá `jev` của tệp `--out`: cộng dồn phí/retry/hạ cấp theo câu, p50/p95 của
-    **bước rerank**, model API đầu tiên; biến thể không Jev ⇒ `None` (không có khoá)."""
+    **bước rerank**, model API đầu tiên; biến thể không Jev ⇒ `None` (không có khoá).
+    `degraded_reasons` chỉ chứa câu mà **bước rerank** hạ cấp và có lý do."""
     harness = _harness()
     evidences = {
         "q1": _fake_evidence(
@@ -1076,7 +1077,11 @@ def test_jev_summary_cong_don_va_tra_none_khi_khong_phai_rj():
             },
         ),
         "q2": _fake_evidence(0.0004, {"retries": 2, "ms": 700.0}),
-        "q3": _fake_evidence(None, {"degraded": True, "retries": 1, "ms": 900.0}),
+        "q3": _fake_evidence(
+            None,
+            {"degraded": True, "retries": 1, "ms": 900.0},
+            reason="rerank tắt (timeout): giữ thứ tự cũ",
+        ),
     }
     config = replace(VARIANTS["b2rj"], rerank="rj:batch:" + "abc12345")
     summary = harness._jev_summary(config, evidences)
@@ -1092,6 +1097,7 @@ def test_jev_summary_cong_don_va_tra_none_khi_khong_phai_rj():
         "ms_p50": 700.0,
         # nội suy tuyến tính như `phan-tich.py`: 0,95 × (3−1) = 1,9 ⇒ 700 + 200 × 0,9
         "ms_p95": 880.0,
+        "degraded_reasons": {"q3": "rerank tắt (timeout): giữ thứ tự cũ"},
     }
     assert harness._jev_summary(VARIANTS["b2r1"], evidences) is None
     assert harness._jev_summary(VARIANTS["b2"], evidences) is None

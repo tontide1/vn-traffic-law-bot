@@ -182,12 +182,22 @@ def _jev_summary(config, evidences) -> dict | None:
     khoá `jev` và mọi tệp cũ vẫn y hệt. `cost_usd`/`retries`/`degraded` cộng dồn theo
     câu; `model`/`provider` là giá trị API trả về đầu tiên khác None; `ms_p50`/`ms_p95`
     là **bước rerank** (không phải cả lượt) — cổng p95 ≤ 2 s của ADR-0026 đọc từ đây.
+    `degraded_reasons` = {qid: lý do} của đúng những câu hạ cấp ở bước rerank: cổng
+    "< 1 %" của ADR-0026 chỉ hành động được nếu biết lý do (timeout / hết quota /
+    schema), mà vết chỉ giữ **một** ô lý do cho cả lượt nên phải chép ra đây mới
+    đọc lại được.
     """
     key = config.rerank
     parts = key.split(":")
     if len(parts) != 3 or parts[0] != "rj":
         return None
     steps = [e.trace["steps"].get("rerank", {}) for e in evidences.values()]
+    reasons = {
+        qid: e.trace.get("degraded_reason")
+        for qid, e in evidences.items()
+        if e.trace["steps"].get("rerank", {}).get("degraded")
+        and e.trace.get("degraded_reason")
+    }
     costs = [s["cost_usd"] for s in steps if s.get("cost_usd") is not None]
     ms = [s["ms"] for s in steps if isinstance(s.get("ms"), (int, float))]
     return {
@@ -201,6 +211,7 @@ def _jev_summary(config, evidences) -> dict | None:
         "provider": next((s["provider"] for s in steps if s.get("provider")), None),
         "ms_p50": round(_pct(ms, 0.5), 1) if ms else None,
         "ms_p95": round(_pct(ms, 0.95), 1) if ms else None,
+        "degraded_reasons": reasons,
     }
 
 
