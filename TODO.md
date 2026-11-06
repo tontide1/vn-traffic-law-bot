@@ -9,7 +9,7 @@ Trạng thái RQ chốt ngày 06/11/2026 tại `544e5b8`:
 | RQ | Số đo | Chương | Thiếu |
 |---|---|---|---|
 | RQ1 cấu trúc | ✅ dev 255 câu + gold 95 câu (`.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:111-135`) | ❌ | kiểm chứng độc lập P3-18; câu chữ S3b |
-| RQ2 rerank | 🟡 3/4 cấu hình (`.scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md:40-52`); thiếu trục thời gian | ❌ | Khối 1, Khối 2 |
+| RQ2 rerank | ✅ **xong** — 4 cấu hình trên cùng trục `--rerank-candidates` (K1: `b2r1`/`b2r2` {10,20,50}; P6-07: `b2rj` {10,20,35}); số + bảng ở `.scratch/p6-measurement/issues/07-rq2-rj-row.md:217-307` | ❌ | — |
 | RQ3 trích dẫn | ✅ | ✅ `docs/report/chuong-rq3.md` | — |
 | RQ4 chunking | ✅ dev + gold (`.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:85-125`) | ❌ | K3-3 (phân tích tầng, rẻ); K3-1/K3-2 là việc của **P7**, chỉ chặn chương RQ4 chứ không chặn RQ4 |
 
@@ -48,14 +48,16 @@ Recall@10 mỗi 100 ms" — hoặc nhãn "không đo được" kèm lý do.
 Chặn thật: `rj`/`b2rj` **chưa có trong code** (`src/traffic_law_chatbot/retrieval/retriever.py:1359-1381` — `VARIANTS` không
 có khoá nào cho Jev) ⇒ đây là code của P4-15, không phải chỉ chạy lệnh.
 
-- [ ] **K2-1** **P4-15** — backend `rj` + biến thể `rj`/`b2rj` theo hợp đồng `_step_rerank`; đóng băng câu hỏi Noul + ghi mã
+- [x] **K2-1** **P4-15** — backend `rj` + biến thể `rj`/`b2rj` theo hợp đồng `_step_rerank`; đóng băng câu hỏi Noul + ghi mã
       băm; ghim `JEV_MODEL` (không dùng alias `jev-latest`); hạ cấp `degraded_reason` khi Jev lỗi/timeout/hết quota (có test).
-      Nguồn: `.scratch/p4-answer-product/issues/15-rq2-rj-rerank-variant.md`.
+      Nguồn: `.scratch/p4-answer-product/issues/15-rq2-rj-rerank-variant.md`. **Xong:** commit `9951460` + `a735b80` (2 vòng review,
+      9/9 mục). Hash `b2rj` `6641849036d6118e`, `rj` `8dd7d48034967167`; mode `batch` theo probe.
 - [x] **K2-2** Duyệt chi phí 06/11/2026: **≈ $0,67 cho P6-07**, chủ dự án xác nhận số dư OpenRouter **> $2,5**. Khi chạy vẫn ước
       trên ~5 câu trước lượt thật.
-- [ ] **K2-3** **P6-07** — chạy lưới pool 20/50/100 cho `rj`/`b2rj` trên dev; báo p50/p95 bước `rerank` (gồm mạng), $/câu,
-      tỷ lệ hạ cấp; chạy lại dev 2 lần và báo % câu có top-10 trùng nhau. Lượt nào có câu hạ cấp thì báo số câu đó, **không**
-      tính như số của RJ.
+- [x] **K2-3** **P6-07** — **xong 06/11:** 4 lượt hợp lệ (`rc10`/`rc20`/`rc20c`/`rc35`) + 1 lượt thay thế bị loại (`rc20b`,
+      `degraded 7/255`); 4 cấu hình × 3 pool ⇒ **đổi thành** lưới `--rerank-candidates` {10,20,35} (chủ dự án duyệt, vì ticket 06
+      đã chứng minh mở hybrid pool không mua Recall). Tiền **$0,511/$0,65** (probe $0,025 + 5 lượt $0,486). Số + bảng + Δ + độ
+      ổn định ở ticket 07 §Comments. Điểm gối `rc=20`; `rc35` = `trần là pool` + `trong nhiễu` mà đắt hơn 62 %.
 
 **Điều kiện xong:** bảng RQ2 đủ 4 cấu hình (`b2`, `b2r1`, `b2r2`, `rj`) × 3 pool, hoặc ghi rõ RJ **chưa đo** nếu chủ dự án
 không duyệt chi phí.

@@ -179,3 +179,161 @@ Báo cáo đầy đủ: `/tmp/p6-10-review.md` (299 dòng). Reviewer **không** 
 
 **Còn treo cho lần grill sau:** ước 551 ms/ứng viên được reviewer xác nhận là **cận trên** (số cặp/câu ≥ 20), nhưng chưa định
 lượng được vì `--out` không lưu `steps.rerank.candidates`; tỷ lệ câu nhiều phần cũng chưa đo — cả hai vẫn là nợ của ticket 10.
+
+### K1-2 bắt đầu 06/11 01:05:52 — cảnh báo đã gửi dev
+
+Lưới 6 lượt chạy `nohup` (`artifacts/p6-curve/run.log`), lượt 1/6 = `b2r1 rc=10`; dự kiến xong **08:15–08:35** (sớm nhất ~07:20 nếu
+`rc=50` bị chặn bởi pool). Máy: Omarchy/Arch 7.2.15, GPU không có job khác, Qdrant healthy; `chay.sh` khớp nguyên văn khối lệnh của
+ticket 10 bản commit `bb0d912`.
+
+**Ràng buộc đã nêu với dev (quan trọng):** `chay.sh` chạy **6 tiến trình nối tiếp**, mỗi tiến trình import code tại thời điểm nó
+bắt đầu ⇒ **cấm sửa `src/` hoặc `scripts/` cho tới khi log có `### XONG`**; sửa giữa chừng thì các lượt sau chạy code khác bản đã
+đăng ký trước và cả lưới mất giá trị (phải chạy lại từ lượt bị ảnh hưởng). Việc phụ được phép trong lúc chờ: **chỉ đọc** code
+(`_step_rerank`, `answer/jev.py`) và viết kế hoạch P4-15 vào ticket, **không** sửa file.
+
+### 06/11 02:4x — cổng mốc `rc=20`: SA chốt định nghĩa (có thể grill lại)
+
+Dev báo `b2r1 rc=20` "PASS nhưng tệp mới có thêm 5 khoá `@0.5`" và **hỏi trước** thay vì tự nới cổng. SA tự kiểm độc lập:
+`results` lệch **0/5** trên khoá chung, `per_question` cùng 255 qid và lệch **0/1275**, 5 khoá thêm đúng là khối `@0.5`, và
+**0 ca** `@0.5` khác bản X=1,0 của nó.
+
+Chốt: cổng = "trùng từng bit **trên mọi khoá chung** + khoá thêm phải đúng là khối `@0.5` của Bước 0 và bằng đúng bản X=1,0".
+Lý do không đòi tập khoá bằng nhau: tệp mốc là artefact lịch sử chạy **trước** Bước 0; đòi bằng nhau thì chỉ pass được bằng cách
+**chạy lại lưới pool** — chính là lưới đã đăng ký ở ticket 06 nên không được chạy lại. Tiền lệ: ticket 05 ghi cùng hiện tượng cho
+tệp mốc gold. Chống nới lỏng: lệch 1 ô bất kỳ hoặc một khoá `@0.5` khác X=1,0 ⇒ FAIL và dừng.
+
+Tiến độ thật: rc=10 **26,7 phút**, rc=20 **51,8 phút** (ước 24 / 47 ⇒ +11 %) ⇒ rc=50 nhiều khả năng ~130 phút, cả 6 lượt xong
+~08:00–08:30.
+
+### K1-2/K1-3 xong 06/11 06:38 — số đã có, RQ2 trả lời được
+
+6/6 lượt liền mạch 01:05:52→06:38:57 (**5 h 33**, không lượt nào bị ngắt). 6 `config_hash` khớp 6/6 đăng ký; `questions_scored` 255
+cả 6. Cổng mốc PASS cho **cả hai** hàng `rc=20` theo định nghĩa SA chốt ở mục trên.
+
+**Vì sao nhanh hơn ước 7,2–7,5 h:** `rc=50` chỉ chấm được **~35 ứng viên** (suy ra: Δp50 8 282 ms ÷ 551 ms ≈ 15 thêm vào 20) vì
+pool 20/nguồn chặn ở ~40 — tức `rc=50` đã là "rerank hết". Hệ quả phải viết đúng: ở pool 20/nguồn **không còn ứng viên để chấm
+thêm**, nên kết quả `rc=50` ≈ `rc=20` **không** được đọc là "50 ứng viên không giúp gì".
+
+**Số (mốc `rc=20`, paired bootstrap 1 000 mẫu, SA tự tính lại từ 6 tệp `--out`):**
+
+| cfg | rc | R@10 | Δ vs rc20 [CI 95%] | p | p50 | p95 |
+|---|---:|---:|---|---:|---:|---:|
+| b2r1 | 10 | 0,4765 | −0,0490 [−0,0882,−0,0157] | 0,004 | 5 707 | 10 920 |
+| b2r1 | 20 | 0,5255 | mốc | — | 11 001 | 21 324 |
+| b2r1 | 50 | 0,5294 | +0,0039 [−0,0176,+0,0294] | 0,772 | 19 283 | 36 842 |
+| b2r2 | 10 | 0,4804 | −0,0078 [−0,0392,+0,0255] | 0,650 | 5 457 | 10 329 |
+| b2r2 | 20 | 0,4882 | mốc | — | 10 984 | 21 319 |
+| b2r2 | 50 | 0,4549 | −0,0333 [−0,0667,−0,0020] | 0,046 | 19 293 | 36 824 |
+
+**Câu trả lời RQ2:** điểm gối là `rc=20`. Đoạn 10→20 của `b2r1` mua **+0,000926 R@10 mỗi 100 ms** (0,0490 điểm cho 5 294 ms, CI
+không chứa 0); đoạn 20→50 **không đọc được độ dốc** (Δ trong nhiễu) dù trả thêm 8,3 s. Ở `b2r2`, 20→50 **hại**: −0,000401 mỗi
+100 ms (−0,0333, p=0,046). `p95` tăng từ ~21 s lên ~37 s khi lên `rc=50`.
+
+**Human-in-loop mới (chưa quyết):** `.scratch/p4-answer-product/issues/15-rq2-rj-rerank-variant.md` nay là **tệp hỗn hợp** —
+1 dòng sửa của **phiên trước** (04/11: "Gold chạy một lần" → gold **retrieval-only**) + 96 dòng dev append hôm nay (kế hoạch P4-15,
+chỉ đọc code, không code). Theo quy ước cũ "không commit, không revert" tệp này nên vẫn để dirty — cần chủ dự án quyết có commit
+phần kế hoạch P4-15 hay không.
+
+### K2-1 (P4-15) code xong 06/11 — đã review chờ, và quyết định mode RJ
+
+Dev xong code backend `rj` + `rj`/`b2rj` (chưa gọi API, chưa commit; `ruff` sạch, `pytest` 134 passed phần liên quan / 1 040
+passed cả bộ). SA tự kiểm **bất biến hash đã công bố: PASS** — `b2` `da7cd78817744376`, `b2s1s3a` `0f505b39d692ef31`, `b2r1`
+rc20 `8ce2df7b5d3ed317`, `b2r2` rc20 `7416d353915ee480` không đổi; hash mới `b2rj` `1aaa0d4d60463a63`, `rj` `447db17b6ca633a3`
+(khoá `rj:per_chunk:d8e253de`). Reviewer đang review code theo 10 mục.
+
+**Chủ dự án chốt 06/11: probe 4 shape request TRƯỚC rồi mới đóng băng mode** (đúng bước 1 của ticket 15, < $0,005). Lý do SA
+nêu: `per_chunk` (dev chọn, đúng cookbook) làm số request tăng 20–35× so với `batch` mà ước **$0,67 của ticket 15 giả định
+"một request mỗi pool"** (`15-…md:74`) ⇒ nguy cơ 429/rơi hạ cấp (mất lực đo) và token ~1,3×. Đo chi phí + 429 + độ trễ trên ~10
+câu rồi mới ghi `mode` + `noul_sha` + `config_hash` vào đăng ký trước của P6-07.
+
+### 06/11 — K2-1 code đã commit `9951460`; probe RJ bắt đầu
+
+`feat(retrieval): backend rerank rj (Jev qua API) + rj/b2rj` — reviewer chấm 9/9 PASS sau 2 vòng sửa (B1 phí bị ghi đè theo phần, B2
+không đếm được hạ cấp rerank, B3 lỗi env bị nuốt thành "số RJ"), SA tự chạy lại `ruff` + 177 pytest + tính tay 9 `config_hash`
+⇒ PASS. Hash: `b2rj` `1aaa0d4d60463a63`, `rj` `447db17b6ca633a3` (mode `per_chunk`); mode `batch` sẽ là `6641849036d6118e` /
+`8dd7d48034967167`. 7 hash cũ của lưới đã công bố không đổi.
+
+Probe (chủ dự án duyệt, trần $0,05): smoke 1 câu `per_chunk` pool 10 chạy được, **không** lỗi schema/giới hạn 64k/32k: 10 request,
+**$0,00025/câu**, `jev_ms` 1 177 ms, hạ cấp 0. Script `artifacts/p6-rj-probe/probe.py` (chỉ đọc, không sửa `src/`).
+
+**Hai việc cần chủ dự án biết (dev báo, SA chưa tự kiểm vì không đọc `.env`):**
+1. **`JEV_MODEL` đang RỖNG trong `.env`** ⇒ đường RJ trong sản phẩm sẽ **ném** (đúng B3) cho tới khi đặt biến này. Dev truyền
+   `JEV_MODEL=typesafe/jev-1.14-20261014` qua env của lệnh (đúng phiên bản mà `jev-latest` resolve ra ngày 01/11). Cần chốt: ghim
+   đúng phiên bản này vào `.env` hay chọn bản mới hơn.
+2. **Chi phí `per_chunk` cao hơn cơ sở của ước $0,67.** Đo smoke: $0,000255/câu ở pool 10 ⇒ ngoại suy pool 20/50/100 ≈
+   $0,0005/0,0013/0,0025 mỗi câu. Nếu đúng thì lưới P6-07 (128 câu × 3 pool × 2 lượt + gold) rơi vào **≈ $1,1**, tức ~1,6× ngân
+   sách đã duyệt — chờ bảng probe (b) rồi mới chốt: chọn `batch`, hay nới ngân sách, hay giữ `per_chunk` với lưới hẹp hơn.
+
+### 06/11 — chốt mode RJ + lưới P6-07 (chủ dự án quyết sau probe)
+
+**Probe xong, $0,02498/trần $0,05**, 0 lỗi 429/timeout/schema/context, 0 câu hạ cấp ở cả 5 shape. SA tự tính lại 5 tệp JSON: khớp
+từng ô với bảng của dev.
+
+| shape | request/câu | $/câu | jev p50/p95 | lượt p95 |
+|---|---:|---:|---|---:|
+| `per_chunk` pool 10 | 14,0 | 0,000377 | 985 / 1 400 ms | 7 650 |
+| `per_chunk` pool 20 | 28,0 | 0,000770 | 716 / 1 274 ms | 4 735 |
+| `batch` pool 10 | 1,4 | 0,000215 | 654 / 711 ms | 1 626 |
+| `batch` pool 20 | 1,4 | 0,000430 | 720 / 800 ms | 1 731 |
+| `batch` pool 35 | 1,4 | 0,000706 | 808 / 1 214 ms | 2 245 |
+
+**Chốt: mode `batch`** (hash `b2rj` `6641849036d6118e`, `rj` `8dd7d48034967167`). Lý do: rẻ 44 %, 1,4 so 28 request/câu, jev p95
+800 ms ≤ 2 s, chạy được cả pool 35 (trần 64k không phải vấn đề).
+
+**Phát hiện quan trọng (phải ghi vào chương):** chọn mode **không trung tính** — top-10 overlap `per_chunk` vs `batch` chỉ
+**0,72** ở pool 20 (2,8/10 chunk khác nhau; ví dụ `devset-v1:1`: #2 = `62/2026/TT-BCA:Điều6.Khoản6` vs
+`105/2026/TT-BCA:Điều6.Khoản6`). Vì vậy **một** mode phải đăng ký trước và dùng nhất quán, không trộn số hai mode.
+
+**Lưới P6-07 đổi** (chủ dự án duyệt): thay hybrid pool 20/50/100 bằng **`--rerank-candidates` ∈ {10, 20, 35}** cho `b2rj`. Lý do: ticket
+06 đã chứng minh mở hybrid pool không mua Recall và độ trễ gần như không đổi; ticket 10 chứng minh trục chi phí là rerank depth.
+Giữ nguyên lưới hybrid = trả tiền xác nhận điều đã biết. Trần cứng **$0,60**, dự kiến **≈ $0,454**.
+
+**`JEV_MODEL` vẫn rỗng trong `.env`** (dev báo, SA chưa tự kiểm): đường RJ trong sản phẩm sẽ ném cho tới khi chủ dự án ghim
+`typesafe/jev-1.14-20261014` (bản mà alias `jev-latest` resolve ra ngày 01/11) hoặc bản mới hơn.
+
+### 06/11 — SA chốt 3 câu của dev (P6-07), không cần chủ dự án quyết thêm
+
+1. **Trần $0,65** (ngân sách hàng RJ đã duyệt $0,67): kỳ vọng $0,454, chừa ~$0,20 cho **một** lần chạy lại; lần thứ ba phải báo SA.
+2. **Không chạy `rj` (bản có `s1`)**: ba hàng còn lại của bảng RQ2 (`b2`, `b2r1`, `b2r2`) đều **không** có `s1` ⇒ `rj` không so được,
+   thêm $0,11 vô ích; S1 đã do RQ1 quyết và có giá (gold MRR 0,3797 so 0,5362). Ghi là **chưa đo** + lý do.
+3. **Một bảng, một trục:** ticket 10 đã chạy `b2r1`/`b2r2` trên trục `--rerank-candidates` {10,20,50}; nay `b2rj` {10,20,35} ⇒ cùng
+   trục, trùng ở 10 và 20, riêng 35 = bão hoà (K1 đo ~35–36 ứng viên/câu một phần). **Không** tách "RJ ở trục khác", **không** gộp
+   ô với lưới hybrid pool của ticket 06.
+
+Hash đã kiểm tay (SA): `b2rj` rc10 `ca5515e15050d952` · rc20 `6641849036d6118e` · rc35 `d0dd6a4395d55423`; `RJ_DEFAULT_MODE=batch`;
+7 hash công bố + `noul_sha d8e253de` không đổi.
+
+### 06/11 — P6-07 xong: RQ2 ĐÓNG (có số + bảng)
+
+4 lượt hợp lệ + 1 lượt thay thế bị loại (`rc20b` `degraded 7/255`) — theo đúng cổng đã đăng ký, không dùng số của lượt hỏng.
+Tiền **$0,511/$0,65** (probe $0,02499 + 5 lượt $0,48568); 5 lượt = trần cấu trúc.
+
+| điểm | R@10 | MRR | $/1.000 câu (đo thật) | `degraded` | p50 bước | p95 bước |
+|---|---:|---:|---:|---:|---:|---:|
+| rc10 | 0,4765 | 0,4189 | 0,19 | 0 | 697 | 1 402 |
+| **rc20** | **0,5353** | **0,4569** | **0,37** | 0 | 759 | 1 542 |
+| rc20c | 0,5471 | 0,4600 | 0,37 | 2 | 758 | 1 556 |
+| rc35 | 0,5373 | 0,4623 | 0,61 | 1 | 849 | 1 733 |
+
+**Kết luận RQ2 bằng số** (SA tự tính, 255 câu, cùng corpus): RJ so **không rerank** → R@10 **+0,0686** [+0,0314;+0,1078] p=0,002,
+MRR **+0,1420** p=0,000. RJ so **R1 cục bộ** → MRR **+0,0582** p=0,000, nDCG **+0,0452** p=0,000, R@5 **+0,0373** p=0,022, còn R@10
++0,0098 **trong nhiễu**; đổi lại p50 **759 ms** so **11 147 ms** và **$0,37/1.000 câu**. Đường cong: `rc10` kém `rc20` rõ
+(−0,0588, "độ trễ không tách được"), `rc35` = `trần là pool` + `trong nhiễu` mà đắt hơn 62 % ⇒ **điểm gối là 20**.
+
+**Bốn điều đáng nhớ cho chương RQ2 (đã ghi trong ticket, không phải suy đoán):**
+1. `rc=10` là điểm **suy biến cho Recall**: 215/215 câu một phần lấy đúng `group[:10]` của hybrid ⇒ **tập** bất biến giữa các
+   reranker, chỉ đổi thứ tự; 40 câu nhiều phần vẫn đổi tập do `quota = ceil(N/n_parts) = 5`. ΔRecall ở rc=10 là hiệu ứng **tập ứng
+   viên**, không phải chất lượng xếp hạng.
+2. Jev **ổn định về tập** nhưng **kém ổn định về thứ tự**: cặp `rc20`↔`rc20c` cho `mean_overlap` **0,9204** nhưng `exact_order`
+   chỉ **3,9 %** ⇒ MRR/nDCG của hàng RJ có thêm nguồn biến thiên mà R1/R2 (tất định) không có. Phải nêu khi báo MRR.
+3. **Định nghĩa Δp50** trong bảng RJ là p50 **bước rerank**, khác ticket 10 ("cả lượt") — nhãn không đổi (cả hai < 100 ms) nhưng
+   phải đọc kèm cột định nghĩa.
+4. **Nợ quan sát:** `--out` không lưu `degraded_reason` từng câu ⇒ **không biết** lý do 2/7 câu hạ cấp; chỉ loại trừ được 429/529
+   (`retries = 0`). **Cấm** suy đoán "chắc là timeout".
+
+**Việc chủ dự án còn treo (không chặn RQ):**
+- `JEV_MODEL` vẫn rỗng trong `.env` ⇒ đường RJ trong sản phẩm sẽ ném; cần ghim `typesafe/jev-1.14-20261014` (đã tra docs: đó là
+  `jev-1.14.0`, bản mới nhất, và là `model` API thật trả về ở cả 5 lượt).
+- Cổng vận hành "tỷ lệ hạ cấp < 1 %" của ADR-0026: 2/255 = 0,78 % sát ngưỡng, 7/255 = 2,7 % vượt ⇒ nếu nguyên nhân là timeout thì
+  với `JEV_TIMEOUT_SECONDS=2` cổng này **không đạt ổn định**; muốn biết phải thêm `degraded_reason` vào `--out` rồi đo lại.
+- Tệp `.scratch/p4-answer-product/issues/15-…` (1 dòng policy 04/11 + 93 dòng kế hoạch) vẫn chờ quyết commit.

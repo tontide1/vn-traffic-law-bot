@@ -211,4 +211,97 @@ trục khác" — cùng trục, khác điểm cuối.
 - Jev là API đóng: số của lượt này không tái lập từng bit; vì vậy có lượt 2 ở pool 20 và báo **trùng top-10** (mục 3,
   đọc từ `top10.<biến thể>` của hai tệp rc=20).
 
-**Status:** ready-for-human (chờ SA commit đăng ký trước rồi mới được chạy).
+**Status:** done (06/11/2026 — 4 lượt hợp lệ + 1 lượt thay thế bị loại vì `degraded = 7/255`; bảng + Δ + độ ổn định ở
+Comments), chờ SA commit.
+
+### 06/11/2026 — KẾT QUẢ hàng RJ (4 lượt hợp lệ + 1 lượt thay thế bị loại)
+
+Chạy đúng khối lệnh mục 3 (commit `a735b80`), máy Omarchy (Arch), Qdrant `traffic_law_chunks`, GPU GTX 1660 SUPER; **không**
+`--pool`, **không** `--r2-weights`, không gold, không `--variant rj`. Mẫu số **255 câu** (256 dòng gold, 1 provision không thể
+trúng: `devset-v1-llm-addr:4` → `151/2024/NĐ-CP:Điều25.Khoản1`), corpus **`2026-10-08@bfc575b04422`**. 5 lượt / **3 hash**: `ca5515e15050d952` (rc10), `6641849036d6118e` (rc20, rc20b, rc20c), `d0dd6a4395d55423` (rc35). `model` = `typesafe/jev-1.14-20261014` (API trả về), `provider` = TypeSafe, `mode` = `batch`, `noul_sha` = `d8e253de` ở **cả 5** lượt.
+
+**1. Bảng chính — 4 lượt hợp lệ** (`per_question` trung bình 255 câu; `$`/`ms` lấy từ khoá `jev.<biến thể>` của tệp `--out`)
+
+| điểm | R@5 | R@10 | MRR | nDCG@10 | `cost_usd` | **$/1.000 câu (đo thật)** | `retries` | `degraded` | `ms_p50` (bước) | `ms_p95` (bước) | p50 cả lượt | bắt đầu → kết thúc | hash |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| `rc10` | 0,4471 | 0,4765 | 0,4189 | 0,4180 | 0,04859161 | **0,19** | 0 | 0 | 696,6 | 1 402,2 | 841,4 | 12:37:34 → 12:41:58 | `ca5515e15050d952` |
+| `rc20` | 0,5000 | 0,5353 | 0,4569 | 0,4585 | 0,09543517 | **0,37** | 0 | 0 | 758,6 | 1 542,1 | 904,3 | 12:41:59 → 12:46:59 | `6641849036d6118e` |
+| `rc20c` | 0,5078 | 0,5471 | 0,4600 | 0,4649 | 0,09450151 | **0,37** | 0 | 2 | 758,1 | 1 555,8 | 901,7 | 12:57:20 → 13:02:34 | `6641849036d6118e` |
+| `rc35` | 0,4863 | 0,5373 | 0,4623 | 0,4622 | 0,15456693 | **0,61** | 0 | 1 | 848,8 | 1 732,6 | 1 000,7 | 12:52:06 → 12:57:19 | `d0dd6a4395d55423` |
+
+Cả 4 hàng: `model` = `typesafe/jev-1.14-20261014` (giá trị **API trả về**), `provider` = `TypeSafe`, `mode` = `batch`,
+`noul_sha` = `d8e253de`.
+
+`$/1.000 câu` là **số đo của chính lượt chạy** (`cost_usd / 255 × 1000`), **rẻ hơn 11–14 %** so ngoại suy từ probe 10 câu
+(0,000191 vs 0,000215; 0,000374 vs 0,000430; 0,000606 vs 0,000706 $/câu — probe có 4/10 câu compound nên cơ cấu khác). Chương RQ2
+dùng **số đo**, không dùng ngoại suy probe.
+
+**2. Δ và luật nhãn** (paired bootstrap 1 000 mẫu qua `scripts/compare_arms.py`, mốc `rc20`)
+
+| cặp | ΔR@5 | ΔR@10 | ΔMRR | ΔnDCG@10 | nhãn |
+|---|---|---|---|---|---|
+| `rc10` vs `rc20` | −0,0529 [−0,0843; −0,0216] p=0,002 | −0,0588 [−0,0941; −0,0235] p=0,002 | −0,0380 [−0,0692; −0,0059] p=0,018 | −0,0405 [−0,0716; −0,0100] p=0,006 | **độ trễ không tách được** (Δp50 −62 ms < 100) — Δ ngoài nhiễu ⇒ 20 hơn 10 rõ mà gần như không thêm độ trễ |
+| `rc35` vs `rc20` | −0,0137 [−0,0353; +0,0078] p=0,254 | +0,0020 [−0,0137; +0,0176] p=0,908 | +0,0053 [−0,0078; +0,0188] p=0,478 | +0,0036 [−0,0077; +0,0161] p=0,612 | **trần là pool**, **độ trễ không tách được** (Δp50 +90 ms < 100), **trong nhiễu** |
+| `rc20c` vs `rc20` | — | +0,0118 [+0,0000; +0,0275] p=0,098 | +0,0031 [−0,0072; +0,0134] p=0,600 | +0,0064 [−0,0020; +0,0146] p=0,142 | **độ trễ không tách được** (Δp50 −0,5 ms), **trong nhiễu** |
+
+**Định nghĩa Δp50 (tuyên bố rõ để không trộn thước đo trong bảng RQ2):** các số **−62 / +90 / −0,5 ms** là Δ của
+`jev.ms_p50` = p50 **bước `rerank`**, không phải p50 **cả lượt**. Cả lượt: 841,4 / 904,3 / 901,7 / 1 000,7 ms ⇒ Δ **−62,9 /
++96,5 / −2,6 ms**. Nhãn không đổi vì **cả hai** định nghĩa đều < 100 ms; nhưng hai hàng `b2r1`/`b2r2` của ticket 10 đăng ký Δ độ
+trễ = p50 **cả lượt** ⇒ hàng RJ dùng "bước" **vì** đó là chi phí API thật, và phải đọc kèm cột định nghĩa.
+
+**3. `rc35` = hai nhãn đã đăng ký, đúng thứ tự ưu tiên:** **`trần là pool`**, **`độ trễ không tách được`** — kèm chứng cứ đo được,
+không còn suy đoán. `turn-rc35.log`: `rerank: hạ cấp 1/255 câu, ứng viên {35: 115, 34: 24, 30: 10, …, 0: 1}` ⇒ **215** câu một phần,
+**214/214 câu có ứng viên đều ≤ 35** (115 câu chấm đúng 35, 99 câu 24–34, 1 câu hạ cấp = 0 ứng viên); 40 câu nhiều phần mỗi phần
+≤ 35 ⇒ `rc=35` = rerank **hết** ứng viên hiện có, **không** phải "chừa 15 ứng viên chưa chấm".
+
+**4. `rc20c` vs `rc20`:** cận dưới CI **đúng bằng 0** (lo = 0,0000; hi = +0,0275; p = 0,098) ⇒ nhãn `trong nhiễu` **đúng chữ**,
+nhưng đếm theo câu thì **1 câu tệ đi / 4 câu tốt lên / 250 câu y hệt** ở `recall@10` (MRR: 8 tệ / 16 tốt / 231 y hệt) ⇒ lệch **một
+phía**, không phải nhiễu hai phía; cận dưới bằng 0 vì resample rơi vào nhóm chênh lệch 0.
+
+**5. Cặp độ ổn định `rc20` ↔ `rc20c`** (đọc từ `top10.b2rj` của hai tệp, 255 câu × 10 chunk id theo thứ hạng): mẫu số **255**;
+`mean_overlap` (tập) **0,9204**; `exact_order` **3,9 %** (10/255); phân bố tập **10/10: 105 · 8–9: 141 · ≤7: 9**
+(105+141+9 = 255). ⇒ API đóng làm ~**0,8/10** chunk khác nhau giữa hai lượt **cùng cấu hình**, và chỉ **3,9 %** câu giữ nguyên thứ
+tự — đây là **giới hạn tái lập** phải ghi vào chương RQ2.
+
+*Mục tư liệu (KHÔNG dùng làm số):* `rc20b` (12:47:00 → 12:52:05, `6641849036d6118e`, $0,09258736) có `degraded = 7/255` (2,7 %)
+⇒ **vượt cổng > 1 %** ⇒ **không hợp lệ**, số của nó (R@10 0,5412 · MRR 0,4546 · nDCG 0,4599) không đưa vào bảng. Cặp
+`rc20`↔`rc20b` cho `mean_overlap` **0,9239** · `exact_order` **2,4 %** — **khác thật** với cặp hợp lệ ⇒ việc loại `rc20b` **có hệ
+quả đo được**, không phải hình thức, và **không** được trộn hai cặp.
+
+**6. Nợ quan sát (không sửa được từ dữ liệu đã có):** `--out` **không** lưu lý do hạ cấp của từng câu — payload có 16 khoá, chỉ có
+**một con số đếm** `jev.degraded`; `per_question` chỉ có 10 khoá điểm, không có cờ hạ cấp, không có `degraded_reason`. ⇒ **Không
+biết** vì sao 2 câu của `rc20c` và 7 câu của `rc20b` hạ cấp. Điều **suy ra được** từ dữ liệu: `retries = 0` ở cả hai lượt ⇒ **loại**
+429/529, vì nhánh `het_quota` **luôn** thử lại trước khi hạ cấp (sẽ ghi `retries ≥ 1`). **Không** được viết "chắc là timeout" — chỉ
+có thể nói *chưa xác định được* giữa `timeout` (> `JEV_TIMEOUT_SECONDS`) và `loi`. Đã chạy **một** chẩn đoán nhỏ
+(`artifacts/p6-rj/chan-doan.py`, không phải lượt đo) nhưng **output không được lưu** ⇒ **không dùng làm bằng chứng** ở đây. Muốn có
+lý do thật thì phải thêm khoá `degraded_reason` từng câu vào `--out` (cùng họ nợ với `steps.rerank.candidates` của ticket 10) rồi
+đo lại — ngoài phạm vi lượt này.
+
+**7. Cổng p95 đọc từ `jev.<biến thể>.ms_p95`** = **1 402,2 / 1 542,1 / 1 555,8 / 1 732,6 ms** ⇒ **PASS ≤ 2 000 ms cả 4 lượt**.
+Ghi rõ để không đọc nhầm: p95 **cả lượt** của `rc35` là **2 035,9 ms > 2 000**; cổng ADR-0026 áp cho **bước `rerank`**, không phải cả
+lượt — lấy cột cả lượt rồi kết luận rc35 trượt cổng là sai khoá.
+
+**8. `rc=10` — bất biến là của TẬP, và chỉ với câu một phần.** `rc=10` **không đổi tập** N ứng viên so với hybrid **khi câu có một
+phần** (215 câu, log `turn-rc10.log`: `ứng viên {10: 215, 20: 40}`; mỗi câu lấy đúng `group[:10]` = 10 ứng viên đầu của danh sách
+hybrid ⇒ R@10 không đổi) — **giữa các reranker** thì gần như trùng tập: `b2rj` rc10 R@10 **0,4765** = `b2r1` rc10 **0,4765**
+(mrr khác ở 59/255 câu, tức chỉ đổi **thứ tự**). Câu **nhiều phần** vẫn **đổi tập** vì `quota = ceil(N/n_parts) = 5`/phần ⇒ so với
+`b2` (hybrid, pool 20) thì **9/255 câu lệch `recall@10` và cả 9 đều là compound**. Bất biến là của **tập** (⇒ R@10), **không** của
+thứ tự: so `b2` thì `recall@5` khác **34/255**, MRR **80/255**, nDCG@10 **87/255** — trong đó **30 câu một phần** cũng khác. Vì vậy
+ΔRecall ở `rc=10` đọc được nhưng là hiệu ứng **tập ứng viên**, không phải chất lượng xếp hạng; và khi so 10 với 20 phải nói "20 mở
+rộng tập ứng viên", không nói "rerank ở 10 kém hiệu quả".
+
+**9. Tiền:** probe 4 shape **$0,02499** + 5 lượt **$0,48568** = **≈ $0,511 / trần $0,65** (ngân sách duyệt $0,67). Trong đó 4 lượt
+hợp lệ **$0,39310**; `rc20b` là lượt **thay thế** (chạy lại lượt trượt cổng) chứ **không** cộng thêm vào lưới. Không chạm trần; số
+lượt đã dùng = **5** = trần cấu trúc (4 lượt đăng ký + 1 lượt chạy lại).
+
+**Kết luận RQ2 (bằng số).** (a) **RJ vs không rerank** (`b2`, rc=20, cùng 255 câu): R@10 **+0,0686** [+0,0314; +0,1078] p=0,002;
+MRR **+0,1420** p=0,000. (b) **RJ vs R1** (rc=20): R@5 **+0,0373** [+0,0059; +0,0725] p=0,022 · MRR **+0,0582**
+[+0,0212; +0,0979] p=0,000 · nDCG@10 **+0,0452** [+0,0181; +0,0760] p=0,000 · R@10 +0,0098 **trong nhiễu** (p=0,420). (c) Đổi lại:
+p50 **bước rerank** **759 ms** vs **11 147 ms** (R1 cục bộ) và giá **$0,37/1.000 câu** (R1: $0 nhưng chậm ~15×). Đường cong trên
+trục `--rerank-candidates`: `rc10` kém `rc20` rõ rệt (R@10 −0,0588, độ trễ không tách được), `rc35` = **trần là pool + độ trễ
+không tách được + trong nhiễu** ⇒ **điểm gối là 20**, thêm ứng viên không mua được gì mà đắt hơn 62 %.
+
+**Đạt/không đạt tiêu chí:** **#1** (hàng RJ trong bảng cùng đơn vị: Δ, ms, $/1.000 câu, tỷ lệ hạ cấp) → **đạt**, mục 1–3. **#2**
+(tỷ lệ hạ cấp < 1 %) → **đạt ở cả 4 lượt hợp lệ**: 0/255 · 0/255 · 2/255 = **0,78 %** · 1/255 = 0,39 %; **không đạt** ở `rc20b`
+(7/255 = **2,7 %**) nên lượt đó bị loại — hàng rc=20 dùng `rc20` (degraded 0), `rc20c` chỉ dùng làm cặp độ ổn định. **#3** (hai lượt
+dev + trùng top-10) → **đạt**, mục 5. **#4** (lý do không chạy được) → không áp dụng.
