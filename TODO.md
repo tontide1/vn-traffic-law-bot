@@ -112,7 +112,7 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 - [ ] Kiểm chứng độc lập **P3-18** (việc của kiến trúc sư, ghi ở `p3-retrieval-seam/issues/18-…md:18`).
 - [x] Duyệt dòng S3b "nón bảo hiểm" — **chủ dự án duyệt 06/11/2026**, đã thêm dòng `status = "đã duyệt"` vào `docs/corpus/query_normalization.toml`.
 - [ ] (mới) Đo lại `b2s3b` sau khi thêm dòng "nón bảo hiểm" nếu chương RQ1 cần — số cũ đo trước 06/11/2026 nên không có hiệu lực của dòng này.
-- [ ] Push 30 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
+- [ ] Push 37 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
 - [ ] Xoá `reference/` (91 MB) trước khi public repo — **chủ dự án**.
 
 ## Đã chốt 06/11/2026 (chủ dự án)
@@ -121,6 +121,10 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 2. **Làm Khối 1** — không khai báo trục thời gian RQ2 là "không đo được".
 3. **Duyệt $0,67** cho P6-07; số dư OpenRouter hiện **> $2,5**.
 4. **S3a: nói thẳng** như K4-1.
+5. **Duyệt dòng S3b "nón bảo hiểm → mũ bảo hiểm"** — đã thêm vào bảng với `status = "đã duyệt"`; muốn số S3b mới thì phải đo lại.
+6. **`JEV_TIMEOUT_SECONDS=3`** (chủ dự án nâng) + **duyệt vượt trần $0,65** để xác nhận cơ chế hạ cấp: lượt `rc20e` → **0/255**
+   hạ cấp (trước đó `rc20d` 1/255, lý do `timeout`). Tổng chi hàng RJ **$0,7012**. Còn treo sổ sách: `.env.example:88` vẫn ghi 2 s,
+   và biến này **dùng chung** cho cổng quyết định Jev (`answer/jev.py:552`) ⇒ muốn ship 3 s phải có addendum ADR-0026 + sửa example.
 
 Thứ tự thực hiện từ đây: **K1-1 → K1-2 → K1-3** (không có code, chỉ ticket + chạy) song song được với **K2-1** (code P4-15,
 không cần GPU); sau đó **K2-3** (cần GPU + tiền) và **K3**; cuối cùng mới tới **K4**.

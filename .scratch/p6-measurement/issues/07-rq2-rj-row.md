@@ -368,3 +368,36 @@ không phải điểm đo mới và **không** thay hàng chính thức.
 ≈ $0,095 và **vượt trần $0,65** (đã tiêu $0,60581) nên phải xin chủ dự án trước.
 
 Bản gom để viết chương RQ2 (cổng ADR-0026 + 5 lượt + lượt `rc20d` + cách trích): `docs/report/ghi-chu-ha-cap-rj.md`.
+
+### 06/11/2026 — chủ dự án duyệt **vượt trần** để xác nhận timeout 3 s (lượt `rc20e`)
+
+**Quyết định:** chủ dự án nâng `JEV_TIMEOUT_SECONDS=3` trong `.env` (biến mặc định 2 s, dùng chung cho cả cổng quyết
+định Jev — `src/traffic_law_chatbot/answer/jev.py:552`) và **duyệt chạy thêm một lượt vượt trần $0,65** để xác nhận cơ chế.
+
+**Lượt chạy:** `artifacts/p6-rj/one.sh 20 rc20e` → `b2rj-rc20e.json`. Cùng `config_hash` `6641849036d6118e` (timeout là
+biến môi trường, **không** vào hash cấu hình), cùng 255 câu, mode `batch`, `noul_sha d8e253de`.
+
+**Kỳ vọng ghi trước:** nếu đúng cơ chế `timeout`, lượt này phải có `degraded = 0/255` (p95 bước rerank đo được
+1 537 ms < 3 s) và các ô số phải nằm trong biên độ giữa các lượt cùng hash (R@10 0,5353 · 0,5471 · 0,5431).
+**Nếu vẫn > 0** thì lý do mới là phát hiện: phải đọc `degraded_reasons` chứ không được suy tiếp.
+
+**Tiền:** $0,60581 đã tiêu + ≈ $0,095 ⇒ ≈ **$0,7008**, tức **vượt** trần đăng ký $0,65 — chủ dự án duyệt 06/11/2026.
+Lượt này là **chẩn đoán**, không phải điểm đo mới; hàng chính thức rc=20 vẫn là `rc20`.
+
+**Kết quả `rc20e` (23:39:14 → 23:43:56, 4 ph 42 s, `JEV_TIMEOUT_SECONDS=3`):**
+
+| | `rc20` | `rc20c` | `rc20d` | **`rc20e` (3 s)** |
+|---|---:|---:|---:|---:|
+| hạ cấp bước rerank | 0/255 | 2/255 | 1/255 | **0/255** |
+| lý do | — | không lưu | `timeout` | **rỗng** |
+| `ms_p50` / `ms_p95` | 758,6 / 1 542,1 ms | 758,1 / 1 555,8 ms | 773,7 / 1 537,2 ms | 758,0 / 1 530,3 ms |
+| R@5 / R@10 | 0,5000 / 0,5353 | 0,5078 / 0,5471 | 0,5000 / 0,5431 | 0,5039 / 0,5353 |
+| MRR / nDCG@10 | 0,4569 / 0,4585 | 0,4600 / 0,4649 | 0,4547 / 0,4590 | 0,4626 / 0,4634 |
+| tiền | $0,09544 | $0,09450 | $0,09514 | $0,09544 |
+
+**Khớp kỳ vọng ghi trước** (hạ cấp 0/255, số trong biên độ các lượt cùng hash). Cơ chế **xác nhận**: trần 3 s > p95 1 530 ms
+⇒ hết hạ cấp. Tổng chi hàng RJ: probe $0,02499 + 7 lượt $0,67625 = **$0,7012** (chủ dự án duyệt vượt trần cho 2 lượt chẩn đoán).
+
+**Còn treo (sổ sách, không phải số):** `.env.example:88` vẫn ghi mặc định 2 s trong khi `.env` chạy 3 s; biến này dùng chung
+cho cổng quyết định Jev (`answer/jev.py:552`) nên nếu muốn ship 3 s thì phải ghi addendum ADR-0026 + sửa `.env.example`, và
+mọi số RQ3 đo ở trần 2 s phải ghi rõ cấu hình.

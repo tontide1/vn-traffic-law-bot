@@ -421,7 +421,7 @@ Bốn việc sổ sách đã xong, commit `0852ec9` + `6e592d9`:
 
 **Trạng thái RQ lúc này:** RQ1 ✅ số (thiếu kiểm chứng độc lập P3-18 + câu chữ S3b) · RQ2 ✅ **đóng** · RQ3 ✅ số + **chương** ·
 RQ4 ✅ số dev + gold + theo tầng. **Không RQ nào còn thiếu số.** Đường găng còn lại trước freeze 20/11: **P7-03 (`--group`)**,
-kiểm chứng P3-18 và **chương RQ1/RQ2/RQ4** (sau freeze); chữ S3b "nón bảo hiểm" đã duyệt 06/11 nên chỉ còn việc **đo lại `b2s3b`** nếu chương RQ1 cần. Local `main` **33 commit chưa push**.
+kiểm chứng P3-18 và **chương RQ1/RQ2/RQ4** (sau freeze); chữ S3b "nón bảo hiểm" đã duyệt 06/11 nên chỉ còn việc **đo lại `b2s3b`** nếu chương RQ1 cần. Local `main` **37 commit chưa push**.
 
 ## Phiên 06/11 (đêm) — chủ dự án trả lời ba câu chờ quyết + slide "Cách đọc"
 
@@ -435,15 +435,21 @@ kiểm chứng P3-18 và **chương RQ1/RQ2/RQ4** (sau freeze); chữ S3b "nón 
    đồng. Chạy **một** lượt chẩn đoán `artifacts/p6-rj/one.sh 20 rc20d` (hash **không đổi** `6641849036d6118e`):
    **1/255 = 0,39 %**, lý do **`timeout`** ở `devset-v1:35`, `retries = 0` ⇒ loại trừ 429/quota và schema. $0,09514;
    R@10 0,5431 (ba lượt cùng hash: 0,5353 · 0,5471 · 0,5431 ⇒ nằm trong phân bố). Cổng `< 1 %` **đạt**, biên mỏng
-   (p95 1 537 ms so trần 2 s). Muốn chắc thì nâng `JEV_TIMEOUT_SECONDS=3` rồi đo lại 1 lượt ≈ $0,095 — **vượt trần $0,65**
-   (đã tiêu $0,60581) nên phải xin phép.
+   (p95 1 537 ms so trần 2 s).
+   **Bước 2 — chủ dự án nâng `JEV_TIMEOUT_SECONDS=3` và duyệt vượt trần** để xác nhận: lượt `rc20e` (cùng `config_hash`,
+   $0,09544) cho **0/255 hạ cấp**, `degraded_reasons` rỗng, p95 1 530 ms, R@10 0,5353 / MRR 0,4626 — đúng kỳ vọng ghi trước.
+   Cơ chế `timeout` **đã xác nhận**, không còn là giả thuyết. Tổng chi hàng RJ: probe $0,02499 + 7 lượt $0,67625 =
+   **$0,7012** (vượt trần $0,65, có duyệt).
+   **Còn treo (sổ sách):** `.env.example:88` vẫn ghi mặc định 2 s trong khi `.env` chạy 3 s; biến này **dùng chung** cho cổng
+   quyết định Jev (`answer/jev.py:552`) nên nếu muốn ship 3 s thì phải ghi addendum ADR-0026 + sửa `.env.example`, và mọi số
+   RQ3 (11,3 s / 27,2 s mỗi lượt) phải ghi rõ đo ở trần 2 s.
 3. **Duyệt dòng S3b "nón bảo hiểm → mũ bảo hiểm"**: đã thêm vào `docs/corpus/query_normalization.toml` với
    `status = "đã duyệt"`, `group = "zero_hit"` (0 provision chứa "nón bảo hiểm", 11 chứa "mũ bảo hiểm"), 4 nguồn có thật
    và còn hiệu lực. **Hệ quả:** `b2s3b` đo trước 06/11 **không** có hiệu lực của dòng này ⇒ không so trực tiếp với lượt sau;
    muốn số S3b mới thì phải đo lại (đã ghi `PLAN.md` + `TODO.md`).
 
-**Tài liệu cho chương RQ2:** `docs/report/ghi-chu-ha-cap-rj.md` — gom cổng ADR-0026 (`:32`), bằng chứng 5 lượt `b2rj`, lượt
-chẩn đoán `rc20d`, phần "được nói / không được nói", đoạn văn mẫu bê vào chương (§7) và cách tái lập. Viết xong chương thì
+**Tài liệu cho chương RQ2:** `docs/report/ghi-chu-ha-cap-rj.md` — gom cổng ADR-0026 (`:32`), bằng chứng 7 lượt `b2rj`, hai lượt
+chẩn đoán `rc20d`/`rc20e`, phần "được nói / không được nói", đoạn văn mẫu bê vào chương (§7) và cách tái lập. Viết xong chương thì
 xoá ghi chú hoặc giữ làm phụ lục đo — chưa quyết.
 
 **Slide:** thêm slide **04 "Cách đọc — ký hiệu và chỉ số"** (chủ dự án bị rối với `b2r1`, `S1`, `A3b`, `rc`…): cột trái giải

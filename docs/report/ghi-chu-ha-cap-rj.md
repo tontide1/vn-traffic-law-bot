@@ -2,7 +2,7 @@
 
 Tài liệu này gom **một** mẩu để viết chương RQ2 (và mục phương pháp): cổng "hạ cấp < 1 %" của ADR-0026 đã
 được đo lại kèm **lý do** hạ cấp. Trước 06/11/2026 cổng này **không hành động được** — biết tỷ lệ mà không
-biết nguyên nhân. Số ở đây **không** thay hàng chính thức của RQ2 (hàng rc=20 vẫn là lượt `rc20`); đây là một
+biết nguyên nhân. Kết luận cuối: lý do là **`timeout`** ở trần 2 s, và nâng trần lên 3 s cho **0/255**. Số ở đây **không** thay hàng chính thức của RQ2 (hàng rc=20 vẫn là lượt `rc20`); đây là một
 lượt chẩn đoán **cùng hash**, cộng một thay đổi code additive.
 
 Viết xong chương thì mục 7 (đoạn văn mẫu) là chỗ dễ bê nhất; phần còn lại là bằng chứng để đối chiếu.
@@ -72,7 +72,7 @@ Bốn tính chất khiến thay đổi này **không** làm hỏng so sánh:
 4. Test hợp đồng `tests/test_eval_retrieval.py::test_jev_summary_cong_don_va_tra_none_khi_khong_phai_rj` đã
    cập nhật theo khoá mới (thêm một bằng chứng giả có `degraded_reason`).
 
-## 5. Lượt chẩn đoán `rc20d`
+## 5. Hai lượt chẩn đoán: `rc20d` (trần 2 s) và `rc20e` (trần 3 s)
 
 Chạy `artifacts/p6-rj/one.sh 20 rc20d`, 23:20:28 → 23:25:21 ngày 06/11/2026 (4 ph 53 s), Arch, chỉ CPU.
 
@@ -88,6 +88,21 @@ Chạy `artifacts/p6-rj/one.sh 20 rc20d`, 23:20:28 → 23:25:21 ngày 06/11/2026
 | `ms_p50` / `ms_p95` (bước rerank) | 758,6 / 1 542,1 ms | 758,1 / 1 555,8 ms | 773,7 / 1 537,2 ms |
 | tiền | $0,09544 | $0,09450 | **$0,09514** |
 
+**Lượt xác nhận sau khi nâng trần timeout lên 3 s** (`JEV_TIMEOUT_SECONDS=3` trong `.env`, 23:39:14 → 23:43:56,
+cùng `config_hash` vì timeout là biến môi trường **không** vào hash):
+
+| | `rc20` (2 s) | `rc20c` (2 s) | `rc20d` (2 s) | **`rc20e` (3 s)** |
+|---|---:|---:|---:|---:|
+| hạ cấp bước rerank | 0/255 | 2/255 | 1/255 | **0/255** |
+| lý do hạ cấp | — | không lưu | `timeout` | **không có câu nào** |
+| `ms_p50` / `ms_p95` (bước rerank) | 758,6 / 1 542,1 ms | 758,1 / 1 555,8 ms | 773,7 / 1 537,2 ms | 758,0 / 1 530,3 ms |
+| Recall@5 / Recall@10 | 0,5000 / 0,5353 | 0,5078 / 0,5471 | 0,5000 / 0,5431 | 0,5039 / 0,5353 |
+| MRR / nDCG@10 | 0,4569 / 0,4585 | 0,4600 / 0,4649 | 0,4547 / 0,4590 | 0,4626 / 0,4634 |
+| tiền | $0,09544 | $0,09450 | $0,09514 | $0,09544 |
+
+Đúng như kỳ vọng **ghi trước** khi chạy (đăng ký ở ticket 07): trần 3 s > p95 bước rerank (1 530 ms) ⇒ hạ cấp về **0/255**,
+`degraded_reasons` rỗng. Đây là **xác nhận cơ chế**, không phải một điểm đo mới.
+
 **Ba số R@10 của ba lượt cùng hash:** 0,5353 · 0,5471 · 0,5431 — biên độ 1,2 điểm, lượt chẩn đoán nằm gọn
 trong phân bố đã biết ⇒ xác nhận lần nữa là độ ổn định giữa các lượt cùng hash là **có hạn**, không phải hằng số.
 
@@ -100,12 +115,17 @@ trong phân bố đã biết ⇒ xác nhận lần nữa là độ ổn định 
   và `retries = 0` loại nhánh `het_quota` vì nhánh đó luôn thử lại trước khi hạ cấp.
 - Cơ chế khớp với số độ trễ: `ms_p95` bước rerank của chính lượt này là **1 537 ms**, sát trần 2 s ⇒ đuôi độ
   trễ vượt trần ở một số câu là hợp lý về mặt định lượng.
-- Cổng ADR-0026 **đạt**: 1/255 = 0,39 % < 1 %, và p95 1 537 ms ≤ 2 s.
+- Cổng ADR-0026 **đạt**: 1/255 = 0,39 % < 1 % ở trần 2 s; và với trần 3 s thì **0/255**, p95 1 530 ms.
+- Cơ chế **đã xác nhận** bằng lượt `rc20e`: nâng trần lên 3 s (cao hơn p95 1 530 ms) thì số câu hạ cấp về **0**. Nói cách
+  khác, hạ cấp quan sát được ở trần 2 s **biến mất** khi trần vượt đuôi độ trễ — nhất quán với lý do `timeout` ghi ở `rc20d`.
 
 **Không được nói (ghi rõ để không bị trích quá):**
 
 - **Không** khẳng định `rc20b` (7/255) cùng cơ chế timeout — lượt đó chạy **trước** khi có khoá này nên
-  không có lý do nào được lưu. Cùng họ cơ chế thì có thể **giả thuyết**, không phải kết luận.
+  không có lý do nào được lưu. Cùng họ cơ chế thì có thể **giả thuyết**, không phải kết luận. Lượt `rc20e` cũng **không**
+  chứng minh điều đó: nó chỉ cho thấy trần 3 s đủ cho **lượt của nó**.
+- **Không** nói "trần 3 s là an toàn": `rc35` từng có p95 **1 732 ms** ở trần 2 s; trần 3 s còn biên nhưng không phải vô hạn,
+  và biến này **không** nằm trong `config_hash` nên hai lượt khác trần vẫn "cùng hash".
 - **Không** biết câu `devset-v1:35` chậm bao nhiêu: `--out` vẫn không lưu độ trễ **từng câu** (mới có lý do).
 - **1 câu** là cỡ mẫu nhỏ: tỷ lệ 0,39 % có khoảng bất định rộng (Wilson 95 % cho 1/255 ≈ 0,07 %–2,2 %), nên
   "đạt cổng" là đạt **trên mẫu này**, không phải bảo đảm tỷ lệ thật dưới 1 %.
@@ -148,13 +168,18 @@ python3 -c "import json;d=json.load(open('artifacts/p6-rj/b2rj-rc20d2.json'));pr
 
 ## 9. Chi phí và trần
 
-Trần cứng đăng ký cho hàng RJ: **$0,65**. Đã tiêu tính tới lượt này: probe $0,02499 + 6 lượt $0,58083 =
-**$0,6058** ⇒ còn $0,0442, **không đủ** một lượt rc=20 nữa ($0,095). Mọi lượt thêm phải xin chủ dự án.
+Trần cứng đăng ký cho hàng RJ: **$0,65**. Đã tiêu: probe $0,02499 + 7 lượt $0,67625 = **$0,7012**.
+
+Hai lượt chẩn đoán (`rc20d`, `rc20e`) được chủ dự án **duyệt vượt trần** riêng (06/11/2026), ghi ở ticket 07. Trần $0,65 áp cho
+**lưới đo**, không áp cho chi phí kiểm chứng cơ chế; mọi lượt thêm sau đây lại phải xin.
 
 ## 10. Việc còn lại (nếu muốn chắc hơn)
 
-1. **Nâng `JEV_TIMEOUT_SECONDS` lên 3** trong `.env` rồi chạy lại một lượt rc=20 để xem hạ cấp về 0. Tốn
-   ≈ $0,095 ⇒ **vượt trần**, cần chủ dự án duyệt. Đây là cách duy nhất biến "có lẽ là timeout" thành số.
+1. ~~Nâng `JEV_TIMEOUT_SECONDS` lên 3 và đo lại~~ — **đã làm 06/11/2026**: trần 3 s cho **0/255** hạ cấp (lượt `rc20e`).
+   Còn **một quyết định sổ sách**: `.env.example:88` vẫn ghi mặc định 2 s trong khi `.env` chạy 3 s. Nếu 3 s là giá trị muốn
+   ship thì phải ghi vào ADR-0026 (addendum) + `.env.example`, vì biến này **dùng chung** cho cổng quyết định Jev
+   (`src/traffic_law_chatbot/answer/jev.py:552`) chứ không riêng bước xếp lại — nó đổi độ trễ đuôi của **mọi** lượt trả lời,
+   và mọi số RQ3 (11,3 s / 27,2 s mỗi lượt) đo ở trần 2 s.
 2. **Lưu độ trễ từng câu** (`jev_ms` theo `qid`) vào `--out` nếu muốn phân tích đuôi độ trễ thay vì một con số
    p95 gộp — chưa làm vì chưa có câu hỏi nào cần.
 3. Nếu chương RQ2 muốn nói về độ ổn định, dùng luôn cặp `rc20` / `rc20c` (mean overlap top-10 0,9204,

@@ -754,7 +754,7 @@
             <p style="font-size:16px;line-height:1.5"><b>1.</b> <span class="font-mono text-xs">JEV_MODEL</span> — <b>đã set</b> <span class="font-mono text-xs">typesafe/jev-1.14-20261014</span> trong <span class="font-mono text-xs">.env</span>, đúng bản đã dùng cho mọi số Jev. Vẫn phải nạp: <span class="font-mono text-xs">set -a; . ./.env</span> (code không đọc <span class="font-mono text-xs">.env</span>).</p>
           </div>
           <div style="border-top:1px solid var(--hair);padding-top:11px;margin-bottom:14px">
-            <p style="font-size:16px;line-height:1.5"><b>2.</b> Cổng hạ cấp — <b>duyệt đo lại</b>. Thêm <span class="font-mono text-xs">degraded_reasons</span> vào tệp <span class="font-mono text-xs">--out</span>, chạy 1 lượt rc=20 ($0,095, cùng hash): <b>1/255 = 0,39 %</b>, lý do <b>timeout</b> — không phải 429, không phải schema. Đạt cổng &lt; 1 %, biên mỏng (p95 1,5 s so trần 2 s).</p>
+            <p style="font-size:16px;line-height:1.5"><b>2.</b> Cổng hạ cấp — <b>duyệt đo lại</b>. Thêm <span class="font-mono text-xs">degraded_reasons</span> vào tệp <span class="font-mono text-xs">--out</span>: lượt 1 (<span class="font-mono text-xs">rc20d</span>, trần 2 s) <b>1/255 = 0,39 %</b>, lý do <b>timeout</b> — không phải 429, không phải schema. Chủ dự án nâng trần lên <b>3 s</b>, duyệt vượt trần → lượt 2 (<span class="font-mono text-xs">rc20e</span>) <b>0/255</b>. Cơ chế xác nhận, không còn là giả thuyết.</p>
           </div>
           <div style="border-top:1px solid var(--hair);padding-top:11px">
             <p style="font-size:16px;line-height:1.5"><b>3.</b> Dòng S3b “nón bảo hiểm → mũ bảo hiểm” — <b>duyệt</b>. Đã thêm vào <span class="font-mono text-xs">query_normalization.toml</span> với <span class="font-mono text-xs">status = "đã duyệt"</span> (11 provision chứa “mũ bảo hiểm”, 0 chứa “nón bảo hiểm”).</p>
@@ -762,7 +762,7 @@
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">TODO.md:52-75, 96-112 · HANDOFF.md:133-142 · ticket 07 (lượt rc20d) · chỉ số: slide 04</span><span class="pg">24 / 24</span></footer>
+    <footer class="foot"><span class="src">TODO.md:52-75, 96-112 · HANDOFF.md:133-142 · ticket 07 (rc20d, rc20e) · chỉ số: slide 04</span><span class="pg">24 / 24</span></footer>
   </section>
 
   <div class="progress" aria-hidden="true"><i style="width:0"></i></div>
