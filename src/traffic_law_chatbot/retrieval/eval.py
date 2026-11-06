@@ -10,6 +10,10 @@ relevance nhị phân (trúng gold = 1) và IDCG lấy `min(số gold, k)` mục
 So biến thể bằng **paired bootstrap** trên từng câu (ADR-0009): resample câu (không
 resample điểm trung bình) → khoảng tin cậy 95% của **chênh lệch** và p hai phía.
 
+`evaluate` còn cắt được điểm theo **nhóm câu** (`groups`): hàm chỉ nhận nhãn nhóm,
+không biết cách chia — cách chia (luật gold + `relations.jsonl`, ticket P7-03) nằm ở
+CLI, nhờ vậy cùng một cách chia dùng được cho mọi arm.
+
 Mô-đun này là hàm thuần (nhận bảng xếp hạng + gold); CLI ở
 `scripts/eval_retrieval.py`.
 """
@@ -329,6 +333,16 @@ def _ideal_dcg(
 COVERAGES: tuple[float, ...] = (1.0, 0.5)
 
 
+def _mean(rows: dict[str, dict[str, float]]) -> dict[str, float]:
+    """Trung bình theo câu; dùng chung cho cả lượt lẫn từng nhóm nên `all` của lượt
+    có nhóm trùng từng chữ số với lượt không nhóm."""
+    keys = sorted(next(iter(rows.values()), {}))
+    return {
+        key: (sum(row[key] for row in rows.values()) / len(rows) if rows else 0.0)
+        for key in keys
+    }
+
+
 def evaluate(
     rankings: dict[str, Sequence["RankedItem"]],
     golds: dict[str, Sequence[str]],
@@ -336,6 +350,7 @@ def evaluate(
     ks: Sequence[int] = (5, 10),
     *,
     coverages: Sequence[float] = COVERAGES,
+    groups: dict[str, str] | None = None,
 ) -> dict:
     """Điểm theo câu + trung bình, ở mức provision.
 
@@ -343,6 +358,8 @@ def evaluate(
     thứ tự điểm giảm dần; A0/A1 mỗi mục một tuple `(provision_id, 1.0)`.
     `coverages`: các mức X cần báo; mức 1,0 giữ tên cũ (`recall@5`, `mrr`, …) — bất
     biến A0 — mức khác mang hậu tố (`recall@5@0.5`).
+    `groups`: qid → nhãn nhóm; có nhãn thì trả thêm khoá `groups` (nhãn → `n`, `mean`,
+    `per_question`) và nhóm `all` = toàn bộ câu tính điểm.
     Trả `{"per_question": {qid: {...}}, "mean": {...}, "no_gold_found": [...]}`.
     """
     per_question: dict[str, dict[str, float]] = {}
@@ -373,15 +390,7 @@ def evaluate(
             )
         per_question[qid] = row
 
-    keys = sorted(next(iter(per_question.values()), {}))
-    mean = {
-        key: (
-            sum(row[key] for row in per_question.values()) / len(per_question)
-            if per_question
-            else 0.0
-        )
-        for key in keys
-    }
+    mean = _mean(per_question)
     # `no_gold_found` chỉ có nghĩa ở mức X = 1,0; `coverages` không chứa 1,0 thì không
     # kết luận thay vì gán nhãn sai cho mọi câu.
     primary = any(coverage >= 1.0 for coverage in coverages)
@@ -390,7 +399,19 @@ def evaluate(
         for qid, row in per_question.items()
         if primary and row.get("max_recall", 0.0) == 0.0
     ]
-    return {"per_question": per_question, "mean": mean, "no_gold_found": no_gold}
+    result = {"per_question": per_question, "mean": mean, "no_gold_found": no_gold}
+    if groups:
+        by_group: dict[str, dict[str, dict[str, float]]] = {}
+        for qid, row in per_question.items():
+            by_group.setdefault(groups.get(qid, "plain"), {})[qid] = row
+        # `all` lấy **toàn bộ** câu tính điểm chứ không hợp các nhóm in ra: nhờ vậy
+        # dòng `all` khớp từng chữ số với lượt không chia nhóm (bất biến P7-03).
+        by_group["all"] = per_question
+        result["groups"] = {
+            name: {"n": len(rows), "mean": _mean(rows), "per_question": rows}
+            for name, rows in by_group.items()
+        }
+    return result
 
 
 # --- so biến thể: paired bootstrap (ADR-0009) -------------------------------

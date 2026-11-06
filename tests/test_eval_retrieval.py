@@ -1221,3 +1221,103 @@ def test_top10_out_ghi_chunk_id_dung_thu_tu_hang_cho_bien_the_rj(
         questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10, top10_out=plain
     )
     assert plain == {}
+
+
+# --- nhóm câu: ref (gold có tham chiếu đi ra) / plain (ticket P7-03) --------
+
+
+def test_evaluate_groups_khong_doi_tong_all(tmp_path):
+    """Nhóm chỉ **cắt** điểm sẵn có: `all` phải khớp từng chữ số với lượt không nhóm
+    (bất biến P7-03), hai nhóm cộng lại đủ mẫu số."""
+    golds = {
+        "q1": ("D:Điều1.Khoản1",),
+        "q2": ("D:Điều2.Khoản1",),
+        "q3": ("D:Điều1",),
+    }
+    rankings = {
+        "q1": _R("D:Điều1"),
+        "q2": _R("D:Điều1.Khoản1.Điểma"),
+        "q3": _R("D:Điều2.Khoản1.Điểma"),
+    }
+    plain = evaluate(rankings, golds, PARENT)
+    grouped = evaluate(
+        rankings,
+        golds,
+        PARENT,
+        groups={"q1": "ref", "q2": "ref", "q3": "plain"},
+    )
+    assert "groups" not in plain
+    groups = grouped["groups"]
+    assert groups["all"]["mean"] == grouped["mean"] == plain["mean"]
+    assert groups["ref"]["n"] == 2 and groups["plain"]["n"] == 1
+    assert groups["ref"]["n"] + groups["plain"]["n"] == groups["all"]["n"]
+    assert groups["plain"]["mean"]["recall@5"] == 0.0
+    assert groups["ref"]["mean"]["recall@5"] == pytest.approx(0.5)
+
+
+def test_crossref_groups_cau_gold_lan_roi_vao_ref(tmp_path):
+    """Luật chia theo **gold** (spec P7 §9.6): câu nhiều gold vào `ref` khi **bất kỳ**
+    gold nào có `tham_chieu` đi ra; quan hệ thiếu đầu nhận (`target_id` rỗng) không
+    tính."""
+    relations = tmp_path / "relations.jsonl"
+    relations.write_text(
+        "\n".join(
+            json.dumps(row, ensure_ascii=False)
+            for row in (
+                {
+                    "level": "provision",
+                    "kind": "tham_chieu",
+                    "source_id": "D:Điều1.Khoản1",
+                    "target_id": "D:Điều2.Khoản1",
+                },
+                {
+                    "level": "provision",
+                    "kind": "tham_chieu",
+                    "source_id": "D:Điều3",
+                    "target_id": "",
+                },
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    questions = [
+        GoldQuestion(
+            qid="mixed",
+            question="x",
+            tier="L4",
+            doc_id="D",
+            golds=("D:Điều1.Khoản1", "D:Điều9"),
+        ),
+        GoldQuestion(
+            qid="plain", question="x", tier="L1", doc_id="D", golds=("D:Điều2.Khoản1",)
+        ),
+        GoldQuestion(
+            qid="null", question="x", tier="L1", doc_id="D", golds=("D:Điều3",)
+        ),
+    ]
+    groups, n_mixed = _cli_module().crossref_groups(questions, relations)
+    assert groups == {"mixed": "ref", "plain": "plain", "null": "plain"}
+    assert n_mixed == 1
+
+
+def test_in_canh_bao_khong_du_power_khi_nhom_duoi_100(capsys):
+    """Nhóm nhỏ thì chênh lệch không diễn giải được (ADR-0019): cảnh báo phải in ra,
+    không im lặng."""
+    result = evaluate(
+        {"q1": _R("D:Điều1"), "q2": _R("D:Điều9")},
+        {"q1": ("D:Điều1.Khoản1",), "q2": ("D:Điều2.Khoản1",)},
+        PARENT,
+        groups={"q1": "ref", "q2": "plain"},
+    )
+    _cli_module()._print_groups("b2", result, [5, 10], 100, None, None)
+    printed = capsys.readouterr().out
+    assert (
+        "nhóm ref n=1 ⇒ không đủ power (ADR-0019 cần ~800 câu cho +3 điểm)"
+        in printed
+    )
+    assert (
+        "nhóm plain n=1 ⇒ không đủ power (ADR-0019 cần ~800 câu cho +3 điểm)"
+        in printed
+    )
+    assert "b2/ref" in printed and "b2/all" in printed
