@@ -11,7 +11,7 @@ Trạng thái RQ chốt ngày 06/11/2026 tại `544e5b8`:
 | RQ1 cấu trúc | ✅ dev 255 câu + gold 95 câu (`.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:111-135`) | ❌ | kiểm chứng độc lập P3-18; câu chữ S3b |
 | RQ2 rerank | ✅ **xong** — 4 cấu hình trên cùng trục `--rerank-candidates` (K1: `b2r1`/`b2r2` {10,20,50}; P6-07: `b2rj` {10,20,35}); số + bảng ở `.scratch/p6-measurement/issues/07-rq2-rj-row.md:217-307` | ❌ | — |
 | RQ3 trích dẫn | ✅ | ✅ `docs/report/chuong-rq3.md` | — |
-| RQ4 chunking | ✅ dev + gold (`.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:85-125`) | ❌ | K3-3 (phân tích tầng, rẻ); K3-1/K3-2 là việc của **P7**, chỉ chặn chương RQ4 chứ không chặn RQ4 |
+| RQ4 chunking | ✅ dev + gold + theo tầng (`.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:85-125`, §Comments "cắt số theo tầng") | ❌ | — (P7-03 `--group` còn, không chặn RQ4) |
 
 **Định nghĩa "xong RQ" (chủ dự án chốt 06/11/2026): có số + bảng trong ticket.** Chương **không** thuộc định nghĩa xong — viết
 sau freeze như `PLAN.md:3`. Vì vậy đường găng trước 20/11 là **Khối 1 + Khối 2 + Khối 3**; Khối 4 để sau.
@@ -68,18 +68,17 @@ Cả ba việc **không cần GPU, không tốn tiền**. Chỉ **K3-3** nằm t
 **P7** và là cổng PLAN đặt trước khi viết chương RQ4 (`PLAN.md:39`).
 
 - [x] **K3-1** **P7-02** `scripts/crossref_metrics.py`: 3 cột `phủ@tautology`/`@200`/`@full` + bảng "trần cấu trúc" trên **dev
-      và** gold-100. **Xong 06/11 (chờ QA độc lập):** 3 bảng (số chính có tổ tiên · đối chiếu chỉ hậu duệ · 4 định nghĩa chunk-có-
+      và** gold-100. **Xong 06/11, QA độc lập 4/4 PASS — 0 số lệch; 60 cặp đọc tay 0 sai, precision 100 % [94,0; 100,0]:** 3 bảng (số chính có tổ tiên · đối chiếu chỉ hậu duệ · 4 định nghĩa chunk-có-
       tham-chiếu) + trần cấu trúc **0 provision > 512** (dev max 185, gold max 230) ⇒ A2/A3 không bị chặn bởi cắt cụt. Số chính
       `291/3276 = 8,9 %`; `tautology = 0` trên dữ liệu thật. Nguồn: ticket 02 §Comments.
 - [x] **K3-3** Cắt số RQ4 **theo tầng**: A3 hơn A0 rõ ở **L1** (+0,3590 p=0,000) và **compound** (+0,2750 p=0,000), tầng đời thường/
       LLM trong nhiễu; ở **equal-token gần như biến mất** (A3 **âm** ở L3/llm-ref −0,1154 p=0,044). Không số nào lệch ticket 04/05.
       Nguồn: ticket 05 §Comments "cắt số theo tầng". Tầng <20 câu (L1/llm-addr 6 · L2/llm-addr 7 · L3 19) chỉ báo mô tả.
+      **Tái lập:** `scripts/rq4_by_tier.py` (commit `0852ec9`) in đúng 112/112 dòng bảng của `ket-qua.txt`; trước đó logic nằm
+      trong `artifacts/` (gitignored) nên không tái lập được từ repo.
 - [ ] **K3-2** **P7-03** cờ `--group` (`ref`/`plain`) cho `scripts/eval_retrieval.py` + lượt baseline nhóm `ref` trên dev.
       Nguồn: `.scratch/p7-crossref-augment/issues/03-eval-cross-ref-group.md`. **Để sau K3-1** vì phải sửa `eval_retrieval.py`
       (harness vừa sinh số đã công bố) — làm thành một commit riêng.
-- [ ] **QA độc lập K3-1/K3-3** — reviewer chưa chạy được (provider 429 capacity, 06/11); gồm cả **đọc tay 60 cặp + precision +
-      CI Wilson** (spec §9.12, không giao người viết metric).
-
 **Điều kiện xong:** hai bảng số + tầng nhóm nằm trong ticket, không còn mục "chưa kiểm / còn nợ" nào thuộc RQ4.
 
 ## Khối 4 — Chương RQ1 / RQ2 / RQ4 (sau freeze, không thuộc định nghĩa xong RQ)
@@ -103,14 +102,14 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 - [x] **K5-1** Bộ slide HTML + Tailwind trong **`slide/`**: `index.html` (23 slide, mở bằng `file://`, ←/→/Space, in ra 23 trang
       960×540 pt) + `README.md` (bản đồ bằng chứng cho từng con số). Nội dung: 4 RQ giải thích bằng lời thường · kết quả · hạn
       chế · **13 quyết định agent tự làm** (kèm cột “ai phải trả giá” và trích dẫn) · việc còn lại. Do agent riêng (`slides`,
-      pane `w5:p8`) làm; đã render kiểm 1440/1024/390. *Chưa commit — chờ commit K3 trước để deck không trích bằng chứng ngoài git.*
+      pane `w5:p8`) làm; đã render kiểm 1440/1024/390. Commit `4fd04ec`.
 
 ## Việc nhỏ đang treo
 
 - [x] Tick lại trạng thái `P6-04`/`P6-05` từ `needs-triage` → `done` (06/11/2026, chưa commit).
 - [ ] Kiểm chứng độc lập **P3-18** (việc của kiến trúc sư, ghi ở `p3-retrieval-seam/issues/18-…md:18`).
 - [ ] Duyệt dòng S3b "nón bảo hiểm" trong `docs/corpus/query_normalization.toml` (hoặc đưa câu đó vào dev set) — **chủ dự án**.
-- [ ] Push 25 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
+- [ ] Push 30 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
 - [ ] Xoá `reference/` (91 MB) trước khi public repo — **chủ dự án**.
 
 ## Đã chốt 06/11/2026 (chủ dự án)

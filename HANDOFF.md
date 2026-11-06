@@ -391,3 +391,33 @@ quyết định agent tự làm, mỗi mục có cột "ai phải trả giá" + 
 quá rộng (chỉ đúng với câu một phần; dev sửa); (2) trích mẫu số 1440/454 của tập thô khi đang báo trên 3276; (3) so RJ-vs-R2 bằng
 **trừ số tổng hợp** và **mượn p của phép so khác** (đã tính lại paired: R@10 +0,0471 [+0,0176;+0,0765] **p=0,002**, ghi vào ticket 07).
 Cả ba do agent khác bắt — QA độc lập có giá trị thật, không phải thủ tục.
+
+### 06/11 — K3-1/K3-3 QUA QA: **cả 4 RQ đều đã có số + bảng và đã kiểm độc lập**
+
+Reviewer QA (`/tmp/k3-review.md`): **4/4 PASS, 0 số lệch** — nó dựng lại phép đếm bằng tay từ
+`relations/provisions/chunks.jsonl` (không dùng hàm của script) vẫn ra đúng **21** và **291**; và **60 cặp đọc tay = 0 sai**,
+precision **100 %**, Wilson 95 % **[94,0 %; 100,0 %]** (cổng spec §9.7 là 85 %).
+
+- **Luật "tổ tiên" không che lỗi:** 291/291 hit có chunk chứa **nguyên văn** text nguồn; đối chứng toàn bộ 3276/3276 cặp khớp
+  định nghĩa ⇒ 8,9 % là thật, không phải hit ảo.
+- **Phát hiện mới đáng vào chương:** 11/60 cặp (18 %) `origin=noi_dung_sua_doi` có `span` nằm trong văn bản bị sửa mà artifact
+  **không lưu** (8/11 có `start > len(provision.text)`), trong khi `resolution` vẫn ghi `cung_van_ban` ⇒ consumer phải **lọc
+  `origin` trước** khi tin `span`/`start`/`resolution`.
+- **Trần cấu trúc:** toàn kho 11.880 provision có **đúng 1** > 512 token nhưng là `footnote` id=null (không addressable) ⇒ câu
+  "0 > 512" đúng phạm vi 335 cặp dev + 135 cặp gold.
+
+Bốn việc sổ sách đã xong, commit `0852ec9` + `6e592d9`:
+1. **Test canh luật tổ tiên.** Fixture cũ có nguồn **có** chunk cùng id ⇒ `duoi == ca_nhanh`, đổi một cái thành cái kia thì test
+   vẫn xanh. Thêm cặp nguồn là item không có chunk riêng, chunk ở article cha. **SA đã kiểm bằng mutation**: xoá `+ up`
+   (`scripts/crossref_metrics.py:139`) ⇒ 2 test đỏ; phục hồi ⇒ xanh, `git diff` rỗng.
+2. Ngữ nghĩa `origin=noi_dung_sua_doi` ghi vào ticket 02.
+3. **K3-3 tái lập được:** `scripts/rq4_by_tier.py` (194 dòng) — trước đó logic nằm trong `artifacts/` (gitignored) nên bảng theo
+   tầng **không tái lập được từ repo**, vi phạm luật "số phải có script tái lập". Output khớp **112/112 dòng** của `ket-qua.txt`;
+   bản trùng trong `artifacts/` đã dọn.
+4. Ghi rõ mẫu 60 cặp đo `relations.jsonl`, **không** đo 291 hit (`sample_pairs()` không lọc `index`/≥40 ký tự).
+
+**Kiểm:** `ruff` sạch; targeted 3 passed; **full suite 1031 passed / 25 deselected, 16 m 27 s, 0 failed**. Ticket 02 → `done`.
+
+**Trạng thái RQ lúc này:** RQ1 ✅ số (thiếu kiểm chứng độc lập P3-18 + câu chữ S3b) · RQ2 ✅ **đóng** · RQ3 ✅ số + **chương** ·
+RQ4 ✅ số dev + gold + theo tầng. **Không RQ nào còn thiếu số.** Đường găng còn lại trước freeze 20/11: **P7-03 (`--group`)**,
+kiểm chứng P3-18, chữ S3b "nón bảo hiểm", và **chương RQ1/RQ2/RQ4** (sau freeze). Local `main` **30 commit chưa push**.
