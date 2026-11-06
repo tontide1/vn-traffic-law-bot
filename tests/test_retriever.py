@@ -499,6 +499,12 @@ def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
     ]
 
 
+def _set_jev_env(monkeypatch) -> None:
+    """Env tối thiểu để bước RJ dựng được `NoulConfig` (scorer đã bị thay)."""
+    monkeypatch.setenv("JEV_MODEL", "typesafe/jev-1.14-20261014")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "khoa-gia")
+
+
 def _fake_scorer(monkeypatch, seen, scores=None):
     """Bộ chấm giả: ghi chuỗi nhận được, trả điểm đảo thứ tự vào."""
     from traffic_law_chatbot.retrieval import rerank as R
@@ -1539,3 +1545,282 @@ def test_s2_kich_ban_phat_kem_tru_diem_tren_ban_corpus_chot():
     assert seeds and not [
         s for s in seeds if _cung_nhanh(s, FINE_BRANCH) or _cung_nhanh(s, POINT_BRANCH)
     ]  # vì sao S2 không mang được: hạt giống top-2 không phải hai provision đó
+
+
+def test_rj_ha_cap_khi_jev_loi_giu_thu_tu_hybrid(retriever, monkeypatch):
+    """P4-15: Jev lỗi/timeout ⇒ hạ cấp (không ném): thứ tự hybrid y nguyên, có
+    `degraded_reason` và `steps.rerank.candidates = 0` để đếm được số câu hạ cấp."""
+    from traffic_law_chatbot.answer import jev
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    _set_jev_env(monkeypatch)
+    def boom(question, texts, *, key, cfg=None):
+        raise jev.JevError("timeout", "hết giờ chờ Jev")
+
+    monkeypatch.setattr(R, "score_chunks_jev", boom)
+    cfg = replace(
+        RT.VARIANTS["b2"],
+        steps=("bm25", "dense", "rrf", "rerank"),
+        rerank=R.rj_key("batch"),
+    )
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), cfg)
+    hybrid = retriever.search(
+        RT.Query.from_text(QUERY_MANY), replace(cfg, steps=("bm25", "dense", "rrf"))
+    )
+    assert [c.chunk_id for c in evidence.chunks] == [c.chunk_id for c in hybrid.chunks]
+    assert evidence.degraded is True
+    assert "timeout" in (evidence.degraded_reason or "")
+    info = evidence.trace["steps"]["rerank"]
+    assert info["candidates"] == 0 and info["degraded"] is True
+
+
+def test_rj_ghi_model_api_tra_ve_va_cach_gui_vao_trace(retriever, monkeypatch):
+    """P4-15 + AGENTS.md: trace bước rerank ghi `model` **API trả về** (không chỉ khoá
+    cấu hình), cách gửi, băm Noul và phí để chương RQ2 trích đúng phiên bản."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    _set_jev_env(monkeypatch)
+    def fake(question, texts, *, key, cfg=None):
+        return R.JevScores(
+            scores=[0.9] * len(texts),
+            model="typesafe/jev-1.14-20261014",
+            provider="openrouter",
+            cost_usd=0.0004,
+            ms=812.0,
+            mode="batch",
+        )
+
+    monkeypatch.setattr(R, "score_chunks_jev", fake)
+    cfg = replace(
+        RT.VARIANTS["b2"],
+        steps=("bm25", "dense", "rrf", "rerank"),
+        rerank=R.rj_key("batch"),
+    )
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), cfg)
+    info = evidence.trace["steps"]["rerank"]
+    assert evidence.degraded is False
+    assert info["model"] == "typesafe/jev-1.14-20261014"
+    assert info["model_key"] == R.rj_key("batch")
+    assert info["provider"] == "openrouter"
+    assert info["mode"] == "batch"
+    assert info["noul_sha"] == R.noul_sha()
+    assert info["cost_usd"] == 0.0004
+    assert info["jev_ms"] == 812.0
+    assert info["candidates"] > 0
+
+
+def test_rj_ha_cap_het_quota_cung_giu_thu_tu_hybrid(retriever, monkeypatch):
+    """P4-15: 429/529 (`het_quota`) hạ cấp như timeout, lý do ghi riêng."""
+    from traffic_law_chatbot.answer import jev
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    _set_jev_env(monkeypatch)
+    def boom(question, texts, *, key, cfg=None):
+        raise jev.JevError("het_quota", "HTTP 429")
+
+    monkeypatch.setattr(R, "score_chunks_jev", boom)
+    cfg = replace(
+        RT.VARIANTS["b2"],
+        steps=("bm25", "dense", "rrf", "rerank"),
+        rerank=R.rj_key("per_chunk"),
+    )
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), cfg)
+    hybrid = retriever.search(
+        RT.Query.from_text(QUERY_MANY), replace(cfg, steps=("bm25", "dense", "rrf"))
+    )
+    assert [c.chunk_id for c in evidence.chunks] == [c.chunk_id for c in hybrid.chunks]
+    assert "het_quota" in (evidence.degraded_reason or "")
+
+
+def test_rj_khong_cham_lai_chunk_s1(retriever, monkeypatch):
+    """P4-15: hàng rào "chunk cấu trúc không bị rerank chấm lại" áp cả cho RJ.
+
+    Biến thể thật (`rj`, `r1`) đặt `s1` **sau** rerank nên hàng rào chỉ chạy khi cấu
+    hình xếp `s1` trước — dựng tường minh như test của R1 (`b0` + `s1` + `rerank`).
+    """
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    _set_jev_env(monkeypatch)
+    seen: list[list[str]] = []
+
+    def fake(question, texts, *, key, cfg=None):
+        seen.append(list(texts))
+        return R.JevScores(scores=[0.0] * len(texts))
+
+    monkeypatch.setattr(R, "score_chunks_jev", fake)
+    question = "Khoản 5 Điều 5 Nghị định 168/2024/NĐ-CP"
+    cfg = replace(
+        RT.VARIANTS["b0"], steps=("bm25", "s1", "rerank"), rerank=R.rj_key("batch")
+    )
+    evidence = retriever.search(RT.Query.from_text(question), cfg)
+    s1_chunks = [c for c in evidence.chunks if c.step == "s1"]
+    assert s1_chunks
+    head = [c.step for c in evidence.chunks[: len(s1_chunks)]]
+    assert head == ["s1"] * len(s1_chunks)
+    assert not ({c.text for c in s1_chunks} & {t for texts in seen for t in texts})
+
+
+def test_rj_cau_nhieu_phan_cham_pool_rieng_va_cong_don_phi(retriever, monkeypatch):
+    """P4-15 + B1: mỗi phần chấm **pool** và **câu** của phần đó; phí cộng dồn,
+    `jev_ms` lấy max, `model` giữ giá trị đầu tiên khác None."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    _set_jev_env(monkeypatch)
+    seen: list[tuple[str, list[str]]] = []
+    costs = [0.001, 0.0004]
+
+    def fake(question, texts, *, key, cfg=None):
+        seen.append((question, list(texts)))
+        return R.JevScores(
+            scores=[0.5] * len(texts),
+            model=f"model-{len(seen)}",
+            provider="openrouter" if len(seen) == 1 else None,
+            cost_usd=costs[len(seen) - 1],
+            ms=100.0 * len(seen),
+            retries=len(seen) - 1,
+        )
+
+    monkeypatch.setattr(R, "score_chunks_jev", fake)
+    strong = " ".join(["đua xe trái phép phạt tiền"] * 6)
+    weak = "kiểm định xe ô tô"
+    parts = (strong, weak)
+    cfg = replace(
+        RT.VARIANTS["b2"],
+        steps=("bm25", "dense", "rrf", "rerank"),
+        # fixture nhỏ: pool 20 thì phần 1 phủ hết corpus, phần 2 không còn ứng viên.
+        pool=5,
+        rerank=R.rj_key("batch"),
+    )
+    evidence = retriever.search(RT.Query(parts=parts, raw=f"{strong} {weak}"), cfg)
+
+    assert [part for part, _texts in seen] == list(parts)
+    assert all(texts for _part, texts in seen)
+    info = evidence.trace["steps"]["rerank"]
+    assert info["cost_usd"] == pytest.approx(0.0014)
+    assert info["jev_ms"] == 200.0
+    assert info["model"] == "model-1"
+    assert info["provider"] == "openrouter"
+    assert info["retries"] == 1
+
+
+def test_rj_khong_giu_khoa_gpu_con_r1_thi_giu(retriever, monkeypatch):
+    """P4-15: RJ chờ mạng nên **không** giữ `_GPU_LOCK`; R1 vẫn chấm trong khoá."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    seen: dict[str, bool] = {}
+
+    _set_jev_env(monkeypatch)
+    def fake_rj(question, texts, *, key, cfg=None):
+        seen["rj"] = RT._GPU_LOCK.locked()
+        return R.JevScores(scores=[0.5] * len(texts))
+
+    monkeypatch.setattr(R, "score_chunks_jev", fake_rj)
+    base = replace(
+        RT.VARIANTS["b2"], steps=("bm25", "dense", "rrf", "rerank")
+    )
+    retriever.search(RT.Query.from_text(QUERY_MANY), replace(base, rerank=R.rj_key()))
+    assert seen["rj"] is False
+
+    def fake_r1(bundle, query, texts, *, batch_size=8):
+        seen["r1"] = RT._GPU_LOCK.locked()
+        return [0.5] * len(texts)
+
+    monkeypatch.setitem(RT._RERANK_BACKEND, ("r1", ""), object())
+    monkeypatch.setattr(R, "score_pairs", fake_r1)
+    retriever.search(RT.Query.from_text(QUERY_MANY), replace(base, rerank="r1"))
+    assert seen["r1"] is True
+
+
+def test_rj_thieu_env_thi_nem_khong_ha_cap(retriever, monkeypatch):
+    """P4-15 §5: lỗi **cấu hình** (thiếu `JEV_MODEL`/khoá) phải ném xuyên qua bước
+    rerank; hạ cấp toàn lượt sẽ ra số của hybrid đội `config_hash` của RJ."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    for name in ("JEV_MODEL", "JEV_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    cfg = replace(
+        RT.VARIANTS["b2"],
+        steps=("bm25", "dense", "rrf", "rerank"),
+        rerank=R.rj_key("batch"),
+    )
+    with pytest.raises(RuntimeError, match="JEV_MODEL|OPENROUTER_API_KEY"):
+        retriever.search(RT.Query.from_text(QUERY_MANY), cfg)
+
+
+def test_rj_ha_cap_ghi_so_lan_thu_lai_cua_phan_hong(retriever, monkeypatch):
+    """P4-15: khi retry cạn, số lần **thử lại** của chính phần hỏng phải vào
+    `steps.rerank.retries` (quy ước: không tính lần gọi đầu) — không có số này thì lượt
+    429 dồn dập in "0 lần" và không phân biệt được rate limit với lỗi cứng."""
+    from traffic_law_chatbot.answer import jev
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    _set_jev_env(monkeypatch)
+    monkeypatch.setattr(R, "RJ_RETRY_DELAYS", (0.0, 0.0))
+    calls: list[str] = []
+
+    async def always_429(state, questions, **_kwargs):
+        calls.append(state)
+        raise jev.JevError("het_quota", "HTTP 429")
+
+    monkeypatch.setattr(jev, "ask_jev_noul", always_429)
+    cfg = replace(
+        RT.VARIANTS["b2"],
+        steps=("bm25", "dense", "rrf", "rerank"),
+        rerank=R.rj_key("per_chunk"),
+    )
+    evidence = retriever.search(RT.Query.from_text(QUERY_MANY), cfg)
+
+    info = evidence.trace["steps"]["rerank"]
+    assert info["candidates"] == 0 and info["degraded"] is True
+    assert info["retries"] == len(R.RJ_RETRY_DELAYS) == 2
+    # `per_chunk`: mỗi đoạn một request, mỗi request thử 1 + 2 lần; `gather` dừng ở lỗi
+    # đầu tiên nên chỉ cần khẳng định "có thử lại", không đếm chính xác số request.
+    assert len(calls) >= 1 + len(R.RJ_RETRY_DELAYS)
+    assert "het_quota" in (evidence.degraded_reason or "")
+
+
+def test_trace_rerank_khong_ro_meta_jev_sang_r1_r2(retriever, monkeypatch):
+    """P4-15: trace bước rerank của R1/R2 giữ **đúng** dạng cũ `{candidates, model}`;
+    chỉ RJ mới có `model_key`/`noul_sha`/`mode`/`cost_usd`/`retries`."""
+    from traffic_law_chatbot.retrieval import rerank as R
+
+    def fake_score(bundle, query, texts, *, batch_size=8):
+        return [0.5] * len(texts)
+
+    monkeypatch.setattr(R, "score_pairs", fake_score)
+    base = replace(RT.VARIANTS["b2"], steps=("bm25", "dense", "rrf", "rerank"))
+    for key in ("r1", "r2"):
+        monkeypatch.setitem(RT._RERANK_BACKEND, (key, ""), object())
+        info = retriever.search(
+            RT.Query.from_text(QUERY_MANY), replace(base, rerank=key)
+        ).trace["steps"]["rerank"]
+        assert set(info) - {"ms"} == {"candidates", "model"}
+        assert info["model"] == key
+
+    _set_jev_env(monkeypatch)
+
+    def fake_rj(question, texts, *, key, cfg=None):
+        return R.JevScores(
+            scores=[0.5] * len(texts),
+            model="typesafe/jev-1.14-20261014",
+            cost_usd=0.0001,
+            retries=1,
+        )
+
+    monkeypatch.setattr(R, "score_chunks_jev", fake_rj)
+    info = retriever.search(
+        RT.Query.from_text(QUERY_MANY), replace(base, rerank=R.rj_key())
+    ).trace["steps"]["rerank"]
+    assert set(info) - {"ms"} == {
+        "candidates",
+        "model",
+        "model_key",
+        "mode",
+        "noul_sha",
+        "provider",
+        "cost_usd",
+        "jev_ms",
+        "retries",
+    }
+    assert info["model"] == "typesafe/jev-1.14-20261014"
+    assert info["model_key"] == R.rj_key()

@@ -246,3 +246,78 @@ def test_qua_cong_jev_den_di_tat_va_loi_http_thanh_pipeline():
     assert trace["model"] == "jev-1.13.0"  # phiên bản thật, không phải alias
     decision, trace, cost = run(gate(lambda r: httpx.Response(429)))
     assert (decision.branch, trace["ly_do"], cost) == ("pipeline", "het_quota", None)
+
+
+def test_noul_config_bat_buoc_ghim_model(monkeypatch):
+    """AGENTS.md: lượt đo phải ghim model; thiếu `JEV_MODEL` thì **ném**, không lặng lẽ
+    dùng alias trượt `jev-latest`."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "khoa")
+    monkeypatch.delenv("JEV_MODEL", raising=False)
+    with pytest.raises(RuntimeError, match="JEV_MODEL"):
+        jev.noul_config()
+
+    monkeypatch.setenv("JEV_MODEL", "typesafe/jev-1.14-20261014")
+    cfg = jev.noul_config()
+    assert cfg.model == "typesafe/jev-1.14-20261014"
+    assert cfg.api_key == "khoa"
+
+
+def test_ask_jev_noul_tra_xac_suat_theo_id_va_chi_phi():
+    """Body toàn Noul: `answers[id].noul` ghép đúng id; model/phí chuyển ra ngoài."""
+    seen: list[dict] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(req.content))
+        return httpx.Response(
+            200,
+            json={
+                "model": "jev-1.14-20261014",
+                "provider": "openrouter",
+                "answers": {
+                    "doan_1": {"type": "noul", "noul": 0.25},
+                    "doan_2": {"type": "noul", "noul": 0.75},
+                },
+                "usage": {"cost": 0.0002},
+            },
+        )
+
+    questions = {
+        "doan_1": {"type": "noul", "instructions": "Đoạn 1 có chứa quy định không?"},
+        "doan_2": {"type": "noul", "instructions": "Đoạn 2 có chứa quy định không?"},
+    }
+    cfg = jev.NoulConfig(
+        api_key="khoa", timeout=2.0, model="typesafe/jev-1.14-20261014"
+    )
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    state = "câu hỏi\n\nCác đoạn:\n1. a\n2. b"
+    result = asyncio.run(
+        jev.ask_jev_noul(state, questions, cfg=cfg, client=client)
+    )
+
+    assert seen[0]["model"] == "typesafe/jev-1.14-20261014"
+    assert seen[0]["questions"] == questions
+    assert dict(result.probs) == {"doan_1": 0.25, "doan_2": 0.75}
+    assert result.cost_usd == 0.0002
+    assert result.model == "jev-1.14-20261014"
+    assert result.provider == "openrouter"
+
+
+def test_ask_jev_noul_thieu_id_thi_loi_schema():
+    """API trả thiếu id ⇒ `JevError("loi")` để rerank hạ cấp, không nổ giữa lượt."""
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, json={"answers": {"doan_1": {"type": "noul", "noul": 0.5}}}
+        )
+
+    cfg = jev.NoulConfig(
+        api_key="khoa", timeout=2.0, model="typesafe/jev-1.14-20261014"
+    )
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    questions = {
+        "doan_1": {"type": "noul", "instructions": "Đoạn 1?"},
+        "doan_2": {"type": "noul", "instructions": "Đoạn 2?"},
+    }
+    with pytest.raises(jev.JevError) as excinfo:
+        asyncio.run(jev.ask_jev_noul("state", questions, cfg=cfg, client=client))
+    assert excinfo.value.reason == "loi"

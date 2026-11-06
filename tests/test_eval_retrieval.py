@@ -541,6 +541,53 @@ def test_load_gold_nhan_cau_ghep_nhieu_gold_va_tier_l4(tmp_path):
     assert "compound" in questions[0].tier.lower()
 
 
+def _harness():
+    spec = importlib.util.spec_from_file_location(
+        "eval_retrieval_gates", "scripts/eval_retrieval.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["eval_retrieval_gates"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _evidence(**steps) -> SimpleNamespace:
+    return SimpleNamespace(trace={"steps": steps})
+
+
+def test_print_step_gates_in_theo_buoc_va_giu_format_dense(capsys):
+    """Cổng đo in **theo bước**: `b2` không có `rerank` thì không in; `b2rj` hạ cấp 1/1
+    thì in cả hai dòng; `retries` có dòng riêng. Dòng `dense:` giữ nguyên format cũ."""
+    harness = _harness()
+    dense_ok = {"candidates": 20, "ranked": []}
+
+    # (a) b2: chỉ có bước dense ⇒ một dòng, không KeyError vì thiếu `rerank`.
+    harness._print_step_gates(
+        VARIANTS["b2"],
+        {"q1": _evidence(dense=dense_ok), "q2": _evidence(dense=dense_ok)},
+    )
+    out = capsys.readouterr().out
+    assert out == "  dense: hạ cấp 0/2 câu, ứng viên {20: 2}\n"
+
+    # (b)(c) b2rj: dense tốt, rerank hạ cấp ở 1/1 câu, có 2 lần thử lại 429.
+    harness._print_step_gates(
+        VARIANTS["b2rj"],
+        {
+            "q1": _evidence(
+                dense=dense_ok,
+                rerank={"candidates": 0, "degraded": True, "retries": 2},
+            )
+        },
+    )
+    out = capsys.readouterr().out
+    assert "  dense: hạ cấp 0/1 câu, ứng viên {20: 1}" in out
+    assert "  rerank: hạ cấp 1/1 câu, ứng viên {0: 1}" in out
+    assert "  rerank: thử lại 429/529 2 lần" in out
+
+    # (d) format dòng `dense:` = đúng bản đã commit ở 5c95afb (mô tả `run.log` cũ).
+    assert out.splitlines()[0] == "  dense: hạ cấp 0/1 câu, ứng viên {20: 1}"
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(
     not (_HAS_EMBED_LIBS and _qdrant_alive()),

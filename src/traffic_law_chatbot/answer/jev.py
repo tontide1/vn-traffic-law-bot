@@ -40,14 +40,18 @@ __all__ = [
     "KHONG_RO",
     "VEHICLE_CHOICES",
     "Decision",
-    "JevGate",
     "JevError",
+    "JevGate",
     "JevResult",
+    "NoulConfig",
+    "NoulResult",
     "Thresholds",
     "ask_jev",
+    "ask_jev_noul",
     "decide",
     "endpoint",
     "from_env",
+    "noul_config",
 ]
 
 logger = logging.getLogger(__name__)
@@ -110,11 +114,16 @@ class JevResult:
 
 
 class JevError(Exception):
-    """Lỗi Jev có lý do định danh: `loi` | `het_quota` | `timeout`."""
+    """Lỗi Jev có lý do định danh: `loi` | `het_quota` | `timeout`.
 
-    def __init__(self, reason: str, detail: str = "") -> None:
+    `retries`: số lần đã **thử lại** trước khi bỏ cuộc (không tính lần gọi đầu). Chỉ bộ
+    gọi có vòng thử lại (rerank RJ) đặt giá trị này; mặc định 0.
+    """
+
+    def __init__(self, reason: str, detail: str = "", retries: int = 0) -> None:
         super().__init__(detail or reason)
         self.reason = reason
+        self.retries = retries
 
 
 _URL_PATH = "/v1/systemone"
@@ -184,26 +193,19 @@ def endpoint(base_url: str | None = None) -> str:
     return (base.strip().rstrip("/") or _BASE) + _URL_PATH
 
 
-async def ask_jev(
-    question: str,
+async def _post(
+    body: dict,
     *,
-    candidates: Sequence[tuple[str, str]],
-    timeout: float,
+    url: str,
     api_key: str,
-    model: str = _MODEL,
-    base_url: str | None = None,
-    client: httpx.AsyncClient | None = None,
-) -> JevResult:
-    """Gọi TypeSafe/Jev một lần cho Q1–Q4 (`POST /v1/systemone`, docs 18/10/2026).
+    timeout: float,
+    client: httpx.AsyncClient | None,
+) -> tuple[dict, float, str]:
+    """POST `/v1/systemone`; trả `(body JSON, ms, request_id)`. Ném `JevError`.
 
-    `candidates` = [(id, câu hỏi dựng sẵn)] là các lựa chọn của Q2 (rỗng ⇒ bỏ Q2,
-    coi như "không khớp"). `base_url`: `None` = `JEV_BASE_URL` trong env, để trống là
-    OpenRouter (khoá: `JEV_API_KEY` hoặc `OPENROUTER_API_KEY`). Ném `JevError`:
-    `het_quota` (429/529: docs không có mã riêng cho hết quota), `timeout`, `loi`
-    (còn lại). `client`: test bơm transport giả.
+    Ánh xạ lỗi giữ nguyên như bản `ask_jev` cũ: 429/529 ⇒ `het_quota`, timeout ⇒
+    `timeout`, còn lại ⇒ `loi`.
     """
-    body = {"state": question, "model": model, "questions": _questions(candidates)}
-    url = endpoint(base_url)
     started = time.perf_counter()
     try:
         # ponytail: client mới mỗi lượt (bắt tay TLS lại); dùng chung theo vòng đời
@@ -227,29 +229,64 @@ async def ask_jev(
     if resp.status_code != 200:
         raise JevError("loi", f"HTTP {resp.status_code} request_id={rid}")
     try:
-        data = resp.json()
+        return resp.json(), ms, rid
+    except ValueError as exc:
+        raise JevError(
+            "loi", f"body không phải JSON: {exc!r} request_id={rid}"
+        ) from exc
+
+
+def _cost(data: dict) -> float | None:
+    """Phí của lượt: `usage.cost`; không có thì suy từ token đầu vào."""
+    usage = data.get("usage") or {}
+    cost = usage.get("cost")
+    if cost is None:
+        tokens = usage.get("input_tokens")
+        cost = (
+            tokens * _USD_PER_INPUT_TOKEN
+            if isinstance(tokens, (int, float))
+            else None
+        )
+    return float(cost) if cost is not None else None
+
+
+async def ask_jev(
+    question: str,
+    *,
+    candidates: Sequence[tuple[str, str]],
+    timeout: float,
+    api_key: str,
+    model: str = _MODEL,
+    base_url: str | None = None,
+    client: httpx.AsyncClient | None = None,
+) -> JevResult:
+    """Gọi TypeSafe/Jev một lần cho Q1–Q4 (`POST /v1/systemone`, docs 18/10/2026).
+
+    `candidates` = [(id, câu hỏi dựng sẵn)] là các lựa chọn của Q2 (rỗng ⇒ bỏ Q2,
+    coi như "không khớp"). `base_url`: `None` = `JEV_BASE_URL` trong env, để trống là
+    OpenRouter (khoá: `JEV_API_KEY` hoặc `OPENROUTER_API_KEY`). Ném `JevError`:
+    `het_quota` (429/529: docs không có mã riêng cho hết quota), `timeout`, `loi`
+    (còn lại). `client`: test bơm transport giả.
+    """
+    body = {"state": question, "model": model, "questions": _questions(candidates)}
+    url = endpoint(base_url)
+    data, ms, rid = await _post(
+        body, url=url, api_key=api_key, timeout=timeout, client=client
+    )
+    try:
         answers = data["answers"]
         match = (
             _choice(answers, _Q[1], [c for c, _ in candidates] + [KHONG_KHOP])
             if candidates
             else {KHONG_KHOP: 1.0}
         )
-        tokens = (data.get("usage") or {}).get("input_tokens")
-        usage = data.get("usage") or {}
-        cost = usage.get("cost")
-        if cost is None:
-            cost = (
-                tokens * _USD_PER_INPUT_TOKEN
-                if isinstance(tokens, (int, float))
-                else None
-            )
         return JevResult(
             intent=_choice(answers, _Q[0], INTENTS),
             match=match,
             vehicle=_choice(answers, _Q[2], (*VEHICLE_CHOICES, KHONG_RO)),
             injection=float(answers[_Q[3]]["noul"]),
             ms=ms,
-            cost_usd=float(cost) if cost is not None else None,
+            cost_usd=_cost(data),
             model=data.get("model"),
             provider=data.get("provider"),
             base_url=url,
@@ -259,6 +296,89 @@ async def ask_jev(
 
 
 Ask = Callable[..., Awaitable[JevResult]]
+
+
+@dataclass(frozen=True)
+class NoulConfig:
+    """Cấu hình gọi Jev toàn Noul cho rerank RJ (tách khỏi cổng quyết định)."""
+
+    api_key: str
+    timeout: float
+    model: str
+    base_url: str | None = None
+
+
+@dataclass(frozen=True)
+class NoulResult:
+    """Xác suất `noul` theo id câu hỏi + ms/phí/model mà API trả về."""
+
+    probs: Mapping[str, float]
+    ms: float = 0.0
+    cost_usd: float | None = None
+    model: str | None = None
+    provider: str | None = None
+    base_url: str = ""
+
+
+def noul_config() -> NoulConfig:
+    """Env → cấu hình RJ. Thiếu khoá hay thiếu `JEV_MODEL` thì ném, **không** đoán.
+
+    `JEV_MODEL` bắt buộc vì `jev-latest` là alias trượt phiên bản (AGENTS.md): lượt
+    đo phải ghim model đã chốt, còn `model` thật trong response được ghi vào trace.
+    """
+    key = os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, "")
+    if not key:
+        raise RuntimeError(f"thiếu {API_KEY_ENV} hoặc {OR_KEY_ENV}")
+    model = os.environ.get(MODEL_ENV, "").strip()
+    if not model:
+        raise RuntimeError(
+            f"thiếu {MODEL_ENV}: phải ghim model, không dùng alias {_MODEL}"
+        )
+    try:
+        timeout = float(os.environ.get(TIMEOUT_ENV, "2"))
+    except ValueError:
+        timeout = 2.0
+    return NoulConfig(
+        api_key=key,
+        timeout=timeout,
+        model=model,
+        base_url=os.environ.get(BASE_ENV, "").strip() or None,
+    )
+
+
+async def ask_jev_noul(
+    state: str,
+    questions: Mapping[str, dict],
+    *,
+    cfg: NoulConfig,
+    client: httpx.AsyncClient | None = None,
+) -> NoulResult:
+    """Một request System One toàn câu hỏi **Noul**, trả xác suất theo id.
+
+    `questions`: id → body đã dựng
+    (`{"type": "noul", "instructions": …, "criteria": …}`).
+    Id không gửi cho model, chỉ dùng để ghép câu trả lời (docs Noul, đọc 06/11/2026).
+    Request shape dùng cho rerank theo cookbook *Re-ranking* của TypeSafe (một câu Noul
+    cho mỗi cặp câu hỏi–đoạn, xác suất giảm dần). Ném `JevError` như `ask_jev`.
+    """
+    body = {"state": state, "model": cfg.model, "questions": dict(questions)}
+    url = endpoint(cfg.base_url)
+    data, ms, rid = await _post(
+        body, url=url, api_key=cfg.api_key, timeout=cfg.timeout, client=client
+    )
+    try:
+        answers = data["answers"]
+        probs = {qid: float(answers[qid]["noul"]) for qid in questions}
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise JevError("loi", f"body sai schema: {exc!r} request_id={rid}") from exc
+    return NoulResult(
+        probs=probs,
+        ms=ms,
+        cost_usd=_cost(data),
+        model=data.get("model"),
+        provider=data.get("provider"),
+        base_url=url,
+    )
 
 
 @dataclass(frozen=True)

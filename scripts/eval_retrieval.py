@@ -166,6 +166,30 @@ def _ranked_item(chunk, spans_by_chunk: dict[str, list[list]]) -> E.RankedItem:
     return tuple(covers)
 
 
+def _print_step_gates(config, evidences) -> None:
+    """In cổng đo của từng bước nội dung: số câu hạ cấp, ứng viên thực nhận, số thử lại.
+
+    Cổng của lưới RQ4/RQ2: hạ cấp phải đếm **theo bước** (`steps[<bước>].degraded`) —
+    dùng cờ chung `evidence.degraded` thì hạ cấp rerank bị báo thành "dense hỏng" và
+    tiêu chí "tỷ lệ hạ cấp < 1 %" của ADR-0026 không đo được. Dòng `dense:` giữ **nguyên
+    format** từ `5c95afb` (`artifacts/p6-pool/run.log`, `artifacts/p6-curve/run.log` mô
+    tả đúng dòng này). Tách khỏi `via_retriever` để test được bằng Bằng chứng giả.
+    """
+    for step_name in ("dense", "rerank"):
+        if step_name not in config.steps:
+            continue
+        steps = [e.trace["steps"].get(step_name, {}) for e in evidences.values()]
+        degraded = sum(1 for info in steps if info.get("degraded"))
+        candidates = Counter(info.get("candidates", 0) for info in steps)
+        print(
+            f"  {step_name}: hạ cấp {degraded}/{len(evidences)} câu, "
+            f"ứng viên {dict(candidates)}"
+        )
+        retries = sum(info.get("retries", 0) for info in steps)
+        if retries:
+            print(f"  {step_name}: thử lại 429/529 {retries} lần")
+
+
 def via_retriever(
     questions: list[E.GoldQuestion],
     artifacts: Path,
@@ -220,17 +244,7 @@ def via_retriever(
             for evidence in evidences.values()
         )
         print(f"  S1 phân giải: {dict(counts)}")
-    # Cổng đo của lưới RQ4: số câu phải hạ cấp dense (0 mới đọc được số) và số ứng
-    # viên dense thực nhận — không in thì một lượt OOM sẽ lặng lẽ rơi về b0.
-    if "dense" in config.steps:
-        degraded = sum(1 for e in evidences.values() if e.degraded)
-        candidates = Counter(
-            e.trace["steps"]["dense"].get("candidates", 0) for e in evidences.values()
-        )
-        print(
-            f"  dense: hạ cấp {degraded}/{len(evidences)} câu, "
-            f"ứng viên {dict(candidates)}"
-        )
+    _print_step_gates(config, evidences)
     # Nạp một lần: arm cửa sổ mang độ phủ trong `chunks.jsonl`; A0/A1 không có.
     spans_by_chunk = _span_map(artifacts)
     rankings = {
@@ -510,7 +524,6 @@ def main(argv: list[str] | None = None) -> int:
     configs: dict[str, str] = {}
     results: dict[str, dict] = {}
     latencies: dict[str, dict[str, float]] = {}
-    rerank_variants = ("b2r1", "b2r2", "r1", "r2")
     for name in [v.strip() for v in args.variant.split(",") if v.strip()]:
         # Mọi biến thể đi qua **bộ truy hồi dùng chung** ở cùng đơn vị (k chunk đầu
         # → provision khử trùng); không còn đường ghép thứ hai (ticket P3-13).
@@ -519,7 +532,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"biến thể lạ: {name!r} (có: {','.join(sorted(VARIANTS))})"
             )
         overrides: dict = {}
-        if name in rerank_variants:
+        # Biến thể **có** bước rerank thì `--rerank-candidates`/`--r2-weights` mới có
+        # nghĩa; suy từ cấu hình để thêm biến thể RJ (P4-15) không phải sửa danh sách.
+        if VARIANTS[name].rerank:
             # Rerank trong bộ truy hồi (P3-12): chấm text chunk, pool tách khỏi N/k.
             overrides = {
                 "rerank_pool": args.rerank_candidates,
