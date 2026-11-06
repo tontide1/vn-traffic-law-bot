@@ -50,7 +50,7 @@ trang trắng**. Đã kiểm: 24 trang, page size 960 × 540 pt (= 1280 × 720 p
 | 18–19 | Hạn chế | 4 + 4 hạn chế, mỗi cái ghi rõ nó làm yếu kết luận nào |
 | 20–22 | Agent tự quyết | 13 mục: cách đo · phạm vi · quy trình, kèm bằng chứng từng mục |
 | 23 | Đã hỏi & được duyệt | 6 mục để thấy ranh giới |
-| 24 | Tiếp theo | việc còn lại + 3 câu đang chờ chủ dự án |
+| 24 | Tiếp theo | việc còn lại + **3 câu chờ quyết đã có đáp án** (ghi cả kết quả lượt đo lại) |
 
 ## Bản đồ bằng chứng
 
@@ -223,9 +223,9 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | "Xong RQ" = có số + bảng; tạo `TODO.md`, sửa `PLAN.md` | `H:123-127`; commit `f6d3b7c`; `TODO.md:1-15` |
 | Giữ đủ 6 điểm lưới, không cắt rc=50 | `H:146-152` |
 | Việc tiếp (K3-1, K3-2, K3-3) | `TODO.md:60-80` |
-| `JEV_MODEL` rỗng trong `.env` | `H:291-292, 335` |
-| Cổng hạ cấp < 1 %: 2/255 = 0,78 %, 7/255 = 2,7 % | `T07:174, 305`; `H:336-338` |
-| Dòng S3b "nón bảo hiểm" chưa duyệt | `H:134-135`; `TODO.md:100` |
+| Câu 1 đã trả lời: `JEV_MODEL=` **đã set** `typesafe/jev-1.14-20261014` (vẫn phải `set -a; . ./.env`) | `.env` (tên khoá, không đọc giá trị khác); `H:85`; `src/traffic_law_chatbot/answer/jev.py:324` |
+| Câu 2 đã trả lời: đo lại lấy `degraded_reason` — 1/255 = 0,39 %, lý do **timeout**, $0,09514, cùng hash `6641849036d6118e` | `T07` mục "chuyển lượt rc20d"; `artifacts/p6-rj/b2rj-rc20d.json` (khoá `jev.b2rj.degraded_reasons`) |
+| Câu 3 đã trả lời: dòng S3b "nón bảo hiểm" **đã duyệt** (11 provision chứa "mũ bảo hiểm", 0 chứa "nón bảo hiểm") | `docs/corpus/query_normalization.toml` dòng `surface = "nón bảo hiểm"`; `PLAN.md:61` |
 
 ## Những gì đã bỏ khỏi bộ slide vì không kiểm được
 

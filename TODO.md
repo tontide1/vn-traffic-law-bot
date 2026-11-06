@@ -108,7 +108,8 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 
 - [x] Tick lại trạng thái `P6-04`/`P6-05` từ `needs-triage` → `done` (06/11/2026, chưa commit).
 - [ ] Kiểm chứng độc lập **P3-18** (việc của kiến trúc sư, ghi ở `p3-retrieval-seam/issues/18-…md:18`).
-- [ ] Duyệt dòng S3b "nón bảo hiểm" trong `docs/corpus/query_normalization.toml` (hoặc đưa câu đó vào dev set) — **chủ dự án**.
+- [x] Duyệt dòng S3b "nón bảo hiểm" — **chủ dự án duyệt 06/11/2026**, đã thêm dòng `status = "đã duyệt"` vào `docs/corpus/query_normalization.toml`.
+- [ ] (mới) Đo lại `b2s3b` sau khi thêm dòng "nón bảo hiểm" nếu chương RQ1 cần — số cũ đo trước 06/11/2026 nên không có hiệu lực của dòng này.
 - [ ] Push 30 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
 - [ ] Xoá `reference/` (91 MB) trước khi public repo — **chủ dự án**.
 

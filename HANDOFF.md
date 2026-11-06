@@ -131,8 +131,9 @@ còn chặn, gồm K1 (đường cong `--rerank-candidates`) và K2 (hàng RJ).
 
 1. **Số dư OpenRouter**: chủ dự án nói > $2,5 ngày 06/11/2026; agent **chưa tự kiểm** (không đọc `.env`, không gọi API).
    P6-07 đã được duyệt ≈ $0,67 trên cơ sở số đó.
-2. **Dòng S3b "nón bảo hiểm → mũ bảo hiểm"** trong `docs/corpus/query_normalization.toml` vẫn chưa duyệt; nó đổi câu chữ mục S3b
-   của chương RQ1 và/hoặc cần thêm câu vào dev set.
+2. ~~**Dòng S3b "nón bảo hiểm → mũ bảo hiểm"**~~ — **chủ dự án duyệt 06/11/2026**: đã thêm dòng vào
+   `docs/corpus/query_normalization.toml` với `status = "đã duyệt"` (11 provision chứa "mũ bảo hiểm", 0 chứa "nón bảo hiểm").
+   Hệ quả: lượt `b2s3b` đo trước 06/11/2026 **không** có hiệu lực của dòng này ⇒ không so trực tiếp với lượt chạy sau.
 3. **Push 25 commit** trên `main` (cộng việc chưa commit của phiên này) — chỉ push khi có lệnh.
 4. **Purge `reference/`** (91 MB, có chuỗi giống key) trước khi public repo.
 5. **Kiểm chứng độc lập P3-18** vẫn chưa ai làm (`p3-retrieval-seam/issues/18-…md:18`).
@@ -420,4 +421,30 @@ Bốn việc sổ sách đã xong, commit `0852ec9` + `6e592d9`:
 
 **Trạng thái RQ lúc này:** RQ1 ✅ số (thiếu kiểm chứng độc lập P3-18 + câu chữ S3b) · RQ2 ✅ **đóng** · RQ3 ✅ số + **chương** ·
 RQ4 ✅ số dev + gold + theo tầng. **Không RQ nào còn thiếu số.** Đường găng còn lại trước freeze 20/11: **P7-03 (`--group`)**,
-kiểm chứng P3-18, chữ S3b "nón bảo hiểm", và **chương RQ1/RQ2/RQ4** (sau freeze). Local `main` **30 commit chưa push**.
+kiểm chứng P3-18 và **chương RQ1/RQ2/RQ4** (sau freeze); chữ S3b "nón bảo hiểm" đã duyệt 06/11 nên chỉ còn việc **đo lại `b2s3b`** nếu chương RQ1 cần. Local `main` **33 commit chưa push**.
+
+## Phiên 06/11 (đêm) — chủ dự án trả lời ba câu chờ quyết + slide "Cách đọc"
+
+**Ba quyết định của chủ dự án (trả lời 3 câu ở slide 24 cũ):**
+
+1. `JEV_MODEL` **đã set** trong `.env` = `typesafe/jev-1.14-20261014` — đúng bản đã dùng cho mọi số Jev (không phải alias
+   trượt). Còn phụ thuộc: code **không** tự đọc `.env` (không có dotenv, compose chỉ có PG/Qdrant) ⇒ nơi chạy app phải
+   `set -a; . ./.env; set +a`, thiếu thì RJ ném lỗi cấu hình (đúng thiết kế, không hạ cấp).
+2. **Duyệt đo lại** để lấy `degraded_reason` (chấp nhận tốn tiền). Đã làm: `scripts/eval_retrieval.py::_jev_summary` thêm
+   `degraded_reasons = {qid: lý do}` (additive, chỉ câu hạ cấp ở bước rerank; tệp không RJ y hệt cũ) + cập nhật test hợp
+   đồng. Chạy **một** lượt chẩn đoán `artifacts/p6-rj/one.sh 20 rc20d` (hash **không đổi** `6641849036d6118e`):
+   **1/255 = 0,39 %**, lý do **`timeout`** ở `devset-v1:35`, `retries = 0` ⇒ loại trừ 429/quota và schema. $0,09514;
+   R@10 0,5431 (ba lượt cùng hash: 0,5353 · 0,5471 · 0,5431 ⇒ nằm trong phân bố). Cổng `< 1 %` **đạt**, biên mỏng
+   (p95 1 537 ms so trần 2 s). Muốn chắc thì nâng `JEV_TIMEOUT_SECONDS=3` rồi đo lại 1 lượt ≈ $0,095 — **vượt trần $0,65**
+   (đã tiêu $0,60581) nên phải xin phép.
+3. **Duyệt dòng S3b "nón bảo hiểm → mũ bảo hiểm"**: đã thêm vào `docs/corpus/query_normalization.toml` với
+   `status = "đã duyệt"`, `group = "zero_hit"` (0 provision chứa "nón bảo hiểm", 11 chứa "mũ bảo hiểm"), 4 nguồn có thật
+   và còn hiệu lực. **Hệ quả:** `b2s3b` đo trước 06/11 **không** có hiệu lực của dòng này ⇒ không so trực tiếp với lượt sau;
+   muốn số S3b mới thì phải đo lại (đã ghi `PLAN.md` + `TODO.md`).
+
+**Slide:** thêm slide **04 "Cách đọc — ký hiệu và chỉ số"** (chủ dự án bị rối với `b2r1`, `S1`, `A3b`, `rc`…): cột trái giải
+nghĩa tên cấu hình (`b0/b1/b2`, `b2r1`=R1, `b2r2`=R2, `b2rj`=RJ, `b2s1/b2s1s3a`, `rc`, `k/N`, `A0–A3b`, `S1/S2/S3a/S3b`), cột
+phải nói mỗi chỉ số **đo gì và để làm gì** (Recall, MRR, nDCG, Δ/CI/p, paired bootstrap, p50/p95, $/1.000 câu, `degraded`,
+cùng số token, tầng câu hỏi). Đánh lại số trang toàn deck 23 → **24** bằng script; slide kết quả 11–15 thêm "chỉ số: slide
+04" ở chân. Kiểm bằng render thật: 0 tràn ở 1440/1024/390, in ra đúng 24 trang 960×540 pt. Slide 24 đổi thành **ba câu chờ
+quyết đã có đáp án** (kèm lý do `timeout` đo được).

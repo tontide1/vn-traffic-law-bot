@@ -9,13 +9,13 @@
   tailwind.config = {
     theme: { extend: {
       colors: { paper: '#F5F1E8', deep: '#EDE7DA', ink: '#1A1917', muted: '#6A6456', son: '#A32E1F', hair: '#D8D0BF' },
-      fontFamily: { serif: ['Newsreader', 'Liberation Serif', 'Georgia', 'serif'], sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'], mono: ['ui-monospace', 'Liberation Mono', 'monospace'] },
+      fontFamily: { sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'], mono: ['ui-monospace', 'Liberation Mono', 'monospace'] },
     } }
   }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Be+Vietnam+Pro:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
     --paper: #F5F1E8; --deep: #EDE7DA; --ink: #1A1917; --muted: #6A6456;
@@ -65,8 +65,8 @@
   .progress i { display: block; height: 2px; background: var(--son); transition: width 220ms cubic-bezier(.2, .7, .12, 1); }
 
   /* Tailwind preflight đặt heading về font-size:inherit; dùng .slide h* để thắng độ đặc hiệu. */
-  .slide h1, .slide h2, .slide h3 { font-family: Newsreader, "Liberation Serif", Georgia, serif; font-weight: 500; margin: 0; }
-  .slide h2 { font-size: 46px; line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; }
+  .slide h1, .slide h2, .slide h3 { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-weight: 600; margin: 0; }
+  .slide h2 { font-size: 46px; line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
   .slide h3 { font-size: 22px; line-height: 1.25; }
   .body ol { list-style: decimal; padding-left: 20px; }
   .body ol li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -74,7 +74,7 @@
   .lead { font-size: 22px; line-height: 1.48; color: #2B2925; }
   .note { font-size: 15px; line-height: 1.46; color: var(--muted); }
   .lbl { font-size: 12.5px; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; }
-  .big { font-family: Newsreader, Georgia, serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1; }
+  .big { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1; }
   .son { color: var(--son); }
   .tn { font-variant-numeric: tabular-nums; }
 
@@ -124,7 +124,7 @@
   <section class="slide" data-sec="Bìa">
     <div class="body" style="display:flex;flex-direction:column;padding-top:96px;grid-row:1 / -1">
       <p class="note" style="margin-bottom:26px">Báo cáo tiến độ · 06/11/2026 · HEAD <span class="font-mono">957fbb7</span></p>
-      <h1 style="font-size:68px;line-height:1.02;letter-spacing:-.022em;max-width:22ch">Chatbot luật giao thông</h1>
+      <h1 style="font-size:68px;line-height:1.06;letter-spacing:-.022em;max-width:22ch">Chatbot luật giao thông</h1>
       <p class="lead" style="margin-top:26px;max-width:56ch">Bốn câu hỏi nghiên cứu, phần đã đo được, phần còn thiếu — và 13 quyết định agent đã tự làm mà không hỏi chủ dự án.</p>
       <div style="margin-top:40px;display:flex;gap:56px;font-size:13.5px;color:var(--muted)">
         <span>Mẫu số dùng trong cả bộ: <span class="tn" style="color:var(--ink)">255 câu</span> dev tổng hợp · <span class="tn" style="color:var(--ink)">95 câu</span> gold</span>
@@ -737,32 +737,32 @@
   <section class="slide" data-sec="Tiếp theo">
     <header class="rail"><span>traffic-law-chatbot · 06/11/2026</span><span class="sec">Tiếp theo</span></header>
     <div class="body">
-      <h2>Còn lại và ba câu đang chờ chủ dự án</h2>
+      <h2>Còn lại, và ba câu chờ quyết — đã có đáp án</h2>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:52px;margin-top:26px">
         <div>
           <p class="lbl" style="margin-bottom:11px">Việc tiếp, không cần GPU và không tốn tiền</p>
           <ol style="margin:0;padding-left:17px;font-size:16.5px;line-height:1.62">
-            <li style="margin-bottom:9px">Hai bảng cross-ref của P7 (K3-1, K3-2)</li>
-            <li style="margin-bottom:9px">Cắt số RQ4 <b>theo tầng</b> — mục cuối còn thiếu của RQ4</li>
-            <li>Bốn chương RQ1/RQ2/RQ4 + production-ready, sau freeze 20/11</li>
+            <li style="margin-bottom:9px">Đo lại <span class="font-mono text-xs">b2s3b</span> sau khi duyệt dòng “nón bảo hiểm” (nếu chương RQ1 cần)</li>
+            <li style="margin-bottom:9px">Bốn chương RQ1/RQ2/RQ4 + production-ready, sau freeze 20/11</li>
+            <li>Kiểm chứng độc lập P3-18</li>
           </ol>
           <p class="note" style="margin-top:16px">Việc nhỏ đang treo: push commit trên <span class="font-mono text-xs">main</span> (chỉ khi có lệnh), xoá <span class="font-mono text-xs">reference/</span> 91 MB trước khi public.</p>
         </div>
         <div>
-          <p class="lbl" style="margin-bottom:11px">Ba câu chờ quyết</p>
+          <p class="lbl" style="margin-bottom:11px">Ba câu chờ quyết — chủ dự án đã trả lời 06/11</p>
           <div style="border-top:1px solid var(--rule);padding-top:11px;margin-bottom:14px">
-            <p style="font-size:16.5px;line-height:1.5"><b>1.</b> <span class="font-mono text-xs">JEV_MODEL</span> vẫn <b>rỗng</b> trong <span class="font-mono text-xs">.env</span> ⇒ đường RJ trong sản phẩm sẽ <b>ném lỗi</b>. Ghim <span class="font-mono text-xs">typesafe/jev-1.14-20261014</span> hay chọn bản mới hơn?</p>
+            <p style="font-size:16px;line-height:1.5"><b>1.</b> <span class="font-mono text-xs">JEV_MODEL</span> — <b>đã set</b> <span class="font-mono text-xs">typesafe/jev-1.14-20261014</span> trong <span class="font-mono text-xs">.env</span>, đúng bản đã dùng cho mọi số Jev. Vẫn phải nạp: <span class="font-mono text-xs">set -a; . ./.env</span> (code không đọc <span class="font-mono text-xs">.env</span>).</p>
           </div>
           <div style="border-top:1px solid var(--hair);padding-top:11px;margin-bottom:14px">
-            <p style="font-size:16.5px;line-height:1.5"><b>2.</b> Cổng “hạ cấp &lt; 1 %” đang sát ngưỡng: 2/255 = 0,78 %, nhưng lượt bị loại tới 7/255 = 2,7 %. Muốn biết lý do phải thêm <span class="font-mono text-xs">degraded_reason</span> rồi đo lại (tốn tiền) — làm hay chấp nhận?</p>
+            <p style="font-size:16px;line-height:1.5"><b>2.</b> Cổng hạ cấp — <b>duyệt đo lại</b>. Thêm <span class="font-mono text-xs">degraded_reasons</span> vào tệp <span class="font-mono text-xs">--out</span>, chạy 1 lượt rc=20 ($0,095, cùng hash): <b>1/255 = 0,39 %</b>, lý do <b>timeout</b> — không phải 429, không phải schema. Đạt cổng &lt; 1 %, biên mỏng (p95 1,5 s so trần 2 s).</p>
           </div>
           <div style="border-top:1px solid var(--hair);padding-top:11px">
-            <p style="font-size:16.5px;line-height:1.5"><b>3.</b> Dòng S3b “nón bảo hiểm → mũ bảo hiểm” trong <span class="font-mono text-xs">query_normalization.toml</span>: duyệt, hay đưa câu đó vào dev set rồi đo lại?</p>
+            <p style="font-size:16px;line-height:1.5"><b>3.</b> Dòng S3b “nón bảo hiểm → mũ bảo hiểm” — <b>duyệt</b>. Đã thêm vào <span class="font-mono text-xs">query_normalization.toml</span> với <span class="font-mono text-xs">status = "đã duyệt"</span> (11 provision chứa “mũ bảo hiểm”, 0 chứa “nón bảo hiểm”).</p>
           </div>
         </div>
       </div>
     </div>
-    <footer class="foot"><span class="src">TODO.md:52-75, 96-108 · HANDOFF.md:133-142, 320-339</span><span class="pg">24 / 24</span></footer>
+    <footer class="foot"><span class="src">TODO.md:52-75, 96-112 · HANDOFF.md:133-142 · ticket 07 (lượt rc20d) · chỉ số: slide 04</span><span class="pg">24 / 24</span></footer>
   </section>
 
   <div class="progress" aria-hidden="true"><i style="width:0"></i></div>
