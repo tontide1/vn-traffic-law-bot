@@ -65,8 +65,8 @@ def test_khoa_rj_dong_bang_va_hash_cu_khong_doi():
     weights = "artifacts/reranker/checkpoint-4500"
     # Ghim cả hash của hai biến thể RJ: sửa câu chữ Noul/khung state mà quên đăng ký lại
     # là test đỏ (audit trail cho P6-07/K2-3).
-    assert RT.VARIANTS["b2rj"].config_hash == "1aaa0d4d60463a63"
-    assert RT.VARIANTS["rj"].config_hash == "447db17b6ca633a3"
+    assert RT.VARIANTS["b2rj"].config_hash == "6641849036d6118e"
+    assert RT.VARIANTS["rj"].config_hash == "8dd7d48034967167"
     assert RT.VARIANTS["b2"].config_hash == "da7cd78817744376"
     assert RT.VARIANTS["b2s1s3a"].config_hash == "0f505b39d692ef31"
     for cfg, rc, expected in (

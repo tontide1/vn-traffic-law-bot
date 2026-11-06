@@ -44,9 +44,12 @@ NOUL_CRITERIA = {
 RJ_STATE_TEMPLATE = "Câu hỏi: {question}\n\nCác đoạn:\n{chunks}"
 RJ_CHUNK_TEMPLATE = "{i}. {text}"
 RJ_MODES = ("batch", "per_chunk")
-# `per_chunk` = shape đã đo trong cookbook (mỗi đoạn một request, không request nào
-# thấy đoạn khác); `batch` gửi cả pool một request — đo trước khi chọn (ticket P4-15).
-RJ_DEFAULT_MODE = "per_chunk"
+# `batch` = một request cho cả pool (mặc định, chốt 06/11/2026 sau probe 4 shape ở
+# `artifacts/p6-rj-probe/`): $0,000430 so $0,000770/câu, 1,4 so 28 request/câu, jev p95
+# 800 so 1 274 ms, 0 hạ cấp, và chạy được pool 35 nên trần 64k không phải vấn đề.
+# `per_chunk` giữ lại cho tương lai (shape cookbook TypeSafe: mỗi đoạn một request) —
+# **không** trộn số hai mode: top-10 overlap chỉ 0,72 ở pool 20 (probe 06/11/2026).
+RJ_DEFAULT_MODE = "batch"
 # Chống 429 (OpenRouter không bảo đảm rate limit): trần số request đồng thời mỗi câu +
 # 2 lần thử lại cho 429/529 trước khi hạ cấp. `per_chunk` cần ~`rerank_pool` request/câu
 # (20 mặc định) nên không giới hạn thì một lượt dev là hàng nghìn request dồn dập.

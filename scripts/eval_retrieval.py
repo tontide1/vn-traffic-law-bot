@@ -166,6 +166,44 @@ def _ranked_item(chunk, spans_by_chunk: dict[str, list[list]]) -> E.RankedItem:
     return tuple(covers)
 
 
+def _pct(values: list[float], q: float) -> float:
+    """Phân vị (nội suy tuyến tính), cùng công thức `artifacts/p6-*/phan-tich.py`."""
+    values = sorted(values)
+    pos = q * (len(values) - 1)
+    lo = int(pos)
+    hi = min(lo + 1, len(values) - 1)
+    return values[lo] + (values[hi] - values[lo]) * (pos - lo)
+
+
+def _jev_summary(config, evidences) -> dict | None:
+    """Tổng hợp bước `rerank` của một biến thể RJ, cho khoá `jev` trong tệp `--out`.
+
+    `None` khi biến thể không chạy Jev (R1/R2/không rerank) ⇒ tệp `--out` **không** có
+    khoá `jev` và mọi tệp cũ vẫn y hệt. `cost_usd`/`retries`/`degraded` cộng dồn theo
+    câu; `model`/`provider` là giá trị API trả về đầu tiên khác None; `ms_p50`/`ms_p95`
+    là **bước rerank** (không phải cả lượt) — cổng p95 ≤ 2 s của ADR-0026 đọc từ đây.
+    """
+    key = config.rerank
+    parts = key.split(":")
+    if len(parts) != 3 or parts[0] != "rj":
+        return None
+    steps = [e.trace["steps"].get("rerank", {}) for e in evidences.values()]
+    costs = [s["cost_usd"] for s in steps if s.get("cost_usd") is not None]
+    ms = [s["ms"] for s in steps if isinstance(s.get("ms"), (int, float))]
+    return {
+        "mode": parts[1],
+        "noul_sha": parts[2],
+        "cost_usd": round(sum(costs), 8) if costs else None,
+        "retries": sum(s.get("retries") or 0 for s in steps),
+        "degraded": sum(1 for s in steps if s.get("degraded")),
+        "questions": len(steps),
+        "model": next((s["model"] for s in steps if s.get("model")), None),
+        "provider": next((s["provider"] for s in steps if s.get("provider")), None),
+        "ms_p50": round(_pct(ms, 0.5), 1) if ms else None,
+        "ms_p95": round(_pct(ms, 0.95), 1) if ms else None,
+    }
+
+
 def _print_step_gates(config, evidences) -> None:
     """In cổng đo của từng bước nội dung: số câu hạ cấp, ứng viên thực nhận, số thử lại.
 
@@ -204,6 +242,8 @@ def via_retriever(
     s2_seeds: int = 0,
     cap_s2: int = 0,
     pool: int = 0,
+    jev_out: dict | None = None,
+    top10_out: dict | None = None,
 ) -> tuple[dict[str, list[str]], str, dict[str, float]]:
     """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13, P3-18).
 
@@ -219,6 +259,9 @@ def via_retriever(
     của ticket P3-18 (`0` = theo cấu hình). `pool` ghi đè pool hybrid mỗi nguồn
     (lưới RQ2, ticket P6-06; `0` = theo cấu hình). Trả thêm **độ trễ từng câu**
     (tổng `ms` các bước trong vết) để hàng ablation ghi được p50/p95.
+
+    `jev_out`/`top10_out` là out-param **additive** cho tệp `--out` của lưới RQ2
+    (ticket P6-07): chỉ điền khi biến thể chạy Jev, nên lượt không RJ vẫn y hệt cũ.
     """
     retriever = Retriever.build(
         artifacts, dense_url=dense_url, dense_collection=dense_collection
@@ -245,6 +288,17 @@ def via_retriever(
         )
         print(f"  S1 phân giải: {dict(counts)}")
     _print_step_gates(config, evidences)
+    jev = _jev_summary(config, evidences)
+    if jev is not None:
+        if jev_out is not None:
+            jev_out[variant] = jev
+        if top10_out is not None:
+            # Chunk id theo đúng thứ tự hạng (bằng `state.candidates[:budget]`) — để đo
+            # top-10 trùng nhau giữa hai lượt rc=20 (ticket P6-07 mục 5d).
+            top10_out[variant] = {
+                qid: [chunk.chunk_id for chunk in evidence.chunks]
+                for qid, evidence in evidences.items()
+            }
     # Nạp một lần: arm cửa sổ mang độ phủ trong `chunks.jsonl`; A0/A1 không có.
     spans_by_chunk = _span_map(artifacts)
     rankings = {
@@ -524,6 +578,8 @@ def main(argv: list[str] | None = None) -> int:
     configs: dict[str, str] = {}
     results: dict[str, dict] = {}
     latencies: dict[str, dict[str, float]] = {}
+    jev_by_variant: dict[str, dict] = {}
+    top10_by_variant: dict[str, dict[str, list[str]]] = {}
     for name in [v.strip() for v in args.variant.split(",") if v.strip()]:
         # Mọi biến thể đi qua **bộ truy hồi dùng chung** ở cùng đơn vị (k chunk đầu
         # → provision khử trùng); không còn đường ghép thứ hai (ticket P3-13).
@@ -551,6 +607,8 @@ def main(argv: list[str] | None = None) -> int:
             s2_seeds=args.s2_seeds,
             cap_s2=args.cap_s2,
             pool=args.pool,
+            jev_out=jev_by_variant,
+            top10_out=top10_by_variant,
             **overrides,
         )
         results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
@@ -598,6 +656,15 @@ def main(argv: list[str] | None = None) -> int:
             "per_question": {n: r["per_question"] for n, r in results.items()},
             "latency_ms": latencies,
         }
+        # Ticket P6-07: tổng hợp bước `rerank` của RJ (phí, retry, hạ cấp, p50/p95 của
+        # **bước**, model API trả về). Khoá **additive**: chỉ có khi lượt chạy có biến
+        # thể RJ, mọi so sánh cũ chỉ dùng khoá chung nên tệp cũ vẫn y hệt.
+        if jev_by_variant:
+            payload["jev"] = jev_by_variant
+        # Chunk id top-N từng câu (chỉ RJ) để tính trùng top-10 giữa hai lượt; cùng
+        # kiểu additive như `jev` — vắng khoá thì tệp cũ y hệt.
+        if top10_by_variant:
+            payload["top10"] = top10_by_variant
         # Không có cờ ⇒ tệp JSON y hệt lần chạy trước (không thêm khoá nào).
         if args.drop_gold:
             payload |= {

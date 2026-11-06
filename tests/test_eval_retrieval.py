@@ -10,6 +10,7 @@ import importlib.util
 import json
 import math
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -29,7 +30,11 @@ from traffic_law_chatbot.retrieval.eval import (
 )
 
 from traffic_law_chatbot.retrieval.embed_index import COLLECTION
-from traffic_law_chatbot.retrieval.retriever import VARIANTS
+from traffic_law_chatbot.retrieval.retriever import (
+    VARIANTS,
+    Evidence,
+    EvidenceChunk,
+)
 
 QDRANT_URL = "http://127.0.0.1:6333"
 
@@ -1046,3 +1051,167 @@ def test_cli_drop_gold_tu_choi_cap_khong_ton_tai(tmp_path):
                 "168/2024/NĐ-CP:Điều1",
             ]
         )
+
+
+def _fake_evidence(cost=None, restart=None):
+    """Bằng chứng giả: chỉ cần `trace["steps"]` để kiểm tổng hợp bước rerank."""
+    step = {"candidates": 3, "ms": restart.pop("ms", 100.0)}
+    step.update(restart)
+    if cost is not None:
+        step["cost_usd"] = cost
+    return SimpleNamespace(trace={"steps": {"rerank": step}})
+
+
+def test_jev_summary_cong_don_va_tra_none_khi_khong_phai_rj():
+    """Khoá `jev` của tệp `--out`: cộng dồn phí/retry/hạ cấp theo câu, p50/p95 của
+    **bước rerank**, model API đầu tiên; biến thể không Jev ⇒ `None` (không có khoá)."""
+    harness = _harness()
+    evidences = {
+        "q1": _fake_evidence(
+            0.001,
+            {
+                "model": "typesafe/jev-1.14-20261014",
+                "provider": "openrouter",
+                "ms": 500.0,
+            },
+        ),
+        "q2": _fake_evidence(0.0004, {"retries": 2, "ms": 700.0}),
+        "q3": _fake_evidence(None, {"degraded": True, "retries": 1, "ms": 900.0}),
+    }
+    config = replace(VARIANTS["b2rj"], rerank="rj:batch:" + "abc12345")
+    summary = harness._jev_summary(config, evidences)
+    assert summary == {
+        "mode": "batch",
+        "noul_sha": "abc12345",
+        "cost_usd": 0.0014,
+        "retries": 3,
+        "degraded": 1,
+        "questions": 3,
+        "model": "typesafe/jev-1.14-20261014",
+        "provider": "openrouter",
+        "ms_p50": 700.0,
+        # nội suy tuyến tính như `phan-tich.py`: 0,95 × (3−1) = 1,9 ⇒ 700 + 200 × 0,9
+        "ms_p95": 880.0,
+    }
+    assert harness._jev_summary(VARIANTS["b2r1"], evidences) is None
+    assert harness._jev_summary(VARIANTS["b2"], evidences) is None
+
+
+def test_payload_out_chi_them_khoa_jev_khi_luot_chay_co_rj(tmp_path, monkeypatch):
+    """`--out` chỉ thêm khoá `jev` khi lượt chạy có biến thể RJ (additive: lượt không
+    RJ thì tệp y hệt bản cũ)."""
+    harness = _harness()
+    gold = tmp_path / "gold.jsonl"
+    _write_gold(
+        gold,
+        [
+            {
+                "qid": "q1",
+                "question": "xe ô tô",
+                "tier": "L1",
+                "gold_doc_id": "58/VBHN-BXD@2026-07-02",
+                "gold": ["58/VBHN-BXD@2026-07-02#p1:Điều21"],
+            }
+        ],
+    )
+
+    def fake_via(questions, artifacts, variant, **kwargs):
+        is_rj = VARIANTS[variant].rerank.split(":")[0] == "rj"
+        if is_rj:
+            if kwargs.get("jev_out") is not None:
+                kwargs["jev_out"][variant] = {"cost_usd": 0.5, "degraded": 0}
+            if kwargs.get("top10_out") is not None:
+                kwargs["top10_out"][variant] = {q.qid: ["c1", "c2"] for q in questions}
+        return (
+            {q.qid: [] for q in questions},
+            f"N=10 hash={VARIANTS[variant].config_hash}",
+            {q.qid: 100.0 for q in questions},
+        )
+
+    monkeypatch.setattr(harness, "via_retriever", fake_via)
+    rj_out = tmp_path / "rj.json"
+    harness.main(
+        ["--gold", str(gold), "--variant", "b2rj", "--k", "5,10", "--out", str(rj_out)]
+    )
+    written = json.loads(rj_out.read_text(encoding="utf-8"))
+    assert written["jev"] == {"b2rj": {"cost_usd": 0.5, "degraded": 0}}
+    assert written["top10"] == {"b2rj": {"q1": ["c1", "c2"]}}
+
+    plain_out = tmp_path / "plain.json"
+    harness.main(
+        ["--gold", str(gold), "--variant", "b0", "--k", "5,10", "--out", str(plain_out)]
+    )
+    plain = json.loads(plain_out.read_text(encoding="utf-8"))
+    assert "jev" not in plain and "top10" not in plain
+
+
+def _fake_rj_retriever(sizes: list[int]):
+    """Bộ truy hồi giả: câu thứ i trả `sizes[i]` chunk theo hạng, không chạm Qdrant."""
+    calls = {"i": 0}
+
+    class Fake:
+        def search(self, query, config):
+            i = calls["i"]
+            calls["i"] += 1
+            qid = str(i + 1)
+            n = sizes[i]
+            chunks = tuple(
+                EvidenceChunk(
+                    chunk_id=f"{qid}-c{i}",
+                    provision_id=f"p{i}",
+                    doc_id="d",
+                    address=f"Điều{i}.Khoản1",
+                    text="x",
+                    status="con_hieu_luc",
+                    via=("rerank",),
+                    step="rerank",
+                    rank=i + 1,
+                )
+                for i in range(n)
+            )
+            return Evidence(
+                chunks=chunks,
+                notes=(),
+                degraded=False,
+                degraded_reason=None,
+                trace={"steps": {"rerank": {"candidates": n, "cost_usd": 0.0001}}},
+            )
+
+    return Fake()
+
+
+def test_top10_out_ghi_chunk_id_dung_thu_tu_hang_cho_bien_the_rj(
+    tmp_path, monkeypatch
+):
+    """P1 (ticket P6-07): `top10_out` ghi chunk id **theo thứ tự hạng** để đo top-10
+    trùng nhau giữa hai lượt rc=20; biến thể không RJ thì không ghi gì."""
+    from pathlib import Path
+
+    harness = _cli_module()
+    monkeypatch.setattr(
+        harness.Retriever,
+        "build",
+        staticmethod(lambda *a, **k: _fake_rj_retriever([3, 2])),
+    )
+    questions = [
+        GoldQuestion(
+            qid=qid, question="xe ô tô", tier="L1", doc_id="d", golds=("p0",)
+        )
+        for qid in ("1", "2")
+    ]
+    out: dict = {}
+    rankings, _, _ = harness.via_retriever(
+        questions,
+        Path("tests/fixtures/p3-artifacts"),
+        "b2rj",
+        budget=10,
+        top10_out=out,
+    )
+    assert out["b2rj"] == {"1": ["1-c0", "1-c1", "1-c2"], "2": ["2-c0", "2-c1"]}
+    assert [r[0][0] for r in rankings["1"]] == ["p0", "p1", "p2"]
+
+    plain: dict = {}
+    harness.via_retriever(
+        questions, Path("tests/fixtures/p3-artifacts"), "b0", budget=10, top10_out=plain
+    )
+    assert plain == {}
