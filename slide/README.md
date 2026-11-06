@@ -224,7 +224,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | Giữ đủ 6 điểm lưới, không cắt rc=50 | `H:146-152` |
 | Việc tiếp (K3-1, K3-2, K3-3) | `TODO.md:60-80` |
 | Câu 1 đã trả lời: `JEV_MODEL=` **đã set** `typesafe/jev-1.14-20261014` (vẫn phải `set -a; . ./.env`) | `.env` (tên khoá, không đọc giá trị khác); `H:85`; `src/traffic_law_chatbot/answer/jev.py:324` |
-| Câu 2 đã trả lời: đo lại lấy `degraded_reason` — 1/255 = 0,39 %, lý do **timeout**, $0,09514, cùng hash `6641849036d6118e` | `T07` mục "chuyển lượt rc20d"; `artifacts/p6-rj/b2rj-rc20d.json` (khoá `jev.b2rj.degraded_reasons`) |
+| Câu 2 đã trả lời: đo lại lấy `degraded_reason` — 1/255 = 0,39 %, lý do **timeout**, $0,09514, cùng hash `6641849036d6118e` | `T07` mục "lượt rc20d"; `artifacts/p6-rj/b2rj-rc20d.json` (khoá `jev.b2rj.degraded_reasons`); bản gom cho chương: `docs/report/ghi-chu-ha-cap-rj.md` |
 | Câu 3 đã trả lời: dòng S3b "nón bảo hiểm" **đã duyệt** (11 provision chứa "mũ bảo hiểm", 0 chứa "nón bảo hiểm") | `docs/corpus/query_normalization.toml` dòng `surface = "nón bảo hiểm"`; `PLAN.md:61` |
 
 ## Những gì đã bỏ khỏi bộ slide vì không kiểm được

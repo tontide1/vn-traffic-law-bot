@@ -91,6 +91,8 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
       so `b2` 0,5362 (Δ −0,1565, p=0,004) và R@5 0,6509 so `b2s1` 0,7158 — S3a bật vì **đúng đắn**, trả giá bằng thứ hạng
       (ADR-0020 addendum 01/11). Kèm kết quả âm S2/S3b và hạn chế cỡ mẫu tầng.
 - [ ] **K4-2** Chương RQ2 — chỉ viết sau Khối 1 + Khối 2. Nếu RJ không chạy được thì ghi lựa chọn API là **chưa đo**.
+      **Đã có sẵn vật liệu để bê:** `docs/report/ghi-chu-ha-cap-rj.md` — cổng ADR-0026, 5 lượt `b2rj`, lượt chẩn đoán `rc20d`
+      (1/255 = 0,39 %, lý do `timeout`, loại trừ 429/schema), đoạn văn mẫu ở §7, và danh sách điều **không** được nói ở §6.
 - [ ] **K4-3** Chương RQ4 — chỉ viết sau Khối 3. Kết luận đã hình thành: ở N=10 A3 hơn A0 (+0,1549 dev; gold +0,0632 CI chứa 0
       ⇒ **chưa đủ lực**), ở equal-token Δ≈0 ⇒ ưu thế là **ngân sách token**, không phải ranh giới cắt; A2 giảm `money_kept`
       (603/607) nên không bao giờ là mặc định.

@@ -366,3 +366,5 @@ không phải điểm đo mới và **không** thay hàng chính thức.
 **Trạng thái cổng ADR-0026:** 1/255 = 0,39 % **< 1 %** ⇒ đạt. Không cần sửa code để ship. Nhưng biên an toàn mỏng (p95 1,5 s so trần
 2 s) ⇒ nếu muốn chắc, nâng `JEV_TIMEOUT_SECONDS` lên 3 trong `.env` rồi đo lại **một** lượt để xác nhận hạ cấp về 0; lượt đó tốn
 ≈ $0,095 và **vượt trần $0,65** (đã tiêu $0,60581) nên phải xin chủ dự án trước.
+
+Bản gom để viết chương RQ2 (cổng ADR-0026 + 5 lượt + lượt `rc20d` + cách trích): `docs/report/ghi-chu-ha-cap-rj.md`.

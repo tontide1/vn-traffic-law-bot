@@ -442,6 +442,10 @@ kiểm chứng P3-18 và **chương RQ1/RQ2/RQ4** (sau freeze); chữ S3b "nón 
    và còn hiệu lực. **Hệ quả:** `b2s3b` đo trước 06/11 **không** có hiệu lực của dòng này ⇒ không so trực tiếp với lượt sau;
    muốn số S3b mới thì phải đo lại (đã ghi `PLAN.md` + `TODO.md`).
 
+**Tài liệu cho chương RQ2:** `docs/report/ghi-chu-ha-cap-rj.md` — gom cổng ADR-0026 (`:32`), bằng chứng 5 lượt `b2rj`, lượt
+chẩn đoán `rc20d`, phần "được nói / không được nói", đoạn văn mẫu bê vào chương (§7) và cách tái lập. Viết xong chương thì
+xoá ghi chú hoặc giữ làm phụ lục đo — chưa quyết.
+
 **Slide:** thêm slide **04 "Cách đọc — ký hiệu và chỉ số"** (chủ dự án bị rối với `b2r1`, `S1`, `A3b`, `rc`…): cột trái giải
 nghĩa tên cấu hình (`b0/b1/b2`, `b2r1`=R1, `b2r2`=R2, `b2rj`=RJ, `b2s1/b2s1s3a`, `rc`, `k/N`, `A0–A3b`, `S1/S2/S3a/S3b`), cột
 phải nói mỗi chỉ số **đo gì và để làm gì** (Recall, MRR, nDCG, Δ/CI/p, paired bootstrap, p50/p95, $/1.000 câu, `degraded`,
