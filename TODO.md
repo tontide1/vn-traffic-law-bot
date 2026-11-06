@@ -67,13 +67,18 @@ không duyệt chi phí.
 Cả ba việc **không cần GPU, không tốn tiền**. Chỉ **K3-3** nằm trong định nghĩa xong của RQ4; **K3-1/K3-2** là điều kiện của
 **P7** và là cổng PLAN đặt trước khi viết chương RQ4 (`PLAN.md:39`).
 
-- [ ] **K3-1** **P7-02** `scripts/crossref_metrics.py`: 3 cột `phủ@tautology`/`@200`/`@full` + bảng "trần cấu trúc" trên **dev
-      và** gold-100. Nguồn: `.scratch/p7-crossref-augment/issues/02-crossref-metrics-and-structural-ceiling.md` (`ready-for-agent`).
+- [x] **K3-1** **P7-02** `scripts/crossref_metrics.py`: 3 cột `phủ@tautology`/`@200`/`@full` + bảng "trần cấu trúc" trên **dev
+      và** gold-100. **Xong 06/11 (chờ QA độc lập):** 3 bảng (số chính có tổ tiên · đối chiếu chỉ hậu duệ · 4 định nghĩa chunk-có-
+      tham-chiếu) + trần cấu trúc **0 provision > 512** (dev max 185, gold max 230) ⇒ A2/A3 không bị chặn bởi cắt cụt. Số chính
+      `291/3276 = 8,9 %`; `tautology = 0` trên dữ liệu thật. Nguồn: ticket 02 §Comments.
+- [x] **K3-3** Cắt số RQ4 **theo tầng**: A3 hơn A0 rõ ở **L1** (+0,3590 p=0,000) và **compound** (+0,2750 p=0,000), tầng đời thường/
+      LLM trong nhiễu; ở **equal-token gần như biến mất** (A3 **âm** ở L3/llm-ref −0,1154 p=0,044). Không số nào lệch ticket 04/05.
+      Nguồn: ticket 05 §Comments "cắt số theo tầng". Tầng <20 câu (L1/llm-addr 6 · L2/llm-addr 7 · L3 19) chỉ báo mô tả.
 - [ ] **K3-2** **P7-03** cờ `--group` (`ref`/`plain`) cho `scripts/eval_retrieval.py` + lượt baseline nhóm `ref` trên dev.
-      Nguồn: `.scratch/p7-crossref-augment/issues/03-eval-cross-ref-group.md`.
-- [ ] **K3-3** Cắt số RQ4 **theo tầng** (`tiers` đã có trong JSON, chưa phân tích) — nợ ghi ở
-      `.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:158`. Tuỳ chọn: đo `cat_provision`/`missing_lead_in` cho A1
-      (nợ ở ticket 04).
+      Nguồn: `.scratch/p7-crossref-augment/issues/03-eval-cross-ref-group.md`. **Để sau K3-1** vì phải sửa `eval_retrieval.py`
+      (harness vừa sinh số đã công bố) — làm thành một commit riêng.
+- [ ] **QA độc lập K3-1/K3-3** — reviewer chưa chạy được (provider 429 capacity, 06/11); gồm cả **đọc tay 60 cặp + precision +
+      CI Wilson** (spec §9.12, không giao người viết metric).
 
 **Điều kiện xong:** hai bảng số + tầng nhóm nằm trong ticket, không còn mục "chưa kiểm / còn nợ" nào thuộc RQ4.
 
@@ -93,12 +98,19 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 
 ---
 
+## Khối 5 — Slide báo cáo (06/11, yêu cầu của chủ dự án)
+
+- [x] **K5-1** Bộ slide HTML + Tailwind trong **`slide/`**: `index.html` (23 slide, mở bằng `file://`, ←/→/Space, in ra 23 trang
+      960×540 pt) + `README.md` (bản đồ bằng chứng cho từng con số). Nội dung: 4 RQ giải thích bằng lời thường · kết quả · hạn
+      chế · **13 quyết định agent tự làm** (kèm cột “ai phải trả giá” và trích dẫn) · việc còn lại. Do agent riêng (`slides`,
+      pane `w5:p8`) làm; đã render kiểm 1440/1024/390. *Chưa commit — chờ commit K3 trước để deck không trích bằng chứng ngoài git.*
+
 ## Việc nhỏ đang treo
 
 - [x] Tick lại trạng thái `P6-04`/`P6-05` từ `needs-triage` → `done` (06/11/2026, chưa commit).
 - [ ] Kiểm chứng độc lập **P3-18** (việc của kiến trúc sư, ghi ở `p3-retrieval-seam/issues/18-…md:18`).
 - [ ] Duyệt dòng S3b "nón bảo hiểm" trong `docs/corpus/query_normalization.toml` (hoặc đưa câu đó vào dev set) — **chủ dự án**.
-- [ ] Push 19 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
+- [ ] Push 25 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
 - [ ] Xoá `reference/` (91 MB) trước khi public repo — **chủ dự án**.
 
 ## Đã chốt 06/11/2026 (chủ dự án)
@@ -110,3 +122,6 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 
 Thứ tự thực hiện từ đây: **K1-1 → K1-2 → K1-3** (không có code, chỉ ticket + chạy) song song được với **K2-1** (code P4-15,
 không cần GPU); sau đó **K2-3** (cần GPU + tiền) và **K3**; cuối cùng mới tới **K4**.
+
+**Cập nhật 06/11 cuối phiên:** K1 ✅ · K2 ✅ (RQ2 đóng) · K3-1/K3-3 ✅ (chờ QA độc lập) · K5-1 ✅ (slide, chưa commit). RQ1–RQ4
+**đều đã có số + bảng**; còn lại K3-2 (`--group`), chương (sau freeze) và 3 việc của chủ dự án.

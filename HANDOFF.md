@@ -133,7 +133,7 @@ còn chặn, gồm K1 (đường cong `--rerank-candidates`) và K2 (hàng RJ).
    P6-07 đã được duyệt ≈ $0,67 trên cơ sở số đó.
 2. **Dòng S3b "nón bảo hiểm → mũ bảo hiểm"** trong `docs/corpus/query_normalization.toml` vẫn chưa duyệt; nó đổi câu chữ mục S3b
    của chương RQ1 và/hoặc cần thêm câu vào dev set.
-3. **Push 19 commit** trên `main` (cộng việc chưa commit của phiên này) — chỉ push khi có lệnh.
+3. **Push 25 commit** trên `main` (cộng việc chưa commit của phiên này) — chỉ push khi có lệnh.
 4. **Purge `reference/`** (91 MB, có chuỗi giống key) trước khi public repo.
 5. **Kiểm chứng độc lập P3-18** vẫn chưa ai làm (`p3-retrieval-seam/issues/18-…md:18`).
 6. **Trigger cần quyết mới**: nếu lưới K1 cho thấy trục thời gian không dùng được (vd. độ trễ không đổi giữa các pool như
@@ -253,7 +253,7 @@ không đếm được hạ cấp rerank, B3 lỗi env bị nuốt thành "số 
 ⇒ PASS. Hash: `b2rj` `1aaa0d4d60463a63`, `rj` `447db17b6ca633a3` (mode `per_chunk`); mode `batch` sẽ là `6641849036d6118e` /
 `8dd7d48034967167`. 7 hash cũ của lưới đã công bố không đổi.
 
-Probe (chủ dự án duyệt, trần $0,05): smoke 1 câu `per_chunk` pool 10 chạy được, **không** lỗi schema/giới hạn 64k/32k: 10 request,
+Probe (chủ dự án duyệt **việc probe**; **trần $0,05 là SA tự nâng** từ mức < $0,005 ghi trong ticket 15): smoke 1 câu `per_chunk` pool 10 chạy được, **không** lỗi schema/giới hạn 64k/32k: 10 request,
 **$0,00025/câu**, `jev_ms` 1 177 ms, hạ cấp 0. Script `artifacts/p6-rj-probe/probe.py` (chỉ đọc, không sửa `src/`).
 
 **Hai việc cần chủ dự án biết (dev báo, SA chưa tự kiểm vì không đọc `.env`):**
@@ -337,3 +337,57 @@ MRR **+0,1420** p=0,000. RJ so **R1 cục bộ** → MRR **+0,0582** p=0,000, nD
 - Cổng vận hành "tỷ lệ hạ cấp < 1 %" của ADR-0026: 2/255 = 0,78 % sát ngưỡng, 7/255 = 2,7 % vượt ⇒ nếu nguyên nhân là timeout thì
   với `JEV_TIMEOUT_SECONDS=2` cổng này **không đạt ổn định**; muốn biết phải thêm `degraded_reason` vào `--out` rồi đo lại.
 - Tệp `.scratch/p4-answer-product/issues/15-…` (1 dòng policy 04/11 + 93 dòng kế hoạch) vẫn chờ quyết commit.
+
+### 06/11 — K3-1 (P7-02) xong: số phủ đích tham chiếu + trần cấu trúc; SA chốt luật "tổ tiên"
+
+`scripts/crossref_metrics.py` (+1 test, fixture) và script cắt tầng ở `artifacts/p6-rq4-theo-tang/`. Không GPU/API/tiền.
+
+**Số (A0, artifact đã commit):** mẫu số 3276 cặp `tham_chieu` đo được sau khi bỏ tự tham chiếu (7) và text đích < 40 ký tự (234);
+`phủ@tautology` **0** (định nghĩa paper cài lại để so), `phủ@200` = `phủ@full` = **21/3276 = 0,64 %** (loại-trùng 21/2916 = 0,72 %).
+`tautology = 0` vì text luật không ghi "§7"; nếu augment ghi "→ §{số}" như paper thì metric của họ = 100 % theo cấu trúc ⇒ **97,6 % của
+họ đo chính bộ augment của họ**, không đo mức bảo toàn tham chiếu của văn bản luật.
+
+**Quyết định của SA (grill lại được):** đo "chunk chứa provision nguồn" phải tính **cả tổ tiên** của nguồn, không chỉ nguồn + hậu duệ.
+Lý do cấu trúc, kiểm được: **1778**/3276 cặp không có chunk nào mang đúng `provision_id` của nguồn (1727 cặp mà cả **nhánh** không có
+chunk), vì chunker gán id cho nút **cha** — nguồn theo kind trên mẫu số 3276: **item 1349 · clause 419 · article 10** (đếm trên tập
+**thô** trước khi lọc là 1440 item · 454 clause — cùng hiện tượng, khác mẫu số; không lẫn hai mẫu số trong một câu). Đó là thuộc tính
+của artifact của mình, không phải của corpus. Thêm tổ tiên ⇒ đo được 3267/3276
+và phủ = **291/3276 = 8,9 %** (gấp ~14×). **Lưu ý chiều:** luật này làm con số của mình **cao hơn** (8,9 % so 0,64 %) tức **bất lợi hơn
+cho phê bình**, nên không phải chọn để có số đẹp. Báo cáo in **cả hai bảng** + nói rõ luật nào dùng làm số chính.
+Chunk-có-tham-chiếu: **569/3190 = 17,8 %** tái lập đúng số spec; chênh 1 chunk so cách bỏ tự tham chiếu (568) là do hai luật khác
+nhau, đã ghi.
+
+**Trần cấu trúc = 0 trên cả dev và gold-100** (count_tokens thật: dev max 185, gold max 230; p99 173/204) ⇒ **A2/A3 không bị chặn bởi
+trần 512**, nên mọi chênh lệch Recall ở RQ4 là do **cách cắt**, không do cắt cụt. Đây là bằng chứng mạnh cho chương RQ4.
+
+**K3-3 cắt theo tầng (không có số nào lệch ticket 04/05):** lợi thế của A3 ở N=10 tập trung ở **L1** (+0,3590 p=0,000) và
+**L4/compound** (+0,2750 p=0,000); ở tầng ngôn ngữ đời thường/LLM thì trong nhiễu. Ở **equal-token gần như biến mất** (chỉ còn
+L4/compound +0,1125 p=0,034, và A3 bị âm ở L3/llm-ref −0,1154 p=0,044) ⇒ củng cố kết luận "chunking thô không mất Recall" chứ
+**không** phải "nên đổi sang chunking thô". Tầng <20 câu chỉ báo mô tả: L1/llm-addr 6, L2/llm-addr 7, L3 19.
+
+**Còn nợ:** 60 cặp đọc tay + precision + CI Wilson (spec §9.12 giao **tester độc lập**, không giao người viết metric) — đã giao
+reviewer.
+
+### 06/11 cuối phiên — K3-1/K3-3 xong (chờ QA), deck `slide/` xong; provider 429 chặn QA
+
+**K3-1 (`scripts/crossref_metrics.py`)** — ba bảng + trần cấu trúc, số ở mục trước. Bổ sung sau khi reviewer (chưa chạy) sẽ phải kiểm:
+- Số chính `291/3276 = 8,9 %` (có tổ tiên) vs đối chiếu `21/3276 = 0,64 %`; `tautology = 0` trên dữ liệu thật; chunk-có-tham-chiếu
+  `569/3190 = 17,8 %` (569 đếm **chunk**, mẫu số 3190 = số chunk của A0, khớp `chunks.jsonl` 3190 dòng — SA đã kiểm, deck từng sửa sai
+  chỗ này rồi sửa lại).
+- **Trần cấu trúc = 0** trên cả dev (max 185) và gold (max 230) ⇒ phát biểu phải giới hạn phạm vi: đo trên **335 cặp dev + 135 cặp
+  gold**, không phải toàn kho.
+
+**K3-3 (cắt theo tầng)** — không số nào lệch ticket 04/05; A3 hơn ở L1/compound, equal-token gần như biến mất.
+
+**Deck `slide/`** (yêu cầu của chủ dự án): 23 slide, `index.html` + `README.md` (bản đồ bằng chứng), render kiểm 1440/1024/390, in 23
+trang 960×540 pt. Agent riêng `slides` (`w5:p8`) làm. **Hai lỗi của agent đã bị bắt bằng dữ liệu, không bằng lý lẽ:** (1) nói `3190` là
+"cặp (index,target)" — sai, `wc -l chunks.jsonl` = 3190 chunk; (2) tự "chỉnh đơn vị" theo hướng đó ⇒ phải bắt đổi lại. Deck ghi 13
+quyết định agent tự làm, mỗi mục có cột "ai phải trả giá" + trích dẫn.
+
+**Chặn QA:** reviewer (và một lần của slides agent) chết vì `429 prefill_cap_refused` của `opencode-go/deepseek-v4.1-flash`; chưa có
+`/tmp/k3-review.md` ⇒ **QA độc lập K3-1/K3-3 và phần đọc tay 60 cặp CHƯA LÀM**. Đã giao lại bằng envelope ngắn hơn (ít prefill hơn).
+
+**Lỗi của SA trong phiên (ghi để lần sau không lặp):** ba lần sai ở tầng *cách trình bày số* — (1) nói "rc=10 thì Recall bất biến"
+quá rộng (chỉ đúng với câu một phần; dev sửa); (2) trích mẫu số 1440/454 của tập thô khi đang báo trên 3276; (3) so RJ-vs-R2 bằng
+**trừ số tổng hợp** và **mượn p của phép so khác** (đã tính lại paired: R@10 +0,0471 [+0,0176;+0,0765] **p=0,002**, ghi vào ticket 07).
+Cả ba do agent khác bắt — QA độc lập có giá trị thật, không phải thủ tục.

@@ -305,3 +305,18 @@ không tách được + trong nhiễu** ⇒ **điểm gối là 20**, thêm ứn
 (tỷ lệ hạ cấp < 1 %) → **đạt ở cả 4 lượt hợp lệ**: 0/255 · 0/255 · 2/255 = **0,78 %** · 1/255 = 0,39 %; **không đạt** ở `rc20b`
 (7/255 = **2,7 %**) nên lượt đó bị loại — hàng rc=20 dùng `rc20` (degraded 0), `rc20c` chỉ dùng làm cặp độ ổn định. **#3** (hai lượt
 dev + trùng top-10) → **đạt**, mục 5. **#4** (lý do không chạy được) → không áp dụng.
+
+### 06/11/2026 — bổ sung của SA: `b2rj` vs `b2r2` (so cặp, mốc là RJ)
+
+Trước đó SA trình bày trong trao đổi một bảng "RJ vs R2" với Δ lấy bằng **trừ số tổng hợp** và **p lấy nhầm của phép so khác** (p của R2 so
+R1). Sai. Số đúng dưới đây chạy `scripts/compare_arms.py` với **mốc = `b2rj` rc=20**, paired bootstrap 1 000 mẫu, cùng 255 câu:
+
+| metric | `b2rj` rc=20 | `b2r2` rc=20 | Δ (RJ − R2) | CI 95 % | p |
+|---|---:|---:|---|---|---:|
+| Recall@5 | 0,5000 | 0,4118 | **+0,0882** | [+0,0471; +0,1275] | 0,000 |
+| Recall@10 | 0,5353 | 0,4882 | **+0,0471** | [+0,0176; +0,0765] | **0,002** |
+| MRR | 0,4569 | 0,3529 | **+0,1041** | [+0,0638; +0,1507] | 0,000 |
+| nDCG@10 | 0,4585 | 0,3696 | **+0,0890** | [+0,0587; +0,1242] | 0,000 |
+
+Δ thoạt nhìn gần giống bản sai (vì Δ từng câu ổn định) nhưng **p đúng là 0,002 cho Recall@10**, không phải 0,010. Đây vẫn là **so sánh hậu
+định** (không có trong đăng ký trước) — mọi bảng trích số này phải ghi nhãn đó.
