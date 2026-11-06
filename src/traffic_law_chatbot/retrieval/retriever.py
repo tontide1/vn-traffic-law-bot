@@ -34,6 +34,7 @@ from datetime import date
 from pathlib import Path
 
 from traffic_law_chatbot.corpus import build
+from traffic_law_chatbot.retrieval import rerank as R
 from traffic_law_chatbot.retrieval import startup
 from traffic_law_chatbot.retrieval.address_lookup import (
     AddressIndex,
@@ -485,8 +486,6 @@ def _rerank_backend(model_key: str, r2_weights: str):
     harness cũ); thiếu extra thì `ModelUnavailable` để bước hạ cấp, không lỗi.
     Monkeypatch `_RERANK_BACKEND` là seam thay bộ chấm giả (test không cần GPU).
     """
-    from traffic_law_chatbot.retrieval import rerank as R
-
     key = (model_key, r2_weights)
     if key not in _RERANK_BACKEND:
         with _GPU_LOCK:
@@ -508,19 +507,24 @@ def _rerank_backend(model_key: str, r2_weights: str):
 
 
 def _step_rerank(state: _Pipeline) -> None:
-    """Bước chấm lại của `b2r1`/`b2r2`: mỗi phần chấm pool hybrid riêng bằng text chunk.
+    """Bước chấm lại của `b2r1`/`b2r2`/`b2rj`: mỗi phần chấm pool hybrid riêng.
 
     Chấm đúng `chunk["text"]` (chuỗi trong tệp chunk), KHÔNG chấm text dòng
     provision. Mỗi phần chấm tới `config.rerank_pool` ứng viên của chính nó với
     câu của phần đó (ticket P3-17), rồi gộp theo hạn mức; chunk ngoài pool giữ
     nguyên phía sau, Bằng chứng vẫn đúng N. Chỉ sắp xếp lại ứng viên hybrid hiện
     có — chunk do bước cấu trúc chọn (S1/S3a/S2, ticket 13–17) không bị chấm lại.
-    Mọi lần chấm đi qua `_GPU_LOCK` chung với nhúng. Thiếu extra thì hạ cấp
-    (`degraded`), không lỗi. Một phần ⇒ y hệt chấm gộp cũ.
+    Model cục bộ (R1/R2) chấm trong `_GPU_LOCK`; RJ (Jev qua API, ticket P4-15)
+    gọi mạng nên **không** giữ khoá GPU. Thiếu extra/API lỗi (giao dịch) thì hạ cấp
+    (`degraded`), không ném; lỗi **cấu hình** của RJ (thiếu env/khoá/model) thì ném
+    ra ngoài — hạ cấp toàn lượt sẽ ra số của hybrid đội `config_hash` của RJ.
+    Một phần ⇒ y hệt chấm gộp cũ.
     """
-    from traffic_law_chatbot.retrieval import rerank as R
-
     model_key = state.config.rerank or "r1"
+    jev = model_key.split(":")[0] == "rj"
+    # Lỗi cấu hình phải ném **trước** `try`: trong `try` nó bị `except Exception` nuốt
+    # thành "rerank tắt" cho cả 255 câu (ticket P4-15 §5).
+    rj_cfg = R.rj_config() if jev else None
     # Chỉ chấm lại ứng viên **nội dung**: chunk do bước cấu trúc (S1/S3a/S2) chọn
     # giữ nguyên vị trí ở đầu danh sách (ADR-0018, ticket P3-13).
     structural = [item for item in state.candidates if item[1] in STRUCTURAL_STEPS]
@@ -530,17 +534,35 @@ def _step_rerank(state: _Pipeline) -> None:
     if not any(pools):
         state.steps["rerank"] = {"candidates": 0}
         return
+    # Câu nhiều phần chấm nhiều lượt: **cộng dồn** phí + `max(ms)` + giữ model/provider
+    # đầu tiên khác None, nếu không $/câu của chương RQ2 chỉ còn phí của phần cuối.
+    jev_meta: dict = {"mode": "", "noul_sha": "", "model": None, "provider": None,
+                      "cost_usd": None, "jev_ms": 0.0, "retries": 0}
     try:
-        bundle = _rerank_backend(model_key, state.config.r2_weights)
+        # `r2_weights` chỉ có nghĩa với R2; truyền cho R1/RJ chỉ làm lệch khoá cache.
+        weights = state.config.r2_weights if model_key == "r2" else ""
+        bundle = None if jev else _rerank_backend(model_key, weights)
         ordered_groups: list[list[tuple[dict, str]]] = []
         for part, pool in zip(state.query.parts, pools):
             if not pool:
                 ordered_groups.append([])
                 continue
-            with _GPU_LOCK:
-                scores = R.score_pairs(
-                    bundle, part, [chunk["text"] for chunk, _ in pool]
-                )
+            texts = [chunk["text"] for chunk, _ in pool]
+            if jev:
+                got = R.score_chunks_jev(part, texts, key=model_key, cfg=rj_cfg)
+                scores = got.scores
+                jev_meta["mode"] = got.mode
+                jev_meta["noul_sha"] = R.noul_sha()
+                jev_meta["model"] = jev_meta["model"] or got.model
+                jev_meta["provider"] = jev_meta["provider"] or got.provider
+                if got.cost_usd is not None:
+                    known = jev_meta["cost_usd"] or 0.0
+                    jev_meta["cost_usd"] = known + got.cost_usd
+                jev_meta["jev_ms"] = max(jev_meta["jev_ms"], got.ms)
+                jev_meta["retries"] += got.retries
+            else:
+                with _GPU_LOCK:
+                    scores = R.score_pairs(bundle, part, texts)
             order = R.reranked_order([c["chunk_id"] for c, _ in pool], scores)
             by_id = {c["chunk_id"]: (c, tag) for c, tag in pool}
             ordered_groups.append([by_id[cid] for cid in order])
@@ -551,9 +573,17 @@ def _step_rerank(state: _Pipeline) -> None:
         state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
         state.steps["rerank"] = {"candidates": 0, "degraded": True}
         return
-    except Exception as exc:  # noqa: BLE001 - OOM/lỗi tải file cũng hạ cấp, không ném
-        state.degraded_reason = f"rerank tắt ({type(exc).__name__}): giữ thứ tự cũ"
-        state.steps["rerank"] = {"candidates": 0, "degraded": True}
+    except Exception as exc:  # noqa: BLE001 - OOM/lỗi tải file/call API cũng hạ cấp, không ném
+        # `JevError` mang `.reason` (timeout/het_quota/loi) — cần phân biệt được lý do
+        # hạ cấp trong báo cáo lượt đo (ADR-0026), các lỗi khác thì ghi tên lớp.
+        ly_do = getattr(exc, "reason", "") or type(exc).__name__
+        state.degraded_reason = f"rerank tắt ({ly_do}): giữ thứ tự cũ"
+        info = {"candidates": 0, "degraded": True}
+        if jev:
+            # Số thử lại của **phần vừa hỏng** đi theo exception (không có `JevScores`),
+            # cộng với các phần trước đã chạy xong.
+            info["retries"] = jev_meta["retries"] + getattr(exc, "retries", 0)
+        state.steps["rerank"] = info
         return
     ranked = _merge_by_quota(
         ordered_groups, _part_quota(state.config, len(ordered_groups))
@@ -561,7 +591,14 @@ def _step_rerank(state: _Pipeline) -> None:
     in_pool = {c["chunk_id"] for c, _ in ranked}
     rest = [item for item in content if item[0]["chunk_id"] not in in_pool]
     state.candidates = structural + ranked + rest
-    state.steps["rerank"] = {"candidates": len(ranked), "model": model_key}
+    # Trace của R1/R2 giữ nguyên dạng cũ (`model` = khoá model cục bộ). Với RJ, `model`
+    # phải là model **API trả về** (AGENTS.md, cùng quy ước với `jev.decide`) nên khoá
+    # cấu hình đổi tên thành `model_key`.
+    info = {"candidates": len(ranked), "model": model_key}
+    if jev:
+        info["model_key"] = model_key
+        info |= jev_meta
+    state.steps["rerank"] = info
 
 
 def _group_by_part(
@@ -1378,6 +1415,20 @@ VARIANTS: dict[str, VariantConfig] = {
     ),
     "r1": VariantConfig(
         name="r1", steps=("bm25", "dense", "rrf", "rerank", "s1"), rerank="r1"
+    ),
+    # RJ (ticket P4-15, ADR-0026): rerank bằng Jev qua API. Giá trị `rerank` mang cả
+    # **cách gửi** và **băm câu hỏi Noul đóng băng** ⇒ đổi chữ Noul (hoặc cách gửi)
+    # là đổi `config_hash`; `b2rj` để so trực tiếp với `b2r1`/`b2r2`, `rj` thêm `s1`
+    # như `r1`/`r2`. Pool 20, N = 10 (ADR-0018).
+    "b2rj": VariantConfig(
+        name="b2rj",
+        steps=("bm25", "dense", "rrf", "rerank"),
+        rerank=R.rj_key(),
+    ),
+    "rj": VariantConfig(
+        name="rj",
+        steps=("bm25", "dense", "rrf", "rerank", "s1"),
+        rerank=R.rj_key(),
     ),
     "r2": VariantConfig(
         name="r2",

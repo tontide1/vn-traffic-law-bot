@@ -95,6 +95,15 @@ ambiguous = false
 note = "'Xe tải' là xe ô tô tải (nguyên văn ở 20 provision có id). Thuộc nhóm xe ô tô (CONTEXT 'Loại phương tiện')."
 
 [[rows]]
+surface = "nón bảo hiểm"
+legal = "mũ bảo hiểm"
+group = "zero_hit"
+sources = ["168/2024/NĐ-CP:Điều7.Khoản2.Điểmh", "168/2024/NĐ-CP:Điều7.Khoản2.Điểmi", "55/VBHN-VPQH@2026-03-23:Điều33.Khoản2", "151/2024/NĐ-CP:Điều4.Khoản3.Điểmc"]
+status = "đã duyệt"
+ambiguous = false
+note = "'Nón bảo hiểm' là cách gọi miền Nam của 'mũ bảo hiểm': 0 provision có id chứa 'nón bảo hiểm', 11 provision chứa 'mũ bảo hiểm' (168/2024 5, 151/2024 3, 55/VBHN-VPQH 3) — khác từ vựng thuần, không đổi nghĩa và không kéo loại phương tiện khác. Chủ dự án duyệt 06/11/2026. Dòng `b2s3b` đo trước ngày này không có hiệu lực của dòng này, không so với lượt chạy sau."
+
+[[rows]]
 surface = "xe đạp điện"
 legal = "xe đạp máy"
 group = "loai_xe"
