@@ -68,22 +68,22 @@ một văn bản lớn < 70%.
 
 **Tiêu chí:**
 
-- [ ] Chạy trên artifact A0, in bảng: số cặp hợp lệ, số cặp bị bỏ (text ngắn / text đích không duy nhất), tỉ lệ phủ đích
+- [x] Chạy trên artifact A0, in bảng: số cặp hợp lệ, số cặp bị bỏ (text ngắn / text đích không duy nhất), tỉ lệ phủ đích
       **có** và **không** tính nhóm không-duy-nhất; mẫu số ghi rõ ràng
-- [ ] Số chunk có tham chiếu đo lại khớp **569/3.190 (17,8%)** theo luật strict — ticket này là **chủ** con số đó; số `624`
+- [x] Số chunk có tham chiếu đo lại khớp **569/3.190 (17,8%)** theo luật strict — ticket này là **chủ** con số đó; số `624`
       trong spec là số chép tay không tái lập được (SA 04/11/2026), in lại kèm định nghĩa và ghi chú đính chính
-- [ ] Bảng B trên 6 tệp dev: % gold provision > 512 / > 768 / > 1024 token, kèm p50/p90/p99
-- [ ] 60 cặp đọc tay đã xem; precision + CI Wilson 95% + precision từng văn bản lớn ghi vào Comments, kèm kết luận
+- [x] Bảng B trên 6 tệp dev: % gold provision > 512 / > 768 / > 1024 token, kèm p50/p90/p99
+- [x] 60 cặp đọc tay đã xem (reviewer độc lập, 06/11/2026); precision + CI Wilson 95% + precision từng văn bản lớn ghi vào Comments, kèm kết luận
       qua/không qua ngưỡng 85% (văn bản lớn 70%)
-- [ ] Test: một fixture nhỏ khẳng định (a) cặp có text đích trong chunk ⇒ tính là phủ; (b) cặp text đích xuất hiện
+- [x] Test: một fixture nhỏ khẳng định (a) cặp có text đích trong chunk ⇒ tính là phủ; (b) cặp text đích xuất hiện
       **trong chunk khác** (provision đích nằm cùng văn bản nhưng khác chunk) ⇒ **không** tính; (c) cặp bị bỏ khi text
       < 40 ký tự
 - [x] `ruff check` sạch (`uv run ruff check src tests scripts` — All checks passed)
-- [x] Script + hai bảng đã chạy, số ở Comments 06/11/2026; **60 cặp đọc tay** còn chờ QA độc lập (script có `--sample 60`)
+- [x] Script + hai bảng đã chạy, số ở Comments 06/11/2026; QA độc lập xong 06/11/2026 (4/4 PASS, 0 số lệch, 60 cặp 0 sai)
 
 **Chạy trên:** cả hai máy (thuần Python, đọc artifact đã commit).
 
-**Status:** ready-for-human (luật tổ tiên **đã chốt** 06/11/2026, số ở Comments; chờ reviewer đọc 60 cặp + SA commit)
+**Status:** done (06/11/2026 — QA độc lập: **4/4 PASS**, **0 số lệch**, 60 cặp đọc tay **0 sai**; luật tổ tiên đã chốt; chờ SA commit)
 
 ## Comments
 
@@ -161,6 +161,28 @@ số nào mà không có script tái lập").
 **cách cắt**, không phải do "gold không vừa cửa sổ". Mẫu số đếm **theo provision** (mỗi gold tuple một lần); gold không tìm
 thấy provision: **0**. `devset-v1-bo-sung.jsonl` (1 dòng) không nằm trong 6 tệp dev — đúng danh sách RQ4 dùng.
 
+### Ngữ nghĩa `origin=noi_dung_sua_doi` — consumer phải lọc trước khi tin `span`/`start`
+
+Reviewer phát hiện trong 60 cặp đọc tay (06/11/2026): **11/60 cặp (18 %)** có `span` nằm trong **văn bản được sửa đổi** mà
+artifact **không lưu** — **8/11** trong số đó có `start > len(provision.text)` của nguồn. Tệ hơn, `resolution` vẫn ghi
+`cung_van_ban`/`tuong_doi` trong khi `target_doc` là văn bản **bị sửa** ⇒ **`resolution` KHÔNG đọc được là "cùng văn bản"** cho
+nhóm này.
+
+**Luật dùng:** consumer phải lọc `origin` **trước** khi tin `span`/`start`/`resolution`; nhóm `origin = noi_dung_sua_doi` có
+`span` thuộc **bản đã sửa**, không nằm trong `provision.text` của nguồn. Metric A của ticket này **không** dùng `span` (nó kiểm
+text đích trong chunk) nên số A không bị ảnh hưởng; nhưng bất kỳ ai cắt theo offset phải xử lý nhóm này trước.
+
+### Mẫu 60 cặp đo cái gì (và precision đã có)
+
+`sample_pairs()` lấy **toàn bộ** quan hệ `level=provision` (không lọc `index`, không lọc ≥ 40 ký tự) ⇒ mẫu 60 cặp đo chất
+lượng **`relations.jsonl`**, đúng cổng §9.7, **không** phải precision của **291 hit** metric phủ đích. Không cần mẫu thứ hai: phía
+hit đã đóng bằng chứng minh — **291/291** hit có chunk chứa **nguyên văn** text nguồn, và đối chứng toàn bộ **3276/3276** cặp
+khớp định nghĩa (reviewer kiểm, 06/11/2026).
+
+**Kết quả reviewer (việc của họ, đã xong):** **60/60 cặp đúng, precision 100 %, Wilson 95 % [94,0 %; 100,0 %]** — qua ngưỡng
+85 %; phân bố nguồn gốc: **47** `binh_thuong` · **11** `noi_dung_sua_doi` · **2** span chỉ có trong chunk
+(`73/2024/TT-BCA`, `72/2024/TT-BCA`).
+
 ### Còn lại / chưa làm
 
 - **60 cặp đọc tay + precision + CI Wilson: KHÔNG phải việc của người viết metric** (spec §9.12) — SA đã giao **reviewer**
@@ -175,4 +197,4 @@ thấy provision: **0**. `devset-v1-bo-sung.jsonl` (1 dòng) không nằm trong 
 **trong** chunk nguồn ⇒ tính; text đích ở chunk **khác** ⇒ không tính; cặp text đích < 40 ký tự ⇒ loại khỏi mẫu số (và tự
 tham chiếu cũng bị loại). `ruff check src tests scripts` sạch.
 
-**Status:** ready-for-human (script + hai bảng xong; chờ QA đọc 60 cặp và SA chốt luật "có tính tổ tiên hay không")
+**Trạng thái ở mục Comments này:** script + hai bảng xong 06/11/2026; QA độc lập 4/4 PASS, 0 số lệch, 60 cặp 0 sai. Nhãn triage duy nhất của ticket nằm ở `Status` đầu tệp (done).

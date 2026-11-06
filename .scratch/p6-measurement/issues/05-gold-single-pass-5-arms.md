@@ -162,9 +162,19 @@ báo mô tả: L1/llm-addr 6, L2/llm-addr 7, L3 19).
 
 ### 06/11/2026 — cắt số theo tầng
 
-Trả nợ dòng cuối ("chưa phân tích theo tầng"). Script: `artifacts/p6-rq4-theo-tang/phan-tich.py` (gitignored, chỉ **đọc**
-`artifacts/p6-rq4/*-n10.json` + `*-eq.json`; không chạy lại lượt nào, không GPU, không API). Kết quả đầy đủ:
-`artifacts/p6-rq4-theo-tang/ket-qua.txt` + `.json`; máy Omarchy `omarchyPC`, 06/11/2026.
+Trả nợ dòng cuối ("chưa phân tích theo tầng"). Script **tái lập được từ repo**: **`scripts/rq4_by_tier.py`** (mới
+06/11/2026, `--help`/`--artifacts`/`--out`/`--min-questions`/`--samples`) — chỉ **đọc** JSON của
+`scripts/eval_retrieval.py --out`, không chạy lại lượt nào, không GPU, không API. Bản đầu nằm ở
+`artifacts/p6-rq4-theo-tang/phan-tich.py` nhưng **`artifacts/` bị gitignore** (`.gitignore:22`) nên bản đó không vào repo —
+logic đã chuyển hẳn sang `scripts/`. Máy Omarchy `omarchyPC`, 06/11/2026.
+
+```bash
+uv run python scripts/rq4_by_tier.py --artifacts artifacts/p6-rq4 --out artifacts/p6-rq4-theo-tang/ket-qua.json
+```
+
+**Phạm vi tái lập:** script chạy được ngay từ repo, nhưng **đầu vào thì không**: `a0..a3b-{n10,eq}.json` là output đo, nằm trong
+`artifacts/p6-rq4/` (gitignored). Ai muốn tái lập phải có 10 tệp đó (đường dẫn in ở dòng "- `a0`: … tệp …"). Đã đối chiếu
+**từng ô**: output `scripts/rq4_by_tier.py` khớp **98/98 dòng bảng** với `artifacts/p6-rq4-theo-tang/ket-qua.txt` (diff rỗng).
 
 **Metric:** `n10` = `recall@10` (mọi arm cùng N=10). `eq` = `recall@<k_arm>` — **A0 `recall@12` · A1 `recall@7` · A2/A3/A3b
 `recall@5`** (ghi rõ vì equal-token cho mỗi arm một k khác nhau, **không** đọc như R@10). Δ so A0 = paired bootstrap 1 000

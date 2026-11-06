@@ -1,2 +1,3 @@
 {"corpus": "test", "chunk_id": "d:Điều1", "provision_id": "d:Điều1", "doc_id": "d", "kind": "article", "part": null, "text": "Điều 1. Dẫn chiếu Điều 2 và Điều 3 và Điều 4.\nĐiều 2. Nội dung đích thật sự nằm trong chunk của nguồn, dài hơn bốn mươi ký tự."}
 {"corpus": "test", "chunk_id": "d:Điều9", "provision_id": "d:Điều9", "doc_id": "d", "kind": "article", "part": null, "text": "Điều 9. Chỗ khác.\nĐiều 3. Nội dung này nằm ở chunk KHÁC nên không được tính là phủ đích."}
+{"corpus": "test", "chunk_id": "d:Điều5", "provision_id": "d:Điều5", "doc_id": "d", "kind": "article", "part": null, "text": "Điều 5. Dẫn chiếu Điều 6.\n1. Khoản một.\na) Điểm a.\nĐiều 6. Nội dung đích của cặp tổ tiên, dài hơn bốn mươi ký tự để không bị loại."}
