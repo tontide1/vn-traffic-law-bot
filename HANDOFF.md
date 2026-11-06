@@ -458,3 +458,20 @@ phải nói mỗi chỉ số **đo gì và để làm gì** (Recall, MRR, nDCG, 
 cùng số token, tầng câu hỏi). Đánh lại số trang toàn deck 23 → **24** bằng script; slide kết quả 11–15 thêm "chỉ số: slide
 04" ở chân. Kiểm bằng render thật: 0 tràn ở 1440/1024/390, in ra đúng 24 trang 960×540 pt. Slide 24 đổi thành **ba câu chờ
 quyết đã có đáp án** (kèm lý do `timeout` đo được).
+
+### K3-2 xong (06/11 đêm) — cờ `--group`, QA độc lập 7/7 PASS, commit `06fd8c3`
+
+Việc đo **cuối cùng** của RQ4 đã đóng. Luật chia nhóm theo gold (`ref` = một gold provision có `tham_chiếu` đi ra):
+**ref 105/256 (41 %)**, plain 151, **46 câu gold lẫn**; trong mẫu số còn ref 104 vì `devset-v1-llm-addr:4` là
+`excluded_unretrievable` (gold của nó đúng là nguồn tham chiếu). Bất biến `all` khớp **bit-for-bit**
+`artifacts/p6-pool/b2-pool20.json` (0,3725 / 0,4667 / 0,3149 / 0,3402) — reviewer kiểm 0/2550 ô per_question lệch.
+
+Số mới đáng dùng cho chương RQ4: câu `ref` **dễ hơn** cho `b2` (R@10 0,5240 so 0,4272; MRR 0,4329 so 0,2337), nhưng `ref` **không
+đồng nhất**: tầng llm/llm-ref ≈ 0,67-0,77 R@10, còn L4/compound **0,09**, L1 **0,29**. Với `b2s1`, Δ R@10 ref +0,2212 vs plain
++0,2483 — **CI chồng lấn** ⇒ chưa có bằng chứng S1 nghiêng về nhóm tham chiếu.
+
+**Hai lỗi tên trong chính ticket 03 đã sửa:** `--variant b2,s1` là biến thể `s1` **trần** (`retriever.py:1404`, R@10 0,3137) chứ
+không phải arm RQ1 `b2s1` (`:1405`, R@10 0,7039); và baseline phải nằm trong `--variant` thì harness mới in Δ
+(`results.get(args.baseline)` = None ⇒ im lặng). SA đã sai 2 lần trong việc này (ghim số `b2` thành số của `b2r1`; trừ số đã làm
+tròn để ra +0,2372 thay vì +0,2373) — dev bắt cả hai. Nợ kỹ thuật 5 mục ghi ở cuối ticket 03, trong đó mục 5
+(`--baseline` ngoài `--variant` ⇒ Δ im lặng) **chờ chủ dự án quyết** có thêm guard hay không.

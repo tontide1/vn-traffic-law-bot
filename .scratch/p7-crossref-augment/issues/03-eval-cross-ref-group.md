@@ -200,3 +200,19 @@ mixed), `test_in_canh_bao_khong_du_power_khi_nhom_duoi_100` (2 câu giả ⇒ c�
 - Không tự đổi luật chia nhóm; không lọc `level`/`self-reference` khác luật đã chốt (`kind=tham_chieu`, hai đầu khác rỗng
   — mọi `tham_chieu` trong tệp đều `level=provision` nên luật không khác gì khi thêm điều kiện đó).
 - Không thêm `--group` vào `scripts/rq4_by_tier.py` hay `compare_arms.py`.
+
+## Nợ kỹ thuật sau QA độc lập (`06fd8c3`, 7/7 PASS)
+
+Reviewer soát độc lập, phán **sẵn sàng commit**, và nêu 4 nit **không chặn**. Ghi lại để không mất, chưa sửa:
+
+1. **Δ theo nhóm hardcode 4 metric** (`_print_groups`, dòng in Δ): vẫn dùng `recall@5/10, mrr, ndcg@10` trong khi dòng điểm dùng `ks`
+   ⇒ chạy `--k 3,10` thì bảng điểm có `recall@3` nhưng **lặng lẽ không có Δ cho recall@3**. Sửa 1 dòng thành
+   `*[f"recall@{k}" for k in ks]`. Cùng pattern đã có sẵn ở `_print_metrics` từ trước nên chưa gấp.
+2. **Câu không có nhãn rơi vào `plain`** (`by_group.setdefault(groups.get(qid, "plain"))`): hôm nay an toàn vì nhãn dựng từ đúng
+   danh sách `questions`, nhưng nếu sau này chia nhóm từ nguồn khác thì sai im lặng.
+3. **`mixed`/nhãn đếm trên gold ĐÃ NẠP**, trước `--drop-gold` và trước `excluded_unretrievable` ⇒ với bảng RQ4 (dùng `--drop-gold`),
+   dòng "46 câu gold lẫn" và số ref là của **tập đã nạp**, không phải mẫu số của lượt. Không sai, nhưng phải nói khi trích.
+4. **Cảnh báo power lặp theo từng biến thể** (3 arm × nhóm ⇒ 9 dòng), chỉ phiền mắt.
+5. **`--baseline` không nằm trong `--variant` ⇒ Δ im lặng mất** (`results.get(args.baseline)` = None, không lỗi, không cảnh báo).
+   Đây là cái đã cắn hai lần trong một buổi (lệnh mẫu của ticket + lệnh của SA). Đề xuất `SystemExit` khi baseline không được chạy —
+   **chưa làm, chờ chủ dự án quyết**.

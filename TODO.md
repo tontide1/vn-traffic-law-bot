@@ -76,9 +76,17 @@ Cả ba việc **không cần GPU, không tốn tiền**. Chỉ **K3-3** nằm t
       Nguồn: ticket 05 §Comments "cắt số theo tầng". Tầng <20 câu (L1/llm-addr 6 · L2/llm-addr 7 · L3 19) chỉ báo mô tả.
       **Tái lập:** `scripts/rq4_by_tier.py` (commit `0852ec9`) in đúng 112/112 dòng bảng của `ket-qua.txt`; trước đó logic nằm
       trong `artifacts/` (gitignored) nên không tái lập được từ repo.
-- [ ] **K3-2** **P7-03** cờ `--group` (`ref`/`plain`) cho `scripts/eval_retrieval.py` + lượt baseline nhóm `ref` trên dev.
-      Nguồn: `.scratch/p7-crossref-augment/issues/03-eval-cross-ref-group.md`. **Để sau K3-1** vì phải sửa `eval_retrieval.py`
-      (harness vừa sinh số đã công bố) — làm thành một commit riêng.
+- [x] **K3-2** **P7-03** cờ `--group` (`ref`/`plain`) + lượt baseline nhóm — commit `06fd8c3`, QA độc lập 7/7 PASS.
+      Luật: `ref` khi một gold provision có `tham_chieu` đi ra trong `relations.jsonl` (hai đầu khác rỗng) ⇒ **ref 105/256 (41 %)**,
+      plain 151, **46 câu gold lẫn** (vào ref); trong mẫu số còn ref 104 vì `devset-v1-llm-addr:4` bị loại là
+      `excluded_unretrievable` (gold của nó đúng là nguồn `tham_chieu`).
+      Số `b2` (hash `da7cd78817744376`): ref n=104 **R@5 0,4135 · R@10 0,5240 · MRR 0,4329**; plain n=151 **0,3444 · 0,4272 · 0,2337**;
+      all 0,3725/0,4667/0,3149 — **khớp bit-for-bit `artifacts/p6-pool/b2-pool20.json`** (đúng bất biến của ticket).
+      Số `b2s1` (hash `29a849f0636ab4dd`): Δ R@10 **ref +0,2212** vs **plain +0,2483**, Δ R@5 +0,2596 vs +0,2682 ⇒ **CI chồng lấn,
+      chưa có bằng chứng S1 nghiêng về nhóm ref** (all +0,2647/+0,2373/+0,3214/+0,2803 khớp `bang.md` hàng S1).
+      Bài học ghi luôn: câu `ref` **dễ hơn** cho b2 (+9,7 điểm R@10, MRR gần gấp đôi), nhưng `ref` không đồng nhất — tầng
+      llm/llm-ref ≈ 0,67-0,77 R@10 còn L4/compound **0,09**, L1 **0,29**.
+      Nguồn: `.scratch/p7-crossref-augment/issues/03-eval-cross-ref-group.md` (Comments + bảng chéo `ref × tier`).
 **Điều kiện xong:** hai bảng số + tầng nhóm nằm trong ticket, không còn mục "chưa kiểm / còn nợ" nào thuộc RQ4.
 
 ## Khối 4 — Chương RQ1 / RQ2 / RQ4 (sau freeze, không thuộc định nghĩa xong RQ)
@@ -130,4 +138,4 @@ Thứ tự thực hiện từ đây: **K1-1 → K1-2 → K1-3** (không có code
 không cần GPU); sau đó **K2-3** (cần GPU + tiền) và **K3**; cuối cùng mới tới **K4**.
 
 **Cập nhật 06/11 cuối phiên:** K1 ✅ · K2 ✅ (RQ2 đóng) · K3-1/K3-3 ✅ (chờ QA độc lập) · K5-1 ✅ (slide, chưa commit). RQ1–RQ4
-**đều đã có số + bảng**; còn lại K3-2 (`--group`), chương (sau freeze) và 3 việc của chủ dự án.
+**đều đã có số + bảng**; K3-2 (`--group`) **xong 06/11** (`06fd8c3`); còn lại **chương** (sau freeze), **P6-09** (bảng 8 nhóm, cần chủ dự án duyệt nhãn) và các việc của chủ dự án.
