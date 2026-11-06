@@ -157,4 +157,75 @@ trích dẫn và hiện nguyên văn trong panel (ADR-0012, ADR-0021).
 
 **Chưa kiểm / còn nợ:** không có lần chạy gold thứ hai nào (kiểm bằng `artifacts/p6-rq4/gold-*.json` — 10 tệp, mỗi tổ hợp
 arm×ngân sách một tệp; `.log` tương ứng); chưa đo `money_kept` riêng trên gold (điều kiện đó tính trên artifact, đã có ở
-ticket 04); chưa phân tích theo tầng (`tiers` có trong JSON, cắt số theo tầng chưa làm).
+ticket 04); ~~chưa phân tích theo tầng~~ ⇒ **đã làm 06/11/2026** (mục "cắt số theo tầng" cuối tệp; 3 tầng < 20 câu nên chỉ
+báo mô tả: L1/llm-addr 6, L2/llm-addr 7, L3 19).
+
+### 06/11/2026 — cắt số theo tầng
+
+Trả nợ dòng cuối ("chưa phân tích theo tầng"). Script: `artifacts/p6-rq4-theo-tang/phan-tich.py` (gitignored, chỉ **đọc**
+`artifacts/p6-rq4/*-n10.json` + `*-eq.json`; không chạy lại lượt nào, không GPU, không API). Kết quả đầy đủ:
+`artifacts/p6-rq4-theo-tang/ket-qua.txt` + `.json`; máy Omarchy `omarchyPC`, 06/11/2026.
+
+**Metric:** `n10` = `recall@10` (mọi arm cùng N=10). `eq` = `recall@<k_arm>` — **A0 `recall@12` · A1 `recall@7` · A2/A3/A3b
+`recall@5`** (ghi rõ vì equal-token cho mỗi arm một k khác nhau, **không** đọc như R@10). Δ so A0 = paired bootstrap 1 000
+mẫu, resample **câu trong tầng**, chỉ in khi tầng ≥ **20** câu **và** hai arm có mặt ở mọi câu; tầng nhỏ hơn ⇒ chỉ báo mô tả
+("không đủ lực"). Mẫu số từng tầng: L1 39 · L1/llm-addr **6** · L2 31 · L2/colloquial 36 · L2/llm 38 · L2/llm-addr **7** ·
+L3 **19** · L3/llm-ref 39 · L4/compound 40 (tổng 255).
+
+**Đối chiếu số đã công bố:** trung bình toàn bộ tự tính từ `per_question` khớp **10/10** giá trị `results` trong tệp, và khớp
+bảng dev của ticket 04 (A0 0,4667 · A1 0,5216 · A2 0,4608 · A3 0,6216 · A3b 0,6059) ⇒ không có số nào lệch.
+
+**N=10 — R@10 theo tầng**
+
+| tầng | n | A0 | A1 | A2 | A3 | A3b |
+|---|---:|---:|---:|---:|---:|---:|
+| L1 | 39 | 0,2564 | 0,3590 | 0,0769 | **0,6154** | 0,5641 |
+| L1/llm-addr | 6 | 0,6667 | 0,6667 | 0,8333 | 1,0000 | 1,0000 |
+| L2 | 31 | 0,1935 | 0,3548 | 0,3548 | **0,5484** | 0,4839 |
+| L2/colloquial | 36 | **0,6389** | 0,6667 | 0,5833 | 0,5556 | 0,6389 |
+| L2/llm | 38 | 0,6579 | 0,6316 | 0,6579 | 0,6316 | **0,6842** |
+| L2/llm-addr | 7 | 1,0000 | 1,0000 | 1,0000 | 1,0000 | 1,0000 |
+| L3 | 19 | 0,4737 | 0,5789 | 0,5263 | **0,7368** | 0,5789 |
+| L3/llm-ref | 39 | 0,7692 | 0,7821 | 0,7949 | 0,7821 | **0,8077** |
+| L4/compound | 40 | 0,1250 | 0,1875 | 0,1125 | **0,4000** | 0,3250 |
+
+Δ so A0 (chỉ tầng đủ lực): **L1** A3 **+0,3590** [+0,2051, +0,5128] p=0,000 · A3b +0,3077 [+0,1282, +0,4615] p=0,000 · A2
+**−0,1795** [−0,3333, −0,0256] p=0,018 · A1 +0,1026 trong nhiễu. **L2** A3 +0,3548 [+0,1935, +0,5484] p=0,000 · A1/A2
++0,1613 p=0,006 · A3b +0,2903 p=0,000. **L2/colloquial** mọi Δ trong nhiễu (A3 −0,0833 p=0,230). **L2/llm** mọi Δ trong
+nhiễu. **L3/llm-ref** mọi Δ trong nhiễu (lớn nhất A3b +0,0385 p=0,358). **L4/compound** A3 **+0,2750** [+0,1750, +0,3875]
+p=0,000 · A3b **+0,2000** [+0,1000, +0,3125] p=0,000 · A1 +0,0625 p=0,014 · A2 trong nhiễu.
+
+**Equal-token — R@`k_arm` theo tầng**
+
+| tầng | n | A0 (k=12) | A1 (k=7) | A2 (k=5) | A3 (k=5) | A3b (k=5) |
+|---|---:|---:|---:|---:|---:|---:|
+| L1 | 39 | 0,3333 | 0,2821 | 0,0513 | **0,4615** | 0,3590 |
+| L2 | 31 | 0,2258 | 0,2258 | 0,1935 | **0,3548** | 0,3226 |
+| L2/colloquial | 36 | **0,6667** | 0,6389 | 0,5000 | 0,5278 | 0,5000 |
+| L2/llm | 38 | **0,6842** | 0,6053 | 0,5526 | 0,5526 | 0,5526 |
+| L3/llm-ref | 39 | **0,7949** | 0,7564 | 0,7179 | 0,6795 | 0,7051 |
+| L4/compound | 40 | 0,1500 | 0,1625 | 0,0375 | **0,2625** | 0,1625 |
+| L1/llm-addr | 6 | 0,6667 | 0,6667 | 0,5000 | 0,8333 | 1,0000 |
+| L2/llm-addr | 7 | 1,0000 | 1,0000 | 1,0000 | 1,0000 | 1,0000 |
+| L3 | 19 | 0,4737 | 0,5263 | 0,1579 | 0,4211 | 0,3158 |
+
+Δ so A0: **L1** A2 **−0,2821** [−0,4359, −0,1538] p=0,000 · A3 +0,1282 p=0,118 (trong nhiễu). **L2** A3 +0,1290 p=0,144 ·
+A3b +0,0968 p=0,082 (đều trong nhiễu). **L2/colloquial** A2 **−0,1667** [−0,3056, −0,0278] p=0,020 · A3b **−0,1667**
+p=0,038 · A3 −0,1389 p=0,070. **L2/llm** A2 **−0,1316** [−0,2368, −0,0263] p=0,016 · A3/A3b −0,1316 p=0,070/0,084.
+**L3/llm-ref** A3 **−0,1154** [−0,2308, −0,0128] p=0,044 · A1/A2/A3b trong nhiễu. **L4/compound** A3 **+0,1125** [+0,0125,
++0,2125] p=0,034 · A2 **−0,1125** [−0,2125, −0,0250] p=0,012 · A1/A3b trong nhiễu.
+
+**Nhận xét (ngắn, không thay kết luận của ticket):**
+1. Lợi thế N=10 của A3 **tập trung ở L1** (+0,3590) và **L4/compound** (+0,2750) — đúng hai tầng "gold là Điều/Khoản lớn
+   hoặc nhiều phần"; các tầng còn lại hoặc trong nhiễu (L2/colloquial, L2/llm, L3/llm-ref) hoặc A3 **thua** nhẹ (L2/colloquial
+   −0,0833, không ý nghĩa).
+2. Ở **equal-token**, lợi thế đó gần như **biến mất**: chỉ còn L4/compound +0,1125 (p=0,034), còn L3/llm-ref **−0,1154**
+   (p=0,044) và L2/colloquial −0,1389 (p=0,070) ⇒ đọc "A3 thắng" phải kèm điều kiện **ngân sách N=10**, không phải "chunk
+   thô tốt hơn" nói chung. Đây là bằng chứng theo tầng cho cảnh báo sẵn có ở ticket 04 ("chunking thô không mất Recall",
+   **không** phải "nên đổi sang chunking thô").
+3. A2 hỏng ở **L1** ở **cả hai** ngân sách (−0,1795 N=10; −0,2821 eq, p=0,000). **Không** phải vì gold quá dài: bảng trần
+   cấu trúc P7-02 đo được **0/335** provision gold dev vượt 512 token (p99 = 173) ⇒ trần không chặn; nguyên nhân là **cách
+   cắt** (A2 = cửa sổ 512 token / overlap 50, `ticket 02:24`) làm rời đơn vị Điều–Khoản ở tầng L1. Giữ nguyên nhận định của
+   ticket 04, không thêm kết luận mới.
+4. **Không đủ lực, chỉ báo mô tả:** L1/llm-addr (6 câu), L2/llm-addr (7 câu), L3 (19 câu). Cả ba tầng đều < 20 câu ⇒ **không**
+   in Δ/CI; riêng L3 có 19 câu nên *suýt* đủ — nếu cần kết luận cho L3 thì phải tăng cỡ mẫu, không đọc CI của 19 câu.

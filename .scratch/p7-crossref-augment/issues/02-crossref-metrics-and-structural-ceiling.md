@@ -78,8 +78,101 @@ một văn bản lớn < 70%.
 - [ ] Test: một fixture nhỏ khẳng định (a) cặp có text đích trong chunk ⇒ tính là phủ; (b) cặp text đích xuất hiện
       **trong chunk khác** (provision đích nằm cùng văn bản nhưng khác chunk) ⇒ **không** tính; (c) cặp bị bỏ khi text
       < 40 ký tự
-- [ ] `ruff check` sạch
+- [x] `ruff check` sạch (`uv run ruff check src tests scripts` — All checks passed)
+- [x] Script + hai bảng đã chạy, số ở Comments 06/11/2026; **60 cặp đọc tay** còn chờ QA độc lập (script có `--sample 60`)
 
 **Chạy trên:** cả hai máy (thuần Python, đọc artifact đã commit).
 
-**Status:** ready-for-agent
+**Status:** ready-for-human (luật tổ tiên **đã chốt** 06/11/2026, số ở Comments; chờ reviewer đọc 60 cặp + SA commit)
+
+## Comments
+
+### 06/11/2026 — script + hai bảng (K3-1)
+
+**Máy:** Omarchy (Arch) `omarchyPC` · **ngày:** 06/11/2026 · **corpus:** `2026-10-08@bfc575b04422` (artifact A0 đã commit) ·
+thuần Python: không Qdrant, không GPU, không gọi API.
+
+```bash
+uv run python scripts/crossref_metrics.py            # in bảng, ghi artifacts/p7/crossref-metrics.json
+uv run python scripts/crossref_metrics.py --sample 60  # in 60 cặp để QA đọc tay (không vào số)
+uv run pytest tests/test_crossref_metrics.py -q        # 3 luật đếm, fixture nhỏ
+```
+
+### A. Phủ đích tham chiếu
+
+Đường đếm: `tham_chieu` mức provision **3517** → cả hai đầu tồn tại + còn `index` **3517** → bỏ tự tham chiếu **7** → bỏ cặp
+có text đích < 40 ký tự **234** ⇒ **mẫu số 3276**; trong đó **360** cặp có text đích **không duy nhất** trong corpus (bẫy
+NĐ 168: nhiều Điểm khác Điều nhưng text giống hệt) ⇒ **mẫu số loại-trùng 2916**. Số chính đọc ở cột **loại-trùng** (chốt SA
+04/11 §9.6); cột đầy đủ in kèm để thấy phép loại bỏ ảnh hưởng bao nhiêu.
+
+**SỐ CHÍNH — nguồn = chính nó + hậu duệ + tổ tiên** (chunk nào **thật sự chứa** text provision nguồn; chốt SA 06/11/2026:
+chunker gán `provision_id` cho nút **cha**, nên luật chỉ-hậu-duệ đo thuộc tính của artifact của mình chứ không đo cái mình muốn
+đo — và chiều thay đổi **bất lợi** cho phê bình, không phải chọn để có số đẹp):
+
+| cột | mẫu số đầy đủ 3276 | rate | **loại** không-duy-nhất 2916 | rate |
+|---|---:|---:|---:|---:|
+| `phủ@tautology` — **định nghĩa của paper, cài lại để so** | 0 | 0,0000 | 0 | 0,0000 |
+| **`phủ@200`** — tiền tố 200 ký tự của text đích | **291** | **0,0888** | **259** | **0,0888** |
+| **`phủ@full`** — nguyên văn text đích | **291** | **0,0888** | **259** | **0,0888** |
+
+**ĐỐI CHIẾU — nguồn = chính nó + hậu duệ** (đúng chữ ticket 02 trước khi sửa, in để thấy luật cũ bỏ sót bao nhiêu):
+
+| cột | mẫu số đầy đủ 3276 | rate | **loại** không-duy-nhất 2916 | rate |
+|---|---:|---:|---:|---:|
+| `phủ@tautology` | 0 | 0,0000 | 0 | 0,0000 |
+| `phủ@200` | 21 | 0,0064 | 21 | 0,0072 |
+| `phủ@full` | 21 | 0,0064 | 21 | 0,0072 |
+
+**Chứng minh cấu trúc (kiểm lại được bằng script):** luật chỉ-hậu-duệ chỉ đo được **1549/3276** cặp — **1727/3276** cặp có
+**nhánh nguồn không chunk nào**. Nguyên nhân: chunker gán `provision_id` cho nút **cha**; trong **1778** cặp mà nguồn không
+có chunk cùng id, nguồn theo `kind` là **item 1349 · clause 419 · article 10** (text của Điểm/Khoản nằm trong chunk của
+Điều/Khoản cha). Thêm tổ tiên ⇒ đo được **3267/3276** cặp và tỉ lệ phủ **0,0888** thay vì 0,0064 (**≈ 14×**).
+
+**Cột nào là số trung thực:** `phủ@200`/`phủ@full` — chúng đo **chữ của provision đích** có thật nằm trong chunk chứa nguồn hay
+không (`@200` là cột **so được A0↔A4** vì augment chỉ nhồi 200 ký tự; `@full` chỉ có nghĩa với A0; ở A0 hai cột trùng nhau vì
+mọi text đích khớp đều ≤ 200 ký tự). **`phủ@tautology` chỉ để so với paper, KHÔNG phải metric của repo**: nó = **0** trên A0
+(text luật Việt ghi `Điều N`, không có `§N`/`Section N`/`Article N`), nhưng **nếu augmentation ghi `→ §{số}` cho mỗi ref (đúng
+như ticket 01 định làm) thì nó = 100 % theo cấu trúc** ⇒ **97,6 % của paper đo chính bộ augment tự ghi marker, không đo nội
+dung đích**. Đây là câu chốt của chương phê bình.
+
+### Chunk có tham chiếu đi ra — khớp lại số 569 đã công bố
+
+| định nghĩa | provision nguồn | chunk | tỉ lệ |
+|---|---:|---:|---:|
+| cả hai đầu `index` (giữ tự tham chiếu) | 1420 | 570/3190 | 0,1787 |
+| **cả hai `index` + đích KHÔNG bị bãi bỏ** | **1413** | **569/3190** | **0,1784** |
+| cả hai `index` + bỏ tự tham chiếu (luật ticket 02) | 1415 | 568/3190 | 0,1781 |
+| bỏ tự tham chiếu + tính cả hậu duệ | 1764 | 611/3190 | 0,1915 |
+
+⇒ **569/3190 (17,8 %) tái lập đúng**, nhưng định nghĩa của nó là *giữ* tự tham chiếu + *loại đích bị bãi bỏ* (**1413**
+provision nguồn — khớp luôn con số 1413 của spec). Bỏ tự tham chiếu như luật ticket 02 thì ra **568**; đây là chênh 1 chunk,
+không phải lỗi số, mà là **hai luật khác nhau** — ghi rõ để ticket này là chủ duy nhất của bảng đó (spec: "spec không giữ
+số nào mà không có script tái lập").
+
+### B. Trần cấu trúc (token thật, `corpus/embed_tokenizer.count_tokens`)
+
+| bảng | câu | mẫu số **cặp câu × provision** | provision duy nhất | p50 | p90 | p99 | max | > 512 | > 768 | > 1024 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **dev** (6 tệp `devset-v1*` trừ `-raw`) | 256 | **335** | 238 | 39 | 118 | 173 | 185 | **0** | 0 | 0 |
+| **gold-100** (`docs/gold/gold-100.md`) | 100 | **135** | 123 | 33 | 110 | 204 | 230 | **0** | 0 | 0 |
+
+⇒ **Trần cấu trúc bằng 0 trên cả hai bộ gold**: không provision gold nào vượt 512 token, xa mức 512 (p99 = 173/204, max =
+185/230). Nghĩa là **A2/A3 (trần 512) không bị chặn bởi trần** trên bộ gold này — mọi chênh lệch Recall giữa các arm là do
+**cách cắt**, không phải do "gold không vừa cửa sổ". Mẫu số đếm **theo provision** (mỗi gold tuple một lần); gold không tìm
+thấy provision: **0**. `devset-v1-bo-sung.jsonl` (1 dòng) không nằm trong 6 tệp dev — đúng danh sách RQ4 dùng.
+
+### Còn lại / chưa làm
+
+- **60 cặp đọc tay + precision + CI Wilson: KHÔNG phải việc của người viết metric** (spec §9.12) — SA đã giao **reviewer**
+  06/11/2026. Đầu vào đã dựng sẵn: `--sample 60` (phân tầng theo văn bản, seed cố định `20261106`) và tệp
+  `artifacts/p7/crossref-metrics-sample60.txt`. Cổng "dừng nếu precision < 85 % / một văn bản lớn < 70 %" **chưa áp** vì chưa
+  có số của reviewer.
+- Ba chẩn đoán ADR-0029 (`cat_provision`, `missing_lead_in`, `money_kept`) **không** in trong script này: chúng đã có ở
+  `scripts/build_window_artifacts.py:591`/`:669` (P6-02) và không thuộc phạm vi K3-1 — nếu muốn một mục riêng trong báo cáo
+  thì gọi script đó, không chép logic vào đây.
+
+**Test:** `tests/test_crossref_metrics.py` (1 test, fixture `tests/fixtures/p7-crossref/`) canh đúng ba luật đếm: text đích
+**trong** chunk nguồn ⇒ tính; text đích ở chunk **khác** ⇒ không tính; cặp text đích < 40 ký tự ⇒ loại khỏi mẫu số (và tự
+tham chiếu cũng bị loại). `ruff check src tests scripts` sạch.
+
+**Status:** ready-for-human (script + hai bảng xong; chờ QA đọc 60 cặp và SA chốt luật "có tính tổ tiên hay không")
