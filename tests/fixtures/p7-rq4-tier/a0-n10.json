@@ -1,0 +1,61 @@
+{
+ "corpus": "2026-10-08@bfc575b04422",
+ "questions": 4,
+ "questions_scored": 4,
+ "k": [
+  5,
+  10
+ ],
+ "configs": {
+  "a0": "N=10 hash=test-a0"
+ },
+ "results": {
+  "a0": {
+   "recall@5": 0.0,
+   "recall@10": 0.5,
+   "mrr": 0.5
+  }
+ },
+ "tiers": {
+  "q1:T1": "T1",
+  "q2:T1": "T1",
+  "q3:T2": "T2",
+  "q4:T2": "T2"
+ },
+ "per_question": {
+  "a0": {
+   "q1:T1": {
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@10@0.5": 0.0,
+    "mrr": 0.0
+   },
+   "q2:T1": {
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@10@0.5": 0.0,
+    "mrr": 0.0
+   },
+   "q3:T2": {
+    "recall@5": 0.0,
+    "recall@10": 1.0,
+    "recall@10@0.5": 1.0,
+    "mrr": 1.0
+   },
+   "q4:T2": {
+    "recall@5": 0.0,
+    "recall@10": 1.0,
+    "recall@10@0.5": 1.0,
+    "mrr": 1.0
+   }
+  }
+ },
+ "latency_ms": {
+  "a0": {
+   "q1:T1": 1.0,
+   "q2:T1": 1.0,
+   "q3:T2": 1.0,
+   "q4:T2": 1.0
+  }
+ }
+}
