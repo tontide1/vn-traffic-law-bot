@@ -137,6 +137,26 @@ def test_khoa_openrouter_dung_duoc_cho_jev(monkeypatch):
     assert jev.from_env(BANK).timeout == 4.5
 
 
+def test_mac_dinh_timeout_3s_cho_ca_cong_va_rerank(monkeypatch):
+    """Một mặc định 3 s cho cả hai đường đọc env (ADR-0026 addendum 07/11/2026)."""
+    monkeypatch.delenv("JEV_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.setenv("JEV_ENABLED", "true")
+    monkeypatch.setenv("JEV_API_KEY", "x")
+    monkeypatch.setenv("JEV_MODEL", "typesafe/jev-1.14-20261014")
+    assert jev.noul_config().timeout == 3.0
+    assert jev.from_env(BANK).timeout == 3.0
+
+
+def test_timeout_env_rac_dung_mac_dinh(monkeypatch):
+    """Giá trị env không đổi được thành số ⇒ nhánh `ValueError` cũng ra 3 s."""
+    monkeypatch.setenv("JEV_TIMEOUT_SECONDS", "rác")
+    monkeypatch.setenv("JEV_ENABLED", "true")
+    monkeypatch.setenv("JEV_API_KEY", "x")
+    monkeypatch.setenv("JEV_MODEL", "typesafe/jev-1.14-20261014")
+    assert jev.noul_config().timeout == 3.0
+    assert jev.from_env(BANK).timeout == 3.0
+
+
 @pytest.mark.parametrize(
     ("y_dinh", "status", "cuoi"),
     [("xa_giao", "xa_giao", "answer"), ("ngoai_pham_vi", "refusal", "refusal")],
