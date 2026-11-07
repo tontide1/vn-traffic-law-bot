@@ -16,10 +16,11 @@ Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
 Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY` (rỗng thì dùng
 `OPENROUTER_API_KEY`), `JEV_MODEL` (mặc định `jev-latest` — **alias trượt phiên bản**;
 ghim `jev-1.13.0` khi chốt ngưỡng), `JEV_BASE_URL` (để trống = OpenRouter; chỉ đặt khi
-trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định 2 — đo thật 01/11/2026 qua
-OpenRouter: 1,34 s cho một lượt 2 ứng viên, nên mặc định 1 s cũ làm mọi lượt hạ cấp),
-các ngưỡng `JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng dưới đây là **giá trị tạm**
-chưa chọn trên dev set (cần Arch).
+trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định **3 s** — biến dùng chung cổng
+quyết định và bước rerank RJ; p95 bước rerank 1 530–1 542 ms, trần 2 s còn 1/255 lượt
+hạ cấp `timeout`, trần 3 s thì 0/255: `docs/report/ghi-chu-ha-cap-rj.md:75-98` +
+addendum ADR-0026 07/11/2026), các ngưỡng `JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng
+dưới đây là **giá trị tạm** chưa chọn trên dev set (cần Arch).
 """
 
 from __future__ import annotations
@@ -335,9 +336,9 @@ def noul_config() -> NoulConfig:
             f"thiếu {MODEL_ENV}: phải ghim model, không dùng alias {_MODEL}"
         )
     try:
-        timeout = float(os.environ.get(TIMEOUT_ENV, "2"))
+        timeout = float(os.environ.get(TIMEOUT_ENV, "3"))
     except ValueError:
-        timeout = 2.0
+        timeout = 3.0
     return NoulConfig(
         api_key=key,
         timeout=timeout,
@@ -457,7 +458,7 @@ class JevGate:
     bank: PrebuiltBank
     ask: Ask = ask_jev
     api_key: str = ""
-    timeout: float = 2.0
+    timeout: float = 3.0
     model: str = _MODEL
     thresholds: Thresholds = field(default_factory=Thresholds)
     top_k: int = TOP_K
@@ -549,9 +550,9 @@ def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
         )
         return None
     try:
-        timeout = float(os.environ.get(TIMEOUT_ENV, "2"))
+        timeout = float(os.environ.get(TIMEOUT_ENV, "3"))
     except ValueError:
-        timeout = 2.0
+        timeout = 3.0
     return JevGate(
         bank=bank if bank is not None else PrebuiltBank.from_env(),
         api_key=key,
