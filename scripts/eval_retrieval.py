@@ -26,6 +26,12 @@ Gold **không thể trúng** (không chunk nào cùng nhánh trong index: bãi b
 `index = false`) bị loại khỏi mẫu số Recall/MRR/nDCG (ADR-0013, addendum
 12/10/2026); danh sách in ra và ghi ở `excluded_unretrievable` trong `--out`.
 
+Cờ `--group` in thêm metric **theo nhóm câu** ở cuối output (ticket P7-03): câu
+thuộc `ref` khi **một** gold provision của nó có quan hệ `tham_chieu` đi ra trong
+`relations.jsonl` (cả hai đầu khác rỗng), còn lại `plain`; nhóm chia theo **gold**,
+không theo chữ câu hỏi và không đọc chunk ⇒ cùng luật cho mọi arm. Không có cờ thì
+output (và tệp `--out`) y hệt trước — số đã công bố không đổi.
+
 Cờ `--drop-gold <qid> <provision_id>` (lặp được, mỗi lần hai tham số) bỏ thêm gold
 đăng ký trước **sau** luật trên để ép mẫu số chung giữa các arm — **chỉ** cho bảng
 RQ4 (ADR-0013 addendum 04/11/2026), cấm dùng cho RQ1/RQ2/RQ3.
@@ -49,6 +55,7 @@ from traffic_law_chatbot.retrieval.retriever import Query, Retriever, VARIANTS
 
 __all__ = [
     "corpus_meta",
+    "crossref_groups",
     "drop_golds",
     "rerank_base",
     "via_retriever",
@@ -57,6 +64,10 @@ __all__ = [
 # Ngưỡng phủ của guard mẫu số cho arm cửa sổ (ADR-0029 addendum 03/11/2026):
 # provision chỉ được coi là "có trong index" khi chunk phủ ≥ X = 0,5.
 INDEXED_COVERAGE = 0.5
+
+# Cỡ nhóm dưới ngưỡng này thì chênh lệch giữa hai arm không diễn giải được (ADR-0019:
+# ~800 câu mới thấy +3 điểm); vượt ngưỡng thì im, chưa đủ thì phải cảnh báo.
+POWER_MIN_N = 100
 
 
 def rerank_base(variant: str) -> tuple[str, str]:
@@ -437,7 +448,8 @@ def _print_metrics(
     print(f"  {name:10s} {parts}  | câu không trúng gold nào: {missed}")
     if baseline_result is None or name == baseline:
         return
-    for key in ("recall@5", "recall@10", "mrr", "ndcg@10"):
+    # Khoá Δ lấy từ `ks` như dòng điểm: `--k 3,10` phải có Δ cho recall@3.
+    for key in (*[f"recall@{k}" for k in ks], "mrr", "ndcg@10"):
         if key not in mean:
             continue
         diff = E.paired_bootstrap(
@@ -449,6 +461,80 @@ def _print_metrics(
             f"      {key:10s} chênh so {baseline}: {diff['diff']:+.4f} "
             f"[{diff['lo']:+.4f}, {diff['hi']:+.4f}] p={diff['p_value']:.3f}"
         )
+
+
+def crossref_groups(
+    questions: list[E.GoldQuestion], relations: Path
+) -> tuple[dict[str, str], int]:
+    """Nhãn nhóm theo **gold** (spec P7 §9.6): `ref` khi một gold provision của câu có
+    ≥1 quan hệ `tham_chieu` đi ra (cả `source_id` và `target_id` khác rỗng), còn lại
+    `plain`. Câu nhiều gold: `ref` nếu **bất kỳ** gold nào có chiếu đi ra.
+
+    Trả `(qid → nhóm, số câu có gold lẫn cả hai loại)`. Luật không đọc chữ câu hỏi
+    và không đọc chunk: cùng một cách chia dùng được cho mọi arm.
+    """
+    outgoing = {
+        row["source_id"]
+        for row in build.read_jsonl(relations)
+        if row.get("kind") == "tham_chieu"
+        and row.get("source_id")
+        and row.get("target_id")
+    }
+    groups: dict[str, str] = {}
+    mixed = 0
+    for q in questions:
+        flags = [gold in outgoing for gold in q.golds]
+        groups[q.qid] = "ref" if any(flags) else "plain"
+        mixed += any(flags) and not all(flags)
+    return groups, mixed
+
+
+def _print_groups(
+    name: str,
+    result: dict,
+    ks: list[int],
+    bootstrap: int,
+    baseline: str | None,
+    baseline_result: dict | None,
+) -> None:
+    groups = result["groups"]
+    order = [g for g in ("ref", "plain") if g in groups] + ["all"]
+    for group in order:
+        info = groups[group]
+        mean = info["mean"]
+        parts = "  ".join(
+            f"{key}={mean[key]:.4f}"
+            for key in (
+                *[f"recall@{k}" for k in ks],
+                "mrr",
+                "ndcg@10",
+            )
+            if key in mean
+        )
+        print(f"  {name}/{group:9s} n={info['n']}  {parts}")
+        if info["n"] < POWER_MIN_N:
+            print(
+                f"nhóm {group} n={info['n']} ⇒ không đủ power "
+                f"(ADR-0019 cần ~800 câu cho +3 điểm)"
+            )
+    if baseline_result is None or name == baseline:
+        return
+    base_groups = baseline_result["groups"]
+    for group in order:
+        if group not in base_groups:
+            continue
+        for key in (*[f"recall@{k}" for k in ks], "mrr", "ndcg@10"):
+            if key not in groups[group]["mean"]:
+                continue
+            diff = E.paired_bootstrap(
+                {q: r[key] for q, r in groups[group]["per_question"].items()},
+                {q: r[key] for q, r in base_groups[group]["per_question"].items()},
+                samples=bootstrap,
+            )
+            print(
+                f"      {group}/{key:10s} chênh so {baseline}: {diff['diff']:+.4f} "
+                f"[{diff['lo']:+.4f}, {diff['hi']:+.4f}] p={diff['p_value']:.3f}"
+            )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -517,7 +603,24 @@ def main(argv: list[str] | None = None) -> int:
         "RQ4 (ADR-0013 addendum 04/11/2026)",
     )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
+    parser.add_argument(
+        "--group",
+        action="store_true",
+        help="in thêm metric theo nhóm câu (ref = gold có tham chiếu đi ra, "
+        "plain = còn lại) ở cuối output; không đổi bảng chính hay tệp --out",
+    )
     args = parser.parse_args(argv)
+    # Δ chỉ in được khi baseline nằm trong lượt chạy: thiếu nó thì `results.get()`
+    # = None và bảng Δ biến mất trong im lặng. Cảnh báo chứ không SystemExit vì
+    # `--baseline` mặc định là b0: lệnh một biến thể vẫn hợp lệ, stdout phải giữ
+    # nguyên. Đặt trước khi nạp gold để cảnh báo tới trước lượt chạy dài.
+    if args.baseline not in [v.strip() for v in args.variant.split(",") if v.strip()]:
+        print(
+            f"cảnh báo: --baseline {args.baseline!r} không có trong --variant "
+            f"{args.variant!r} ⇒ không in được Δ (thêm baseline vào --variant "
+            "nếu cần Δ)",
+            file=sys.stderr,
+        )
 
     ks = [int(x) for x in args.k.split(",")]
     depth = max(ks)
@@ -528,6 +631,14 @@ def main(argv: list[str] | None = None) -> int:
         questions = questions[: args.limit]
     if not questions:
         raise SystemExit(f"gold rỗng: {args.gold}")
+
+    # Nhóm tính trên **gold đã nạp** (trước khi loại gold không thể trúng): nhóm là
+    # thuộc tính của câu hỏi, không phải của mẫu số của lượt chạy.
+    groups: dict[str, str] | None = None
+    n_mixed = 0
+    if args.group:
+        relations = args.artifacts / "relations.jsonl"
+        groups, n_mixed = crossref_groups(questions, relations)
 
     # Bắt lỗi gõ trước khi đo: cặp `--drop-gold` phải trỏ đúng một gold của câu (kiểm
     # trên gold đã nạp, vì `scored_golds` có thể đã bỏ gold đó ở arm đang chạy).
@@ -622,7 +733,9 @@ def main(argv: list[str] | None = None) -> int:
             top10_out=top10_by_variant,
             **overrides,
         )
-        results[name] = E.evaluate(rankings[name], golds, parent_of, ks=ks)
+        results[name] = E.evaluate(
+            rankings[name], golds, parent_of, ks=ks, groups=groups
+        )
 
     n_missing = sum(len(v) for v in missing.values())
     for name, info in configs.items():
@@ -687,6 +800,21 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         print(f"đã ghi {args.out}")
+    if groups is not None:
+        print(
+            "== theo nhóm (ref = một gold provision có tham chiếu đi ra trong "
+            "relations.jsonl; còn lại plain) =="
+        )
+        print(f"  câu có gold lẫn ref+plain: {n_mixed} — vẫn tính vào nhóm ref")
+        for name, result in results.items():
+            _print_groups(
+                name,
+                result,
+                ks,
+                args.bootstrap,
+                args.baseline,
+                results.get(args.baseline),
+            )
     return 0
 
 
