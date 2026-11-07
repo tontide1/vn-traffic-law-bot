@@ -470,6 +470,12 @@ Số mới đáng dùng cho chương RQ4: câu `ref` **dễ hơn** cho `b2` (R@1
 đồng nhất**: tầng llm/llm-ref ≈ 0,67-0,77 R@10, còn L4/compound **0,09**, L1 **0,29**. Với `b2s1`, Δ R@10 ref +0,2212 vs plain
 +0,2483 — **CI chồng lấn** ⇒ chưa có bằng chứng S1 nghiêng về nhóm tham chiếu.
 
+**Hai nợ "in thiếu mà im lặng" đã đóng (`0689170`)** — reviewer bắt được cả hai: `--baseline` ngoài `--variant` làm bảng Δ
+biến mất **không cảnh báo** (giờ cảnh báo ra stderr, exit 0, stdout không đổi byte nào), và khoá Δ hardcode `recall@5/10` khiến
+`--k 3,10` có điểm `recall@3` mà **không có Δ**. Bản vá đầu là `SystemExit`; bỏ, vì `--baseline` mặc định là `b0` nên hard error
+giết mọi lệnh một biến thể và phá `artifacts/p3-ablation/chay.sh:20`. Reviewer còn tìm ra **hở test** bằng mutation (trả
+`_print_groups` về tuple cũ vẫn 47 passed) — nay mutation đó đỏ; SA tự chạy lại để xác nhận.
+
 **Hai lỗi tên trong chính ticket 03 đã sửa:** `--variant b2,s1` là biến thể `s1` **trần** (`retriever.py:1404`, R@10 0,3137) chứ
 không phải arm RQ1 `b2s1` (`:1405`, R@10 0,7039); và baseline phải nằm trong `--variant` thì harness mới in Δ
 (`results.get(args.baseline)` = None ⇒ im lặng). SA đã sai 2 lần trong việc này (ghim số `b2` thành số của `b2r1`; trừ số đã làm

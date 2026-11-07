@@ -87,6 +87,9 @@ Cả ba việc **không cần GPU, không tốn tiền**. Chỉ **K3-3** nằm t
       Bài học ghi luôn: câu `ref` **dễ hơn** cho b2 (+9,7 điểm R@10, MRR gần gấp đôi), nhưng `ref` không đồng nhất — tầng
       llm/llm-ref ≈ 0,67-0,77 R@10 còn L4/compound **0,09**, L1 **0,29**.
       Nguồn: `.scratch/p7-crossref-augment/issues/03-eval-cross-ref-group.md` (Comments + bảng chéo `ref × tier`).
+      **Nợ kỹ thuật:** #1 (Δ hardcode) + #5 (`--baseline` ngoài `--variant` ⇒ Δ im lặng) **đã đóng** ở `0689170` — cảnh báo ra
+      stderr, stdout không đổi byte nào, có test canh bằng mutation. Còn #2/#3/#4 (câu không nhãn rơi vào `plain`; `mixed`
+      đếm trên gold đã nạp; cảnh báo power lặp) — ghi ở cuối ticket 03, không chặn.
 **Điều kiện xong:** hai bảng số + tầng nhóm nằm trong ticket, không còn mục "chưa kiểm / còn nợ" nào thuộc RQ4.
 
 ## Khối 4 — Chương RQ1 / RQ2 / RQ4 (sau freeze, không thuộc định nghĩa xong RQ)
