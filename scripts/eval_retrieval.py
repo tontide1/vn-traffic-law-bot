@@ -448,7 +448,8 @@ def _print_metrics(
     print(f"  {name:10s} {parts}  | câu không trúng gold nào: {missed}")
     if baseline_result is None or name == baseline:
         return
-    for key in ("recall@5", "recall@10", "mrr", "ndcg@10"):
+    # Khoá Δ lấy từ `ks` như dòng điểm: `--k 3,10` phải có Δ cho recall@3.
+    for key in (*[f"recall@{k}" for k in ks], "mrr", "ndcg@10"):
         if key not in mean:
             continue
         diff = E.paired_bootstrap(
@@ -522,7 +523,7 @@ def _print_groups(
     for group in order:
         if group not in base_groups:
             continue
-        for key in ("recall@5", "recall@10", "mrr", "ndcg@10"):
+        for key in (*[f"recall@{k}" for k in ks], "mrr", "ndcg@10"):
             if key not in groups[group]["mean"]:
                 continue
             diff = E.paired_bootstrap(
@@ -609,6 +610,17 @@ def main(argv: list[str] | None = None) -> int:
         "plain = còn lại) ở cuối output; không đổi bảng chính hay tệp --out",
     )
     args = parser.parse_args(argv)
+    # Δ chỉ in được khi baseline nằm trong lượt chạy: thiếu nó thì `results.get()`
+    # = None và bảng Δ biến mất trong im lặng. Cảnh báo chứ không SystemExit vì
+    # `--baseline` mặc định là b0: lệnh một biến thể vẫn hợp lệ, stdout phải giữ
+    # nguyên. Đặt trước khi nạp gold để cảnh báo tới trước lượt chạy dài.
+    if args.baseline not in [v.strip() for v in args.variant.split(",") if v.strip()]:
+        print(
+            f"cảnh báo: --baseline {args.baseline!r} không có trong --variant "
+            f"{args.variant!r} ⇒ không in được Δ (thêm baseline vào --variant "
+            "nếu cần Δ)",
+            file=sys.stderr,
+        )
 
     ks = [int(x) for x in args.k.split(",")]
     depth = max(ks)

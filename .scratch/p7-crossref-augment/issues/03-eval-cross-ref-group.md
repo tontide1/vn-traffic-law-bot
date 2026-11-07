@@ -30,6 +30,9 @@ uv run python scripts/eval_retrieval.py --gold … --variant b2,b2s1 --group --b
   của Δ theo từng nhóm khi có `--baseline`.
 - Cảnh báo in ra khi `n` của một nhóm < 100: `"nhóm ref n=… ⇒ không đủ power (ADR-0019 cần ~800 câu cho +3 điểm)"`.
   Không được im lặng.
+- `--baseline X` mà `X` không có trong `--variant` ⇒ **cảnh báo ra `stderr`** (exit vẫn 0, `stdout` không đổi):
+  `cảnh báo: --baseline 'b2' không có trong --variant 'b0' ⇒ không in được Δ (thêm baseline vào --variant nếu cần Δ)`.
+  Không dùng `SystemExit`: `--baseline` mặc định là `b0` nên lệnh một biến thể vẫn phải chạy được.
 
 **Vị trí:** `retrieval/eval.py` là hàm thuần — nhận `groups: dict[qid, str] | None` trong `evaluate()` (hoặc tách hàm
 `evaluate_by_group`) và trả thêm khoá có tiền tố nhóm; `scripts/eval_retrieval.py` dựng `groups` từ `relations.jsonl` +
@@ -203,16 +206,23 @@ mixed), `test_in_canh_bao_khong_du_power_khi_nhom_duoi_100` (2 câu giả ⇒ c�
 
 ## Nợ kỹ thuật sau QA độc lập (`06fd8c3`, 7/7 PASS)
 
-Reviewer soát độc lập, phán **sẵn sàng commit**, và nêu 4 nit **không chặn**. Ghi lại để không mất, chưa sửa:
+Reviewer soát độc lập, phán **sẵn sàng commit**, và nêu 4 nit **không chặn** (#5 do SA nêu). Trạng thái từng mục:
 
-1. **Δ theo nhóm hardcode 4 metric** (`_print_groups`, dòng in Δ): vẫn dùng `recall@5/10, mrr, ndcg@10` trong khi dòng điểm dùng `ks`
-   ⇒ chạy `--k 3,10` thì bảng điểm có `recall@3` nhưng **lặng lẽ không có Δ cho recall@3**. Sửa 1 dòng thành
-   `*[f"recall@{k}" for k in ks]`. Cùng pattern đã có sẵn ở `_print_metrics` từ trước nên chưa gấp.
+1. ✅ **XONG** — **Δ hardcode 4 metric** (`_print_groups` **và** `_print_metrics`): đổi vòng lặp khoá Δ thành
+   `(*[f"recall@{k}" for k in ks], "mrr", "ndcg@10")` ở cả hai chỗ (2 dòng). `--k 3,10` giờ có Δ `recall@3`; ở `k=5,10`
+   đầu ra **không đổi một byte** (chứng minh: chạy cùng lệnh trên HEAD `e4ac302` và bản mới, `diff` stdout rỗng, cả khi
+   có `--group`). Test: `test_in_delta_theo_ks_khong_hardcode_recall_5`.
 2. **Câu không có nhãn rơi vào `plain`** (`by_group.setdefault(groups.get(qid, "plain"))`): hôm nay an toàn vì nhãn dựng từ đúng
    danh sách `questions`, nhưng nếu sau này chia nhóm từ nguồn khác thì sai im lặng.
 3. **`mixed`/nhãn đếm trên gold ĐÃ NẠP**, trước `--drop-gold` và trước `excluded_unretrievable` ⇒ với bảng RQ4 (dùng `--drop-gold`),
    dòng "46 câu gold lẫn" và số ref là của **tập đã nạp**, không phải mẫu số của lượt. Không sai, nhưng phải nói khi trích.
 4. **Cảnh báo power lặp theo từng biến thể** (3 arm × nhóm ⇒ 9 dòng), chỉ phiền mắt.
-5. **`--baseline` không nằm trong `--variant` ⇒ Δ im lặng mất** (`results.get(args.baseline)` = None, không lỗi, không cảnh báo).
-   Đây là cái đã cắn hai lần trong một buổi (lệnh mẫu của ticket + lệnh của SA). Đề xuất `SystemExit` khi baseline không được chạy —
-   **chưa làm, chờ chủ dự án quyết**.
+5. ✅ **XONG** — **`--baseline` không nằm trong `--variant` ⇒ Δ im lặng mất**: chốt dùng **cảnh báo ra `stderr`,
+   không `SystemExit`** (giữ exit 0, **stdout y nguyên** để cổng "diff rỗng" của số đã công bố còn giá trị):
+   `cảnh báo: --baseline 'b2' không có trong --variant 'b0' ⇒ không in được Δ (thêm baseline vào --variant nếu cần Δ)`.
+   Ba lý do loại `SystemExit`: (i) `--baseline` mặc định là `b0` (`scripts/eval_retrieval.py:549`) ⇒ mọi lệnh **một** biến
+   thể (`--variant b0`, `--variant b2` …) chết oan; (ii) `artifacts/p3-ablation/chay.sh:20` chạy từng arm
+   `--variant "$v" --baseline b2` ⇒ chết ở arm `b0`, và các ticket cũ trích đúng kiểu lệnh đó; (iii) nó buộc phải sửa một
+   test đã commit (`test_payload_out_chi_them_khoa_jev_khi_luot_chay_co_rj`) — blast radius quá lớn cho việc chỉ để
+   "đừng im lặng". Lượt một biến thể vẫn hợp lệ khi nêu baseline của chính nó (`--variant b2rj --baseline b2rj` — harness
+   bỏ qua Δ vì `name == baseline`). Test: `test_cli_canh_bao_baseline_ngoai_variant_ra_stderr`.
