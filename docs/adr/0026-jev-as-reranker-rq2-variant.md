@@ -77,8 +77,9 @@ Chủ dự án chốt 07/11/2026 (sau lượt chẩn đoán `rc20d`/`rc20e`, `do
 - **Cổng ADR-0026 vẫn đạt ở cả hai trần.** Điều kiện "tỷ lệ hạ cấp trên dev < 1 %": trần 2 s → **1/255 = 0,39 %** lý do
   `timeout` (lượt `rc20d`); trần 3 s → **0/255** (lượt `rc20e`), p95 bước rerank 1 530 ms < 3 s. Quyết định sản phẩm
   không đổi, chỉ đổi trần.
-- **Hàng RJ đo ở trần nào:** `rc10`/`rc20`/`rc20c`/`rc20d` đo ở trần **2 s**; `rc20e` đo ở trần **3 s**. Bảng số giữ nguyên
-  nhãn đó, không gộp hai trần vào một cột.
+- **Hàng RJ đo ở trần nào:** `rc10`/`rc20`/`rc20b`/`rc20c`/`rc20d`/`rc35` đo ở trần **2 s**; `rc20e` đo ở trần **3 s**. Bảng số giữ
+  nguyên nhãn đó, không gộp hai trần vào một cột. `rc35` là biên mỏng nhất của trần 3 s: p95 **1 732,6 ms** ở trần 2 s
+  (`docs/report/ghi-chu-ha-cap-rj.md:31`).
 - **Tái lập:** `timeout` là biến môi trường, **không** vào `config_hash` (`src/traffic_law_chatbot/retrieval/retriever.py:203-211`
   chỉ băm field của `VariantConfig`). Nên chạy lại `rc20`/`rc20c`/`rc20d` với `.env` trống sẽ ra **3 s**, tức số cũ **không**
   tái lập được mà không có gì tự báo; muốn tái lập phải truyền `JEV_TIMEOUT_SECONDS=2` tường minh.

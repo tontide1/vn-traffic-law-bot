@@ -45,7 +45,7 @@ Ba nguyên nhân hạ cấp của RJ dẫn tới **ba hướng sửa khác nhau*
 
 | lý do (`JevError.reason`) | cơ chế | sửa ở đâu |
 |---|---|---|
-| `timeout` | request chậm hơn `JEV_TIMEOUT_SECONDS` (lúc đo: mặc định **2 s**, `src/traffic_law_chatbot/answer/jev.py:63`, `.env` để trống) | nâng timeout / giảm số ứng viên mỗi request |
+| `timeout` | request chậm hơn `JEV_TIMEOUT_SECONDS` (lúc đo: mặc định **2 s**, `src/traffic_law_chatbot/answer/jev.py:341,556`, `.env` để trống) | nâng timeout / giảm số ứng viên mỗi request |
 | `het_quota` | HTTP 429/529; **luôn** thử lại 2 lần (0,3 s · 0,9 s) trước khi hạ cấp (`src/traffic_law_chatbot/retrieval/rerank.py:60,189-199`) | giảm đồng thời (semaphore) / tăng retry |
 | `loi` | schema, 4xx, JSON hỏng | sửa request/prompt |
 
@@ -177,9 +177,9 @@ Hai lượt chẩn đoán (`rc20d`, `rc20e`) được chủ dự án **duyệt v
 
 1. ~~Nâng `JEV_TIMEOUT_SECONDS` lên 3 và đo lại~~ — **đã làm 06/11/2026**: trần 3 s cho **0/255** hạ cấp (lượt `rc20e`).
    **Đã chốt 07/11/2026**: mặc định là **3 s** trong code + `.env.example`, kèm addendum ADR-0026 (biến này **dùng chung** cho cổng
-   quyết định Jev `src/traffic_law_chatbot/answer/jev.py:552` và bước xếp lại, nên nó đổi độ trễ đuôi của **mọi** lượt khi Jev bật).
-   Số **RQ3 không phụ thuộc** trần này: lượt gold-100 chạy `JEV_ENABLED` **tắt** (`jev.py:16`, `RESULTS.md:83`) nên không gọi Jev lần
-   nào. Điều **có** phụ thuộc: `timeout` không vào `config_hash` ⇒ chạy lại `rc20`/`rc20c`/`rc20d` với `.env` trống giờ ra 3 s;
+   quyết định Jev `src/traffic_law_chatbot/answer/jev.py:556` và bước xếp lại, nên nó đổi độ trễ đuôi của **mọi** lượt khi Jev bật).
+   Số **RQ3 không phụ thuộc** trần này: lượt gold-100 chạy **không** Jev (`scripts/eval_answer.py:259-267` gọi `answer_turn`
+   không truyền `jev_gate`; `answer/turn.py:233-235`) nên không gọi Jev lần nào. Điều **có** phụ thuộc: `timeout` không vào `config_hash` ⇒ chạy lại `rc20`/`rc20c`/`rc20d` với `.env` trống giờ ra 3 s;
    muốn tái lập số cũ phải truyền `JEV_TIMEOUT_SECONDS=2` tường minh.
 2. **Lưu độ trễ từng câu** (`jev_ms` theo `qid`) vào `--out` nếu muốn phân tích đuôi độ trễ thay vì một con số
    p95 gộp — chưa làm vì chưa có câu hỏi nào cần.

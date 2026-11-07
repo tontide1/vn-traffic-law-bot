@@ -372,7 +372,7 @@ Bản gom để viết chương RQ2 (cổng ADR-0026 + 5 lượt + lượt `rc20
 ### 06/11/2026 — chủ dự án duyệt **vượt trần** để xác nhận timeout 3 s (lượt `rc20e`)
 
 **Quyết định:** chủ dự án nâng `JEV_TIMEOUT_SECONDS=3` trong `.env` (biến mặc định 2 s, dùng chung cho cả cổng quyết
-định Jev — `src/traffic_law_chatbot/answer/jev.py:552`) và **duyệt chạy thêm một lượt vượt trần $0,65** để xác nhận cơ chế.
+định Jev — `src/traffic_law_chatbot/answer/jev.py:556`) và **duyệt chạy thêm một lượt vượt trần $0,65** để xác nhận cơ chế.
 
 **Lượt chạy:** `artifacts/p6-rj/one.sh 20 rc20e` → `b2rj-rc20e.json`. Cùng `config_hash` `6641849036d6118e` (timeout là
 biến môi trường, **không** vào hash cấu hình), cùng 255 câu, mode `batch`, `noul_sha d8e253de`.
@@ -399,5 +399,9 @@ Lượt này là **chẩn đoán**, không phải điểm đo mới; hàng chín
 ⇒ hết hạ cấp. Tổng chi hàng RJ: probe $0,02499 + 7 lượt $0,67625 = **$0,7012** (chủ dự án duyệt vượt trần cho 2 lượt chẩn đoán).
 
 **Còn treo (sổ sách, không phải số):** `.env.example:88` vẫn ghi mặc định 2 s trong khi `.env` chạy 3 s; biến này dùng chung
-cho cổng quyết định Jev (`answer/jev.py:552`) nên nếu muốn ship 3 s thì phải ghi addendum ADR-0026 + sửa `.env.example`, và
+cho cổng quyết định Jev (`answer/jev.py:556`) nên nếu muốn ship 3 s thì phải ghi addendum ADR-0026 + sửa `.env.example`, và
 mọi số RQ3 đo ở trần 2 s phải ghi rõ cấu hình.
+
+**Đã đóng 07/11/2026:** mặc định **3 s** đã vào code + `.env.example` + addendum ADR-0026 (đăng ký ở ticket P4-14).
+Vế cuối câu trên là **SAI** và đã sửa ở báo cáo: RQ3 **không** phụ thuộc trần này vì lượt gold-100 chạy **không** Jev
+(`scripts/eval_answer.py:259-267`, `answer/turn.py:233-235`).
