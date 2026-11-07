@@ -202,3 +202,70 @@ và `L2/*` trên gold (R@5 0,8889, bảng tầng của mục gold). Hai tầng n
 **Điều kiện chạy.** Qdrant `healthz` 200 **và** `dense candidates > 0` (không hạ cấp im lặng; hạ cấp thì bỏ lượt, chạy lại);
 worktree `uv sync --all-extras`; máy rảnh, **không** chạy song song job GPU khác. Chi phí **$0** (không gọi LLM, chỉ model
 cục bộ + GPU).
+
+### 07/11/2026 — Kết quả: `b2s3b` sau dòng "nón bảo hiểm"
+
+Chạy đúng hai lệnh đã đăng ký ở mục trên (`18-…:161`), Arch 07/11/2026, Qdrant `healthz` 200, Bản corpus
+`2026-10-08@bfc575b04422`, `--k 5,10 --bootstrap 1000 --baseline b2`; dev 256 dòng/255 câu tính điểm (`G6`), gold 100/95.
+`dense: hạ cấp 0/255` (dev) và `0/95` (gold) — không hạ cấp im lặng. Chi phí **$0**. Thời gian: dev 1 ph 38 s, gold 38 s.
+`--out`: `artifacts/p3-ablation/norerank-b2s3b-lai.json`, `artifacts/p3-ablation/gold-b2s3b-lai.json` (gitignored).
+
+**Kết quả — giống hệt số cũ, và đây là điều phải đọc đúng.**
+
+| hàng | bộ câu | R@5 | R@10 | MRR | nDCG@10 | p50/p95 ms |
+|---|---|---:|---:|---:|---:|---|
+| `b2` | dev 255 | 0,3725 | 0,4667 | 0,3149 | 0,3402 | — |
+| `b2s3b` | dev 255 | **0,3745** | **0,4667** | **0,3297** | **0,3511** | 135 / 263 |
+| `b2` | gold 95 | 0,6000 | 0,7000 | 0,5362 | 0,5488 | — |
+| `b2s3b` | gold 95 | **0,6211** | **0,7105** | **0,5924** | **0,5863** | 117 / 131 |
+
+Δ so `b2` trong **cùng lượt chạy** (paired bootstrap, 1000 lần):
+
+| bộ câu | ΔR@5 [CI95] p | ΔR@10 [CI95] p | ΔMRR [CI95] p | ΔnDCG@10 [CI95] p |
+|---|---|---|---|---|
+| dev 255 | +0,0020 [−0,0137; +0,0196] p=0,930 | +0,0000 [−0,0157; +0,0157] p=1,000 | +0,0148 [−0,0009; +0,0316] p=0,060 | +0,0110 [−0,0024; +0,0250] p=0,102 |
+| gold 95 | **+0,0211 [+0,0000; +0,0474] p=0,124** | +0,0105 [−0,0105; +0,0368] p=0,516 | **+0,0562 [+0,0209; +0,0933] p=0,000** | **+0,0375 [+0,0146; +0,0620] p=0,000** |
+
+**Vì sao trùng khít số cũ: dòng mới không chạm câu nào của hai bộ này.** Kiểm bằng máy:
+
+```
+$ grep -ril "nón bảo hiểm" docs/gold/
+(không có kết quả)
+$ grep -ric "nón" docs/gold/*.jsonl docs/gold/gold-100.md | grep -v ":0"
+(không có kết quả)
+```
+
+⇒ 256 dòng dev và 100 dòng gold **không câu nào** chứa `nón bảo hiểm`, nên bảng chuẩn hoá thêm một dòng *không đổi chuỗi
+truy vấn của bất kỳ câu nào*, và phép đo lại là **xác nhận no-op**: số **phải** giống lượt cũ, không phải "dòng mới vô dụng".
+Câu dev dùng từ "mũ bảo hiểm" (gold `168/2024/NĐ-CP:Điều7.Khoản2.Điểmh`) vẫn ở hạng 6 như ghi chú 16/10 — dòng chuẩn hoá chỉ
+có tác dụng khi người dùng gõ **"nón"**.
+
+**Hai chỗ đăng ký lệch thực tế (ghi thẳng, không lặng lẽ bỏ).**
+
+1. **`steps.s3b.approved_rows` không có trong `--out`.** Đăng ký đòi ghi khoá này từ tệp kết quả, nhưng harness chỉ ghi
+   `results`/`per_question`/`tiers`/`latency_ms` — **không** có `steps`/trace. Thay bằng chứng trực tiếp, chạy cùng ngày:
+   `len(load_query_normalization())` = **11** (10 cũ + dòng `nón bảo hiểm → mũ bảo hiểm`), và một lượt `search` thật với
+   `b2s3b` trên câu *"Không đội nón bảo hiểm khi đi xe máy thì bị phạt bao nhiêu tiền?"* cho
+   `trace.steps.s3b.approved_rows = 11`, `applied = [{surface: "nón bảo hiểm", legal: "mũ bảo hiểm"}, {surface: "xe máy",
+   legal: "xe mô tô, xe gắn máy"}]` ⇒ dòng mới **có hiệu lực** ở bước S3b.
+2. **`sha256` tệp bảng chuẩn hoá khớp giá trị đã đăng ký:**
+   `c00f4728d043554ef6fc2ffbe1efe9fe429fbab68bcd9d137dd3fbd6fee19edc docs/corpus/query_normalization.toml` (y hệt).
+   `config_hash` **vẫn** `eaa9b7577329616f` (`b2` = `da7cd78817744376`) — đúng như đã đăng ký và đã giải thích: băm chỉ gồm
+   field của `VariantConfig`, nội dung bảng chuẩn hoá **không** vào băm.
+
+**Tầng `L2/colloquial` (36 câu, tầng bị ảnh hưởng trực tiếp) — báo riêng:**
+
+| biến thể | R@5 | R@10 | MRR | nDCG@10 |
+|---|---:|---:|---:|---:|
+| `b2` | 0,6111 | 0,6389 | 0,3755 | 0,4398 |
+| `b2s3b` | **0,6111** | 0,6111 | **0,4611** | **0,4976** |
+
+Δ trên tầng: R@5 **+0,0000**, MRR **+0,0856** (n=36, không tính CI riêng cho tầng ở lượt này). Y hệt `bang.md:90`.
+
+**So với số cũ (không trộn lượt):** dev 255 câu `b2s3b` cũ 0,3745 / 0,4667 / 0,3297 / 0,3511 (`bang.md:22`); gold 95 câu cũ
+0,6211 / 0,7105 / 0,5924 / 0,5863 — **trùng từng chữ số thập phân**. Vì bảng chuẩn hoá không chạm câu nào của hai bộ (mục
+trên), đây là hai lượt **cùng đầu vào**; nếu chênh thì mới là bất thường của harness, không phải "tác dụng của dòng mới".
+
+**Kết luận cho chương RQ1:** số S3b **giữ nguyên**; không có số mới để thay bảng RQ1 (bảng chính `18-…:105-135` **không** sửa).
+Muốn thấy tác dụng của dòng "nón bảo hiểm" thì phải **thêm câu có chữ "nón bảo hiểm" vào dev set** — việc của chủ dự án, lượt
+này **không** tự thêm câu nào.
