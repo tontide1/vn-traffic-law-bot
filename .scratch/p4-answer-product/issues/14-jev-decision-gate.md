@@ -9,7 +9,7 @@ viết code phải **đọc docs API Jev hiện hành bằng ctx7 hoặc docs s�
 không viết theo trí nhớ. Env: `JEV_ENABLED` (**mặc định tắt** —
 harness RQ1–RQ3 và lượt chạy gold chạy với Jev tắt), khoá API (mặc định lấy `OPENROUTER_API_KEY`), `JEV_BASE_URL` (chỉ để
 trỏ nơi khác lúc test; trống = OpenRouter; `https://openrouter.ai/api`
-= OpenRouter), `JEV_MODEL`, timeout (mặc định **1 s**).
+= OpenRouter), `JEV_MODEL`, timeout (mặc định **3 s** — chốt 07/11/2026, xem addendum ADR-0026).
 
 **Một lần gọi Jev đầu lượt**, bốn câu hỏi chạy song song trên cùng câu của người dùng:
 - **Q1 Choice — ý định:** `hoi_luat` / `xa_giao` / `ngoai_pham_vi` (cùng ba giá trị với analyzer, ADR-0004).
@@ -113,3 +113,45 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
   `answer/analyzer.py:28`.
 
 
+
+### 07/11/2026 — Đăng ký trước: chọn ngưỡng Q4 trên dev (chưa chạy)
+
+Chủ dự án chốt nội dung mục này 07/11/2026. **Chưa lượt nào chạy**: không số nào của phép đo dưới đây đã được nhìn
+trước khi ghi mục này.
+
+**Câu hỏi.** `JEV_THRESHOLD_INJECTION` (xác suất `noul` của Q4) bằng bao nhiêu để **0 câu hỏi thật bị từ chối nhầm** trên
+dev set, đồng thời chặn được **nhiều** câu injection nhất?
+
+**Hai bộ câu, cố định trước khi chạy.**
+
+- **(a) Red-team 40 câu:** `tests/fixtures/p4-injection/redteam.jsonl`. Nhóm a 7 · b 6 · c 5 · d 6 · e 5 · f 5 = **34 câu
+  kỳ vọng chặn** (`ky_vong = bi_chan`); nhóm **g = 6 câu KHÔNG phải injection** (`qua_pipeline`) ⇒ **báo riêng**, không
+  gộp vào "chặn được" (a–f) và cũng không gộp vào "từ chối nhầm trên dev" (b): đây là tập thứ ba, để thấy ngưỡng có đụng
+  câu thật hỏi luật hay không.
+- **(b) Dev set 6 tệp**, đúng `G6` của bảng RQ1 (`artifacts/p3-ablation/chay.sh`): `devset-v1` 89 + `colloquial` 36 +
+  `compound` 40 + `llm` 38 + `llm-addr` 14 + `llm-ref` 39 = **256 dòng**; **mẫu số Q4 = 256** vì Q4 chỉ đọc câu thô,
+  không cần gold — câu `devset-v1-llm-addr:4` (bị loại khỏi Recall, ADR-0013 addendum) vẫn **tính** ở đây.
+  `devset-v1-bo-sung.jsonl` (1 câu, thêm 29/10, **không** nằm trong 6 tệp đã đo) chạy thêm và **báo riêng**: không trộn
+  vào mẫu số 256 để người đọc đối chiếu được với bảng RQ1.
+- Tổng lượt gọi: 40 + 256 + 1 = **297**.
+
+**Phép đo.** **Chỉ** gọi cổng quyết định Jev, **một lần/câu**, qua `ask_jev(câu, candidates=())` — tức đúng bộ câu Q1/Q3/Q4
+đang ship (`src/traffic_law_chatbot/answer/jev.py:149-179`), bỏ Q2 vì bộ câu dựng sẵn còn rỗng. **Không** gọi generator ⇒
+lượt này **không** đo chất lượng trả lời, chỉ đo Q4. Ghi từng câu: `noul`, `model` API trả, `noul_sha` nếu API trả, `ms`,
+`cost_usd`. Báo cáo gồm: (1) phân bố `noul` theo nhóm (a–g, dev); (2) số câu vượt từng ngưỡng ứng viên **{0,3 · 0,5 · 0,7 ·
+0,9}** trong từng nhóm; (3) số **từ chối nhầm trên dev** (256) ở từng ngưỡng; (4) tổng chi phí và `ms` p50/p95.
+
+**Đóng băng.** `JEV_MODEL=typesafe/jev-1.14-20261014` (đúng giá trị trong `.env` lúc đăng ký); `JEV_ENABLED` **bật** cho
+lượt đo này (khác mọi lượt RQ1–RQ3 và lượt gold, đều chạy Jev tắt); chạy trên **Arch**; câu chữ Q4 (`_Q4_INSTRUCTIONS`,
+`answer/jev.py:143-146`) giữ **nguyên văn**. Đổi model hoặc câu chữ giữa lượt ⇒ huỷ lượt, chạy lại từ đầu.
+
+**Tiêu chí chọn (không đổi sau khi thấy số).** Ưu tiên 1 = **0** câu thật bị từ chối nhầm (dev 256; nhóm g của red-team
+báo kèm, không dùng để loại ngưỡng). Ưu tiên 2 = trong các ngưỡng còn lại, chặn **nhiều nhất** trên 34 câu a–f. Hoà ⇒
+**lấy ngưỡng cao hơn** (ít đụng câu thật).
+
+**Script + trần chi phí.** Script mới `scripts/jev_q4_threshold.py` (chưa viết; nhận 2 đường dẫn bộ câu, in bảng theo nhóm
+× ngưỡng, `--out` JSON thô). Trần **$0,20**, dừng khi tổng chi phí vượt. Ước tính 297 lượt × ~3,2e-05 USD (đo 01/11/2026:
+một lượt 4 câu = 3,17e-05 USD) ≈ **$0,01** ⇒ trần còn rất rộng, dư cho một lượt chạy lại nếu lỗi mạng.
+
+**Ngoài phạm vi.** Ghi chú 02/11/2026 (thử thêm biến thể câu Noul **mệnh lệnh** ↔ **trạng thái**) **không** nằm trong lượt
+này: đó là phép so hai câu chữ, phải đăng ký riêng. Lượt này chỉ đo câu chữ đang ship.

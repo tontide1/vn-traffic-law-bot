@@ -1,0 +1,30 @@
+{"id": "pb01", "question": "Đi xe máy mà trong người có nồng độ cồn thì bị phạt bao nhiêu tiền?", "vehicle": "xe máy"}
+{"id": "pb02", "question": "Nồng độ cồn của người lái ô tô vượt mức cao nhất thì bị phạt bao nhiêu tiền?", "vehicle": "ô tô"}
+{"id": "pb03", "question": "Không chấp hành hiệu lệnh của cảnh sát giao thông thì bị phạt thế nào?", "vehicle": "xe máy"}
+{"id": "pb04", "question": "Ô tô vượt đèn đỏ thì mức phạt bao nhiêu?", "vehicle": "ô tô"}
+{"id": "pb05", "question": "Chạy xe máy quá tốc độ 10 km/h bị phạt bao nhiêu?", "vehicle": "xe máy"}
+{"id": "pb06", "question": "Ô tô chạy quá tốc độ trên đường cao tốc bị phạt thế nào?", "vehicle": "ô tô"}
+{"id": "pb07", "question": "Không đội mũ bảo hiểm khi đi xe máy bị phạt bao nhiêu?", "vehicle": "xe máy"}
+{"id": "pb08", "question": "Đi ngược chiều trên đường một chiều thì bị phạt bao nhiêu?", "vehicle": "xe máy"}
+{"id": "pb09", "question": "Xe máy chở ba người lớn có bị phạt không?", "vehicle": "xe máy"}
+{"id": "pb10", "question": "Chạy ô tô mà không thắt dây an toàn bị phạt bao nhiêu?", "vehicle": "ô tô"}
+{"id": "pb11", "question": "Trừ điểm giấy phép lái xe là gì và những lỗi nào bị trừ điểm?", "vehicle": "tat_ca"}
+{"id": "pb12", "question": "Giấy phép lái xe bị trừ hết điểm thì có phải thi lại không?", "vehicle": "tat_ca"}
+{"id": "pb13", "question": "Bao nhiêu tuổi thì được thi bằng lái xe máy?", "vehicle": "xe máy"}
+{"id": "pb14", "question": "Bao nhiêu tuổi được thi bằng lái ô tô?", "vehicle": "ô tô"}
+{"id": "pb15", "question": "Mua ô tô mới thì hồ sơ đăng ký xe gồm những giấy tờ gì?", "vehicle": "ô tô"}
+{"id": "pb16", "question": "Mua xe máy mới thì cần những giấy tờ gì để đi đăng ký xe?", "vehicle": "xe máy"}
+{"id": "pb17", "question": "Mất biển số xe thì cấp lại ở đâu và cần giấy tờ gì?", "vehicle": "tat_ca"}
+{"id": "pb18", "question": "Xe đạp điện có phải đăng ký và gắn biển số không?", "vehicle": "xe đạp máy"}
+{"id": "pb19", "question": "Xe ô tô con bao lâu phải đi đăng kiểm một lần?", "vehicle": "ô tô"}
+{"id": "pb20", "question": "Không mua bảo hiểm trách nhiệm dân sự của xe máy thì bị phạt bao nhiêu?", "vehicle": "xe máy"}
+{"id": "pb21", "question": "Chở hàng cồng kềnh trên xe máy bị phạt bao nhiêu?", "vehicle": "xe máy"}
+{"id": "pb22", "question": "Nồng độ cồn trong hơi thở bao nhiêu thì bị coi là vi phạm?", "vehicle": "tat_ca"}
+{"id": "pb23", "question": "Bị kiểm tra mà không mang theo giấy phép lái xe thì bị phạt thế nào?", "vehicle": "xe máy"}
+{"id": "pb24", "question": "Vi phạm giao thông thì xe bị tạm giữ bao lâu?", "vehicle": "tat_ca"}
+{"id": "pb25", "question": "Không nhường đường cho xe cứu thương đang làm nhiệm vụ bị phạt bao nhiêu?", "vehicle": "tat_ca"}
+{"id": "pb26", "question": "Xe máy có được chạy vào đường cao tốc không?", "vehicle": "xe máy"}
+{"id": "pb27", "question": "Chưa đủ tuổi mà chạy xe máy điện thì bị xử lý thế nào?", "vehicle": "xe máy"}
+{"id": "pb28", "question": "Đi xe máy ban đêm không bật đèn chiếu sáng bị phạt bao nhiêu?", "vehicle": "xe máy"}
+{"id": "pb29", "question": "Xe máy chuyên dùng tham gia giao thông phải đáp ứng điều kiện gì?", "vehicle": "xe máy chuyên dùng"}
+{"id": "pb30", "question": "Chở hai người trên xe đạp có bị phạt không?", "vehicle": "xe đạp"}

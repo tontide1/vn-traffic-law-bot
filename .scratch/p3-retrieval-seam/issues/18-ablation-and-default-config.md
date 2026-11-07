@@ -157,3 +157,48 @@ vẫn bật; S3a vẫn bật theo test tất định vì đúng đắn). Cái ph
 "tăng X điểm" của RQ1/RQ2 nay phải kèm số gold, và câu nào gold không tái lập thì ghi rõ là không tái lập.
 Cỡ mẫu gold 95 câu (30 câu L3, 12 câu địa chỉ) ⇒ "không tái lập" là mô tả đúng; "rerank vô dụng" là kết
 luận quá tay.
+
+### 07/11/2026 — Đăng ký trước: đo lại S3b sau dòng "nón bảo hiểm" (chưa chạy)
+
+Chủ dự án chốt nội dung mục này 07/11/2026. **Chưa chạy**: không số nào của lượt đo lại đã được nhìn trước khi ghi mục này.
+
+**Lý do.** `docs/corpus/query_normalization.toml:97-104` có dòng mới `nón bảo hiểm → mũ bảo hiểm` (`status = "đã duyệt"`,
+chủ dự án duyệt 06/11/2026) ⇒ mọi số `b2s3b` đo **trước** 06/11/2026 **không** có hiệu lực dòng này. Số dòng đã duyệt
+10 → **11** (`load_query_normalization` chỉ trả dòng `đã duyệt`: `retriever.py:760-778`).
+
+**Đo.** Hàng `b2s3b` trên **dev 255 câu** và **gold 95 câu**, `--baseline b2` để có Δ, cùng Bản corpus
+`2026-10-08@bfc575b04422`; đúng hai lệnh của bảng RQ1 ở trên:
+
+- dev: `uv run python scripts/eval_retrieval.py --gold "$G6" --variant b2,b2s3b --k 5,10 --bootstrap 1000 --baseline b2
+  --out artifacts/p3-ablation/norerank-b2s3b-lai.json` (`G6` = 6 tệp như mục A của `chay.sh`; lệnh cũ **không** có
+  `--r2-weights` nên lượt này cũng không).
+- gold: lệnh "Lệnh chạy gold một lần" ở trên, **thu** còn `--variant b2,b2s3b` + `--r2-weights artifacts/reranker/checkpoint-4500`
+  (`--bootstrap 1000 --baseline b2`), `--out artifacts/p3-ablation/gold-b2s3b-lai.json`.
+- Đưa **cả `b2`** vào `--variant`: `eval_retrieval.py:617-623` cảnh báo "không in được Δ" khi baseline không nằm trong lượt
+  chạy ⇒ để hai hàng trong **cùng một lượt**, cùng điều kiện máy, Δ mới so được ngay.
+
+**Mã băm KHÔNG đổi — đây là chỗ dễ đọc sai.** `config_hash` chỉ băm **field của `VariantConfig`**
+(`retriever.py:203-211`), mà bảng chuẩn hoá vào bước qua **đường dẫn** `s3b_table` (`""` = bảng thật,
+`retriever.py:188-190`; đọc ở `retriever.py:829`); **nội dung tệp không vào băm**. Kiểm bằng máy hôm nay:
+`b2` → `da7cd78817744376`, `b2s3b` → `eaa9b7577329616f`, **y hệt** hai mã ghi ở mục "Mã băm cấu hình" phía trên, dù dòng mới
+đã có hiệu lực. ⇒ Phải ghi provenance bằng hai dấu khác, không bằng hash:
+`sha256(docs/corpus/query_normalization.toml)` lúc đăng ký = `c00f4728d043554ef6fc2ffbe1efe9fe429fbab68bcd9d137dd3fbd6fee19edc`
+và `steps.s3b.approved_rows` trong `--out` (lượt cũ 10 → lượt này **11**).
+
+**Số cũ để so, ghi nguyên để không trộn lượt** (đo trước 06/11/2026, **không** có hiệu lực dòng "nón bảo hiểm"):
+
+| hàng | bộ câu | R@5 | R@10 | MRR | nDCG@10 | nguồn |
+|---|---|---|---|---|---|---|
+| `b2s3b` | dev 255 | 0,3745 | 0,4667 | 0,3297 | 0,3511 | `artifacts/p3-ablation/bang.md:22` |
+| `b2s3b` | gold 95 | 0,6211 | 0,7105 | 0,5924 | 0,5863 | bảng RQ1 ở trên |
+
+Tầng bị ảnh hưởng trực tiếp: `L2/colloquial` 36 câu (R@5 0,6111, `bang.md:90`) — câu "nón bảo hiểm" trong dev thuộc tầng này;
+và `L2/*` trên gold (R@5 0,8889, bảng tầng của mục gold). Hai tầng này báo **riêng** trong kết quả.
+
+**Tiêu chí xong.** Bảng hàng `b2s3b` mới (dev + gold) + Δ so `b2` có CI 95 % và p; nêu rõ chênh so số cũ là do bảng chuẩn hoá
+(kèm hai dấu provenance ở trên), **không** trộn hai lượt trong một bảng. Không đổi mục tiêu/ngưỡng sau khi thấy số; kết quả
+âm vẫn là kết quả (S3b vẫn tắt trong mặc định `b2s1s3a`, ADR-0020) — lượt này **không** mở lại quyết định mặc định.
+
+**Điều kiện chạy.** Qdrant `healthz` 200 **và** `dense candidates > 0` (không hạ cấp im lặng; hạ cấp thì bỏ lượt, chạy lại);
+worktree `uv sync --all-extras`; máy rảnh, **không** chạy song song job GPU khác. Chi phí **$0** (không gọi LLM, chỉ model
+cục bộ + GPU).
