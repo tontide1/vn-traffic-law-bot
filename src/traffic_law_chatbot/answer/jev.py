@@ -15,12 +15,13 @@ Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
 
 Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY` (rỗng thì dùng
 `OPENROUTER_API_KEY`), `JEV_MODEL` (mặc định `jev-latest` — **alias trượt phiên bản**;
-ghim `jev-1.13.0` khi chốt ngưỡng), `JEV_BASE_URL` (để trống = OpenRouter; chỉ đặt khi
-trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định **3 s** — biến dùng chung cổng
-quyết định và bước rerank RJ; p95 bước rerank 1 530–1 542 ms, trần 2 s còn 1/255 lượt
-hạ cấp `timeout`, trần 3 s thì 0/255: `docs/report/ghi-chu-ha-cap-rj.md:75-98` +
-addendum ADR-0026 07/11/2026), các ngưỡng `JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng
-dưới đây là **giá trị tạm** chưa chọn trên dev set (cần Arch).
+ghim `typesafe/jev-1.14-20261014` khi chốt ngưỡng), `JEV_BASE_URL` (để trống =
+OpenRouter; chỉ đặt khi trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định **3 s**
+— biến dùng chung cổng quyết định và bước rerank RJ; p95 bước rerank 1 530–1 542 ms,
+trần 2 s còn 1/255 lượt hạ cấp `timeout`, trần 3 s thì 0/255:
+`docs/report/ghi-chu-ha-cap-rj.md:75-98` + addendum ADR-0026 07/11/2026), các ngưỡng
+`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Q4 đo trên dev 07/11/2026; Q1/Q2 còn là giá trị
+tạm chưa chọn trên dev set.
 """
 
 from __future__ import annotations
@@ -75,11 +76,12 @@ _TRUE = {"1", "true", "yes", "on"}
 
 @dataclass(frozen=True)
 class Thresholds:
-    """Ngưỡng tạm (chưa chọn trên dev set); ghi đè bằng env `JEV_THRESHOLD_*`."""
+    """Ngưỡng; Q4 đo trên dev 07/11/2026 (ticket P4-14), Q1/Q2 còn là giá trị tạm."""
 
     intent: float = 0.9  # Q1 chặn sớm
     match: float = 0.9  # Q2 đi tắt
-    injection: float = 0.5  # Q4 Từ chối
+    # Q4 Từ chối: 27/31 kỳ vọng chặn, 1 câu đối chứng bị chặn nhầm (d6), dev 0/256.
+    injection: float = 0.7
     match_floor: float = 0.6  # sàn điểm khớp truy hồi (0–1)
 
     @classmethod
@@ -458,6 +460,7 @@ class JevGate:
     bank: PrebuiltBank
     ask: Ask = ask_jev
     api_key: str = ""
+    # Bản sao của mặc định env; mọi constructor thật truyền tường minh (`from_env`).
     timeout: float = 3.0
     model: str = _MODEL
     thresholds: Thresholds = field(default_factory=Thresholds)
