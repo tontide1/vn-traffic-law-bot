@@ -140,5 +140,9 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 Thứ tự thực hiện từ đây: **K1-1 → K1-2 → K1-3** (không có code, chỉ ticket + chạy) song song được với **K2-1** (code P4-15,
 không cần GPU); sau đó **K2-3** (cần GPU + tiền) và **K3**; cuối cùng mới tới **K4**.
 
+**Cập nhật 07/11:** **P6-09 xong** — bảng 8 nhóm × ba nhãn, chủ dự án duyệt cả 8 nhãn và xác nhận chấm nhóm (g); ô Arch của P4-13
+đã chạy (40 câu, model thật, $0,029, `degraded 0/40`) ⇒ `security` và phần đối kháng của `robustness` có số thật. **P6 hết việc**;
+còn lại đúng **chương** (sau freeze 20/11) và việc của chủ dự án (P5-01, push, purge `reference/`).
+
 **Cập nhật 06/11 cuối phiên:** K1 ✅ · K2 ✅ (RQ2 đóng) · K3-1/K3-3 ✅ (chờ QA độc lập) · K5-1 ✅ (slide, chưa commit). RQ1–RQ4
 **đều đã có số + bảng**; K3-2 (`--group`) **xong 06/11** (`06fd8c3`); còn lại **chương** (sau freeze), **P6-09** (bảng 8 nhóm, cần chủ dự án duyệt nhãn) và các việc của chủ dự án.
