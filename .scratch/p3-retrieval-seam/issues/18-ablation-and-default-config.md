@@ -76,10 +76,11 @@ giữ nguyên mặc định đã đăng ký (m=2, e=3) và **tắt trong sản p
 câu nêu địa chỉ (bảng trên), S3a bật theo test tất định, và `b2s1s3a` không chứa bước nào chưa qua
 (`tests/test_retriever.py::test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky` — 4 test nhóm này xanh).
 
-**Độ trễ p50/p95 (ms, tổng `ms` các bước trong vết; gồm câu đầu có nạp model)** trên 255 câu:
-`b0` 41/96 · `b1` 101/220 · `b2` 127/251 · `b2s1` 124/160 · `b2s1s2` 178/216(255) · `b2s3a` 124/130.
-Rerank trên tầng mới: `b2r1` **12.799/26.069**, `b2r2` 11.782/19.921 — chậm hơn con số 8,9 s/câu của
-ticket 12 (đo trên `devset-v1`; câu ghép/llm-ref dài hơn). **Chi phí: 0** — tầng truy hồi không gọi
+**Độ trễ p50/p95 (ms, tổng `ms` các bước trong vết; gồm câu đầu có nạp model)** trên 255 câu — tính lại 08/11/2026 bằng
+phân vị nội suy tuyến tính trên `latency_ms` của từng lượt:
+`b0` 41/95 · `b1` 101/220 · `b2` 127/250 · `b2s1` 133/313 · `b2s1s2` 153/370 · `b2s3a` 135/261.
+Rerank trên tầng mới (**128 câu**, không phải 255): `b2r1` **12.823/25.734**, `b2r2` 12.229/23.560 — chậm hơn con số
+8,9 s/câu của ticket 12 (đo trên `devset-v1`; câu ghép/llm-ref dài hơn). **Chi phí: 0** — tầng truy hồi không gọi
 LLM, chỉ model cục bộ + GPU.
 
 **Giới hạn:** (1) S1 đo trên 45 câu, R1/R2 trên 128 câu, S3b trên 36 câu — cỡ mẫu nhỏ, quy tắc
@@ -269,3 +270,32 @@ trên), đây là hai lượt **cùng đầu vào**; nếu chênh thì mới là
 **Kết luận cho chương RQ1:** số S3b **giữ nguyên**; không có số mới để thay bảng RQ1 (bảng chính `18-…:105-135` **không** sửa).
 Muốn thấy tác dụng của dòng "nón bảo hiểm" thì phải **thêm câu có chữ "nón bảo hiểm" vào dev set** — việc của chủ dự án, lượt
 này **không** tự thêm câu nào.
+
+## Đính chính 08/11/2026 — kiểm chứng độc lập (agent khác + SA đối chiếu)
+
+Bốn phép kiểm: (1) đăng ký trước đứng trước phép đo — **ĐẠT**; (2) số trong bảng khớp JSON thô — **ĐẠT** sau khi sửa 4 ô độ
+trễ; (3) cấu hình mặc định chỉ bật bước đã qua ADR-0019 — **ĐẠT**; (4) chạy lại `b2` trên dev khớp bit-for-bit
+(`0,3725 / 0,4667 / 0,3149 / 0,3402`) — **ĐẠT**.
+
+1. **Hàng R2 (cả dev lẫn gold) chạy `rerank_pool = 20`, không phải 10 như đăng ký trước.** Mã băm ghi trong ticket
+   (`b2r2 = 7416d353915ee480`) giải ra `rerank_pool=20`; cấu hình đăng ký (pool 10) là `7e697e1db00d72ea`. Nguyên nhân:
+   `scripts/eval_retrieval.py` ghi đè `rerank_pool` của Biến thể bằng `--rerank-candidates` (mặc định **20**) cho mọi biến
+   thể có bước rerank, còn `chay.sh` và lệnh gold đều không truyền cờ ⇒ `rerank_pool=10` trong `VARIANTS["b2r2"]` bị vô
+   hiệu. **Đã sửa code 08/11/2026** (`rerank_overrides`: cờ chỉ ghi đè khi được truyền; có test canh). Muốn tái lập số R2
+   cũ phải truyền `--rerank-candidates 20`.
+   **Không đổi kết luận**: R2 vẫn không qua bước liền trước — R1 (pool 20) R@5 **0,4627** so R2 pool 10 **0,4196** và
+   pool 20 **0,4118**. Số đúng đăng ký đã có sẵn, không phải đo lại: `artifacts/p6-curve/b2r2-rc10.json` (P6-10) =
+   R@5 0,4196 · R@10 0,4804 · MRR 0,3673.
+2. **Bốn ô độ trễ ở mục "Độ trễ p50/p95 … trên 255 câu" trước đây không phải số của 255 câu.** `b2s1` 124/160 và
+   `b2s3a` 124/130 là dòng **tầng L1 (39 câu)** của `bang.md`; `b2s1s2` 178/216 trộn hai tầng; `b2r2` 11.782/19.921 không
+   có nguồn. Đã thay bằng số tính lại (mục Độ trễ ở trên). Không đổi quyết định nào (đk3 của ADR-0019 chỉ cần "đã ghi",
+   chiều lớn của độ trễ rerank không đảo).
+3. **Hash `b2r1`/`b2r2` trong ticket** là hash của lượt chạy **có** `r2_weights` do harness bơm
+   (`--r2-weights artifacts/reranker/checkpoint-4500`), không phải hash thuần của `VARIANTS` (`8975fe7f…` / `7e697e1d…`).
+   Bảy biến thể còn lại khớp code hiện tại từng chữ.
+4. **Chưa kiểm / cần làm khi viết chương:** p và CI ở vài ô bảng tầng gold lệch nhẹ so với `paired_bootstrap` của repo
+   (ví dụ L3 ΔR@5 p 0,402 của ticket so 0,396 tính lại; S1 ΔMRR cận dưới 0,7014 so 0,7083) ⇒ **tính lại bằng
+   `paired_bootstrap` trước khi trích**, đừng chép từ ticket. Toàn bộ p/CI ở bảng chính gold (harness in trực tiếp) thì khớp.
+5. **Giới hạn provenance:** `artifacts/` bị gitignore (`.gitignore:22`) nên các tệp `.json` thô **không nằm trong lịch sử
+   git**; chứng minh "số sinh sau mốc đăng ký" dựa vào mốc commit của tài liệu (14/10) + `config_hash` + phép chạy lại,
+   không dựa vào git của artifact.

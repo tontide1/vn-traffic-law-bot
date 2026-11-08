@@ -120,11 +120,11 @@ bất thường → hạn chế → kết luận). Chỉ dùng số đã có, kh
 ## Việc nhỏ đang treo
 
 - [x] Tick lại trạng thái `P6-04`/`P6-05` từ `needs-triage` → `done` (06/11/2026, chưa commit).
-- [ ] Kiểm chứng độc lập **P3-18** (việc của kiến trúc sư, ghi ở `p3-retrieval-seam/issues/18-…md:18`).
+- [x] Kiểm chứng độc lập **P3-18** — **xong 08/11/2026**: agent khác soát 4 phép kiểm (đăng ký trước, số khớp JSON thô, mặc định chỉ bật bước đã qua, chạy lại `b2` khớp bit) đều ĐẠT; SA đối chiếu lại từng phép. Bắt được 1 lỗi thật: **hàng R2 chạy `rerank_pool=20` chứ không phải 10 như đăng ký** (CLI ghi đè) — đã sửa `scripts/eval_retrieval.py` + test; **kết luận "R2 không qua" không đổi**. Chi tiết: `p3-retrieval-seam/issues/18-…md` §"Đính chính 08/11/2026".
 - [x] Duyệt dòng S3b "nón bảo hiểm" — **chủ dự án duyệt 06/11/2026**, đã thêm dòng `status = "đã duyệt"` vào `docs/corpus/query_normalization.toml`.
-- [ ] (mới) Đo lại `b2s3b` sau khi thêm dòng "nón bảo hiểm" nếu chương RQ1 cần — số cũ đo trước 06/11/2026 nên không có hiệu lực của dòng này.
-- [ ] Push 37 commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
-- [ ] Xoá `reference/` (91 MB) trước khi public repo — **chủ dự án**.
+- [ ] (mới) Đo lại `b2s3b` sau khi thêm dòng "nón bảo hiểm" nếu chương RQ1 cần — **đã đo lại 07/11/2026 (`0ec6819`): no-op, số y hệt**; chỉ còn việc quyết định có thêm câu "nón bảo hiểm" vào dev set hay không.
+- [ ] Push commit đang chờ trên `main` — **chỉ khi chủ dự án bảo**.
+- [ ] Xoá `reference/` (257 MB, đang được git track) trước khi public repo — **chủ dự án**.
 
 ## Đã chốt 06/11/2026 (chủ dự án)
 
