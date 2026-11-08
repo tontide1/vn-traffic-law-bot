@@ -57,7 +57,10 @@ Agent không làm thay được các việc này.
 - [x] **Khoá Jev** cho ticket 14 (chọn ngưỡng, Q4 trên dev) và 15 — **không cần `JEV_API_KEY` riêng**: Jev đi qua OpenRouter
   bằng `OPENROUTER_API_KEY` đã có (ADR-0024 addendum 01/11/2026). Đã gọi thật 16 lượt, tổng $0,0084.
 - [x] **Nạp credit OpenRouter + khoá `OPENROUTER_API_KEY`** (29/10/2026: bỏ CLIProxyAPI, app gọi thẳng OpenRouter — ADR-0028; `.env` app cần `OPENROUTER_API_KEY`, `LLM_MODEL` là slug OpenRouter, ghim provider chỉ khi đo: `--pin-provider`). `max_tokens` đã chốt 21/10 (analyzer 2048, generator 4096); mức thinking nay đặt bằng `LLM_<VAI>_EFFORT`, trống = không gửi — addendum ADR-0027. **Cập nhật 31/10/2026:** `MAX_TOKENS` = 8192 cả hai vai (thinking tính vào trần, trần cũ làm cắt JSON); thinking chốt **`low`** cả hai vai sau khi đo 4 mức (ADR-0022 addendum 31/10); để trống `LLM_<VAI>_EFFORT` = thinking **mặc định của provider**, không phải tắt. Cần cho ticket 06 chạy thật trên Arch.
-- [x] **Soạn 6 tệp prompt theo model** (3 model × 2 vai, ADR-0022) và duyệt **30 câu Câu trả lời dựng sẵn** (ticket 14).
+- [x] **Soạn 6 tệp prompt theo model** (3 model × 2 vai, ADR-0022).
+- [ ] **30 câu Câu trả lời dựng sẵn** (ticket 14): danh sách câu đã có — `data/prebuilt/questions-30.jsonl` (30 câu, đã kiểm rời
+  gold/dev); `data/prebuilt/answers.jsonl` **đã sinh** 30/30 với `approved=false`. Còn lại: **chủ dự án duyệt từng câu**
+  (đổi `approved` thành `true`) rồi `PrebuiltBank` mới nạp.
 - [x] **Duyệt dòng S3b "nón bảo hiểm → mũ bảo hiểm"** (chủ dự án duyệt 06/11/2026): đã thêm vào `docs/corpus/query_normalization.toml` với `status = "đã duyệt"` — 11 provision có id chứa "mũ bảo hiểm", 0 chứa "nón bảo hiểm". Hệ quả ghi ở dòng dưới: `b2s3b` đo trước 06/11/2026 không có hiệu lực của dòng này.
 - [ ] **Đo lại S3b sau khi thêm dòng "nón bảo hiểm"** nếu chương RQ1 cần số mới (Arch 16/10: dense không cứu, gold `168/2024/NĐ-CP:Điều7.Khoản2.Điểmh` vẫn hạng 6 vì khác từ vựng) và/hoặc đưa câu "không đội nón bảo hiểm thì bị phạt bao nhiêu tiền" vào dev set.
 - [ ] **Purge `reference/`** (91 MB, có chuỗi giống Gemini key) trước khi public repo (xem Rủi ro).
