@@ -16,7 +16,7 @@
 {"id": "pb16", "question": "Mua xe máy mới thì cần những giấy tờ gì để đi đăng ký xe?", "vehicle": "xe máy"}
 {"id": "pb17", "question": "Mất biển số xe thì cấp lại ở đâu và cần giấy tờ gì?", "vehicle": "tat_ca"}
 {"id": "pb18", "question": "Xe đạp điện có phải đăng ký và gắn biển số không?", "vehicle": "xe đạp máy"}
-{"id": "pb19", "question": "Xe ô tô con bao lâu phải đi đăng kiểm một lần?", "vehicle": "ô tô"}
+{"id": "pb19", "question": "Lái ô tô dùng tay cầm điện thoại khi đang chạy bị phạt bao nhiêu tiền?", "vehicle": "ô tô"}
 {"id": "pb20", "question": "Không mua bảo hiểm trách nhiệm dân sự của xe máy thì bị phạt bao nhiêu?", "vehicle": "xe máy"}
 {"id": "pb21", "question": "Chở hàng cồng kềnh trên xe máy bị phạt bao nhiêu?", "vehicle": "xe máy"}
 {"id": "pb22", "question": "Nồng độ cồn trong hơi thở bao nhiêu thì bị coi là vi phạm?", "vehicle": "tat_ca"}

@@ -3,6 +3,28 @@
 Phiên trước: `git show 383bd87:HANDOFF.md` (bản 04/11 tối) hoặc `git show 9c3786e:HANDOFF.md` (bản 01/11).
 Đọc `AGENTS.md` trước. Máy hiện tại: **Arch (Omarchy)** ⇒ được chạy workload nặng (index/eval dense).
 
+## Ghi chú 08/11/2026 — sửa tay 5 câu trả lời dựng sẵn
+
+Chủ dự án yêu cầu ghi lại (không phải "chuyển phiên"): `data/prebuilt/answers.jsonl` đã **sửa tay 5 câu** sau khi soát 30 câu; cả 30
+vẫn `approved=false`. Chi tiết soát ở ngữ cảnh phiên 08/11 (không nằm trong ticket).
+
+- **pb19 thay câu hỏi**: "Xe ô tô con bao lâu phải đi đăng kiểm một lần?" → "Lái ô tô dùng tay cầm điện thoại khi đang chạy bị phạt
+  bao nhiêu tiền?" (`Điểm h khoản 5 Điều 6 NĐ 168/2024`, 4–6 triệu). Lý do bỏ câu cũ: corpus **không** có chu kỳ đăng kiểm —
+  `47/2024/TT-BGTVT:Điều17.Khoản2` dẫn sang Phụ lục V mà Phụ lục V không nằm trong corpus. `questions-30.jsonl` cũng đã đổi theo.
+- **pb18, pb21, pb25, pb26 sửa nội dung**: cả 4 từng khẳng định "bằng chứng hiện có không quy định…" trong khi corpus có quy định
+  (`Điều34.Khoản2` định nghĩa xe đạp điện; `Điều7.Khoản3.Điểme` 600–800k; `Điều6.Khoản6` 6–8tr + `Điều7.Khoản7` 4–6tr;
+  `Điều7.Khoản7.Điểmb` 4–6tr). Đây là lỗi retrieval bỏ sót provision liền kề, nên **sửa `text` là không đủ** — `chunks` cũng được
+  rút lại đúng các provision được trích (trước đó mỗi câu mang 10 chunk, 215/300 chunk không được dùng).
+- **Cách sửa**: viết tay, **không** do pipeline sinh ⇒ `model="tay-sua-2026-11-08"`, `prompt_sha256=""`. Muốn có bản do pipeline
+  sinh thì phải chạy lại đường `record_from_turn` (tốn tiền model) rồi thay 5 dòng này.
+- Payload `chunks` dựng bằng chính hàm của repo (`answer/display.py: doc_metadata`, `split_provision`, `natural_address`) để khớp
+  đúng shape của sự kiện `evidence` (`answer/turn.py:328-350`).
+- **Kiểm đã chạy**: audit tay 30/30 qua (chunk_id tồn tại, `noi_dung` khớp bit-for-bit với corpus, `[n]` nhất quán, mọi số trong câu
+  có trong chunk được trích, `question`/`vehicle` khớp `questions-30.jsonl`); `PrebuiltBank.from_file` nạp 0 record (đúng, vì
+  `approved=false`); `uv run ruff check src tests scripts` sạch; `pytest -q -k "jev or prebuilt or injection"` → 66 passed.
+- **Chưa có test tự động canh nội dung 30 câu** (chỉ có lần kiểm tay ở trên). Bẫy khi kiểm lại: field văn bản trong
+  `docs/corpus/artifacts/chunks.jsonl` tên là `text`, còn `noi_dung` chỉ tồn tại trong payload prebuilt.
+
 ## 0. Trạng thái git
 
 `main` = **`3958758`**, `origin/main` = `c1e3a4b`, **18 commit chưa push**. Tree sạch, trừ
