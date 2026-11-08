@@ -1395,3 +1395,12 @@ def test_in_delta_nhom_theo_ks_khong_hardcode_recall_5(capsys):
             if ln.strip().startswith(f"{group}/")
         }
         assert keys == {"recall@3", "recall@10", "mrr", "ndcg@10"}, group
+
+
+def test_cli_rerank_candidates_chi_ghi_de_khi_duoc_truyen():
+    """Không truyền `--rerank-candidates` thì `rerank_pool` của Biến thể thắng."""
+    module = _cli_module()
+    assert VARIANTS["b2r2"].rerank_pool == 10  # cấu hình đã đăng ký trước (ADR-0009)
+    assert "rerank_pool" not in module.rerank_overrides("b2r2", None, None)
+    assert module.rerank_overrides("b2r2", 20, None)["rerank_pool"] == 20
+    assert module.rerank_overrides("b2", 20, None) == {}

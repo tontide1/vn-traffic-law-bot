@@ -537,6 +537,22 @@ def _print_groups(
             )
 
 
+def rerank_overrides(
+    name: str, rerank_candidates: int | None, r2_weights: str | None
+) -> dict:
+    """Tham số ghi đè cho biến thể có bước `rerank`.
+
+    `--rerank-candidates` chỉ ghi đè khi được truyền; thiếu cờ thì `rerank_pool` của
+    Biến thể thắng (đó là cấu hình đã đăng ký trước — ADR-0009).
+    """
+    if not VARIANTS[name].rerank:
+        return {}
+    overrides: dict = {"r2_weights": r2_weights or ""}
+    if rerank_candidates is not None:
+        overrides["rerank_pool"] = rerank_candidates
+    return overrides
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gold", type=Path, required=True)
@@ -566,8 +582,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--rerank-candidates",
         type=int,
-        default=20,
-        help="số ứng viên đưa vào rerank (mặc định 20; P0 đo 12/20/50)",
+        default=None,
+        help=(
+            "số ứng viên đưa vào rerank; không truyền thì dùng `rerank_pool` "
+            "của Biến thể "
+            "(P0 đo 12/20/50)"
+        ),
     )
     parser.add_argument(
         "--r2-weights",
@@ -709,15 +729,12 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(
                 f"biến thể lạ: {name!r} (có: {','.join(sorted(VARIANTS))})"
             )
-        overrides: dict = {}
-        # Biến thể **có** bước rerank thì `--rerank-candidates`/`--r2-weights` mới có
-        # nghĩa; suy từ cấu hình để thêm biến thể RJ (P4-15) không phải sửa danh sách.
-        if VARIANTS[name].rerank:
-            # Rerank trong bộ truy hồi (P3-12): chấm text chunk, pool tách khỏi N/k.
-            overrides = {
-                "rerank_pool": args.rerank_candidates,
-                "r2_weights": args.r2_weights or "",
-            }
+        # Biến thể **có** bước rerank thì `--r2-weights`/`--rerank-candidates` mới
+        # có nghĩa;
+        # suy từ cấu hình để thêm biến thể RJ (P4-15) không phải sửa danh sách.
+        # `--rerank-candidates` chỉ ghi đè khi được truyền: mặc định 20 của cờ từng giết
+        # `rerank_pool=10` đã đăng ký của `b2r2` (đính chính 08/11/2026 ở ticket P3-18).
+        overrides = rerank_overrides(name, args.rerank_candidates, args.r2_weights)
         rankings[name], configs[name], latencies[name] = via_retriever(
             questions,
             args.artifacts,
