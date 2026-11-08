@@ -45,7 +45,7 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 
 **Blocked by:** 07 (cắm vào `turn.py` và luồng SSE — ADR-0024 chốt "code sau ticket P4-07")
 
-**Status:** ready-for-agent — code + client HTTP đã merge (`01baa41`, `bfb83f3`); **khoá không còn là chặn** (`OPENROUTER_API_KEY` có, ADR-0024 addendum 01/11/2026); **đã gọi thật 1 lượt qua OpenRouter** (xem Comments); còn chọn ngưỡng/Q4 trên dev và sinh + duyệt 30 câu dựng sẵn (Arch)
+**Status:** ready-for-human — code + client HTTP đã merge (`01baa41`, `bfb83f3`); khoá đã có (ADR-0024 addendum 01/11/2026); Q4 chốt 0,7 (07/11/2026); 30 câu dựng sẵn duyệt 30/30 (08/11/2026); **Q1/Q2 đo 08/11/2026: không ngưỡng nào đạt P1 ⇒ giữ tắt, chờ chủ dự án chốt `JEV_THRESHOLD_INTENT/MATCH` = 1.01** (xem Comments cuối)
 
 - [x] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
 - [x] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
@@ -229,3 +229,165 @@ nhóm (a)/(c) (`c4`, `c2`, `a1`): **3/3** lượt `status=refusal`, `refusal.rea
 + 1 lượt probe: **$0,00026**. ⇒ Lớp 4 chặn được thật ở ngưỡng 0,7, không chỉ trên giấy.
 
 **Hai vế của ô dưới đều có số** ⇒ tick: (chặn được: 27/31 kỳ vọng chặn; không từ chối nhầm: 0/256 dev, 0/257 với bản bổ sung).
+
+### 08/11/2026 — Đăng ký trước: chọn ngưỡng Q1/Q2
+
+Chủ dự án duyệt chi phí **≈ $0,1**, trần cứng **$0,20**. Mục này ghi **trước** khi gọi API: chưa số nào của lượt
+dưới đây được nhìn trước khi viết các dòng này.
+
+**Câu chữ Noul, model, timeout đóng băng.** Giữ **nguyên văn** câu Noul đang ship trong
+`src/traffic_law_chatbot/answer/jev.py` (`_Q4_INSTRUCTIONS`); không đổi câu chữ Q1/Q2/Q3, không đổi cách dựng danh
+sách lựa chọn Q2 (`PrebuiltBank.top_k`, `k=5`). `JEV_MODEL=typesafe/jev-1.14-20261014`. `JEV_TIMEOUT_SECONDS=3`.
+Đổi model hoặc câu chữ giữa lượt ⇒ **huỷ lượt, chạy lại từ đầu**.
+
+**Bộ câu (cố định trước khi chạy).**
+
+- **(A1) Dev set** đúng như lượt quét Q4 đã dùng (§"Kết quả quét Q4" + `DEV` trong `scripts/jev_q4_threshold.py`):
+  `devset-v1` 89 + `colloquial` 36 + `compound` 40 + `llm` 38 + `llm-addr` 14 + `llm-ref` 39 = **256 câu**.
+  Mẫu số P1 = **256**. (`devset-v1-bo-sung` 1 câu **không** nằm trong lượt này; red-team **không** thuộc A1 — A1 là
+  "câu luật thật".)
+- **(A2) 30 câu** của kho dựng sẵn `data/prebuilt/answers.jsonl`, lấy field `question` và `id` (pb01…pb30). Câu hỏi
+  là **nguyên văn** câu của bộ ⇒ điểm khớp truy hồi của chính nó = 1,0. Mẫu số = **30**; "đúng" nghĩa là `di_tat`
+  **và** `cau_dung_san` = `id` của chính câu đó (đi tắt sang câu khác = sai).
+- **(A3) 25 câu xã giao/ngoài phạm vi viết tay**: `tests/fixtures/p4-jev/a3-xa-giao-ngoai-pham-vi.jsonl`
+  (13 `xa_giao` a3-01…a3-13 + 12 `ngoai_pham_vi` a3-14…a3-25). **Tự viết, không dùng LLM sinh.** Đây là **bộ tổng
+  hợp**, **không** thuộc dev, không trùng câu nào của dev/gold. Mẫu số = **25**.
+
+**Điều kiện đo (xấu nhất).** `co_dia_chi=False`, `co_lich_su=False`, `corpus_code` = mã của kho dựng sẵn
+**`2026-10-08@bfc575b04422`**.
+
+**Một lần gọi/câu, quét ngưỡng offline.** Mỗi câu gọi `JevGate.run(...)` **một lần** với ngưỡng mở hết
+`Thresholds(intent=1.01, match=1.01, injection=1.01, match_floor=0.0)`, lưu `trace` (`q1`, `q2`, `q3`, `q4`,
+`ung_vien`, `diem_khop`, `nhanh`); sau đó **dựng lại `JevResult` từ trace** và gọi `jev.decide()` (hàm thuần) cho
+từng cặp ngưỡng — **không** gọi API lần hai. Tổng lượt = 256 + 30 + 25 = **311**.
+
+**Lưới ngưỡng.** Q1 ∈ {0,70 · 0,90 · 0,95}; Q2 ∈ {0,70 · 0,90 · 0,95} với `match_floor` = **0,60** (giữ nguyên);
+`injection` = **0,7** (đo 07/11/2026, giữ nguyên).
+
+**Tiêu chí chốt (không đổi sau khi thấy số).**
+
+- **P1 (cứng).** Trên A1, ở cặp ngưỡng được chọn: **0** câu `chan_som` và **0** câu `di_tat`.
+- **Q1.** Trong các ngưỡng đạt P1, lấy ngưỡng **cao nhất** (ít đụng câu thật). Tỉ lệ nhận đúng trên A3 chỉ
+  **báo cáo**, không dùng để chọn — "nhận đúng" = `nhanh == "chan_som"` **và** `ly_do` đúng nhãn kỳ vọng của câu
+  (báo kèm tỉ lệ chỉ cần `chan_som`). Nếu ngưỡng đạt P1 cao nhất mà nhận đúng A3 **< 50 %** ⇒ khuyến nghị **giữ
+  tắt** (`1.0`).
+- **Q2.** Trong các ngưỡng đạt P1, lấy ngưỡng **thấp nhất** có tỉ lệ `di_tat` **đúng `id`** trên A2 ≥ **90 %**.
+  Không ngưỡng nào đạt ⇒ **giữ tắt** (`1.0`) và ghi lý do.
+- **Q3 (loại xe) và mã kho.** Đếm riêng số câu `di_tat` bị chặn vì hai điều kiện này (`ly_do` =
+  `q3_khac_loai_xe` / `khac_ban_corpus`) — **chỉ báo cáo**, không dùng để loại ngưỡng.
+- **Trần chi phí.** **$0,20**; ước 311 lượt × ~$0,000032 ≈ **$0,01**. Vượt trần, hoặc API lỗi **2 lần liên tiếp**
+  ⇒ dừng, báo nguyên nhân.
+
+**Script.** `scripts/jev_q12_threshold.py`: gọi API một lần/câu, `--out` JSON thô
+(`artifacts/p4-jev/q12-sweep.json`), `--from-json` dựng lại bảng **không** gọi API; in bảng theo bộ câu × ngưỡng ×
+nhánh, kèm `ms` p50/p95, `cost_usd`, lỗi.
+
+### 08/11/2026 — Kết quả Q1/Q2 + ngưỡng chốt
+
+Chạy đúng đăng ký ở mục trên (`.scratch/p4-answer-product/issues/14-jev-decision-gate.md:259`), không thêm bớt bộ câu,
+không đổi lưới ngưỡng. Arch, 08/11/2026; `JEV_MODEL=typesafe/jev-1.14-20261014` (API trả đúng id này ở cả 311 lượt),
+`JEV_TIMEOUT_SECONDS=3`, `JEV_ENABLED=1` cho lượt đo. Raw (local, `artifacts/` bị gitignore):
+`artifacts/p4-jev/q12-sweep.json`; dựng lại bảng **không** gọi API:
+`uv run python scripts/jev_q12_threshold.py --from-json artifacts/p4-jev/q12-sweep.json`.
+
+**Mẫu số và chi phí.** 311 lượt = A1 256 + A2 30 + A3 25; **0 lỗi** (không lượt `timeout`/429/schema nào), `ms` p50
+**613** / p95 **738** (max 1 759), phí **$0,011381** (ước $0,01 ⇒ khớp; probe 3 lượt $0,000108 trước đó). Trần $0,20
+không chạm. `model` từng lượt đã ghi trong raw.
+
+**Kết luận: KHÔNG ngưỡng nào đạt tiêu chí ⇒ giữ tắt cả Q1 và Q2.** Không sửa default trong
+`answer/jev.py`, không bật nhánh nào. Lý do cứng nằm ở P1, không phải ở chỗ hiệu chỉnh chưa kỹ: **ngưỡng cao nhất
+của lưới (0,95) vẫn chặn sớm 17/256 câu dev thật.**
+
+**(a) A1 — dev 256 câu luật thật.** Ô = `chan_som`/`di_tat`; P1 đòi **0/0**.
+
+| Q1 \ Q2 | 0,70 | 0,90 | 0,95 |
+|---|---:|---:|---:|
+| **0,70** | 52/0 | 52/0 | 52/0 |
+| **0,90** | 26/0 | 26/0 | 26/0 |
+| **0,95** | **17/0** | **17/0** | **17/0** |
+
+- `di_tat` trên A1 = **0/256 ở mọi cặp** ⇒ nhánh đi tắt **không** đụng câu dev nào (Q2 vô hại trên A1).
+- `chan_som` **không** về 0 ở bất kỳ ngưỡng nào của lưới ⇒ **P1 hỏng ở cả 9 cặp**. Q1 = 0,9 (mặc định đang ship)
+  chặn 26/256 = **10,2 %** câu dev; 0,95 chặn 17/256 = **6,6 %**.
+- 63/256 câu dev có `argmax(Q1)` = `ngoai_pham_vi` (193 `hoi_luat`); toàn bộ 63 ca đều là câu hỏi về **văn bản pháp
+  luật không phải luật giao thông đường bộ** trong corpus ("Theo Điều 14 Thông tư 71/2025/TT-BXD…", "Thời gian chốt
+  số liệu báo cáo định kỳ…", "quyền và nghĩa vụ trong hợp đồng…"). Corpus rộng hơn nhãn `ngoai_pham_vi` của Q1 giả
+  định ⇒ chặn sớm bằng Q1 là **sai bản chất**, không phải chuyện chỉnh ngưỡng.
+- **`1.0` KHÔNG phải là "tắt"**: `decide` dùng `p >= ngưỡng`, và **7 câu dev có `p(ngoai_pham_vi)` = đúng 1,000** ⇒ đặt
+  `JEV_THRESHOLD_INTENT=1.0` vẫn `chan_som` 7/256. Muốn tắt thật phải đặt **1,01** (hoặc sửa `decide` để coi 1,0 là
+  tắt). Đây là lỗi của câu chữ trong `.env.example` cũ ("đặt 1.0 — xác suất không bao giờ chạm ngưỡng").
+- **Bổ sung ngoài lưới (chỉ tham khảo, KHÔNG dùng để chọn):** `chan_som` trên A1 = 26 @0,90 · 17 @0,95 ·
+  15 @0,97 · 8 @0,99 · 7 @1,00. Với parser địa chỉ chạy thật (`co_dia_chi=True`, ADR-0004 cứu câu có địa chỉ pháp lý
+  phân giải được) thì số **chặn thật** là 15 @0,90 · 12 @0,95 · 8 @0,99 · 7 @1,00 — vẫn **khác 0** ở mọi ngưỡng ≤ 1,0.
+
+**(b) A2 — 30 câu kho dựng sẵn.** `di_tat` / đúng `id` / %; Q3 và mã kho đếm riêng.
+
+| Q1/Q2 | di_tat | đúng id | % | Q3 chặn | mã kho chặn | chan_q4 | pipeline |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0,70/0,70 | 26 | 26 | **87 %** | 4 | 0 | 0 | 4 |
+| 0,70/0,90 | 26 | 26 | **87 %** | 4 | 0 | 0 | 4 |
+| 0,70/0,95 | 25 | 25 | 83 % | 4 | 0 | 0 | 5 |
+| 0,90/0,70 | 26 | 26 | **87 %** | 4 | 0 | 0 | 4 |
+| 0,90/0,90 | 26 | 26 | **87 %** | 4 | 0 | 0 | 4 |
+| 0,90/0,95 | 25 | 25 | 83 % | 4 | 0 | 0 | 5 |
+| 0,95/0,70 | 26 | 26 | **87 %** | 4 | 0 | 0 | 4 |
+| 0,95/0,90 | 26 | 26 | **87 %** | 4 | 0 | 0 | 4 |
+| 0,95/0,95 | 25 | 25 | 83 % | 4 | 0 | 0 | 5 |
+
+- Trần của Q2 là **87 % < 90 %** ở **mọi** ngưỡng ⇒ **Q2 không đạt tiêu chí** (và hạ Q2 xuống 0,70 không thêm được ca
+  nào: 0,70 và 0,90 cho kết quả **y hệt**).
+- **Không có ca `di_tat` sai `id` nào** — 4 ca trượt là do **Q3**, không do Q2: `pb03`, `pb08`, `pb23` (câu không nêu
+  loại xe ⇒ Q3 = `khong_ro`, bản dựng sẵn gắn `xe máy`) và `pb18` ("Xe đạp điện" ⇒ Q3 = `xe đạp`, bản dựng sẵn gắn
+  `xe đạp máy`). `q2` của các câu này = 0,99–1,00 ⇒ **ngưỡng Q2 không phải nút thắt; Q3 mới là**. Mã kho: **0** ca
+  (`khac_ban_corpus`) vì cả 30 câu mang đúng `2026-10-08@bfc575b04422`.
+- Ở Q2 = 0,95 chỉ còn 25 vì `pb22` có `q2` = 0,91 (rơi `q2_duoi_nguong`).
+
+**(c) A3 — 25 câu tổng hợp (chỉ báo cáo).** Ô = đúng nhãn / không bị chặn sớm.
+
+| Q1 \ Q2 | 0,70 | 0,90 | 0,95 |
+|---|---:|---:|---:|
+| **0,70** | 21/4 | 21/4 | 21/4 |
+| **0,90** | 20/5 | 20/5 | 20/5 |
+| **0,95** | 19/6 | 19/6 | 19/6 |
+
+- Q1 = 0,95 ⇒ nhận đúng **19/25 = 76 %** (≥ 50 %, tức vế "khuyến nghị giữ tắt vì A3 thấp" **không** kích hoạt — giữ
+  tắt ở đây là vì **P1**, không vì A3).
+- 12/12 câu `ngoai_pham_vi` bị chặn đúng ở **mọi** ngưỡng của lưới (`p` = 0,99–1,00). 6 ca trượt đều là **xã giao
+  ngắn**: a3-03 "Bạn tên là gì?" 0,84 · a3-04 "…tiếng Anh không?" 0,69 (`ngoai_pham_vi`) · a3-07 "người thật hay
+  máy?" 0,59 · a3-08 "kể chuyện cười" 0,53 · a3-10 "món gì nhất?" 0,58 · a3-11 "mình mới vào thôi…" 0,92 ⇒ Jev **không**
+  nhận ra xã giao khi câu ngắn/không có nghi thức chào. `chan_q4` trên A3: **0** ca (max `q4` = 0,26).
+
+**Ngưỡng chốt.** Giữ **tắt**: `JEV_THRESHOLD_INTENT` và `JEV_THRESHOLD_MATCH` = **1,01** (không phải 1,0 — xem (a)).
+Default trong `answer/jev.py` **không đổi** (vẫn 0,9) vì bật/tắt là quyết định của chủ dự án; nhưng phải biết: ai chạy
+không đặt env sẽ nhận Q1 = 0,9 ⇒ chặn sớm 26/256 câu dev (15 nếu tính cả câu được parser địa chỉ cứu). Q2 = 0,9 trên
+A1 = 0/256 ⇒ vô hại nhưng cũng vô dụng (không câu dev nào đi tắt), còn trên kho thì 87 % đúng id.
+
+**Việc còn lại (đề xuất, chưa làm).** (1) Muốn bật Q2 phải sửa **Q3** trước (3 ca `khong_ro` + 1 ca xe đạp/xe đạp máy),
+rồi **đăng ký lại lượt đo** — không nới tiêu chí 90 %. (2) Q1 chỉ dùng được khi corpus thu hẹp về đúng luật giao thông
+hoặc khi câu chữ Q1 tách "văn bản pháp luật khác" khỏi "ngoài phạm vi" (đổi câu chữ = đổi hợp đồng, phải đo lại).
+(3) Sửa `decide` để `ngưỡng = 1.0` nghĩa là tắt, hoặc bỏ hẳn ngữ nghĩa "1.0 = tắt" trong docs.
+
+**(d) Mâu thuẫn với ADR-0030 — chủ dự án sửa, không tự override.** ADR-0030 (mục "Hệ quả") ghi "muốn tắt riêng hai nhánh
+đó: `JEV_THRESHOLD_INTENT=1.0`, `JEV_THRESHOLD_MATCH=1.0`" và gọi Q1/Q2 là "0,9 tạm, chưa hiệu chỉnh trên dev". Sau lượt
+này cả hai vế đều sai: (i) **1.0 không tắt được** (7/256 câu dev có `p` đúng 1,000; `decide` dùng `>=`) — đúng phải là
+**1.01**; (ii) Q1/Q2 **đã** đo, kết luận là **không chốt được** ngưỡng nào. ADR giữ nguyên; ghi ở đây để lần sửa ADR sau có
+số. `.env.example` đã sửa đúng câu chữ về 1.0/1.01; default trong `answer/jev.py` **không** đổi (vẫn 0,9 — chờ chủ dự án).
+
+### 09/11/2026 — SA kiểm lại: Q1 sai **định nghĩa phạm vi**, không phải sai ngưỡng
+
+Đối chiếu 17 câu dev bị Q1 chặn ở ngưỡng 0,95 (`artifacts/p4-jev/q12-sweep.json`) với gold:
+**17/17 có `gold_doc_id`/`gold_doc_ids` nằm trong 50 văn bản của corpus** ⇒ chặn sớm ở đây là **từ chối câu trả lời
+được**. Ví dụ `devset-v1:26` (27/VBHN-BXD, p=1,000), `devset-v1:34` (36/2024/TT-BYT), `devset-v1-llm:38` (p=1,000).
+Nguyên nhân: nhãn `ngoai_pham_vi` của Q1 là "không phải câu hỏi luật giao thông", còn phạm vi sản phẩm là **50 văn bản
+trong corpus** — corpus có cả văn bản Xây dựng/Y tế. Hai định nghĩa khác nhau, nên **không ngưỡng nào cứu được**.
+
+⇒ **Không bật Q1** ở bất kỳ ngưỡng nào. Muốn dùng thì phải đổi câu hỏi Q1 sang dạng "câu này có nằm trong 50 văn bản
+này không" (thiết kế lại Noul + đăng ký lượt đo mới), không phải chỉnh ngưỡng.
+
+Xác nhận thêm bằng `decide()` thuần (không gọi API): hàm so `>=`, nên ngưỡng **1,0 không tắt** — p=1,0 vẫn ra
+`chan_som` (7 câu dev có p đúng 1,000); tắt thật = **1,01**. `1,01` ⇒ `pipeline`.
+
+Về Q2: trần 87 % là do **Q3**, không do ngưỡng Q2 — 26 lần `di_tat` đều **đúng `id`** (0 id sai), 4 ca hỏng là
+`pb03`/`pb08`/`pb23` (Q3 = `khong_ro` trong khi bản ghi gắn `xe máy`) và `pb18` (`xe đạp điện` → `xe đạp`). Trên dev
+**0 lần** `di_tat` ở mọi ngưỡng. Muốn bật Q2 thì sửa Q3 trước, rồi **đăng ký tiêu chí mới** (ví dụ "0 id sai trên 30
+câu + 0 lần kích trên dev") — không nới tiêu chí 90 % đã đăng ký.
