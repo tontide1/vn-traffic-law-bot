@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --ink:#16202b; --muted:#5b6773; --line:#c9d3dd; --accent:#1f4e79; --done:#1f4e79; --open:#93b0cb; --warn:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--ink); font-family:"Noto Sans","Liberation Sans",sans-serif; }
+  .canvas { width:1600px; padding:32px 44px 26px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  .sub { font-size:18.5px; color:var(--muted); margin:0 0 18px; }
+  .legend { display:flex; gap:26px; font-size:16px; color:var(--muted); margin-bottom:10px; }
+  .sw { display:inline-block; width:26px; height:11px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
+  .axis { position:relative; margin-left:132px; margin-right:196px; height:24px; border-bottom:1px solid var(--line); }
+  .tick { position:absolute; top:0; font-size:14.5px; color:var(--muted); transform:translateX(-50%); }
+  .chart { position:relative; height:368px; }
+  .row { display:flex; align-items:center; height:46px; }
+  .ph { width:132px; flex:0 0 132px; font-size:18px; font-weight:700; }
+  .track { position:relative; flex:1; height:100%; border-bottom:1px solid #eef2f6; margin-right:196px; }
+  .bar { position:absolute; top:12px; height:22px; border-radius:5px; background:var(--done); }
+  .bar.open { background:var(--open); }
+  .cnt { width:196px; flex:0 0 196px; text-align:right; font-size:16.5px; color:var(--muted); }
+  .cnt b { color:var(--ink); }
+  .now { position:absolute; top:0; bottom:0; width:2px; background:var(--warn); z-index:2; }
+  .freeze { position:absolute; top:0; bottom:0; width:0; border-left:2px dashed #5b6773; z-index:2; }
+  .foot { margin-top:18px; font-size:16px; color:var(--muted); line-height:1.5; border-top:1px solid var(--line); padding-top:12px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <h1>Tiến độ tám giai đoạn so với kế hoạch</h1>
+  <p class="sub">Kế hoạch đặt từ 05/10, mốc đóng băng tính năng 20/11. Thanh là khoảng thời gian dự kiến; màu là trạng thái hôm nay.</p>
+
+  <div class="legend">
+    <div><span class="sw" style="background:var(--done)"></span>xong</div>
+    <div><span class="sw" style="background:var(--open)"></span>còn đầu việc</div>
+    <div><span class="sw" style="background:var(--warn); width:4px; height:14px; border-radius:1px"></span>hôm nay 08/11</div>
+    <div><span class="sw" style="border-left:2px dashed #5b6773; width:4px; height:14px; border-radius:1px; background:none"></span>mốc đóng băng 20/11</div>
+  </div>
+
+  <div class="axis">
+    <div class="tick" style="left:0%">05/10</div>
+    <div class="tick" style="left:15.2%">12/10</div>
+    <div class="tick" style="left:32.6%">20/10</div>
+    <div class="tick" style="left:50%">28/10</div>
+    <div class="tick" style="left:67.4%">05/11</div>
+    <div class="tick" style="left:84.8%">12/11</div>
+    <div class="tick" style="left:99.4%">20/11</div>
+  </div>
+
+  <!-- trục: 05/10 (0%) → 20/11 (100%), 46 ngày -->
+  <div class="chart">
+    <div class="now" style="left:calc(132px + (100% - 328px) * 0.7391)"></div>
+    <div class="freeze" style="left:calc(132px + (100% - 328px) * 1)"></div>
+
+    <div class="row"><div class="ph">Khởi tạo</div>
+      <div class="track"><div class="bar" style="left:0%; width:6.5%"></div></div>
+      <div class="cnt"><b>8/8</b> đầu việc</div></div>
+
+    <div class="row"><div class="ph">Kho dữ liệu</div>
+      <div class="track"><div class="bar" style="left:2.2%; width:15.2%"></div></div>
+      <div class="cnt"><b>21/22</b> · 1 để sau</div></div>
+
+    <div class="row"><div class="ph">Bộ đo</div>
+      <div class="track"><div class="bar" style="left:8.7%; width:15.2%"></div></div>
+      <div class="cnt"><b>xong</b> · 100 câu đã chấm</div></div>
+
+    <div class="row"><div class="ph">Truy hồi</div>
+      <div class="track"><div class="bar" style="left:17.4%; width:17.4%"></div></div>
+      <div class="cnt"><b>18/18</b> đầu việc</div></div>
+
+    <div class="row"><div class="ph">Trả lời + UI</div>
+      <div class="track"><div class="bar open" style="left:23.9%; width:19.6%"></div></div>
+      <div class="cnt"><b>11/18</b> · 7 còn mở</div></div>
+
+    <div class="row"><div class="ph">Đóng gói</div>
+      <div class="track"><div class="bar open" style="left:41.3%; width:58.7%"></div></div>
+      <div class="cnt"><b>1/2</b> · chưa deploy</div></div>
+
+    <div class="row"><div class="ph">Đo bổ sung</div>
+      <div class="track"><div class="bar open" style="left:58.7%; width:41.3%"></div></div>
+      <div class="cnt"><b>9/10</b> đầu việc</div></div>
+
+    <div class="row"><div class="ph">Phê bình</div>
+      <div class="track"><div class="bar open" style="left:65.2%; width:34.8%"></div></div>
+      <div class="cnt"><b>3/4</b> đầu việc</div></div>
+  </div>
+
+  <div class="foot">
+    Tổng: <b>71/82</b> đầu việc đã đóng. Bốn câu hỏi nghiên cứu đều đã có số và bảng; phần chữ còn lại viết sau mốc đóng băng.
+    Giai đoạn đo bổ sung và phê bình chạy song song với đóng gói nên vượt ra ngoài khoảng dự kiến ban đầu.
+  </div>
+</div>
+</body>
+</html>

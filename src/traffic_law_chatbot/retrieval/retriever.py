@@ -1449,9 +1449,8 @@ VARIANTS: dict[str, VariantConfig] = {
     "b2s1s2": VariantConfig(
         name="b2s1s2", steps=("bm25", "dense", "rrf", "s1", "s2")
     ),
-    # Cấu hình mặc định của sản phẩm (ADR-0020): hybrid + S1 + S3a, **không** rerank.
-    # R1 qua quy tắc chất lượng ADR-0019 nhưng p50 ~8,9 s/câu (pool 20) — quá chậm cho
-    # hỏi–đáp tương tác, nên rerank chỉ chạy ở profile `gpu` (`r1s3a`).
+    # Cấu hình cũ của sản phẩm (ADR-0020, bị ADR-0030 thay 08/11/2026): hybrid + S1 +
+    # S3a, **không** rerank. Giữ nguyên để tái lập mọi số đã công bố trên hàng này.
     "b2s1s3a": VariantConfig(
         name="b2s1s3a", steps=("bm25", "dense", "rrf", "s1", "s3a")
     ),
@@ -1460,11 +1459,25 @@ VARIANTS: dict[str, VariantConfig] = {
         steps=("bm25", "dense", "rrf", "rerank", "s1", "s3a"),
         rerank="r1",
     ),
+    # Điểm đo cho quyết định bật rerank làm mặc định (`b2s1s3a` + Jev): giữ đúng thứ
+    # tự của `r1s3a` — rerank chấm ứng viên nội dung **trước** khi S1/S3a đưa chunk
+    # cấu trúc lên đầu (chunk cấu trúc không bị chấm lại, như `r1`/`rj`).
+    "rjs3a": VariantConfig(
+        name="rjs3a",
+        steps=("bm25", "dense", "rrf", "rerank", "s1", "s3a"),
+        rerank=R.rj_key(),
+    ),
 }
 
-# Profile của sản phẩm (ADR-0020): `none_rerank` không bật rerank, `rerank` bật R1.
-# Cả hai đều chạy dense trên GPU — tên profile nói về rerank, không về thiết bị.
-PROFILES: dict[str, str] = {"none_rerank": "b2s1s3a", "rerank": "r1s3a"}
+# Profile của sản phẩm: `jev` là mặc định (ADR-0030); `none_rerank`/`rerank` giữ để
+# so sánh và để tái lập số cũ. Cả ba chạy dense trên GPU — tên profile nói về bước
+# xếp lại, không về thiết bị.
+PROFILES: dict[str, str] = {
+    "none_rerank": "b2s1s3a",
+    "rerank": "r1s3a",
+    "jev": "rjs3a",
+}
 
-# Biến thể mặc định của sản phẩm: ADR-0020 (hybrid + S1 + S3a, không rerank).
-DEFAULT_VARIANT = PROFILES["none_rerank"]
+# Biến thể mặc định của sản phẩm: ADR-0030 — hybrid + S1 + S3a, xếp lại bằng Jev.
+# Gold 95 câu: R@10 0,8825 so 0,8000, MRR 0,4630 so 0,3797 (p=0,000), hạ cấp 0/95.
+DEFAULT_VARIANT = PROFILES["jev"]

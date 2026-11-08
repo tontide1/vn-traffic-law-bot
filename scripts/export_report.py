@@ -9,7 +9,8 @@ Format áp cho bản xuất:
 - căn đều thân bài, **chừa** ô bảng và tiêu đề;
 - mỗi hình đúng 1 caption: tắt `implicit_figures` để alt text không thành caption.
 
-    uv run python scripts/export_report.py docs/reports/weekly-2026-10-10.md
+    uv run python scripts/export_report.py \
+        docs/reports/weekly-2026-10-10/weekly-2026-10-10.md
 
 Ghi đè `<tên>.docx` và `<tên>.pdf` nằm cạnh file md. Cần `pandoc` (gọi qua
 `mise x pandoc@3.12.1` nếu PATH chưa có) và `soffice` (LibreOffice).
@@ -250,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
         "md",
         type=Path,
         nargs="?",
-        default=Path("docs/reports/weekly-2026-10-10.md"),
+        default=Path("docs/reports/weekly-2026-10-10/weekly-2026-10-10.md"),
         help="file markdown nguồn (mặc định báo cáo tuần)",
     )
     args = parser.parse_args(argv)

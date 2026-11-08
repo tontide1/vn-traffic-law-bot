@@ -13,15 +13,16 @@ TypeSafe, nhưng khoá và tiền tính vào tài khoản OpenRouter (ADR-0024 a
 một request JSON, httpx đã có. Mọi thứ khác nhận hàm gọi qua tham số `ask` để test bơm
 Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
 
-Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định tắt), `JEV_API_KEY` (rỗng thì dùng
+Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định **bật** — ADR-0030; đặt `false`
+để tắt), `JEV_API_KEY` (rỗng thì dùng
 `OPENROUTER_API_KEY`), `JEV_MODEL` (mặc định `jev-latest` — **alias trượt phiên bản**;
 ghim `typesafe/jev-1.14-20261014` khi chốt ngưỡng), `JEV_BASE_URL` (để trống =
 OpenRouter; chỉ đặt khi trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định **3 s**
 — biến dùng chung cổng quyết định và bước rerank RJ; p95 bước rerank 1 530–1 542 ms,
 trần 2 s còn 1/255 lượt hạ cấp `timeout`, trần 3 s thì 0/255:
-`docs/report/ghi-chu-ha-cap-rj.md:75-98` + addendum ADR-0026 07/11/2026), các ngưỡng
-`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Q4 đo trên dev 07/11/2026; Q1/Q2 còn là giá trị
-tạm chưa chọn trên dev set.
+`docs/note/ghi-chu-ha-cap-rj.md:75-98` + addendum ADR-0026 07/11/2026), các ngưỡng
+`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Q4 đo trên dev 07/11/2026; Q1/Q2 đo 08/11/2026:
+không ngưỡng nào trong {0,7 · 0,9 · 0,95} đạt P1 ⇒ **chưa chốt**; tắt = 1.01.
 """
 
 from __future__ import annotations
@@ -76,7 +77,11 @@ _TRUE = {"1", "true", "yes", "on"}
 
 @dataclass(frozen=True)
 class Thresholds:
-    """Ngưỡng; Q4 đo trên dev 07/11/2026 (ticket P4-14), Q1/Q2 còn là giá trị tạm."""
+    """Ngưỡng; Q4 đo trên dev 07/11/2026 (27/31, dev 0/256).
+
+    Q1/Q2 đo 08/11/2026: không ngưỡng nào trong {0,7 · 0,9 · 0,95} đạt P1 (0,95 vẫn chặn
+    sớm 17/256; Q2 đúng id tối đa 87 %) ⇒ hai giá trị dưới **chưa chốt**; tắt = 1.01.
+    """
 
     intent: float = 0.9  # Q1 chặn sớm
     match: float = 0.9  # Q2 đi tắt
@@ -539,12 +544,21 @@ class JevGate:
         return Decision("pipeline", ly_do), trace, None
 
 
+def co_khoa() -> bool:
+    """Có khoá để gọi Jev chưa: `JEV_API_KEY`, không thì `OPENROUTER_API_KEY`."""
+    return bool(os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, ""))
+
+
 def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
-    """`JevGate` theo env; `None` khi `JEV_ENABLED` tắt (mặc định) hoặc thiếu khoá."""
-    if os.environ.get(ENABLED_ENV, "").strip().lower() not in _TRUE:
+    """`JevGate` theo env; `None` khi `JEV_ENABLED` tắt hoặc thiếu khoá.
+
+    Mặc định **bật** (ADR-0030): chỉ tắt khi `JEV_ENABLED` mang giá trị khác
+    `1/true/yes/on`. Thiếu khoá thì vẫn trả `None` — không có đường gọi Jev mà không
+    có khoá, và ở môi trường test/CI (không có khoá) cổng tự vắng.
+    """
+    if os.environ.get(ENABLED_ENV, "true").strip().lower() not in _TRUE:
         return None
-    key = os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, "")
-    if not key:
+    if not co_khoa():
         logger.warning(
             "%s bật nhưng thiếu %s và %s: bỏ qua Jev",
             ENABLED_ENV,
@@ -552,6 +566,7 @@ def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
             OR_KEY_ENV,
         )
         return None
+    key = os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, "")
     try:
         timeout = float(os.environ.get(TIMEOUT_ENV, "3"))
     except ValueError:

@@ -503,7 +503,14 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
         action="append",
         help="ghim thứ tự provider OpenRouter cho lượt đo (vd alibaba), cách ','",
     )
-    parser.add_argument("--variant", default="", help="trống = theo RETRIEVAL_PROFILE")
+    parser.add_argument(
+        "--variant",
+        default="",
+        help=(
+            "trống = `b2s1s3a` (mốc của mọi số đã công bố — ADR-0020), KHÔNG theo "
+            "profile sản phẩm; truyền `jev` để đo cấu hình mặc định mới (ADR-0030)"
+        ),
+    )
     parser.add_argument("--tier", default="")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--bootstrap", type=int, default=1000)
@@ -532,7 +539,10 @@ def main(argv: list[str] | None = None, *, retriever=None) -> int:
             "APP_PROFILE=demo đang bật bộ đệm phản hồi OpenRouter: lượt HIT trả "
             "usage=0 nên chi phí và latency đo sai. Chạy lại với APP_PROFILE=benchmark."
         )
-    config = VARIANTS[args.variant] if args.variant else turn.default_config()
+    # Harness không đi theo profile sản phẩm: mặc định của lượt đo là `b2s1s3a`,
+    # biến thể đã sinh mọi số công bố. Đổi mặc định sản phẩm (ADR-0030) mà không ghim
+    # ở đây thì lần chạy lại để đối chiếu số cũ sẽ lặng lẽ ra số của biến thể khác.
+    config = VARIANTS[args.variant] if args.variant else VARIANTS["b2s1s3a"]
     models: list[str | None] = [
         m.strip() for m in args.model.split(",") if m.strip()
     ] or [os.environ.get("LLM_MODEL") or None]

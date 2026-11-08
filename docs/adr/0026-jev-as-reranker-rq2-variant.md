@@ -70,7 +70,7 @@ Chủ dự án chốt 01/11/2026 (cùng addendum ADR-0024): mọi lời gọi Je
 
 ## Addendum 07/11/2026: trần timeout 3 s
 
-Chủ dự án chốt 07/11/2026 (sau lượt chẩn đoán `rc20d`/`rc20e`, `docs/report/ghi-chu-ha-cap-rj.md:75-98`).
+Chủ dự án chốt 07/11/2026 (sau lượt chẩn đoán `rc20d`/`rc20e`, `docs/note/ghi-chu-ha-cap-rj.md:75-98`).
 
 - **Biến dùng chung:** `JEV_TIMEOUT_SECONDS` áp cho **cả** cổng quyết định Jev (`src/traffic_law_chatbot/answer/jev.py`,
   ADR-0024) **và** bước rerank RJ — một biến, hai chỗ đọc. Đổi mặc định **2 → 3 s** (code, `.env.example`, ticket P4-14).
@@ -79,11 +79,11 @@ Chủ dự án chốt 07/11/2026 (sau lượt chẩn đoán `rc20d`/`rc20e`, `do
   không đổi, chỉ đổi trần.
 - **Hàng RJ đo ở trần nào:** `rc10`/`rc20`/`rc20b`/`rc20c`/`rc20d`/`rc35` đo ở trần **2 s**; `rc20e` đo ở trần **3 s**. Bảng số giữ
   nguyên nhãn đó, không gộp hai trần vào một cột. `rc35` là biên mỏng nhất của trần 3 s: p95 **1 732,6 ms** ở trần 2 s
-  (`docs/report/ghi-chu-ha-cap-rj.md:31`).
+  (`docs/note/ghi-chu-ha-cap-rj.md:31`).
 - **Tái lập:** `timeout` là biến môi trường, **không** vào `config_hash` (`src/traffic_law_chatbot/retrieval/retriever.py:203-211`
   chỉ băm field của `VariantConfig`). Nên chạy lại `rc20`/`rc20c`/`rc20d` với `.env` trống sẽ ra **3 s**, tức số cũ **không**
   tái lập được mà không có gì tự báo; muốn tái lập phải truyền `JEV_TIMEOUT_SECONDS=2` tường minh.
 - **Số RQ3 không phụ thuộc trần này:** lượt gold/RQ3 chạy **không** Jev — `scripts/eval_answer.py:260-267` gọi `answer_turn`
   không truyền `jev_gate`, và `src/traffic_law_chatbot/answer/turn.py:195,204` ghi `None ⇒ không Jev` cho harness. Vì vậy số
-  trong `docs/report/chuong-rq3.md` **không** đổi, và **không** được mô tả là "đo ở trần 2 s". Trần 3 s chỉ đổi độ trễ đuôi
+  trong `docs/research/chuong-rq3.md` **không** đổi, và **không** được mô tả là "đo ở trần 2 s". Trần 3 s chỉ đổi độ trễ đuôi
   của lượt **có** Jev (bản public).

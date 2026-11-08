@@ -25,7 +25,7 @@ Sau khi xong MVP, chủ dự án sẽ đánh giá thêm các phương pháp (fin
 - `DEFAULT_VARIANT` đổi từ `b0` (đơn vị đo baseline) sang `b2s1s3a`; mọi chỗ gọi `search(query)` không truyền cấu hình đều **cần dense** và **hạ cấp** khi thiếu Qdrant/extra (chế độ hạn chế, ticket P3-11). Test nào có hợp đồng là BM25 thì phải truyền tường minh `VARIANTS["b0"]`, nếu không là mượn hành vi của mặc định.
 - Hợp đồng "cấu hình mặc định" do **một** test sở hữu (`tests/test_retriever.py`, test `test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky`): mặc định = `b2s1s3a`, không có `rerank`/`s2`/`s3b`, và `PROFILES["rerank"]` có `rerank` = `r1`.
 - Hàng S3b của bảng ablation vẫn chỉ đo được sau khi chủ dự án duyệt dòng bảng chuẩn hoá (ADR-0004 addendum) — ADR này không duyệt giúp.
-- Bảng ablation đăng ký trước (`docs/p3-ablation-registration.md`) giữ nguyên số và thứ tự cắt (R3 → S3b → S2); ADR-0020 chỉ chốt **cấu hình mặc định**, không đổi quy tắc nào của ADR-0019.
+- Bảng ablation đăng ký trước (`docs/note/p3-ablation-registration.md`) giữ nguyên số và thứ tự cắt (R3 → S3b → S2); ADR-0020 chỉ chốt **cấu hình mặc định**, không đổi quy tắc nào của ADR-0019.
 
 ## Amendment 30/10/2026 — đổi tên hai profile
 
@@ -57,3 +57,10 @@ của RQ3 (mã băm `0f505b39d692ef31`): đổi thì số người dùng thấy 
 ADR-0009 không cho chạy lại gold và ngân sách cũng không có. Nghi phạm chính là phần **"ưu tiên provision
 mới"**, không phải phần **ghi chú hiệu lực** — tách hai phần, giữ ghi chú, bỏ đảo thứ tự, rồi đo lại ⇒ ghi
 vào "Để sau v1" của `PLAN.md`; P6 chỉ đo, không đổi feature.
+
+## Addendum 08/11/2026 — mặc định đổi sang Jev
+
+ADR-0030 thay **cấu hình mặc định của sản phẩm**: profile `jev` (`rjs3a` = `b2s1s3a` + bước xếp lại bằng Jev,
+`bm25 → dense → rrf → rerank(Jev) → s1 → s3a`), đo 08/11/2026 trên gold 95 câu: R@10 0,8825 so 0,8000 và
+MRR 0,4630 so 0,3797 (p=0,000). Những gì ADR này chốt về `b2s1s3a` **vẫn đúng** và biến thể đó vẫn giữ nguyên
+để tái lập số đã công bố — chỉ khác: nó không còn là mặc định. Lý do và hệ quả: `docs/adr/0030-…md`.

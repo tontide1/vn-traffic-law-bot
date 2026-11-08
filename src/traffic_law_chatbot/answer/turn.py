@@ -17,8 +17,8 @@ UI): lõi trả `text = ""` cho hai trạng thái đó, chỉ giữ câu báo l�
 Câu hỏi có địa chỉ pháp lý phân giải được trong corpus thì **không từ chối** dù analyzer
 xếp `ngoai_pham_vi`: tra theo cấu trúc không phụ thuộc ý định (ADR-0004).
 
-Env: `RETRIEVAL_PROFILE` (`none_rerank` | `rerank`, mặc định `none_rerank` —
-ADR-0020) chọn Biến thể khi `config` để trống; `LLM_MODEL` cho hai lần gọi LLM.
+Env: `RETRIEVAL_PROFILE` (`jev` | `none_rerank` | `rerank`, mặc định `jev` —
+ADR-0030) chọn Biến thể khi `config` để trống; `LLM_MODEL` cho hai lần gọi LLM.
 `model`/`fallbacks` (ADR-0022) truyền thẳng xuống analyzer và generator
 (`answer/llm.py`; `fallbacks` rỗng = single-model cho harness); trace ghi
 `model` + `prompt_sha256` **thật** của từng lần gọi. `generator` = `None` là bình
@@ -74,8 +74,17 @@ class TurnResult:
 
 
 def default_config() -> VariantConfig:
-    """Biến thể mặc định theo profile trong môi trường (ADR-0020)."""
-    profile = os.environ.get(PROFILE_ENV, "none_rerank")
+    """Biến thể mặc định theo profile trong môi trường (ADR-0030: mặc định `jev`).
+
+    Profile `jev` bắt buộc có khoá gọi Jev: bước xếp lại của RJ ném lỗi **cấu hình**
+    ra ngoài `try` (ADR-0026 — hạ cấp toàn lượt sẽ ra số của hybrid đội `config_hash`
+    của RJ), nên máy không có khoá mà vẫn để `jev` thì mọi lượt chết ở bước xếp lại.
+    Thiếu khoá ⇒ rơi về `none_rerank`; trace vẫn ghi `variant` thật nên số không bị
+    đọc nhầm thành số của Jev.
+    """
+    profile = os.environ.get(PROFILE_ENV, "jev")
+    if profile == "jev" and not jev.co_khoa():
+        profile = "none_rerank"
     name = PROFILES.get(profile)
     if name is None:
         raise ValueError(

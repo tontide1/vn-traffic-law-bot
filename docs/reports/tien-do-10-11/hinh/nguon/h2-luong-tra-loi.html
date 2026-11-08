@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --ink:#16202b; --muted:#5b6773; --line:#c9d3dd; --accent:#1f4e79; --soft:#f2f6fa; --warn:#8a5a00; --warms:#fdf6e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--ink); font-family:"Noto Sans","Liberation Sans",sans-serif; }
+  .canvas { width:1600px; padding:34px 44px 28px; }
+  h1 { font-size:29px; margin:0 0 4px; }
+  .sub { font-size:19px; color:var(--muted); margin:0 0 24px; }
+  .band { display:flex; align-items:stretch; gap:0; margin-bottom:14px; }
+  .lbl { width:118px; flex:0 0 118px; font-size:15px; font-weight:700; color:var(--accent);
+         letter-spacing:0.5px; text-transform:uppercase; padding-top:16px; }
+  .box { flex:1; border:1.5px solid var(--line); border-radius:8px; background:var(--soft);
+         padding:12px 14px; }
+  .box .t { font-size:19px; font-weight:700; line-height:1.25; margin-bottom:6px; }
+  .box .d { font-size:16.5px; line-height:1.4; color:#2b3742; }
+  .box.accent { border-top:4px solid var(--accent); }
+  .box.plain { background:#fff; }
+  .arrow { width:34px; flex:0 0 34px; display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--accent); }
+  .stack { flex:1; display:flex; flex-direction:column; gap:10px; }
+  .out { margin-top:6px; border:1.5px solid var(--line); border-radius:8px; padding:14px 16px; background:#fff; }
+  .out .t { font-size:19px; font-weight:700; margin-bottom:6px; }
+  .out .d { font-size:16.5px; line-height:1.45; color:#2b3742; }
+  .foot { margin-top:16px; font-size:16px; color:var(--muted); line-height:1.5; border-top:1px solid var(--line); padding-top:12px; }
+  .gate { background:var(--warms); border-color:#e3c98a; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <h1>Luồng trả lời một câu hỏi — phần đang chạy trong sản phẩm</h1>
+  <p class="sub">Không có bước nào dưới đây được sinh bằng trí nhớ của mô hình: mọi câu trả lời phải trỏ về đoạn văn bản đã truy hồi</p>
+
+  <div class="band">
+    <div class="lbl">Truy hồi</div>
+    <div class="box accent"><div class="t">Câu hỏi</div><div class="d">Người dùng hỏi bằng lời thường</div></div>
+    <div class="arrow">&#8594;</div>
+    <div class="box"><div class="t">Phân tích câu hỏi</div><div class="d">Nhận ra loại phương tiện và địa chỉ pháp lý được nhắc tới</div></div>
+    <div class="arrow">&#8594;</div>
+    <div class="stack">
+      <div class="box plain"><div class="t">Tìm theo từ khoá</div><div class="d">BM25 tự viết, từ điển bỏ dấu tiếng Việt</div></div>
+      <div class="box plain"><div class="t">Tìm theo ngữ nghĩa</div><div class="d">Vector 1024 chiều, giới hạn 512 token</div></div>
+    </div>
+    <div class="arrow">&#8594;</div>
+    <div class="box"><div class="t">Hợp nhất thứ hạng</div><div class="d">Gộp hai danh sách ứng viên bằng RRF</div></div>
+    <div class="arrow">&#8594;</div>
+    <div class="box"><div class="t">Cấu trúc luật</div><div class="d">Tra theo địa chỉ pháp lý, ưu tiên văn bản còn hiệu lực, chọn <b>10 đoạn</b> bằng chứng</div></div>
+  </div>
+
+  <div class="band">
+    <div class="lbl">Sinh</div>
+    <div class="box accent"><div class="t">Sinh câu trả lời</div><div class="d">Mô hình ngôn ngữ đọc đúng 10 đoạn bằng chứng và viết câu trả lời, mỗi ý phải gắn nhãn đoạn đã dùng</div></div>
+    <div class="arrow">&#8594;</div>
+    <div class="box gate"><div class="t">Kiểm tra trích dẫn (tất định)</div><div class="d">Mọi con số pháp lý trong từng câu phải xuất hiện nguyên văn trong đoạn mà chính câu đó trích. Không phụ thuộc mô hình</div></div>
+    <div class="arrow">&#8594;</div>
+    <div class="stack">
+      <div class="box plain"><div class="t">Đạt</div><div class="d">Trả lời kèm trích dẫn</div></div>
+      <div class="box plain"><div class="t">Không đạt</div><div class="d">Sinh lại một lần; vẫn không đạt thì trả câu từ chối mẫu thay vì đoán</div></div>
+    </div>
+  </div>
+
+  <div class="out">
+    <div class="t">Giao diện nhận gì</div>
+    <div class="d">Câu trả lời chia theo từng câu, mỗi ký hiệu trích dẫn mở ra <b>nguyên văn điều khoản</b> kèm địa chỉ pháp lý đầy đủ; kèm nhãn khi lượt đó phải sinh lại hoặc bị từ chối. Tài khoản, lượt hỏi, chi phí và lỗi được ghi lại để tra cứu sau.</div>
+  </div>
+
+  <div class="foot">
+    Kiểm tra trích dẫn là bước duy nhất trong luồng này chạy hoàn toàn tất định — nó không gọi mô hình, nên kết quả giống nhau ở mọi lần chạy với cùng một câu trả lời.
+  </div>
+</div>
+</body>
+</html>
