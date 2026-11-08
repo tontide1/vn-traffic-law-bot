@@ -5,8 +5,9 @@ Phiên trước: `git show 383bd87:HANDOFF.md` (bản 04/11 tối) hoặc `git s
 
 ## Ghi chú 08/11/2026 — sửa tay 5 câu trả lời dựng sẵn
 
-Chủ dự án yêu cầu ghi lại (không phải "chuyển phiên"): `data/prebuilt/answers.jsonl` đã **sửa tay 5 câu** sau khi soát 30 câu; cả 30
-vẫn `approved=false`. Chi tiết soát ở ngữ cảnh phiên 08/11 (không nằm trong ticket).
+Chủ dự án yêu cầu ghi lại (không phải "chuyển phiên"): `data/prebuilt/answers.jsonl` đã **sửa tay 5 câu** sau khi soát 30 câu.
+**08/11/2026 chủ dự án duyệt cả 30 ⇒ `approved=true` 30/30**; `PrebuiltBank` nạp đủ 30 record. Chi tiết soát ở ngữ cảnh
+phiên 08/11 (không nằm trong ticket).
 
 - **pb19 thay câu hỏi**: "Xe ô tô con bao lâu phải đi đăng kiểm một lần?" → "Lái ô tô dùng tay cầm điện thoại khi đang chạy bị phạt
   bao nhiêu tiền?" (`Điểm h khoản 5 Điều 6 NĐ 168/2024`, 4–6 triệu). Lý do bỏ câu cũ: corpus **không** có chu kỳ đăng kiểm —
@@ -20,8 +21,11 @@ vẫn `approved=false`. Chi tiết soát ở ngữ cảnh phiên 08/11 (không n
 - Payload `chunks` dựng bằng chính hàm của repo (`answer/display.py: doc_metadata`, `split_provision`, `natural_address`) để khớp
   đúng shape của sự kiện `evidence` (`answer/turn.py:328-350`).
 - **Kiểm đã chạy**: audit tay 30/30 qua (chunk_id tồn tại, `noi_dung` khớp bit-for-bit với corpus, `[n]` nhất quán, mọi số trong câu
-  có trong chunk được trích, `question`/`vehicle` khớp `questions-30.jsonl`); `PrebuiltBank.from_file` nạp 0 record (đúng, vì
-  `approved=false`); `uv run ruff check src tests scripts` sạch; `pytest -q -k "jev or prebuilt or injection"` → 66 passed.
+  có trong chunk được trích, `question`/`vehicle` khớp `questions-30.jsonl`); `PrebuiltBank.from_file` nạp **30** record;
+  `uv run ruff check src tests scripts` sạch; `pytest -q -k "jev or prebuilt or injection"` → 66 passed.
+- **Kiểm đường đi tắt bằng code thật** (`jev.decide`, không chỉ đọc): corpus khớp + đúng loại xe ⇒ `di_tat`; corpus **khác mã** ⇒
+  `pipeline/khac_ban_corpus`; sai loại xe ⇒ `pipeline/q3_khac_loai_xe`; điểm khớp dưới sàn ⇒ `pipeline/diem_khop_duoi_san`. Nhãn
+  `vehicle` trong bộ (5 nhãn + `tat_ca`) trùng khít `jev.VEHICLE_CHOICES` — đã so bằng máy, không đoán.
 - **Chưa có test tự động canh nội dung 30 câu** (chỉ có lần kiểm tay ở trên). Bẫy khi kiểm lại: field văn bản trong
   `docs/corpus/artifacts/chunks.jsonl` tên là `text`, còn `noi_dung` chỉ tồn tại trong payload prebuilt.
 

@@ -52,7 +52,7 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 - [x] Đi tắt: test từng điều kiện — thiếu **một** điều kiện bất kỳ ⇒ rơi về pipeline
 - [x] Jev lỗi **và** Jev timeout: pipeline, trace ghi nhánh + lý do; không có lượt nào hỏng vì Jev
 - [x] Q4: câu injection ≥ ngưỡng ⇒ Từ chối mẫu; **không** từ chối nhầm câu hỏi thật (số trên dev ghi vào Comments) — 07/11/2026: ngưỡng **0,7**; chặn **27/31** kỳ vọng chặn, chặn nhầm 1 (`d6`), dev **0/256**; `chan_boi = 4` xác nhận end-to-end.
-- [ ] Câu trả lời dựng sẵn: 30 câu, có mã Bản corpus + model + mã băm prompt; đổi mã Bản corpus ⇒ không câu nào được dùng
+- [x] Câu trả lời dựng sẵn: 30 câu, có mã Bản corpus + model + mã băm prompt; đổi mã Bản corpus ⇒ không câu nào được dùng — 08/11/2026: chủ dự án duyệt **30/30** `approved=true`; `PrebuiltBank` nạp 30; `jev.decide` trả `pipeline/khac_ban_corpus` khi mã Bản corpus khác, `pipeline/q3_khac_loai_xe` khi sai loại xe. 5 câu sửa tay (pb18/pb19/pb21/pb25/pb26) mang `model="tay-sua-2026-11-08"`, `prompt_sha256=""` — xem `HANDOFF.md` mục "Ghi chú 08/11/2026".
 - [x] `trace["jev"]` đủ trường; chi phí Jev vào trần ngân sách ngày
 - [x] Docs API Jev đã tra bằng ctx7 và ghi nguồn + ngày vào Comments
 - [x] `uv run ruff check` sạch
