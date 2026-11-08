@@ -1,0 +1,147 @@
+[
+  {
+    "id": "01",
+    "sec": "Bìa",
+    "bare": true,
+    "src": "",
+    "narration": "Báo cáo tiến độ ngày 6 tháng 11: bốn câu hỏi nghiên cứu, phần đã đo, phần còn thiếu, và 13 quyết định agent tự làm."
+  },
+  {
+    "id": "02",
+    "sec": "Dự án là gì",
+    "src": "PLAN.md:3-8 · CONTEXT.md · .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:41-46",
+    "narration": "Hệ thống không trả lời từ trí nhớ: nó tìm đúng điều luật rồi gắn trích dẫn vào từng câu. Vậy provision phải tìm đúng ngay từ bước truy hồi."
+  },
+  {
+    "id": "03",
+    "sec": "Bốn câu hỏi nghiên cứu",
+    "src": "PLAN.md:9-12 (phát biểu gốc)",
+    "narration": "Bốn câu hỏi, mỗi câu trả lời một thứ để xây sản phẩm: cấu trúc luật, xếp lại thứ tự, cổng kiểm trích dẫn, và cách chia văn bản."
+  },
+  {
+    "id": "04",
+    "sec": "Cách đọc · ký hiệu và chỉ số",
+    "src": "Chuỗi bước: retriever.py:1397-1436 · kiểu cắt: ADR-0029:20-36 · bước cấu trúc: docs/p3-ablation-registration.md:56-62",
+    "narration": "Slide chú giải: tên cấu hình như b2, b2r1, b2rj, và các chỉ số Recall, MRR, khoảng tin cậy, độ trễ, tiền mỗi nghìn câu."
+  },
+  {
+    "id": "05",
+    "sec": "RQ1 · cấu trúc",
+    "src": "dev: artifacts/p3-ablation/bang.md:15,18 · ticket 18:59 · gold: ticket 18:123,133",
+    "narration": "Câu hỏi một: hiểu cấu trúc luật thì tìm đúng chỗ hơn bao nhiêu? Tra theo địa chỉ là bước duy nhất vừa tăng mạnh vừa tái lập trên cả hai bộ."
+  },
+  {
+    "id": "06",
+    "sec": "RQ2 · rerank",
+    "src": ".scratch/p6-measurement/issues/07-rq2-rj-row.md:307-317 · bảng 1 mục 1 (dòng rc20)",
+    "narration": "Câu hỏi hai: bước xếp lại thứ tự có thật sự cần? Có, nhưng phần mua được nằm ở chấm sâu hơn, không phải mở rộng danh sách ứng viên."
+  },
+  {
+    "id": "07",
+    "sec": "RQ3 · trích dẫn",
+    "src": "docs/report/chuong-rq3.md:106-107,141-147,276-280 · .scratch/p4-answer-product/gold-100/RESULTS.md §2, §9",
+    "narration": "Câu hỏi ba: mỗi con số phải nằm trong mảnh văn bản mà câu đó trích. Cổng đúng ở chỗ nó nhắm, nhưng chưa chứng minh được nó giảm trích dẫn sai."
+  },
+  {
+    "id": "08",
+    "sec": "RQ4 · chia văn bản",
+    "src": "dev: ticket 04:260-276 · gold: ticket 05:91-125 · ADR-0029 (đăng ký trước 4 arm)",
+    "narration": "Câu hỏi bốn: cắt văn bản theo Điều Khoản hay theo cửa sổ trượt? Ưu thế đến từ ngân sách token, không phải ranh giới cắt."
+  },
+  {
+    "id": "09",
+    "sec": "Bảng tổng",
+    "src": "TODO.md:9-15 · HANDOFF.md:123-127",
+    "narration": "Xong nghĩa là có số và có bảng, không phải có chương. Bốn câu hỏi đều xong; chương viết sau freeze 20 tháng 11."
+  },
+  {
+    "id": "10",
+    "sec": "Đã làm gì trong ngày",
+    "src": "HANDOFF.md:208-236,249-331 · git log 06/11 · ticket 07:222-235, 293",
+    "narration": "Một ngày: hai lượt đo lớn, một backend mới. Chiều nay chi 0,511 đô trên trần 0,65, không lượt nào bị ngắt."
+  },
+  {
+    "id": "11",
+    "sec": "Kết quả · RQ2",
+    "src": "ticket 07:226-235 (bảng rc20), 307-317, 309-321 (bổ sung R2) · artifacts/p6-rj/b2rj-rc20.json · dev 255 câu · chỉ số: slide 04",
+    "narration": "Ba lựa chọn trên cùng 255 câu. Jev qua API không hơn reranker cục bộ về số mảnh đúng, nhưng hơn ở thứ hạng và nhanh hơn 14 lần."
+  },
+  {
+    "id": "12",
+    "sec": "Kết quả · RQ2 · đường cong",
+    "src": "ticket 10:282-320 (bảng 1, kết luận) · HANDOFF.md:208-226 — dev 255 câu, paired bootstrap 1.000 mẫu · chỉ số: slide 04",
+    "narration": "Điểm gối là 20. Từ 10 lên 20 mua 0,049 Recall; từ 20 lên 50 không đọc được độ dốc vì pool chỉ còn khoảng 35 ứng viên."
+  },
+  {
+    "id": "13",
+    "sec": "Kết quả · RQ4",
+    "src": "ticket 04:260-276 (dev) · ticket 05:91-125 (gold) · ADR-0012, ADR-0021 · chỉ số: slide 04",
+    "narration": "Cùng số mảnh thì cây provision thắng; cùng số token thì hoà. Ưu thế đến từ ngân sách token: 585 so 164 token mỗi mảnh."
+  },
+  {
+    "id": "14",
+    "sec": "Kết quả · RQ4 · theo tầng",
+    "src": "artifacts/p7/crossref-metrics.json · artifacts/p6-rq4-theo-tang/ket-qua.txt · ticket 05:163-228 · chỉ số: slide 04",
+    "narration": "Không mảnh nào bị cắt cụt, nên chênh lệch đến từ cách cắt. Lợi thế tập trung ở câu nêu địa chỉ và câu nhiều ý."
+  },
+  {
+    "id": "15",
+    "sec": "Kết quả · RQ1",
+    "src": "ticket 18:59-64, 117-135, 143-152 · dev: artifacts/p3-ablation/bang.md:15,18,21 · chỉ số: slide 04",
+    "narration": "S1 mua được nhiều: Recall mười tăng từ 0,47 lên 0,70. Còn S3a giữ độ phủ nhưng mất thứ hạng, vì nó bật theo tính đúng đắn."
+  },
+  {
+    "id": "16",
+    "sec": "Kết quả · RQ3",
+    "src": "docs/report/chuong-rq3.md:100-190, 270-293 · gold 100 câu, một lượt 31/10/2026",
+    "narration": "Cổng xoá được 4 con số sai, và chỉ 4. Phần lớn câu sai số là câu mà nhánh gold không chứa con số nào."
+  },
+  {
+    "id": "17",
+    "sec": "Kết quả · phủ tham chiếu",
+    "src": ".scratch/p7-crossref-augment/issues/02-crossref-metrics-and-structural-ceiling.md:104-147 · scripts/crossref_metrics.py · artifacts/p7/crossref-metrics.json",
+    "narration": "Vì sao 97,6 phần trăm của paper không đo điều nó tuyên bố? Văn bản luật Việt Nam không có marker kiểu mục 7. Số trung thực là 8,9 phần trăm."
+  },
+  {
+    "id": "18",
+    "sec": "Hạn chế · 1/2",
+    "src": "ticket 05:126-140 · ticket 07:262, 270-277 · ticket 18:143-152 · ticket 18:41-45 (dev set)",
+    "narration": "Bốn chỗ làm yếu kết luận: gold chỉ 95 câu, Jev là API đóng, RQ4 chỉ đo truy hồi, và dev 255 câu là bộ tổng hợp."
+  },
+  {
+    "id": "19",
+    "sec": "Hạn chế · 2/2",
+    "src": "ticket 07:270-285 · ticket 08:1-27 (TTFT) · chuong-rq3.md:209-212 · ticket 18:41-46",
+    "narration": "Bốn chỗ nữa: công cụ đo không ghi lý do hạ cấp, TTFT không đo được, nhãn trích dẫn do máy gán, và ba so sánh hậu định."
+  },
+  {
+    "id": "20",
+    "sec": "Agent tự quyết · cách đo",
+    "src": "Đã tự kiểm từng mục bằng tệp/commit — mục nào không kiểm được đã bỏ khỏi bộ slide này",
+    "narration": "Mười ba quyết định agent tự làm. Bốn quyết định về cách đo: cổng mốc, chọn mốc so sánh, trần tiền theo số lượt, và nâng trần đo."
+  },
+  {
+    "id": "21",
+    "sec": "Agent tự quyết · phạm vi",
+    "src": "Mục 5–9 tự kiểm bằng tệp/commit; “6 câu nghi hạ cấp + 4 câu đối chứng” và con số 1 485 ms trong bản nháp không tìm thấy trong repo nên đã bỏ",
+    "narration": "Năm quyết định về phạm vi và công cụ, trong đó bỏ hẳn hàng rj khỏi RQ2, và hoãn khoá degraded reason. Cái giá phải trả ngay."
+  },
+  {
+    "id": "22",
+    "sec": "Agent tự quyết · quy trình",
+    "src": "Mục 10–13 và dòng sai-sót tự kiểm bằng HANDOFF/ticket/commit; nguồn duy nhất cho mục 13 là hash per_chunk trong commit 9951460",
+    "narration": "Bốn quyết định về quy trình, và một chỗ đã nói sai: rc bằng 10 thì Recall bất biến là sai, vì 40 câu nhiều phần vẫn đổi tập."
+  },
+  {
+    "id": "23",
+    "sec": "Ranh giới · đã hỏi",
+    "src": "Sáu mục này đều có ghi “chủ dự án duyệt/chốt” trong HANDOFF hoặc TODO — khác với 13 mục ở slide 19-21",
+    "narration": "Sáu việc đã hỏi và được duyệt, để thấy ranh giới: probe trước khi chốt mode, chốt mode batch, đổi lưới RQ2, ngân sách 0,67 đô."
+  },
+  {
+    "id": "24",
+    "sec": "Tiếp theo",
+    "src": "TODO.md:52-75, 96-108 · HANDOFF.md:133-142, 320-339",
+    "narration": "Còn ba việc không cần GPU và không tốn tiền, và ba câu chờ chủ dự án: ghim JEV MODEL, cổng hạ cấp, và dòng S3b."
+  }
+]
