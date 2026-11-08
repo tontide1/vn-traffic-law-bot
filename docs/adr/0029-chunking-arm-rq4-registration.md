@@ -88,7 +88,7 @@ thì không đổi arm, định nghĩa trúng, X, ngân sách hay tham số cử
   thắng". (e) Nguồn là blog của một hãng bán phần mềm đánh giá RAG: 50 paper, 30 câu hỏi do chính pipeline của họ
   sinh, accuracy trải 0,51–0,69 trên 30 câu.
 - **Thay RQ1 bằng RQ4** (bỏ S1–S3b khỏi vị trí câu hỏi nghiên cứu): bị loại. Bảng ablation đã đăng ký trước
-  (`docs/p3-ablation-registration.md`, 14/10) và gold đã chạy 31/10; RQ1 còn đang nhắm một lỗi sống ("vượt đèn đỏ"
+  (`docs/note/p3-ablation-registration.md`, 14/10) và gold đã chạy 31/10; RQ1 còn đang nhắm một lỗi sống ("vượt đèn đỏ"
   trả "không tìm thấy căn cứ", `HANDOFF.md` §5). RQ4 thêm vào, không thay.
 - **Bung một cửa sổ thành nhiều mục hạng** (mỗi provision mà nó phủ là một ứng viên): bị loại, vì Recall sẽ tăng
   theo kích thước cửa sổ — đúng cái confound phép đo này phải tránh.

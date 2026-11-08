@@ -57,7 +57,7 @@ trang trắng**. Đã kiểm: 24 trang, page size 960 × 540 pt (= 1280 × 720 p
 Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` = `HANDOFF.md`, `T07` =
 `.scratch/p6-measurement/issues/07-rq2-rj-row.md`, `T10` = `.../10-rerank-candidates-curve.md`, `T05` =
 `.../05-gold-single-pass-5-arms.md`, `T04` = `.../04-dev-ablation-5-arms.md`, `T02` =
-`.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md`, `Q3` = `docs/report/chuong-rq3.md`,
+`.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md`, `Q3` = `docs/reports/chuong-rq3.md`,
 `RES` = `.scratch/p4-answer-product/gold-100/RESULTS.md`, `P02` =
 `.scratch/p7-crossref-augment/issues/02-crossref-metrics-and-structural-ceiling.md`.
 
@@ -224,7 +224,7 @@ Mỗi con số trên slide, truy về đúng chỗ. Đường dẫn tắt: `H` =
 | Giữ đủ 6 điểm lưới, không cắt rc=50 | `H:146-152` |
 | Việc tiếp (K3-1, K3-2, K3-3) | `TODO.md:60-80` |
 | Câu 1 đã trả lời: `JEV_MODEL=` **đã set** `typesafe/jev-1.14-20261014` (vẫn phải `set -a; . ./.env`) | `.env` (tên khoá, không đọc giá trị khác); `H:85`; `src/traffic_law_chatbot/answer/jev.py:324` |
-| Câu 2 đã trả lời: đo lại lấy `degraded_reason` — 1/255 = 0,39 %, lý do **timeout** (`rc20d`, $0,09514); nâng trần 3 s ⇒ **0/255** (`rc20e`, $0,09544), cùng hash `6641849036d6118e` | `T07` mục "lượt rc20d"; `artifacts/p6-rj/b2rj-rc20d.json` (khoá `jev.b2rj.degraded_reasons`); bản gom cho chương: `docs/report/ghi-chu-ha-cap-rj.md` |
+| Câu 2 đã trả lời: đo lại lấy `degraded_reason` — 1/255 = 0,39 %, lý do **timeout** (`rc20d`, $0,09514); nâng trần 3 s ⇒ **0/255** (`rc20e`, $0,09544), cùng hash `6641849036d6118e` | `T07` mục "lượt rc20d"; `artifacts/p6-rj/b2rj-rc20d.json` (khoá `jev.b2rj.degraded_reasons`); bản gom cho chương: `docs/reports/ghi-chu-ha-cap-rj.md` |
 | Câu 3 đã trả lời: dòng S3b "nón bảo hiểm" **đã duyệt** (11 provision chứa "mũ bảo hiểm", 0 chứa "nón bảo hiểm") | `docs/corpus/query_normalization.toml` dòng `surface = "nón bảo hiểm"`; `PLAN.md:61` |
 
 ## Những gì đã bỏ khỏi bộ slide vì không kiểm được

@@ -22,7 +22,7 @@ hướng), `chunk_index.apply_status`, `EvidenceChunk.provision_id: str`.
 **Hai chỗ ticket trước đây bỏ sót, phải xử lý trong ticket này:**
 
 - `scripts/eval_answer.py` (`E.hits_of`, `E.branch_hit`) — đường đo **RQ3**. Đổi chữ ký thì số RQ3 đã công bố trong
-  `docs/report/chuong-rq3.md` phải tái lập được; kiểm bằng chạy lại một lượt harness trả lời trên gold rồi so với RESULTS.
+  `docs/research/chuong-rq3.md` phải tái lập được; kiểm bằng chạy lại một lượt harness trả lời trên gold rồi so với RESULTS.
 - Test hợp đồng cũ gọi `branch_hit` bằng chuỗi: `tests/test_eval_retrieval.py`, `tests/test_address_lookup.py`. Cập nhật theo
   chữ ký mới, **không** nới test để nó xanh.
 

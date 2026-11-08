@@ -367,7 +367,7 @@ không phải điểm đo mới và **không** thay hàng chính thức.
 2 s) ⇒ nếu muốn chắc, nâng `JEV_TIMEOUT_SECONDS` lên 3 trong `.env` rồi đo lại **một** lượt để xác nhận hạ cấp về 0; lượt đó tốn
 ≈ $0,095 và **vượt trần $0,65** (đã tiêu $0,60581) nên phải xin chủ dự án trước.
 
-Bản gom để viết chương RQ2 (cổng ADR-0026 + 5 lượt + lượt `rc20d` + cách trích): `docs/report/ghi-chu-ha-cap-rj.md`.
+Bản gom để viết chương RQ2 (cổng ADR-0026 + 5 lượt + lượt `rc20d` + cách trích): `docs/note/ghi-chu-ha-cap-rj.md`.
 
 ### 06/11/2026 — chủ dự án duyệt **vượt trần** để xác nhận timeout 3 s (lượt `rc20e`)
 
