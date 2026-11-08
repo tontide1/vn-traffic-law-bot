@@ -192,7 +192,7 @@ def test_ma_bam_cau_hinh_on_dinh_giua_cac_tien_trinh():
 
 
 def test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky():
-    """Chủ sở hữu hợp đồng "cấu hình mặc định" (ADR-0020).
+    """Chủ sở hữu hợp đồng "cấu hình mặc định" (ADR-0030).
 
     Đây là chỗ **duy nhất** được ghim cấu hình mặc định; test khác cần hành vi
     BM25 thì truyền tường minh `RT.VARIANTS["b0"]`.
@@ -203,16 +203,17 @@ def test_cau_hinh_mac_dinh_chi_bat_buoc_da_dang_ky():
         assert set(config.steps) <= set(RT.STEPS), config.name
     assert RT.VARIANTS["b0"].cap_structural == RT.BUDGET // 2
 
-    # Mặc định = hybrid + S1 + S3a, KHÔNG rerank/S2/S3b; profile `rerank` bật R1.
-    assert RT.DEFAULT_VARIANT == RT.PROFILES["none_rerank"] == "b2s1s3a"
-    assert RT.VARIANTS[RT.DEFAULT_VARIANT].steps == (
-        "bm25",
-        "dense",
-        "rrf",
-        "s1",
-        "s3a",
-    )
-    assert {"rerank", "s2", "s3b"}.isdisjoint(RT.VARIANTS[RT.DEFAULT_VARIANT].steps)
+    # Mặc định = hybrid + S1 + S3a, xếp lại bằng Jev (ADR-0030); không S2/S3b.
+    assert RT.DEFAULT_VARIANT == RT.PROFILES["jev"] == "rjs3a"
+    mac_dinh = RT.VARIANTS[RT.DEFAULT_VARIANT]
+    assert mac_dinh.steps == ("bm25", "dense", "rrf", "rerank", "s1", "s3a")
+    assert (mac_dinh.rerank or "").split(":")[0] == "rj"
+    assert {"s2", "s3b"}.isdisjoint(mac_dinh.steps)
+    # Xếp lại chấm ứng viên nội dung **trước** khi S1/S3a đẩy chunk cấu trúc lên đầu.
+    assert mac_dinh.steps.index("rerank") < mac_dinh.steps.index("s1")
+    # Hàng cũ giữ nguyên để tái lập số đã công bố (ADR-0020).
+    assert RT.PROFILES["none_rerank"] == "b2s1s3a"
+    assert RT.VARIANTS["b2s1s3a"].steps == ("bm25", "dense", "rrf", "s1", "s3a")
     rerank = RT.VARIANTS[RT.PROFILES["rerank"]]
     assert "rerank" in rerank.steps and rerank.rerank == "r1"
     # Rerank chấm ứng viên **nội dung** rồi mới áp các bước cấu trúc (S1 > S3a).
@@ -407,20 +408,28 @@ def test_ba_nguyen_nhan_dense_loi_deu_ha_cap_sach(
 
 
 def test_mac_dinh_ha_cap_duoc_khi_thieu_dense(retriever, monkeypatch):
-    """ADR-0020: mặc định `b2s1s3a` chạy được trên máy **không** có dense.
+    """ADR-0030: mặc định `rjs3a` chạy được trên máy **không** có dense, Jev cũng hỏng.
 
-    Gọi `search()` **không** truyền cấu hình (đúng đường sản phẩm): Qdrant lỗi ⇒
-    không ném, cờ hạn chế bật, vẫn đủ N chunk và lý do có trong vết. Đây là lưới
-    bắt hồi quy "mặc định chết trên máy CPU" (vd. thêm bước chạy trước BM25 vào
-    mặc định, hoặc bỏ `try/except` của bước dense) — ticket 11 mới phủ `b1`/`b2`,
-    chưa phủ hình dạng `bm25 → dense → rrf → s1 → s3a`.
+    Gọi `search()` **không** truyền cấu hình (đúng đường sản phẩm): Qdrant lỗi **và**
+    bước xếp lại không gọi được ⇒ không ném, cả hai bước tự hạ cấp, vẫn đủ N chunk.
+    Đây là lưới bắt hồi quy "mặc định chết trên máy CPU / mất mạng" — dạng
+    `bm25 → dense → rrf → rerank → s1 → s3a` trước đây chưa có trong lưới này.
     """
+    from traffic_law_chatbot.retrieval import rerank as RR
+
     _loi_qdrant(monkeypatch)
-    assert RT.DEFAULT_VARIANT == "b2s1s3a"
+    _set_jev_env(monkeypatch)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("jev không gọi được")
+
+    monkeypatch.setattr(RR, "score_chunks_jev", boom)
+    assert RT.DEFAULT_VARIANT == "rjs3a"
     evidence = retriever.search(RT.Query.from_text(QUERY_MANY))
     assert len(evidence.chunks) == RT.BUDGET
     assert evidence.degraded is True
-    assert "ConnectionError" in (evidence.degraded_reason or "")
+    assert evidence.trace["steps"]["dense"]["degraded"] is True
+    assert evidence.trace["steps"]["rerank"]["degraded"] is True
     assert evidence.trace["variant"] == RT.DEFAULT_VARIANT
 
 

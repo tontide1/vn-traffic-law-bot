@@ -117,6 +117,25 @@ def test_khong_truyen_cong_thi_khong_jev_du_env_bat(monkeypatch):
     assert result.status == "answer" and len(calls) == 2
 
 
+def test_mac_dinh_bat_jev_va_thieu_khoa_thi_van_tat(monkeypatch):
+    """ADR-0030: `JEV_ENABLED` mặc định **bật**, chỉ tắt khi mang giá trị khác true.
+
+    Thiếu khoá thì vẫn `None` — mặc định bật không tạo đường gọi Jev mà không có khoá.
+    Fixture autouse trong `tests/conftest.py` đặt `false`, nên test này tự xoá biến để
+    kiểm đúng nhánh "không đặt gì".
+    """
+    monkeypatch.delenv("JEV_ENABLED", raising=False)
+    monkeypatch.delenv("JEV_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert jev.from_env(BANK) is None
+
+    monkeypatch.setenv("JEV_API_KEY", "x")
+    assert jev.from_env(BANK) is not None
+
+    monkeypatch.setenv("JEV_ENABLED", "false")
+    assert jev.from_env(BANK) is None
+
+
 def test_bat_nhung_thieu_khoa_thi_van_tat(monkeypatch):
     monkeypatch.setenv("JEV_ENABLED", "true")
     monkeypatch.delenv("JEV_API_KEY", raising=False)
