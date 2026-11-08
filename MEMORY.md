@@ -72,6 +72,8 @@ Những bài học agent cần nhớ cho lần sau. Lý do của các quyết đ
 
 - **Worktree mới = `uv sync --all-extras`, không phải `uv sync`.** `uv sync` trơn thiếu `qdrant_client`/`sentence_transformers`, bước `dense` **hạ cấp im lặng** (`degraded: True`, `dense candidates 0`) và `b2` cho ra đúng số của `b0` (0,3725 → 0,3941 ở R@5) — đọc như thể đường đo mới sai. Trước khi tin bất kỳ số truy hồi nào: kiểm `degraded == False` và `dense candidates > 0`. Lưới P6-06 (04/11/2026) suýt bị đọc nhầm vì đúng lý do này.
 
+- **Ngưỡng xác suất `1.0` không phải là "tắt" khi code so `>=`:** `jev.decide` dùng `p >= ngưỡng`, và Jev trả `p` **đúng bằng 1,000** ở 7/256 câu dev (08/11/2026, Q1 `ngoai_pham_vi`) ⇒ đặt `JEV_THRESHOLD_INTENT=1.0` vẫn chặn sớm 2,7 % câu thật. Tắt thật phải là `1.01` (hoặc thêm nhánh `th >= 1` nghĩa là tắt). Trước khi ghi "đặt 1.0 để tắt" vào docs, đếm số dòng có `p` bằng đúng ngưỡng trên raw đã đo.
+
 ## Conventions
 
 - Chạy Python qua `uv run`. Fine-tune reranker (R3) chạy trên Kaggle; nhúng, Qdrant, rerank và đo hybrid chạy trên máy Arch; Ubuntu chỉ việc nhẹ và test nhắm đích (AGENTS.md, HANDOFF §7).
