@@ -28,6 +28,13 @@ phiên 08/11 (không nằm trong ticket).
   `vehicle` trong bộ (5 nhãn + `tat_ca`) trùng khít `jev.VEHICLE_CHOICES` — đã so bằng máy, không đoán.
 - **Chưa có test tự động canh nội dung 30 câu** (chỉ có lần kiểm tay ở trên). Bẫy khi kiểm lại: field văn bản trong
   `docs/corpus/artifacts/chunks.jsonl` tên là `text`, còn `noi_dung` chỉ tồn tại trong payload prebuilt.
+- **Kiểm chứng độc lập P3-18 xong 08/11/2026** (agent khác soát, SA đối chiếu từng phép): 4/4 phép ĐẠT, nhưng bắt được
+  **hàng R2 của bảng RQ1 chạy `rerank_pool=20` chứ không phải 10 như đăng ký** (CLI `--rerank-candidates` mặc định 20 ghi
+  đè `VARIANTS["b2r2"].rerank_pool`) — đã sửa code (`13d3ea6`) và viết đính chính ở
+  `p3-retrieval-seam/issues/18-…md` §"Đính chính 08/11/2026". **Kết luận "R2 không qua" không đổi**; số pool 10 lấy ở
+  `artifacts/p6-curve/b2r2-rc10.json`. Bốn ô độ trễ trong ticket cũng đã sửa (trước đó là số tầng L1 39 câu).
+- **Phân biệt hai thư mục tài liệu** (đừng gộp): `docs/report/` = chương RQ3 + slides + ghi chú hạ cấp RJ (được `TODO.md`
+  và ticket trích); `docs/reports/` = báo cáo tuần, PDF đồ án, `diagrams/`. Một agent 08/11 đã gộp hai thư mục; đã hoàn nguyên.
 
 ## 0. Trạng thái git
 
