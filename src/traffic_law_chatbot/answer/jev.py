@@ -468,11 +468,10 @@ def decide(
         )
     if record.vehicle != "tat_ca":
         loai, _ = _argmax(result.vehicle)
-        # Câu không nêu loại xe thì Q3 không phân biệt được gì: bỏ so sánh, để Q2 + sàn
-        # điểm khớp quyết định (đăng ký 09/11/2026, ticket 14). Hệ quả: câu không nêu xe
-        # có thể đi tắt sang bản dựng sẵn gắn một loại xe (pb03/pb08/pb23 — câu trả lời
-        # phủ mọi loại xe); lưới chặn: 0 id sai trên A2, 0 lượt đi tắt trên dev.
-        if loai != KHONG_RO and loai != record.vehicle:
+        # `khong_ro` KHÔNG được miễn: câu không nêu loại xe vẫn có thể hỏi về loại khác
+        # — đo 09/11/2026 (ticket 14): 2/6 câu đối chứng xấu đi tắt sang bản ghi một
+        # loại xe. Bản dựng sẵn phủ mọi loại xe thì để `tat_ca`.
+        if loai != record.vehicle:
             return Decision(
                 "pipeline", "q3_khac_loai_xe", q2_prob=p_chon, match_score=score
             )

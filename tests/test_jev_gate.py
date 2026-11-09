@@ -255,14 +255,18 @@ def test_di_tat_voi_cau_tach_theo_moi_loai_xe_khong_can_q3(monkeypatch):
     assert calls == [] and result.trace["jev"]["nhanh"] == "di_tat"
 
 
-def test_cau_khong_neu_loai_xe_thi_bo_qua_q3(monkeypatch):
-    """Đăng ký 09/11/2026 (ticket 14): `khong_ro` ⇒ không so Q3, đi tắt theo Q2.
+def test_cau_khong_neu_loai_xe_van_bi_q3_chan(monkeypatch):
+    """Đối chứng xấu của quy tắc `khong_ro` (ticket 14, đo 09/11/2026).
 
-    Căn cứ: pb03/pb08/pb23 không nêu loại xe mà bản dựng sẵn của chúng liệt kê mức phạt
-    cho mọi loại xe. Lưới chặn: 0 id sai trên A2 + 0 lần kích trên dev 256.
+    Bỏ loại xe khỏi câu hỏi của bản dựng sẵn gắn một loại xe: 2/6 câu đối chứng đã đi
+    tắt **sai** (`pb07`, `pb09`) khi còn quy tắc miễn Q3 cho `khong_ro` ⇒ bỏ quy tắc;
+    bản dựng sẵn phủ mọi loại xe thì ghi `tat_ca` (nhánh đó đã có test riêng).
     """
     result, _, calls = _run(monkeypatch, FakeJev(vehicle=jev.KHONG_RO))
-    assert calls == [] and result.trace["jev"]["nhanh"] == "di_tat"
+
+    assert result.trace["jev"]["nhanh"] == "pipeline"
+    assert result.trace["jev"]["ly_do"] == "q3_khac_loai_xe"
+    assert len(calls) == 2 and result.text == base.DUNG
 
 
 def test_q3_dung_tu_nguoi_dung_va_co_dinh_nghia():
