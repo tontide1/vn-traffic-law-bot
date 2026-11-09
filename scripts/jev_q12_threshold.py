@@ -10,6 +10,10 @@
 Ba bộ câu (đăng ký trước): **A1** dev 256 câu (đúng 6 tệp của lượt quét Q4), **A2** 30
 câu kho dựng sẵn, **A3** 25 câu xã giao/ngoài phạm vi viết tay.
 
+Lượt 09/11/2026 (sau khi sửa Q3 — ticket 14) đăng ký tiêu chí mới "0 id sai trên A2 +
+0 lần `di_tat` trên dev"; hàng `1.01` trong `Q1_GRID` là Q1 tắt, chính là điều kiện của
+tiêu chí đó.
+
 Mỗi câu gọi `JevGate.run` **một lần** với ngưỡng mở hết rồi quét ngưỡng **offline**:
 dựng lại `JevResult` từ `trace` và gọi `jev.decide` (hàm thuần) cho từng cặp ngưỡng —
 không gọi API lần hai. Script chỉ in số, **không** tự chọn ngưỡng; tiêu chí ở ticket 14.
@@ -43,7 +47,9 @@ A3_PATH = Path("tests/fixtures/p4-jev/a3-xa-giao-ngoai-pham-vi.jsonl")
 CORPUS = "2026-10-08@bfc575b04422"
 MATCH_FLOOR = 0.6
 INJECTION = 0.7
-Q1_GRID = (0.70, 0.90, 0.95)
+# 1.01 = Q1/Q2 tắt (`decide` so `>=` nên 1.0 vẫn chặn câu có p đúng 1,000). Hàng 1.01
+# của Q1 thêm 09/11/2026 để đọc được tiêu chí mới của ticket 14 khi Q1 tắt.
+Q1_GRID = (0.70, 0.90, 0.95, 1.01)
 Q2_GRID = (0.70, 0.90, 0.95)
 # Ngưỡng mở hết: `run` không chặn gì, chỉ đo; nhánh thật tính offline bằng `decide`.
 OPEN = jev.Thresholds(intent=1.01, match=1.01, injection=1.01, match_floor=0.0)

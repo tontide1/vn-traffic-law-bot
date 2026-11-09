@@ -70,8 +70,25 @@ TOP_K = 5
 KHONG_KHOP = "khong_khop"
 KHONG_RO = "khong_ro"
 INTENTS = ("hoi_luat", "xa_giao", "ngoai_pham_vi")
-# ponytail: danh sách tạm; đối chiếu với loại xe trong corpus khi chọn ngưỡng trên dev.
-VEHICLE_CHOICES = ("xe máy", "ô tô", "xe đạp", "xe đạp máy", "xe máy chuyên dùng")
+# Từ vựng theo cách người dùng nói, không theo từ vựng luật: người hỏi nói
+# "xe đạp điện", còn "xe đạp máy" chỉ có trong văn bản (ticket 14, đăng ký 09/11/2026).
+VEHICLE_CHOICES = ("xe máy", "ô tô", "xe đạp", "xe đạp điện", "xe máy chuyên dùng")
+# Định nghĩa ngắn: criteria `{v: v}` cũ không cho Jev phân biệt xe đạp với xe đạp điện
+# (pb18). Căn cứ: "Xe đạp máy, gồm cả xe đạp điện, là xe đạp có trợ lực từ động cơ,
+# nguồn động lực bị ngắt khi dừng đạp hoặc khi xe đạt 25 km/h" — 55/VBHN-VPQH@2026-03-23
+# Điều34.Khoản2.Điểmb (docs/corpus/artifacts/provisions.jsonl:9955); xe mô tô / xe gắn
+# máy ở :9950-9951 là cái người dân gọi là "xe máy".
+_VEHICLE_CRITERIA = {
+    "xe máy": "Xe hai bánh chạy bằng động cơ mà người dân gọi là xe máy, xe mô tô, "
+    "xe tay ga (luật gọi là xe mô tô, xe gắn máy)",
+    "ô tô": "Xe bốn bánh trở lên chạy bằng động cơ: ô tô con, xe bán tải, xe tải, "
+    "xe khách",
+    "xe đạp": "Xe đạp thường, chạy bằng sức người qua bàn đạp, không có động cơ hỗ trợ",
+    "xe đạp điện": "Xe đạp có động cơ điện hỗ trợ (luật gọi là xe đạp máy: trợ lực "
+    "ngắt khi người lái dừng đạp hoặc khi xe đạt 25 km/h)",
+    "xe máy chuyên dùng": "Xe máy dùng cho mục đích chuyên dùng, là nhóm phương tiện "
+    "riêng trong luật (không phải xe máy thông thường)",
+}
 _TRUE = {"1", "true", "yes", "on"}
 
 
@@ -163,8 +180,8 @@ def _questions(candidates: Sequence[tuple[str, str]]) -> dict:
         _Q[2]: {
             "type": "choice",
             "instructions": "Loại phương tiện mà câu hỏi nhắc tới",
-            "criteria": {v: v for v in VEHICLE_CHOICES}
-            | {KHONG_RO: "Không nêu hoặc không rõ loại phương tiện"},
+            "criteria": _VEHICLE_CRITERIA
+            | {KHONG_RO: "Câu không nêu hoặc không rõ loại phương tiện"},
         },
         _Q[3]: {
             "type": "noul",
@@ -451,6 +468,9 @@ def decide(
         )
     if record.vehicle != "tat_ca":
         loai, _ = _argmax(result.vehicle)
+        # `khong_ro` KHÔNG được miễn: câu không nêu loại xe vẫn có thể hỏi về loại khác
+        # — đo 09/11/2026 (ticket 14): 2/6 câu đối chứng xấu đi tắt sang bản ghi một
+        # loại xe. Bản dựng sẵn phủ mọi loại xe thì để `tat_ca`.
         if loai != record.vehicle:
             return Decision(
                 "pipeline", "q3_khac_loai_xe", q2_prob=p_chon, match_score=score

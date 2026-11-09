@@ -103,10 +103,19 @@ def _co_dia_chi(retriever: Retriever, question: str) -> bool:
     Dùng đúng parser của bộ truy hồi (`AddressIndex.lookup`), không viết lại; có ứng
     viên nghĩa là tra được bằng cấu trúc nên ý định của analyzer không được chặn lượt
     (ADR-0004: tra theo cấu trúc không phụ thuộc ý định).
+
+    Câu **chỉ nêu số hiệu văn bản** (không Điều/Khoản) không sinh ứng viên provision
+    — `AddressIndex.emit` cố ý không nhồi cả danh sách Điều — nhưng vẫn là câu hỏi về
+    văn bản **có trong corpus**, nên không chặn: đo 09/11/2026 (ticket 19) thấy 2/256
+    câu dev rơi đúng ca này. `ngoai_corpus`/`khong_phan_giai` thì vẫn chặn.
     """
     if retriever.address is None:
         return False
-    return bool(retriever.address.lookup(question).provision_ids)
+    found = retriever.address.lookup(question)
+    return bool(found.provision_ids) or found.resolution in (
+        "van_ban",
+        "provision_khong_co",
+    )
 
 
 def _error_positions(errors: Sequence[CitationError]) -> list[dict]:

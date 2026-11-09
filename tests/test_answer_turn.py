@@ -26,6 +26,11 @@ CORPUS = "2026-10-08@bfc575b04422"
 QUESTION = "vượt đèn đỏ xe máy phạt bao nhiêu"
 # Câu 8 của lượt chạy dev: analyzer xếp `ngoai_pham_vi` nhưng địa chỉ phân giải được.
 CAU_DIA_CHI = "Nội dung của Khoản 1 Điều 4 Thông tư 105/2026/TT-BCA là gì?"
+# Ticket 19 (09/11/2026): câu **chỉ nêu số hiệu văn bản** của corpus — parser trả
+# `van_ban`, cố ý không sinh ứng viên provision, nhưng câu vẫn thuộc phạm vi.
+CAU_CHI_VAN_BAN = "Thông tư 71/2025/TT-BXD quy định gì?"
+# Văn bản ngoài corpus: có địa chỉ nhưng không phân giải được ⇒ vẫn bị chặn.
+CAU_NGOAI_CORPUS = "Nghị định 100/2019/NĐ-CP Điều 5 quy định gì?"
 
 SAI = "Phạt 4.000.000 đồng đến 7.000.000 đồng [2]."
 DUNG = "Phạt 4.000.000 đồng đến 6.000.000 đồng [2]."
@@ -221,6 +226,32 @@ def test_cau_co_dia_chi_khong_bi_tu_choi(monkeypatch):
     assert retriever.queries and len(calls) == 2  # có truy hồi và có generator
     assert result.trace["y_dinh"] == "ngoai_pham_vi"  # ý định analyzer (nguyên)
     assert result.trace["y_dinh_dung"] == "hoi_luat"  # ý định đã dùng
+
+
+def test_cau_chi_neu_so_hieu_van_ban_cua_corpus_khong_bi_tu_choi(monkeypatch):
+    """Câu chỉ nêu số hiệu văn bản có trong corpus vẫn không bị chặn vì ý định.
+
+    2/256 câu dev rơi đúng ca này (`devset-v1:26`, `devset-v1:59` — ticket 19); parser
+    cố ý không nhồi cả danh sách Điều nên không có ứng viên provision, nhưng câu vẫn
+    là câu hỏi về văn bản của corpus (ADR-0004).
+    """
+    retriever = _Retriever(address=AddressIndex.from_artifact(build.COMMITTED))
+    calls = _llm(monkeypatch, y_dinh=_bao_y_dinh(y_dinh="ngoai_pham_vi"), dap=[DUNG])
+    result, events = _luot(retriever, question=CAU_CHI_VAN_BAN)
+
+    assert result.status == "answer" and len(calls) == 2
+    assert [name for name, _ in events][:3] == ["analyzing", "retrieving", "evidence"]
+    assert result.trace["y_dinh_dung"] == "hoi_luat"
+
+
+def test_cau_neu_van_ban_ngoai_corpus_van_bi_tu_choi(monkeypatch):
+    retriever = _Retriever(address=AddressIndex.from_artifact(build.COMMITTED))
+    calls = _llm(monkeypatch, y_dinh=_bao_y_dinh(y_dinh="ngoai_pham_vi"), dap=[])
+    result, events = _luot(retriever, question=CAU_NGOAI_CORPUS)
+
+    assert result.status == "refusal" and len(calls) == 1
+    assert retriever.queries == []
+    assert [name for name, _ in events] == ["analyzing", "refusal", "done"]
 
 
 def test_luot_noi_tiep_gui_cau_viet_lai_cho_generator(monkeypatch, retriever):
