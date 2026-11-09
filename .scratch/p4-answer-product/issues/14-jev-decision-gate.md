@@ -391,3 +391,44 @@ Về Q2: trần 87 % là do **Q3**, không do ngưỡng Q2 — 26 lần `di_tat`
 `pb03`/`pb08`/`pb23` (Q3 = `khong_ro` trong khi bản ghi gắn `xe máy`) và `pb18` (`xe đạp điện` → `xe đạp`). Trên dev
 **0 lần** `di_tat` ở mọi ngưỡng. Muốn bật Q2 thì sửa Q3 trước, rồi **đăng ký tiêu chí mới** (ví dụ "0 id sai trên 30
 câu + 0 lần kích trên dev") — không nới tiêu chí 90 % đã đăng ký.
+
+### 09/11/2026 — Đăng ký trước lượt đo Q3 (bản đính chính): tiêu chí mới cho Q2, từ vựng Q3 theo cách người dùng nói
+
+Đăng ký này ghi **trước** khi chạy lượt đo lại (quy ước dự án: đăng ký trước phải commit trước lượt đo). Tiêu chí 90 %
+cũ (`di_tat` đúng id ≥ 90 % trên A2) **không được nới** và **không** dùng nữa; thay bằng tiêu chí dưới đây.
+
+**Tiêu chí mới (đo ở Q1 tắt = 1,01; Q2 ∈ {0,70 · 0,90 · 0,95})**
+
+1. **0 id sai** trên 30 câu kho dựng sẵn (A2, `data/prebuilt/answers.jsonl`): không lần `di_tat` nào trả bản dựng sẵn
+   khác `id` của câu.
+2. **0 lần `di_tat`** trên dev 256 câu (A1, đúng 6 tệp của lượt quét Q1/Q2).
+
+Đạt cả hai ⇒ ghi đề xuất bật Q2 kèm số, **chờ chủ dự án**; không tự đổi default, không bật env.
+
+**Hướng sửa dự kiến (3 thay đổi, root cause = từ vựng Q3, không phải ngưỡng Q2)**
+
+- **(a) `VEHICLE_CHOICES` theo cách người dùng nói**, không theo từ vựng luật: `xe máy`, `ô tô`, `xe đạp`,
+  **`xe đạp điện`**, `xe máy chuyên dùng` (bỏ `xe đạp máy`). Criteria Q3 ghi **định nghĩa ngắn bằng từ người dùng**, nối
+  với từ luật trong ngoặc; hiện tại criteria là `{v: v}` (không có định nghĩa) nên Jev không phân biệt `xe đạp` với
+  `xe đạp điện` (`pb18`). Căn cứ corpus:
+  `docs/corpus/artifacts/provisions.jsonl:9955` (`55/VBHN-VPQH@2026-03-23:Điều34.Khoản2.Điểmb`): "Xe đạp máy, **gồm cả
+  xe đạp điện**, là xe đạp có trợ lực từ động cơ, nguồn động lực từ động cơ bị ngắt khi người lái xe dừng đạp hoặc khi xe
+  đạt tới tốc độ 25 km/h"; `…/provisions.jsonl:9954` (Điểm a) "Xe đạp là xe có ít nhất hai bánh và vận hành do sức người
+  thông qua bàn đạp hoặc tay quay"; `…/provisions.jsonl:9950-9951` cho `xe mô tô`/`xe gắn máy` (= cái người dân gọi là
+  `xe máy`; "xe máy" **không** là thuật ngữ được định nghĩa trong corpus).
+- **(b) Quy tắc cho `khong_ro`** (câu không nêu loại xe): Q3 = `khong_ro` thì **bỏ** so sánh loại xe, để Q2 + sàn điểm khớp
+  quyết định. Căn cứ: 3 câu `pb03`/`pb08`/`pb23` **không nêu loại xe** nhưng bản dựng sẵn của chúng liệt kê mức phạt cho
+  **mọi** loại xe (`data/prebuilt/answers.jsonl`, `pb03` "Kết luận: Mức phạt thay đổi theo loại phương tiện…", `pb08` như
+  vậy, `pb23` nêu cả ô tô và xe mô tô) — nhãn `xe máy` trên ba bản ghi đó là nhãn tuỳ ý, không phải phạm vi câu trả lời.
+  **Hệ quả phải biết:** câu không nêu loại xe **có thể đi tắt sang bản dựng sẵn gắn một loại xe cụ thể**; hai tiêu chí
+  trên (0 id sai, 0 lần kích trên dev) là lưới chặn cho hệ quả này.
+- **(c) Dữ liệu:** `pb18` đổi **đúng một trường** `vehicle`: `xe đạp máy` → `xe đạp điện` (không đổi câu hỏi/câu trả
+  lời/chunks). `record.vehicle` chỉ được đọc ở `answer/jev.py:452-454` (nhãn nội bộ của cổng quyết định, không hiện ra UI)
+  và `answer/prebuilt.py` chỉ chở trường này, nên đổi nhãn **không** đổi nội dung người dùng thấy.
+
+**Ngoài phạm vi (chỉ báo, không sửa):** `pb03`/`pb08`/`pb23` mang `vehicle="xe máy"` trong khi câu trả lời phủ mọi loại xe
+— đúng ra phải là `tat_ca`; lượt này **không** sửa ba bản ghi đó (quy tắc (b) đã xử lý hành vi), đề xuất chủ dự án xem lại
+nhãn dữ liệu ở ticket khác.
+
+**Trần chi phí việc B: $0,10** (chủ dự án 09/11/2026). Lượt đo: Jev **một lần/câu** trên A1 (256) + A2 (30) = 286 lượt
+(ước $0,012), quét ngưỡng offline bằng `jev.decide` (không gọi API lần hai); `--limit 3` probe trước.
