@@ -243,10 +243,22 @@ def main() -> int:
     parser.add_argument("--model", default="", help="mặc định lấy LLM_MODEL")
     parser.add_argument("--max-usd", type=float, default=CEILING_USD)
     parser.add_argument("--from-json", type=Path, default=None)
+    parser.add_argument(
+        "--recheck-dia-chi",
+        action="store_true",
+        help="tính lại cứu-địa-chỉ bằng code hiện tại (không gọi API)",
+    )
     args = parser.parse_args()
 
     if args.from_json:
-        _report(_load_json(args.from_json))
+        rows = _load_json(args.from_json)
+        if args.recheck_dia_chi:
+            # Đo lại hiệu quả của `turn._co_dia_chi` sau khi sửa, dùng đúng ý định
+            # analyzer đã lưu ⇒ không tốn lượt gọi model nào.
+            retriever = Retriever.build()
+            for row in rows:
+                row["co_dia_chi"] = turn._co_dia_chi(retriever, row["question"])
+        _report(rows)
         return 0
 
     model = args.model.strip() or os.environ.get("LLM_MODEL", "").strip()
