@@ -1,0 +1,276 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\setmainfont{Liberation Sans}
+\geometry{margin=2cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\pagestyle{plain}
+\newcommand{\chuthich}[1]{\par\vspace{2pt}{\centering\small #1\par}}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Báo cáo tiến độ đồ án: trợ lý tra cứu luật giao thông}\\[4pt]
+  {\normalsize Phan Tấn Tài --- 22684181 --- DHKHDL18A}\\
+  {\normalsize Giáo viên hướng dẫn: ThS. Trần Tấn Thành --- ngày 10/11/2026}
+\end{center}
+
+\section*{1. Bối cảnh và mục tiêu}
+
+Quy định về giao thông đường bộ ở Việt Nam sửa đổi liên tục. Một hành vi như vượt đèn đỏ được
+quy định ở nhiều tầng văn bản: luật, nghị định của Chính phủ, thông tư của Bộ Công an, Bộ Xây
+dựng, Bộ Y tế, cộng thêm các văn bản hợp nhất. Người hỏi dùng từ đời thường (``chạy quá tốc
+độ'', ``nồng độ cồn'') trong khi văn bản luật dùng thuật ngữ khác. Tra cứu thủ công vì thế vừa
+chậm, vừa dễ dẫn nhầm một điều khoản đã bị sửa đổi.
+
+Đồ án xây dựng một trợ lý hỏi đáp tiếng Việt: người dùng đặt câu hỏi, hệ thống trả lời ngắn kèm
+trích dẫn đúng điều, khoản và nói rõ khi câu hỏi nằm ngoài phạm vi hoặc không đủ căn cứ để trả
+lời. Phạm vi kiến thức giới hạn ở 50 văn bản đã chọn lọc chứ không phải toàn bộ hệ thống pháp
+luật, nên phần từ chối quan trọng ngang phần trả lời: thà nói không biết còn hơn dẫn sai một
+điều khoản. Bốn câu hỏi nghiên cứu định hình toàn bộ thiết kế:
+
+\begin{itemize}\itemsep2pt
+  \item \textbf{RQ1 --- cấu trúc:} thêm bước nhận địa chỉ pháp lý và bước tra cấu trúc hiệu lực
+        có làm tăng tỷ lệ tìm đúng điều khoản không?
+  \item \textbf{RQ2 --- xếp lại:} nên đưa bao nhiêu ứng viên vào bước xếp lại thứ tự, và việc
+        xếp lại bằng mô hình ngôn ngữ có đáng chi phí không?
+  \item \textbf{RQ3 --- trích dẫn:} bước kiểm tra trích dẫn tất định có làm giảm số con số nằm
+        ngoài đoạn trích dẫn không?
+  \item \textbf{RQ4 --- cắt đoạn:} cắt đoạn theo cấu trúc điều khoản có tốt hơn cắt đều ở cùng
+        ngân sách đọc không?
+\end{itemize}
+
+\section*{2. Dữ liệu}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{hinh/h1-pipeline.png}
+  \chuthich{Hình 1. Từ văn bản gốc tới dữ liệu tra cứu.}
+\end{figure}
+
+Kho dữ liệu gồm 50 văn bản pháp luật về giao thông và y tế liên quan, trong đó 28 văn bản đã
+đánh chỉ mục đầy đủ. Từ đó tách ra 32.040 điều khoản, rồi 4.947 quan hệ sửa đổi --- thay thế
+--- hợp nhất kèm trạng thái hiệu lực theo ngày. Mỗi điều khoản được cắt thành đoạn trích để tìm
+kiếm, tổng cộng 3.190 đoạn. PostgreSQL lưu quan hệ và trạng thái hiệu lực; Qdrant lưu véc-tơ
+1024 chiều của từng đoạn trích.
+
+\section*{3. Kiến trúc đang chạy}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{hinh/h2-pipeline-rag.png}
+  \chuthich{Hình 2. Pipeline RAG: đánh chỉ mục và trả lời.}
+\end{figure}
+
+Hệ thống có hai chặng. Chặng đánh chỉ mục chạy một lần cho mỗi lần nạp dữ liệu: văn bản được cắt
+thành đoạn, mỗi đoạn mã hoá bằng mô hình \textit{AITeamVN/Vietnamese\_Embedding} thành véc-tơ
+1024 chiều rồi nạp vào Qdrant; quan hệ sửa đổi và trạng thái hiệu lực nằm ở PostgreSQL. Chặng
+trả lời chạy cho từng câu hỏi theo các bước nửa dưới của hình.
+
+Câu hỏi được viết lại, tách câu ghép và nhận loại phương tiện; sau đó tìm song song theo từ khoá
+và theo ngữ nghĩa, gộp hai danh sách thành một, xếp lại thứ tự ứng viên, rồi tra cấu trúc để lấy
+địa chỉ pháp lý, trạng thái hiệu lực và tham chiếu chéo, cuối cùng giữ lại 10 đoạn trích. Đường
+từ khoá dùng BM25 trên 3.190 đoạn; đường ngữ nghĩa so véc-tơ của câu hỏi với véc-tơ từng đoạn.
+Hai danh sách gộp bằng reciprocal rank fusion, nên đoạn nào đứng đầu ở cả hai đường sẽ lên trước.
+Nhờ vậy câu hỏi nêu đúng thuật ngữ luật vẫn trúng nhờ đường từ khoá, còn câu diễn đạt theo lời
+nói thường trúng nhờ đường ngữ nghĩa. Hai ngưỡng chặn nằm ở hai đầu: cổng quyết định từ chối
+ngay từ đầu lượt, và bước kiểm tra trích dẫn sau khi sinh --- trượt thì sinh lại đúng một lần,
+trượt lần nữa thì từ chối thay vì trả lời thiếu căn cứ.
+
+Cổng quyết định đầu lượt có bốn lớp, xét theo thứ tự. Lớp một từ chối khi mô hình chắc chắn câu
+hỏi có ý đồ thao túng (ngưỡng 0,70: chặn đúng 27/31 câu thử, chặn nhầm 1 câu, dev 0/256). Lớp
+hai chặn sớm khi câu hỏi nằm ngoài phạm vi; lớp này hiện tắt vì qua đo cho thấy không ngưỡng nào
+đạt yêu cầu. Lớp ba đi tắt sang câu trả lời dựng sẵn khi câu hỏi khớp ít nhất 0,90 với một câu đã
+duyệt, lại đúng loại phương tiện, đúng bản dữ liệu và đủ điểm khớp truy hồi (0,60); không đạt
+thì đi đường ống đầy đủ. Lượt có lịch sử hội thoại bỏ qua ba lớp trên vì mô hình chỉ thấy câu
+thô, chỉ giữ lớp một.
+
+Ba mô hình đảm nhận ba việc khác nhau. Việc đọc câu hỏi và viết câu trả lời dùng
+\textit{DeepSeek V4.1 Flash} ở mức thinking thấp, cùng một mô hình cho cả hai vai để chi phí và
+độ trễ dễ đoán. Việc xếp lại thứ tự và cổng quyết định dùng \textit{Jev} --- mô hình chuyên cho
+phán đoán ngắn, trả về xác suất thay vì câu chữ, nên ngưỡng chặn đặt được bằng số. Việc tìm theo
+ngữ nghĩa dùng \textit{AITeamVN/Vietnamese\_Embedding}. Phiên bản của cả ba mô hình được ghim
+trong cấu hình, không lấy alias trượt phiên bản, để một lượt đo chạy lại vẫn ra đúng con số. Jev
+trả xác suất cho từng lựa chọn thay vì trả câu chữ, nên ngưỡng chặn đặt được bằng số và kiểm
+lại được trên bộ câu thử. Bước xếp lại hiện bật mặc định: nó xếp lại 20 ứng viên, tốn thêm khoảng
+760 mili-giây mỗi lượt và 0,37 đô-la cho mỗi 1.000 câu.
+
+Mọi bước đều có đường lui: khi mô hình ngôn ngữ lỗi, chậm hoặc hết hạn mức, lượt hỏi vẫn trả lời
+được bằng đường tất định và ghi rõ là đã hạ cấp; trong lượt đo chính thức, hiện tượng này xảy ra
+0 lần trên 255 câu. Chất lượng được canh bằng 1.073 test tự động chạy trên mỗi lần thay đổi mã
+nguồn, gồm cả các kịch bản hạ cấp, từ chối và trích dẫn sai.
+
+Máy chủ đẩy từng bước về giao diện qua một kênh truyền một chiều, nên người dùng thấy dòng trạng
+thái ``đang phân tích'', ``đang truy hồi'', ``đang sinh'' thay vì màn hình trắng. Mỗi lượt còn
+ghi lại một bản ghi đầy đủ: tham số truy hồi, xác suất của cổng quyết định, số token, chi phí và
+lý do nếu phải từ chối. Bản ghi này là thứ dùng để soi lại khi một câu trả lời sai.
+
+\section*{4. Bốn câu hỏi nghiên cứu}
+
+Cả bốn câu hỏi dùng chung hai bộ câu: 255 câu hỏi thử để chỉnh tham số và 95 câu hỏi chuẩn để
+tính điểm, mỗi câu gắn sẵn điều khoản đúng. Chênh lệch giữa hai phương án được đo bằng bootstrap
+ghép cặp 1.000 mẫu, báo kèm khoảng tin cậy 95\% và p. Mỗi lượt đo chạy một lần trên cấu hình đã
+đăng ký trước; số công bố là số chốt, không chỉnh sau khi nhìn kết quả.
+
+\subsection*{RQ1 --- bổ sung cấu trúc pháp lý vào truy hồi}
+Điều cần quyết định: có đưa bước nhận địa chỉ pháp lý và bước tra cấu trúc hiệu lực vào đường
+mặc định hay không. Bước nhận địa chỉ đọc câu hỏi để tìm số hiệu văn bản, số điều, số khoản ---
+kể cả khi người hỏi viết tắt hoặc dẫn văn bản hợp nhất --- rồi chỉ giữ lại ứng viên thuộc đúng
+địa chỉ đó. Bước tra cấu trúc đi thêm một bước: dùng bảng quan hệ để loại điều khoản đã bị thay
+thế và thêm điều khoản hợp nhất tương ứng.
+
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Phương án & Tỷ lệ tìm đúng trong 10 kết quả & Thứ hạng trung bình \\
+    \midrule
+    Tìm theo từ khoá + ngữ nghĩa            & 0,7000 & 0,5362 \\
+    Thêm bước nhận địa chỉ pháp lý          & 0,8053 & 0,6587 \\
+    Thêm bước tra cấu trúc hiệu lực (đang dùng) & 0,8000 & 0,3797 \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 1. Ba phương án truy hồi trên 95 câu hỏi chuẩn.}
+\end{table}
+
+Bước nhận địa chỉ là bước có lợi nhất: tỷ lệ tìm đúng tăng 0,1053, p nhỏ hơn 0,05. Ở nhóm 12 câu
+hỏi có nêu địa chỉ, bước này đưa tỷ lệ tìm đúng lên 1,0000. Với sản phẩm, bước này quyết định
+những câu hỏi dạng ``Điều 5 Nghị định 100 quy định gì?'' có được trả lời đúng văn bản hay bị kéo
+sang một văn bản khác cùng chủ đề. Bước tra cấu trúc hiệu lực giữ nguyên tỷ lệ tìm đúng nhưng
+trả giá bằng thứ hạng: 0,3797 so 0,5362, chênh lệch 0,1565 có ý nghĩa thống kê (p = 0,004). Vẫn
+chọn bước này vì nó bảo đảm câu trả lời dựa trên văn bản còn hiệu lực --- đúng đắn pháp lý quan
+trọng hơn thứ hạng. Trên 30 câu thuộc tầng khó nhất, tức câu không nêu địa chỉ và phải hiểu cả
+đoạn dài, trần truy hồi của cả tầng chỉ là 0,5333 --- đây là giới hạn của dữ liệu chứ không phải
+của bước xếp hạng. Ở nhóm 18 câu mà người hỏi đã nêu đúng loại giấy tờ nhưng chưa nêu số hiệu
+văn bản, bước tra cấu trúc không làm thay đổi tỷ lệ tìm đúng (0,8889) mà chỉ cải thiện nhẹ thứ
+hạng, 0,7500 lên 0,7778, và chênh lệch đó còn trong nhiễu (p = 0,729). Phần chưa kết luận được:
+chưa đo riêng tỷ lệ dẫn đúng bản còn hiệu lực, vì bộ câu chuẩn hiện tại chưa gắn nhãn hiệu lực.
+
+\subsection*{RQ2 --- xếp lại thứ tự ứng viên}
+Điều cần quyết định: số ứng viên đưa vào bước xếp lại, và có dùng mô hình ngôn ngữ để xếp lại hay
+không.
+
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Phương án & Tỷ lệ tìm đúng (10 đầu) & Chi phí / 1.000 câu \\
+    \midrule
+    Xếp lại 10 ứng viên       & 0,4765 & 0,19 \\
+    Xếp lại 20 ứng viên       & 0,5353 & 0,37 \\
+    Xếp lại 35 ứng viên       & 0,5373 & 0,61 \\
+    Cấu hình đang dùng         & 0,7314 & 0,37 \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 2. Bốn phương án xếp lại trên 255 câu thử.}
+\end{table}
+
+Hai mươi ứng viên là đủ: tăng lên 35 không cải thiện tỷ lệ tìm đúng mà chi phí gấp 1,65 lần, còn
+hạ xuống 10 thì mất 0,0588 tỷ lệ tìm đúng với p nhỏ hơn 0,05. Xếp lại bằng mô hình ngôn ngữ tốn
+thêm 0,37 đô-la mỗi 1.000 câu và khoảng 760 mili-giây mỗi lượt, nhưng nằm trong ngưỡng chấp nhận
+của một lượt hỏi đáp, và đổi lại 0,7020 thành 0,7314 trên 255 câu thử (p = 0,016) cùng 0,8000
+thành 0,8825 trên 95 câu chuẩn (p nhỏ hơn 0,05). Mức tăng trên bộ chuẩn (0,0825) lớn hơn trên bộ
+thử (0,0294) vì câu chuẩn thường dài hơn và nêu tình huống thay vì nêu từ khoá. Cách xếp lại cục
+bộ thử trước đây tốn hơn 11 giây mỗi lượt nên đã bỏ. Phần chưa kết luận được: dòng cuối bảng cộng
+thêm hai bước cấu trúc nên chưa tách riêng được phần đóng góp của bước xếp lại.
+
+\subsection*{RQ3 --- kiểm tra trích dẫn}
+Điều cần quyết định: có bắt buộc bước kiểm tra trích dẫn trước khi trả lời hay không.
+
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrrr}
+    \toprule
+    Chế độ & Tỷ lệ số đúng & Số nằm ngoài đoạn trích & Thời gian trả lời trung vị \\
+    \midrule
+    Không kiểm tra            & 0,610 & 0,025 & 11,3 giây \\
+    Có kiểm tra (đang dùng)    & 0,583 & 0,000 & 11,7 giây \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 3. Ảnh hưởng của bước kiểm trích dẫn trên 100 câu chuẩn.}
+\end{table}
+
+Bước kiểm tra xoá hẳn hiện tượng trích một con số không có trong đoạn trích dẫn: 0,025 xuống
+0,000. Bộ 100 câu chuẩn ở đây gồm cả nhóm 11 câu hỏi có con số (mức phạt, thời hạn, nồng độ) và
+nhóm câu hỏi điều khoản thuần chữ; hai nhóm này bị bước kiểm tra ảnh hưởng khác nhau, nên bảng
+tách riêng nhóm có con số. Bước này chạy hoàn toàn tất định --- so từng con số trong câu trả lời
+với đoạn trích được dẫn, không gọi mô hình ngôn ngữ --- nên chi phí thêm không đáng kể. Cái giá
+là 0,027 tỷ lệ số đúng, nhưng chênh lệch này chưa tách khỏi nhiễu: khoảng tin cậy 95\% chứa 0
+(p = 0,132). Ở nhóm câu hỏi có con số, tỷ lệ đúng còn tăng nhẹ, 0,684 lên 0,710. Phần chưa kết
+luận được: cần mẫu lớn hơn 32 câu ghép cặp để nói chắc phần thiệt này. Bước này vẫn bật mặc định
+vì nó chặn đúng loại lỗi nguy hiểm nhất: trích một mức phạt không có trong điều khoản được dẫn.
+
+\subsection*{RQ4 --- cắt đoạn theo cấu trúc}
+Điều cần quyết định: cắt văn bản thành đoạn trích theo cách nào.
+
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Cách cắt đoạn & Tỷ lệ tìm đúng (10 đầu) & Chênh lệch (CI 95\%) \\
+    \midrule
+    Cắt đều theo số ký tự       & 0,4667 & mốc \\
+    Cắt theo cửa sổ trượt        & 0,5216 & +0,0549 [+0,0216; +0,0922] \\
+    Theo cấu trúc (đang dùng)    & 0,6216 & +0,1549 [+0,1039; +0,2118] \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 4. Ba cách cắt đoạn trên 255 câu thử.}
+\end{table}
+
+Ba cách cắt được so: cắt đều theo số ký tự (mốc), cắt theo cửa sổ trượt có chồng lấn, và cắt theo
+cấu trúc điều khoản --- mỗi đoạn là một khoản hoặc một điểm trọn vẹn, giữ nguyên tiêu đề điều và
+số hiệu văn bản ở đầu đoạn. Có thử thêm cách cắt theo dòng để giữ nguyên con số tiền nằm trong
+đoạn, nhưng cách đó làm mất 4 trong số 607 con số tiền cần giữ, nên không chọn làm mặc định. Trên
+255 câu thử, cắt theo cấu trúc điều khoản hơn cắt đều 0,1549 với p nhỏ hơn 0,05. Trên 95 câu chuẩn
+mức chênh chỉ còn 0,0632 và khoảng tin cậy chứa 0, tức chưa đủ lực để kết luận. Khi hai phương án
+được đọc cùng ngân sách khoảng 2.000 token thì chênh lệch gần như bằng 0, nên ưu thế thật của cắt
+theo cấu trúc là tiết kiệm ngân sách đọc, không phải chất lượng trên mỗi token. Với sản phẩm,
+cách cắt này quyết định số token thực sự gửi cho mô hình, nên ảnh hưởng trực tiếp tới chi phí và
+độ trễ của từng lượt. Phần chưa kết luận được: chưa chốt được ngưỡng cắt trên bộ câu chuẩn với
+mẫu 95 câu.
+
+Đọc chung bốn kết quả: phần cấu trúc pháp lý và bước xếp lại là hai chỗ đóng góp nhiều nhất, cả
+hai đều trả giá --- một bên bằng thứ hạng, một bên bằng tiền và độ trễ; phần cắt đoạn có lợi thật
+nhưng lợi thế nằm ở ngân sách đọc; phần kiểm trích dẫn là bước rẻ nhất và loại được một loại lỗi
+khó thấy. Ba trong bốn câu hỏi có chênh lệch vượt nhiễu ở ít nhất một bộ câu; riêng phần kiểm
+trích dẫn chưa tách được khỏi nhiễu, và đó là việc của chương sau đóng băng.
+
+\section*{5. Tiến độ}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{hinh/h3-tien-do.png}
+  \chuthich{Hình 3. Tám giai đoạn của đồ án.}
+\end{figure}
+
+Tính đến ngày 10/11/2026 đã đóng 72 trong 83 đầu việc đã đăng ký (69 việc xong, 3 việc quyết
+định không làm sau khi đo). Cách làm giữ cho số liệu đáng tin: mỗi lượt đo được đăng ký trước
+bằng một tệp riêng ghi rõ mẫu số, cấu hình, tiêu chí đạt và trần chi phí, commit trước khi chạy;
+lượt nào cũng lưu lại mã băm cấu hình, mã phiên bản dữ liệu, chi phí thật và số lượt hạ cấp.
+Nhờ vậy một lượt đo lại trên máy khác phải ra đúng từng con số, và ngày 08/11 một lượt kiểm
+chứng độc lập đã làm đúng việc đó. Ba mốc đáng nhớ: bản dự phòng cho cuộc thi UIT-DSC 2026 hồi tháng 9
+đạt tỷ lệ tìm đúng 0,9440 trên bộ câu công khai và xếp hạng 8; kho văn bản chốt ngày 12/10; ngày
+08/11 chạy một lượt kiểm chứng độc lập, chạy lại toàn bộ phép đo truy hồi, đạt 4/4 điều kiện và
+phát hiện một lỗi cấu hình ở phương án so sánh, sửa xong trước khi báo cáo. Khối lượng đo lường
+của cả bốn câu hỏi nghiên cứu đã hoàn tất: bốn câu hỏi, hai bộ câu, nhiều lượt đo độc lập, mỗi
+lượt đều ghi lại cấu hình, mã băm dữ liệu và chi phí thật để tái lập được. Sau khi có số, không
+sửa tham số và không chạy lại lượt đo nào cho tới mốc đóng băng. Tính năng đóng băng ngày
+20/11/2026; sau mốc đó chỉ viết chương và sửa lỗi.
+
+Từ nay tới mốc đó còn ba việc, không việc nào đòi đo lại số đã công bố. Một là đóng gói bản chạy
+thật cho buổi trình diễn: chọn cấu hình máy, chốt hạn mức chi phí mỗi ngày và tập câu hỏi mẫu
+để thử trước. Hai là rà lại các ngưỡng đã chốt và xác nhận chúng vẫn còn đúng sau khi đổi phiên
+bản mô hình. Ba là dọn kho mã nguồn và dữ liệu tham chiếu để bản công bố không mang theo phần
+thừa. Sau ngày 20/11, phần còn lại của đồ án là viết ba chương nghiên cứu dùng đúng bộ số đã
+đo, không đổi tham số nào.
+
+\end{document}

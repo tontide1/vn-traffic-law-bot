@@ -45,7 +45,11 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 
 **Blocked by:** 07 (cắm vào `turn.py` và luồng SSE — ADR-0024 chốt "code sau ticket P4-07")
 
-**Status:** ready-for-human — code + client HTTP đã merge (`01baa41`, `bfb83f3`); khoá đã có (ADR-0024 addendum 01/11/2026); Q4 chốt 0,7 (07/11/2026); 30 câu dựng sẵn duyệt 30/30 (08/11/2026); **Q3 sửa 09/11/2026 (`bf25822`), tiêu chí mới ĐẠT (A2 30/30 đúng id, dev 0 lần đi tắt) ⇒ chờ chủ dự án bật `JEV_THRESHOLD_INTENT=1.01` + `JEV_THRESHOLD_MATCH=0.90`; Q1 không bật ở ngưỡng nào** (xem Comments cuối)
+**Status:** done — ngưỡng **chốt 09/11/2026**: `Q1 = 1,01` (tắt), `Q2 = 0,90`, `Q4 = 0,7`, `match_floor = 0,6`;
+đã thành **default trong `answer/jev.py`** (`Thresholds.intent/match`) + `.env.example`, có test ghim
+(`test_jev_gate.py::test_q1_mac_dinh_tat_p_bang_1_0_van_pipeline`). Phần còn lại xong trước đó: code + client HTTP
+(`01baa41`, `bfb83f3`), khoá đã có (ADR-0024 addendum 01/11/2026), 30 câu dựng sẵn duyệt 30/30 (08/11/2026), Q3 sửa
+`bf25822`. Tiêu chí mới ĐẠT: A2 30/30 đúng id, dev 0 lần đi tắt (xem Comments cuối).
 
 - [x] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
 - [x] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
@@ -505,3 +509,20 @@ lại Jev thật ($0,00042): **0/6 kích** — `pb07`/`pb09` nay `pipeline/q3_kh
 
 **Tiêu chí đăng ký (0 id sai trên A2 + 0 lần `di_tat` trên dev) vẫn ĐẠT** với quy tắc chặt hơn ⇒ đề xuất bật
 `JEV_THRESHOLD_INTENT=1.01` + `JEV_THRESHOLD_MATCH=0.90` giữ nguyên, chờ chủ dự án.
+
+### 09/11/2026 — Chủ dự án chốt: đưa ngưỡng vào **default của code**, đóng ticket
+
+Quyết định: `JEV_THRESHOLD_INTENT=1.01` + `JEV_THRESHOLD_MATCH=0.90` + `JEV_THRESHOLD_INJECTION=0.7` +
+`JEV_MATCH_FLOOR=0.6`. Giá trị trong `.env` của máy phát triển đã đúng từ trước, nhưng `.env` **không đi cùng repo**:
+máy mới/CI chạy default cũ `0,9/0,9` sẽ chặn sớm 26–50/256 câu dev. Vì vậy default của `jev.Thresholds` đổi thành
+`intent=1.01`, `match=0.9`.
+
+- `1.01` chứ **không** `1.0`: `jev.decide:447` so `p_y >= th.intent` và Jev trả `p` đúng bằng 1,000 (7/256 câu dev).
+  `1.01` không phải "cờ tắt" có chủ đích trong code (không clamp, không validation) ⇒ có test ghim để một lần đổi sang
+  `>`/clamp/normalize không âm thầm bật lại Q1.
+- Sửa 3 chỗ còn nói "chưa chốt": docstring module `jev.py:24-25`, docstring `Thresholds`, `.env.example`; và một chỗ
+  **sai** trong ADR-0030 (ghi tắt bằng `1.0`).
+- Test: `test_q1_mac_dinh_tat_p_bang_1_0_van_pipeline` (ca `p = 1,0` ⇒ `pipeline/q2_khong_khop`; mutation: default về
+  0,9 ⇒ đỏ).
+- **Còn hở, không thuộc ticket này**: cổng **analyzer** (`turn.py:302-310`) chặn trước truy hồi độc lập với ngưỡng Jev ⇒
+  18/256 câu dev vẫn `refusal`/`xa_giao`; theo dõi ở ticket 19.

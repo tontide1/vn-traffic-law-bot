@@ -181,7 +181,13 @@ def test_timeout_env_rac_dung_mac_dinh(monkeypatch):
     [("xa_giao", "xa_giao", "answer"), ("ngoai_pham_vi", "refusal", "refusal")],
 )
 def test_chan_som_khong_goi_llm(monkeypatch, y_dinh, status, cuoi):
-    result, events, calls = _run(monkeypatch, FakeJev(intent=y_dinh))
+    # Q1 mặc định tắt (1.01) ⇒ muốn thử ca chặn sớm phải tự đặt ngưỡng dưới `p` của Jev
+    # giả (0,95).
+    result, events, calls = _run(
+        monkeypatch,
+        FakeJev(intent=y_dinh),
+        gate_kw={"thresholds": jev.Thresholds(intent=0.9)},
+    )
     assert calls == [] and result.status == status
     assert [n for n, _ in events] == ["analyzing", cuoi, "done"]
     assert result.trace["jev"]["nhanh"] == "chan_som"
@@ -192,6 +198,7 @@ def test_chan_som_khong_chan_cau_co_dia_chi(monkeypatch):
     result, _, calls = _run(
         monkeypatch,
         FakeJev(intent="ngoai_pham_vi"),
+        gate_kw={"thresholds": jev.Thresholds(intent=0.9)},
         retriever=base._Retriever(address=address),
         question=base.CAU_DIA_CHI,
     )
@@ -205,6 +212,33 @@ def test_chan_som_duoi_nguong_thi_pipeline(monkeypatch):
         monkeypatch, fake, gate_kw={"thresholds": jev.Thresholds(intent=0.99)}
     )
     assert calls and result.trace["jev"]["nhanh"] == "pipeline"
+
+
+def test_q1_mac_dinh_tat_p_bang_1_0_van_pipeline(monkeypatch):
+    """Q1 mặc định **tắt** (chốt 09/11/2026, ticket 14): `p` đúng 1,0 vẫn không chặn.
+
+    `decide` so `p >= th.intent` và Jev trả `p` đúng bằng 1,000 ở 7/256 câu dev ⇒ tắt
+    phải là 1.01. Mutation: trả default về 0,9 ⇒ ca này đỏ (`chan_som`).
+    """
+    monkeypatch.delenv("JEV_THRESHOLD_INTENT", raising=False)
+    monkeypatch.delenv("JEV_THRESHOLD_MATCH", raising=False)
+    th = jev.Thresholds.from_env()
+    assert (th.intent, th.match) == (1.01, 0.9)
+
+    decision = jev.decide(
+        jev.JevResult(
+            intent={"ngoai_pham_vi": 1.0},
+            match={jev.KHONG_KHOP: 1.0},
+            vehicle={jev.KHONG_RO: 1.0},
+            injection=0.0,
+        ),
+        {},
+        BANK,
+        corpus_code=base.CORPUS,
+        co_dia_chi=False,
+        th=th,
+    )
+    assert (decision.branch, decision.reason) == ("pipeline", "q2_khong_khop")
 
 
 def test_di_tat_dung_dieu_kien_khong_goi_llm(monkeypatch):

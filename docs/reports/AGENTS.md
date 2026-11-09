@@ -85,8 +85,9 @@ Luật cho bảng:
 
 ## 4. Bốn hình
 
-Dựng bằng HTML → PNG (`chromium --headless=new --hide-scrollbars --force-device-scale-factor=2`), nguồn HTML ở
-`docs/reports/tien-do-10-11/hinh/nguon/`. **Không** dùng lại 4 PNG trong `diagrams/` (cũ: chưa có RQ4, chưa có hàng
+Dựng bằng Excalidraw (09/11/2026): nguồn `.excalidraw` ở `docs/reports/tien-do-10-11/hinh/nguon/`,
+render `cd ~/.agents/skills/excalidraw-diagram/references && uv run python render_excalidraw.py <file> --scale 1`.
+Canvas ~2300 đơn vị, chữ 52–60 đơn vị (tỉ lệ ≥ 35/1600). Ba tệp HTML cũ ở cùng thư mục là bản 08/11, không dùng lại. **Không** dùng lại 4 PNG trong `diagrams/` (cũ: chưa có RQ4, chưa có hàng
 Jev) và **không** dùng lại 3 HTML của bản 08/11 (`hinh/nguon/h1-pipeline.html`, `h2-luong-tra-loi.html`,
 `h3-tien-do.html` — bản cũ nhiều chữ, sai chuẩn §4 này).
 
@@ -108,10 +109,9 @@ Cảnh video rộng 1280 px nên tệp PNG 1600 px bị co ×0,8 ⇒ 35 × 0,8 =
 
 | hình | nội dung (chỉ là ý, chữ trong hình theo ngưỡng trên) | trạng thái |
 |---|---|---|
-| H1 `h1-pipeline` | 5 bước: văn bản nguồn → 32.040 điều khoản → 4.947 quan hệ + hiệu lực → 3.190 đoạn → PostgreSQL + Qdrant | chưa dựng |
-| H2 `h2-kien-truc-tong-quan` | **4 lớp × 12 khối**: giao diện & API · quyết định & truy hồi · sinh & kiểm · dữ liệu. Cổng quyết định Jev và khối hạn mức & kiểm soát chi phí là khối riêng; "xếp lại thứ tự" là khối tuỳ chọn (nét đứt) | chưa dựng |
-| H3 `h3-luong-tra-loi` | 5 bước truy hồi (phân tích → hai đường tìm ∥ → hợp nhất → [xếp lại] → địa chỉ + hiệu lực → 10 đoạn) + **2 ngưỡng chặn**: kiểm tra trích dẫn (trượt ⇒ sinh lại 1 lần), cổng từ chối | chưa dựng |
-| H4 `h4-tien-do` | 8 giai đoạn: thanh khoảng dự kiến, màu theo trạng thái, mốc 08/11 và 20/11 | chưa dựng |
+| H1 `h1-pipeline` | 5 bước: văn bản nguồn → 32.040 điều khoản → 4.947 quan hệ + hiệu lực → 3.190 đoạn → PostgreSQL + Qdrant | đã dựng (sketch) |
+| H2 `h2-pipeline-rag` | **Pipeline RAG hai chặng (gộp H2+H3 cũ), kiểu sketch**: (1) *Bước 1 — đánh chỉ mục*: 50 văn bản → 3.190 đoạn trích → `Vietnamese Embedding` → Qdrant, nhánh 3.190 → Quan hệ/hiệu lực → PostgreSQL. (2) *Bước 2 — trả lời*: Câu hỏi → Cổng Jev → Phân tích câu (`DeepSeek`) → BM25 ∥ Ngữ nghĩa → Gộp RRF → Jev xếp lại 20 → Tra cấu trúc → 10 đoạn trích → Sinh trả lời (`DeepSeek V4.1 Flash`) → Kiểm trích dẫn (nét đứt) → Trả lời; ghi chú “trượt: sinh lại 1 lần” | đã dựng |
+| H3 `h3-tien-do` | 8 giai đoạn: thanh khoảng dự kiến, màu theo trạng thái, mốc 08/11 và 20/11 | đã dựng |
 
 - Jev vẽ nhãn **“đang bật”** ngay trong khối: từ ADR-0030 (08/11/2026) nó là **bước xếp lại mặc định**
   của truy hồi và cả cổng quyết định đầu lượt. Không còn nét đứt "mặc định tắt".
@@ -159,9 +159,9 @@ Luật riêng của video:
 | RQ4 gold | +0,0632 [−0,0246;+0,1421]; equal-token Δ≈0 | `.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:92,118,141` |
 | Bảng 8 nhóm × ba nhãn | 7/8 `đã đo`; `ops` có instrumentation; TTFT `không đo được` | `.scratch/p6-measurement/issues/09-eight-group-status-table.md` |
 | Corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/{documents,provisions,relations,chunks}.jsonl` |
-| Sản phẩm | 1.068 test · 55 tệp `.py` / 14.979 dòng | `pytest --collect-only`; `src/` |
+| Sản phẩm | 1.073 test · 55 tệp `.py` / 14.979 dòng | `uv run pytest --collect-only -q` (09/11/2026); `src/` |
 | Nội bộ, **không đưa vào báo cáo/video** | 30/30 câu trả lời dựng sẵn đã duyệt (đường đi tắt của backend) | `data/prebuilt/answers.jsonl` |
-| Ticket | 82 = 68 `done` + 3 `wontfix` (71 đóng) + 11 mở (7 `ready-for-agent`, 4 `ready-for-human`) | `.scratch/*/issues/*.md`, dòng `**Status:**` |
+| Ticket | 83 = 69 `done` + 3 `wontfix` (72 đóng) + 11 mở (7 `ready-for-agent`, 4 `ready-for-human`) | `.scratch/*/issues/*.md`, dòng `**Status:**` |
 | Chi phí đã tiêu cho đo | P6-07 $0,511/$0,65 · hàng Jev tổng $0,7012 · red-team $0,029 | ticket 07, `TODO.md` §Đã chốt 06/11, `p4-…/13-…md:67` |
 
 ## 7. Mốc thời gian (cho mục 2 của video)

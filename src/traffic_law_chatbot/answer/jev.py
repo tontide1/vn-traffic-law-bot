@@ -21,8 +21,8 @@ OpenRouter; chỉ đặt khi trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` 
 — biến dùng chung cổng quyết định và bước rerank RJ; p95 bước rerank 1 530–1 542 ms,
 trần 2 s còn 1/255 lượt hạ cấp `timeout`, trần 3 s thì 0/255:
 `docs/note/ghi-chu-ha-cap-rj.md:75-98` + addendum ADR-0026 07/11/2026), các ngưỡng
-`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Q4 đo trên dev 07/11/2026; Q1/Q2 đo 08/11/2026:
-không ngưỡng nào trong {0,7 · 0,9 · 0,95} đạt P1 ⇒ **chưa chốt**; tắt = 1.01.
+`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng chốt 09/11/2026 (ticket 14): Q4 = 0,7; Q1
+**tắt** (1.01 — không ngưỡng nào trong {0,7 · 0,9 · 0,95} đạt P1); Q2 = 0,9.
 """
 
 from __future__ import annotations
@@ -94,13 +94,15 @@ _TRUE = {"1", "true", "yes", "on"}
 
 @dataclass(frozen=True)
 class Thresholds:
-    """Ngưỡng; Q4 đo trên dev 07/11/2026 (27/31, dev 0/256).
+    """Ngưỡng đã chốt 09/11/2026 (ticket 14); Q4 đo trên dev 07/11/2026 (27/31, 0/256).
 
-    Q1/Q2 đo 08/11/2026: không ngưỡng nào trong {0,7 · 0,9 · 0,95} đạt P1 (0,95 vẫn chặn
-    sớm 17/256; Q2 đúng id tối đa 87 %) ⇒ hai giá trị dưới **chưa chốt**; tắt = 1.01.
+    Q1 tắt vì 0,7 · 0,9 · 0,95 đều chặn sớm câu thật (0,95 vẫn 17/256 câu dev),
+    không ngưỡng nào đạt P1. `1.01` chứ không `1.0`: `decide` so `>=` và Jev trả `p`
+    đúng bằng 1,000.
+    Q2 = 0,9: 30/30 đi tắt đúng id trên 30 câu kho, dev 256 câu 0 lần đi tắt.
     """
 
-    intent: float = 0.9  # Q1 chặn sớm
+    intent: float = 1.01  # Q1 chặn sớm: 1.01 = tắt (p tối đa là 1,0)
     match: float = 0.9  # Q2 đi tắt
     # Q4 Từ chối: 27/31 kỳ vọng chặn, 1 câu đối chứng bị chặn nhầm (d6), dev 0/256.
     injection: float = 0.7
