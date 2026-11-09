@@ -223,7 +223,6 @@ def test_di_tat_dung_dieu_kien_khong_goi_llm(monkeypatch):
         ({"match": ("den_xm", 0.5)}, {}, BANK, "q2_duoi_nguong"),
         ({"match": (jev.KHONG_KHOP, 0.99)}, {}, BANK, "q2_khong_khop"),
         ({"vehicle": "ô tô"}, {}, BANK, "q3_khac_loai_xe"),
-        ({"vehicle": jev.KHONG_RO}, {}, BANK, "q3_khac_loai_xe"),
         (
             {},
             {"thresholds": jev.Thresholds(match_floor=1.01)},
@@ -254,6 +253,25 @@ def test_di_tat_voi_cau_tach_theo_moi_loai_xe_khong_can_q3(monkeypatch):
     bank = PrebuiltBank([_rec("den_xm", QUESTION, vehicle="tat_ca")])
     result, _, calls = _run(monkeypatch, FakeJev(vehicle=jev.KHONG_RO), bank=bank)
     assert calls == [] and result.trace["jev"]["nhanh"] == "di_tat"
+
+
+def test_cau_khong_neu_loai_xe_thi_bo_qua_q3(monkeypatch):
+    """Đăng ký 09/11/2026 (ticket 14): `khong_ro` ⇒ không so Q3, đi tắt theo Q2.
+
+    Căn cứ: pb03/pb08/pb23 không nêu loại xe mà bản dựng sẵn của chúng liệt kê mức phạt
+    cho mọi loại xe. Lưới chặn: 0 id sai trên A2 + 0 lần kích trên dev 256.
+    """
+    result, _, calls = _run(monkeypatch, FakeJev(vehicle=jev.KHONG_RO))
+    assert calls == [] and result.trace["jev"]["nhanh"] == "di_tat"
+
+
+def test_q3_dung_tu_nguoi_dung_va_co_dinh_nghia():
+    """Criteria Q3 phải là từ người dùng + định nghĩa, không phải `{v: v}` như trước."""
+    criteria = jev._questions([])["q3_loai_xe"]["criteria"]
+
+    assert "xe đạp điện" in criteria and "xe đạp máy" not in criteria
+    assert "xe đạp máy" in criteria["xe đạp điện"]  # nối với từ luật
+    assert all(criteria[v] != v for v in jev.VEHICLE_CHOICES)
 
 
 @pytest.mark.parametrize(
