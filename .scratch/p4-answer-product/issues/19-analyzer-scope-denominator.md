@@ -55,3 +55,70 @@ không do câu hỏi dài.
 analyzer của sản phẩm** (`deepseek/deepseek-v4.1-flash-1017` + `LLM_ANALYZER_EFFORT=low`, ADR-0022). Không đổi model rẻ
 hơn, không cắt mẫu. Mọi mục khác của đăng ký trước (cách đo, ba nhóm, 8 văn bản, "chỉ đo, không chọn ngưỡng") giữ nguyên;
 trần việc B vẫn $0,10, tổng hai việc $0,40.
+
+### 09/11/2026 — Kết quả đo (256/256, model sản phẩm)
+
+Lệnh: `LLM_ANALYZER_EFFORT=low uv run python scripts/analyzer_scope.py --model deepseek/deepseek-v4.1-flash-1017
+--out artifacts/p4-analyzer/scope.json` (probe `--limit 3` trước: $0,000675). **256 lượt, 256 ok, 0 lỗi**; model API trả
+`deepseek/deepseek-v4.1-flash-1017`; ms p50 **2 590** / p95 **8 505**; **phí thật $0,077478** (trần $0,30). Dựng lại bảng
+không tốn tiền: `uv run python scripts/analyzer_scope.py --from-json artifacts/p4-analyzer/scope.json`.
+
+| | số câu | % dev |
+|---|---:|---:|
+| (i) `intent != hoi_luat` | **29/256** | 11,3 % |
+| — trong đó là `ngoai_pham_vi` (không có `xa_giao`) | 29 | |
+| (ii) giao với 79 câu gold BXD/BYT | **15/29** (19 % của 79) | |
+| (iii) `intent_dung` | **227/256** | 88,7 % |
+| (iii) `duoc_dia_chi_cuu` (ADR-0004 cứu) | **8/256** | 3,1 % |
+| (iii) `bi_chan_that` | **21/256** | **8,2 %** (CI95 Wilson 5,4–12,2 %) |
+| (vi) `bi_chan_that` mà gold **không** thuộc BXD/BYT (chặn nhầm câu luật GT) | **12/21** | 4,7 % |
+
+**(iv) theo 6 tệp**
+
+| tệp | n | != `hoi_luat` | `_co_dia_chi` cứu | chặn thật |
+|---|---:|---:|---:|---:|
+| `devset-v1.jsonl` | 89 | 8 | 6 | 2 |
+| `devset-v1-colloquial.jsonl` | 36 | 0 | 0 | 0 |
+| `devset-v1-compound.jsonl` | 40 | 2 | 2 | 0 |
+| `devset-v1-llm.jsonl` | 38 | 16 | 0 | **16** |
+| `devset-v1-llm-addr.jsonl` | 14 | 1 | 0 | 1 |
+| `devset-v1-llm-ref.jsonl` | 39 | 2 | 0 | 2 |
+
+**Cỡ mẫu B — theo 8 văn bản BXD/BYT** (câu nhiều văn bản đếm ở mỗi văn bản)
+
+| văn bản | n | != `hoi_luat` | cứu | chặn thật |
+|---|---:|---:|---:|---:|
+| 24/2026/TT-BXD | 6 | 2 | 0 | 2 |
+| 27/VBHN-BXD@2026-06-12 | 9 | 4 | 2 | 2 |
+| 29/VBHN-BXD@2026-06-12 | 10 | 0 | 0 | 0 |
+| 36/2024/TT-BYT | 3 | 2 | 1 | 1 |
+| 58/VBHN-BXD@2026-07-02 | 20 | 2 | 1 | 1 |
+| 65/2026/VBHN-BXD@2026-08-27 | 16 | 1 | 0 | 1 |
+| 71/2025/TT-BXD | 11 | 4 | 2 | 2 |
+| 74/2026/VBHN-TT-BXD@2026-09-15 | 5 | 0 | 0 | 0 |
+
+Không lượt nào rơi fallback (`fallback_reason` rỗng cho cả 256).
+
+### 09/11/2026 — Đọc số: 21 ca chặn thật chia làm ba loại, không phải một
+
+- **14/21 câu không có tiền ngữ**: không nêu số hiệu văn bản, không nêu Điều/Khoản ("Quy định mới này sửa đổi nội dung cụ
+  thể nào vậy?", "Tôi làm sai quy định thì bị xử phạt như thế nào?", "Thủ tục hành chính này thì cơ quan nào có thẩm quyền
+  giải quyết vậy ạ?"). 16/21 ca nằm ở `devset-v1-llm` — bộ do LLM viết lại từ câu gold và **làm mất tiền ngữ**. Đây là
+  **dị tật của dev set**, không phải câu khách hàng hỏi: analyzer xếp ngoài phạm vi là **hợp lý**, và pipeline cũng không
+  truy hồi nổi câu không có referent.
+- **3/21 câu có số hiệu văn bản mà parser địa chỉ không phân giải được**: `devset-v1:26` (`Thông tư 14/2025/TT-BXD` — đúng
+  ca HANDOFF §1.4 đã ghi), `devset-v1:59` (`thông tư số 10/2018/tt-b…`), `devset-v1-llm-addr:8` (`Thông tư 24/2026/TT-BXD
+  sửa đổi khoản 4 điều 24`). Cả ba **đều là câu hỏi thật, gold trong corpus** ⇒ đây là ca ADR-0004 đáng lẽ phải cứu.
+- **4/21 còn lại** nêu Điều/Khoản hoặc loại văn bản nhưng không có số hiệu → parser theo cấu trúc không có gì để bám.
+
+### 09/11/2026 — Khuyến nghị (chủ dự án chọn; ticket này không tự làm (b)/(c))
+
+Số đo không ủng hộ chọn (b) hay (c) một mình. (b) sửa parser địa chỉ chỉ cứu được **tối đa 3/256 câu** (1,2 % dev) vì 18/21
+ca chặn thật không có địa chỉ nào để phân giải — nhưng 3 ca đó là câu hỏi thật và là hợp đồng ADR-0004, nên vẫn đáng sửa,
+chỉ đừng coi nó là fix lỗi phạm vi. (c) thu hẹp phạm vi = loại câu BXD/BYT khỏi dev/gold là **không làm được** sau khi đã
+công bố số RQ (HANDOFF §2.3), mà cũng không đúng chỗ: 12/21 ca chặn thật có gold là **luật giao thông**, không phải BXD/BYT.
+Đường đúng là đường ticket 14 đã kết luận cho Q1: **đổi câu hỏi định nghĩa** của analyzer sang "câu này có nằm trong 50 văn
+bản của corpus không" (đổi câu chữ = đổi hợp đồng ⇒ đăng ký lượt đo mới), và **đo lại trên câu hỏi thật của khách** (bộ A3 +
+câu colloquial: 0/36 câu colloquial bị chặn) trước khi kết luận quy mô lỗi sản phẩm. Nếu chủ dự án cần một con số "lỗi phạm vi
+trên câu khách thật" ngay thì dùng **0/36 colloquial + 0/40 compound** và **14/38 `llm` là dị tật dev set** làm căn cứ, chứ
+không dùng 8,2 % của cả 256.
