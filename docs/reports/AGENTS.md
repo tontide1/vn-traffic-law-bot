@@ -85,11 +85,13 @@ Luật cho bảng:
 
 ## 4. Bốn hình
 
-Dựng bằng Excalidraw (09/11/2026): nguồn `.excalidraw` ở `docs/reports/tien-do-10-11/hinh/nguon/`,
-render `cd ~/.agents/skills/excalidraw-diagram/references && uv run python render_excalidraw.py <file> --scale 1`.
-Canvas ~2300 đơn vị, chữ 52–60 đơn vị (tỉ lệ ≥ 35/1600). Ba tệp HTML cũ ở cùng thư mục là bản 08/11, không dùng lại. **Không** dùng lại 4 PNG trong `diagrams/` (cũ: chưa có RQ4, chưa có hàng
-Jev) và **không** dùng lại 3 HTML của bản 08/11 (`hinh/nguon/h1-pipeline.html`, `h2-luong-tra-loi.html`,
-`h3-tien-do.html` — bản cũ nhiều chữ, sai chuẩn §4 này).
+Dựng bằng HTML + SVG inline (10/11/2026): nguồn `docs/reports/tien-do-10-11/hinh/nguon/ban-b/*.html`, một họ chữ
+**Arial** (font hệ thống, không gọi mạng), canvas 1600 px, chữ 36–44 px; render
+`chromium --headless=new --hide-scrollbars --no-sandbox --force-device-scale-factor=2 --window-size=1600,<H>
+--screenshot=… file://…/nguon/ban-b/<hình>.html` ⇒ PNG 3200 px rộng. Số từ, cỡ chữ và lệnh render từng hình ghi ở
+`hinh/nguon/ban-b/README.md`. Thư mục `nguon/` **chỉ còn** `ban-b/`; `.excalidraw` bản 09/11 và 3 HTML bản 08/11 đã
+xoá 10/11/2026 (lấy lại bằng `git show d0fb5ce:<đường dẫn>`) — **không dựng lại hình bằng Excalidraw**. Cũng
+**không** dùng lại 4 PNG trong `diagrams/` (chưa có RQ4, chưa có hàng Jev).
 
 Hình phải tự nói, chữ to, ít chữ:
 
