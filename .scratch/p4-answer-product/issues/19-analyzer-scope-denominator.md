@@ -42,3 +42,16 @@ không sửa prompt, không chọn ngưỡng, không đổi default nào.
 
 Đăng ký ở trên được commit **trước** khi chạy 256 lượt. Mẫu số, cách đo, trần $0,10 và tiêu chí "chỉ đo, không chọn
 ngưỡng" không được sửa sau khi thấy số; nếu phải sửa thì ghi thành mục "Đính chính" kèm lý do, không sửa số đã công bố.
+
+### 09/11/2026 — Đính chính (trước khi chạy lượt đo): trần nâng lên **$0,30**, giữ nguyên 256 câu
+
+Probe `--limit 3` bằng model đã đăng ký (`deepseek/deepseek-v4.1-flash-1017`, effort `low`): **$0,002009 / 3 câu** ⇒
+**$0,00067/câu**, tức 256 câu ≈ **$0,17 — vượt trần $0,10 đã đăng ký**. Đo thêm 6 câu rải rác (cùng model và
+`google/gemini-3.5-flash-lite`): $0,00052–0,00100/câu, sàn lý thuyết ≈ $0,0005/câu ⇒ không model nào trong hai model đã
+chốt (ADR-0022) chạy nổi 256 câu dưới $0,10. Chi phí do prompt analyzer cố định (~1.100 token đầu vào/câu) chi phối,
+không do câu hỏi dài.
+
+**Chủ dự án chốt 09/11/2026:** trần việc A nâng lên **$0,30**; **giữ nguyên mẫu số đã đăng ký 256 câu** và **đúng model
+analyzer của sản phẩm** (`deepseek/deepseek-v4.1-flash-1017` + `LLM_ANALYZER_EFFORT=low`, ADR-0022). Không đổi model rẻ
+hơn, không cắt mẫu. Mọi mục khác của đăng ký trước (cách đo, ba nhóm, 8 văn bản, "chỉ đo, không chọn ngưỡng") giữ nguyên;
+trần việc B vẫn $0,10, tổng hai việc $0,40.
