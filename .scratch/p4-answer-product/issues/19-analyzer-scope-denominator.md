@@ -122,3 +122,28 @@ bản của corpus không" (đổi câu chữ = đổi hợp đồng ⇒ đăng 
 câu colloquial: 0/36 câu colloquial bị chặn) trước khi kết luận quy mô lỗi sản phẩm. Nếu chủ dự án cần một con số "lỗi phạm vi
 trên câu khách thật" ngay thì dùng **0/36 colloquial + 0/40 compound** và **14/38 `llm` là dị tật dev set** làm căn cứ, chứ
 không dùng 8,2 % của cả 256.
+
+### 09/11/2026 — Sửa `_co_dia_chi` theo 3 ca này (chủ dự án chốt), đo lại bằng code mới không tốn phí
+
+Chủ dự án chốt: sửa phần địa chỉ pháp lý dù chỉ cứu ~1 % câu dev, vì đó là hợp đồng **ADR-0004** ("tra theo cấu trúc
+không phụ thuộc ý định"). Root cause không nằm ở parser: `AddressIndex` **đã** nhận ra văn bản của cả 3 ca
+(`resolution` = `van_ban` cho `devset-v1:26`/`:59`, `provision_khong_co` cho `devset-v1-llm-addr:8`), nhưng
+`turn._co_dia_chi` chỉ nhìn `provision_ids` — mà `AddressIndex.emit` **cố ý** không sinh ứng viên provision cho câu chỉ
+nêu số hiệu (nhồi cả danh sách Điều đã đo là có hại). Nay `_co_dia_chi` nhận thêm hai mức `van_ban` và
+`provision_khong_co` (văn bản **có trong corpus**), vẫn chặn `ngoai_corpus`/`khong_phan_giai`; **không** đổi ứng viên nào
+đưa vào xếp hạng nên không ảnh hưởng recall. Test: `tests/test_answer_turn.py` (ca dương `Thông tư 71/2025/TT-BXD quy định
+gì?` + ca âm `Nghị định 100/2019/NĐ-CP Điều 5 …` vẫn `refusal`; mutation: hoàn nguyên ⇒ ca dương đỏ).
+
+Đo lại **không gọi lại model** (dùng đúng ý định analyzer đã lưu):
+`uv run python scripts/analyzer_scope.py --from-json artifacts/p4-analyzer/scope.json --recheck-dia-chi` (phí $0):
+
+| | trước | sau |
+|---|---:|---:|
+| `duoc_dia_chi_cuu` | 8/256 | **11/256** (+`devset-v1:26`, `devset-v1:59`, `devset-v1-llm-addr:8`) |
+| `bi_chan_that` | 21/256 (8,2 %) | **18/256 (7,0 %)** |
+| trong đó gold BXD/BYT | 9 | **6** |
+| trong đó gold là luật GT | 12 | 12 (không đổi) |
+
+Ba ca mới cứu đúng là ba ca dự đoán ở mục "Đọc số" ở trên ⇒ 15/21 ca còn lại vẫn không có gì để phân giải (mục "Đọc số"
+không đổi: 14 ca không tiền ngữ, 4 ca chỉ nêu Điều/Khoản). Khuyến nghị ở trên vì vậy **giữ nguyên**: (b) đã làm và chỉ cứu
+1,2 % dev; lỗi phạm vi thật vẫn phải sửa ở câu hỏi định nghĩa của analyzer.

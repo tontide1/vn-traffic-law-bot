@@ -45,7 +45,7 @@ một RQ. Q4 chặn lượt thì ghi `chan_boi = 4` (hợp đồng `chan_boi` �
 
 **Blocked by:** 07 (cắm vào `turn.py` và luồng SSE — ADR-0024 chốt "code sau ticket P4-07")
 
-**Status:** ready-for-human — code + client HTTP đã merge (`01baa41`, `bfb83f3`); khoá đã có (ADR-0024 addendum 01/11/2026); Q4 chốt 0,7 (07/11/2026); 30 câu dựng sẵn duyệt 30/30 (08/11/2026); **Q1/Q2 đo 08/11/2026: không ngưỡng nào đạt P1 ⇒ giữ tắt, chờ chủ dự án chốt `JEV_THRESHOLD_INTENT/MATCH` = 1.01** (xem Comments cuối)
+**Status:** ready-for-human — code + client HTTP đã merge (`01baa41`, `bfb83f3`); khoá đã có (ADR-0024 addendum 01/11/2026); Q4 chốt 0,7 (07/11/2026); 30 câu dựng sẵn duyệt 30/30 (08/11/2026); **Q3 sửa 09/11/2026 (`bf25822`), tiêu chí mới ĐẠT (A2 30/30 đúng id, dev 0 lần đi tắt) ⇒ chờ chủ dự án bật `JEV_THRESHOLD_INTENT=1.01` + `JEV_THRESHOLD_MATCH=0.90`; Q1 không bật ở ngưỡng nào** (xem Comments cuối)
 
 - [x] `JEV_ENABLED=false`: không gọi Jev lần nào, đường đi giống hệt hiện nay (test đếm số lần gọi)
 - [x] Chặn sớm: 0 lần gọi LLM; câu có địa chỉ pháp lý phân giải được **không** bị chặn vì ý định
@@ -467,3 +467,41 @@ A1 hiện **0** lần kích nên chưa có ca xấu để kiểm, và 3 bản gh
 loại xe. (ii) `pb03`/`pb08`/`pb23` vẫn mang `vehicle="xe máy"` trong `data/prebuilt/answers.jsonl` dù câu trả lời phủ mọi
 loại xe (đúng ra là `tat_ca`) — lượt này **không** sửa (đăng ký ở trên), chỉ báo. (iii) Chưa có test đơn vị nào canh trường
 `vehicle` của `pb18`; lượt đo 30 câu A2 là lưới canh (mutation: đổi lại `xe đạp máy` ⇒ `pb18` rơi `q3_khac_loai_xe`).
+
+### 09/11/2026 — Đối chứng xấu của `khong_ro` ⇒ **bỏ** quy tắc miễn Q3, sửa nhãn dữ liệu (đính chính mục đăng ký ở trên)
+
+Mục đăng ký `09/11/2026` ở trên có quy tắc (b): "Q3 = `khong_ro` thì bỏ so sánh loại xe". Mục này **đính chính**: quy
+tắc đó đã **bị bỏ** cùng ngày, sau khi đo ca đối chứng xấu. Không sửa số đã công bố ở trên (A2 30/30, dev 0 lần đi tắt).
+
+**Đối chứng xấu (trước khi sửa):** bỏ cụm chỉ loại xe khỏi câu hỏi của bản dựng sẵn gắn **một** loại xe, hỏi Jev thật
+(`JEV_MODEL=typesafe/jev-1.14-20261014`, Q1 tắt, Q2 = 0,90, phí $0,000253):
+
+| câu bỏ loại xe | bản ghi | q2 | nhánh |
+|---|---|---:|---|
+| Vượt đèn đỏ thì bị phạt bao nhiêu tiền? | pb04 (ô tô) | 0,94 | pipeline (`diem_khop_duoi_san`) |
+| Không đội mũ bảo hiểm thì bị phạt bao nhiêu? | pb07 (xe máy) | 1,00 | **`di_tat` sang pb07** |
+| Nồng độ cồn vượt mức cao nhất thì bị phạt bao nhiêu? | pb02 (ô tô) | 0,93 | pipeline (`diem_khop_duoi_san`) |
+| Chạy quá tốc độ 10 km/h bị phạt bao nhiêu? | pb05 (xe máy) | 0,85 | pipeline (`q2_duoi_nguong`) |
+| Dùng tay cầm điện thoại khi đang chạy bị phạt bao nhiêu? | pb19 (ô tô) | 0,77 | pipeline (`q2_duoi_nguong`) |
+| Chở ba người lớn có bị phạt không? | pb09 (xe máy) | 0,99 | **`di_tat` sang pb09** |
+
+⇒ **2/6 kích**: câu không nêu loại xe vẫn đi tắt sang bản dựng sẵn gắn một loại xe ⇒ khách đi ô tô có thể nhận mức phạt
+xe máy. Rủi ro có thật, không phải giả định.
+
+**Sửa gốc (không phải nới quy tắc):**
+
+- `answer/jev.py:469-475`: bỏ hẳn nhánh miễn Q3 cho `khong_ro`; Q3 sai vẫn `pipeline/q3_khac_loai_xe`.
+- `data/prebuilt/answers.jsonl`: `pb03`, `pb08`, `pb23` đổi `vehicle` `xe máy` → **`tat_ca`**, vì câu trả lời của cả ba
+  liệt kê mức phạt cho **mọi** loại xe (`pb03` "Mức phạt thay đổi theo loại phương tiện…", `pb08` bảng 4 loại xe, `pb23`
+  nêu cả ô tô và xe mô tô). Đây là nhánh sẵn có của hợp đồng ("hoặc câu dựng sẵn đã tách theo mọi loại xe"), nên không
+  thêm luật mới nào.
+- Test: `tests/test_jev_gate.py::test_cau_khong_neu_loai_xe_van_bi_q3_chan` (đối chứng xấu ở trên, mutation: hoàn nguyên
+  nhánh miễn ⇒ đỏ); nhánh `tat_ca` đã có test riêng.
+
+**Đo lại sau khi sửa** (offline, `scripts/jev_q12_threshold.py --from-json artifacts/p4-jev/q3fix-sweep.json` — dùng lại
+đúng xác suất Jev đã đo, phí **$0**): A2 vẫn **30/30 `di_tat` đúng `id`, 0 id sai, 0 `q3` chặn** ở Q2 ∈ {0,70 · 0,90};
+dev vẫn **0 lần** `di_tat`. Bốn ca cũ (`pb18`, `pb03`, `pb08`, `pb23`) vẫn `di_tat` đúng `id`. Sáu câu đối chứng xấu chạy
+lại Jev thật ($0,00042): **0/6 kích** — `pb07`/`pb09` nay `pipeline/q3_khac_loai_xe`, bốn câu còn lại vẫn `pipeline`.
+
+**Tiêu chí đăng ký (0 id sai trên A2 + 0 lần `di_tat` trên dev) vẫn ĐẠT** với quy tắc chặt hơn ⇒ đề xuất bật
+`JEV_THRESHOLD_INTENT=1.01` + `JEV_THRESHOLD_MATCH=0.90` giữ nguyên, chờ chủ dự án.
