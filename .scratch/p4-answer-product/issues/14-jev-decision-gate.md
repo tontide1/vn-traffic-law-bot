@@ -432,3 +432,38 @@ nhãn dữ liệu ở ticket khác.
 
 **Trần chi phí việc B: $0,10** (chủ dự án 09/11/2026). Lượt đo: Jev **một lần/câu** trên A1 (256) + A2 (30) = 286 lượt
 (ước $0,012), quét ngưỡng offline bằng `jev.decide` (không gọi API lần hai); `--limit 3` probe trước.
+
+### 09/11/2026 — Kết quả lượt đo Q3 sau khi sửa (đăng ký ở mục trên, commit `f946c0f`)
+
+Lượt đo: `JEV_MODEL=typesafe/jev-1.14-20261014`, Jev **một lần/câu** trên A1 (256) + A2 (30) + A3 (25) = **311 lượt,
+311 ok, 0 lỗi**, quét ngưỡng offline bằng `jev.decide`; `artifacts/p4-jev/q3fix-sweep.json`, lệnh:
+`JEV_ENABLED=1 JEV_MODEL=typesafe/jev-1.14-20261014 uv run python scripts/jev_q12_threshold.py --out artifacts/p4-jev/q3fix-sweep.json`
+(probe `--limit 3` trước: $0,000126). **Phí thật $0,013275**, p50 **628 ms** / p95 **710 ms** (trần việc B $0,10).
+
+**A2 — 30 câu kho** (hàng `1.01` = Q1 tắt, đúng điều kiện của tiêu chí mới):
+
+| Q1/Q2 | di_tat | đúng id | % | q3 chặn | mã kho | chan_q4 | pipeline |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1,01/0,70 | 30 | 30 | **100 %** | 0 | 0 | 0 | 0 |
+| 1,01/0,90 | 30 | 30 | **100 %** | 0 | 0 | 0 | 0 |
+| 1,01/0,95 | 29 | 29 | 97 % | 0 | 0 | 0 | 1 (pb22) |
+
+**A1 — dev 256**: hàng `1.01` ở mọi Q2 ⇒ **`di_tat` = 0, `chan_som` = 0**. (Q1 bật vẫn chặn: 0,70 → 50/256, 0,90 →
+26/256, 0,95 → 18/256 — xác nhận lại Q1 phải tắt, lần này 18 chứ không phải 17 câu: `jev-latest` trượt phiên bản.)
+
+**Tiêu chí mới: ĐẠT** — (1) **0 id sai** trên 30 câu kho A2 (30/30 `di_tat` đúng `id`); (2) **0 lần `di_tat`** trên dev
+256. Bốn ca trượt cũ đã hết: `pb18` Q3 = `xe đạp điện` (p=1,00) khớp bản ghi sau khi đổi từ vựng + định nghĩa Q3
+(`di_tat` đúng `id`, điểm khớp 1,0); `pb03`/`pb08`/`pb23` Q3 = `khong_ro` (0,99–1,00) ⇒ quy tắc `khong_ro` bỏ so sánh Q3
+⇒ `di_tat` đúng `id` (điểm khớp 1,0). Ca duy nhất còn trượt ở Q2 = 0,95 là `pb22` ("Nồng độ cồn trong hơi thở bao nhiêu
+thì bị coi là vi phạm?", q2 = **0,91** < 0,95 ⇒ `q2_duoi_nguong`) — **không** phải lỗi Q3, và 0,90 vẫn bắt được ca này.
+
+**Đề xuất (chờ chủ dự án, chưa đổi default, chưa bật env):** bật **Q2 = 0,90** cùng **Q1 tắt = 1,01** — tức
+`JEV_THRESHOLD_INTENT=1.01`, `JEV_THRESHOLD_MATCH=0.90` — vì Q2 = 0,70 và 0,90 cho kết quả **y hệt** trên cả A1 và A2
+(30/30 đúng id), nên chọn 0,90 (chặt hơn, cùng kết quả). Q2 = 0,95 mất 1 ca đúng (`pb22`) mà không thêm an toàn nào đo
+được. Default trong `answer/jev.py` giữ nguyên (0,9/0,9) — bật/tắt là quyết định của chủ dự án.
+
+**Còn hở, phải biết:** (i) quy tắc `khong_ro` cho phép câu **không nêu loại xe** đi tắt sang bản dựng sẵn gắn một loại xe;
+A1 hiện **0** lần kích nên chưa có ca xấu để kiểm, và 3 bản ghi liên quan (`pb03`/`pb08`/`pb23`) có câu trả lời phủ mọi
+loại xe. (ii) `pb03`/`pb08`/`pb23` vẫn mang `vehicle="xe máy"` trong `data/prebuilt/answers.jsonl` dù câu trả lời phủ mọi
+loại xe (đúng ra là `tat_ca`) — lượt này **không** sửa (đăng ký ở trên), chỉ báo. (iii) Chưa có test đơn vị nào canh trường
+`vehicle` của `pb18`; lượt đo 30 câu A2 là lưới canh (mutation: đổi lại `xe đạp máy` ⇒ `pb18` rơi `q3_khac_loai_xe`).
