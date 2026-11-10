@@ -195,3 +195,46 @@ def test_model_van_ghi_khi_sai_schema(monkeypatch):
     assert result.fallback_reason
     assert result.model == that
     assert result.usage is None
+
+
+def _khoi_pham_vi(text: str) -> str:
+    """Đoạn định nghĩa phạm vi trong một tệp prompt (từ dòng tiêu đề tới `Chốt:`)."""
+    lines = text.splitlines()
+    start = next(
+        i for i, line in enumerate(lines) if line.startswith("PHẠM VI TRẢ LỜI ĐƯỢC")
+    )
+    end = next(
+        i for i, line in enumerate(lines[start:], start) if line.startswith("Chốt:")
+    )
+    return "\n".join(lines[start : end + 1])
+
+
+def test_hai_prompt_analyzer_cung_mot_dinh_nghia_pham_vi():
+    """Phạm vi = 50 văn bản của corpus phải giống nhau ở cả hai tệp prompt (ADR-0031).
+
+    `prompts.prompt_for` chọn bản riêng theo model: lệch định nghĩa ở đây là sản phẩm
+    đổi hành vi theo model mà không ai biết.
+    """
+    chung = (analyzer.prompts._DIR / "analyzer_prompt.md").read_text(encoding="utf-8")
+    rieng = (
+        analyzer.prompts._DIR / "analyzer_prompt.deepseek-v4.1-flash-1017.md"
+    ).read_text(encoding="utf-8")
+
+    khoi = _khoi_pham_vi(chung)
+    assert khoi == _khoi_pham_vi(rieng)
+    assert '"hoi_luat"' in khoi
+    assert '"ngoai_pham_vi"' in chung.replace(khoi, "")
+
+
+def test_ma_bam_hai_prompt_analyzer_khop_ban_da_dang_ky():
+    """Ghim prompt vào đúng bản đã đăng ký trước lượt đo (ADR-0031, ticket P4-20).
+
+    Đổi câu chữ phân loại = đổi mã băm = phải đăng ký lượt đo mới; test này làm
+    việc đó không thể xảy ra âm thầm.
+    """
+    assert analyzer.PROMPT_SHA256 == (
+        "51e428a10a018ee1f3783d60db1947eab4a50b5b1202afb3864922ea0204d20b"
+    )
+    assert analyzer.prompts.prompt_for("analyzer", "deepseek/deepseek-v4.1-flash-1017")[
+        1
+    ] == ("71e30da152319f153cf303ecbea89841a25064b59e4ca9a0ce3f3d4e9277325b")

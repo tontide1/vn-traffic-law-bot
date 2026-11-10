@@ -74,7 +74,8 @@ Khi nói ra miệng thì nói nghĩa: "chênh lệch có ý nghĩa thống kê, 
 
 ## 3. Báo cáo LaTeX (6 trang, tự đứng một mình)
 
-Vị trí: `docs/reports/tien-do-10-11/main.tex` + `hinh/` (3 hình PNG) + `main.pdf` + `nguon-so.md`.
+Vị trí: `docs/reports/tien-do-10-11/main.tex` + `hinh/` (3 hình PNG) + `nguon-so.md`; bản nộp giảng viên là
+`báo-cáo-đồ-án-chatbot-luật-2026-11-10.pdf` (đổi tên từ `main.pdf`, nội dung không đổi).
 
 | khối | trang | nội dung |
 |---|---|---|
@@ -179,7 +180,7 @@ Luật riêng của video:
 | Corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/{documents,provisions,relations,chunks}.jsonl` |
 | Sản phẩm | 1.073 test · 55 tệp `.py` / 15.047 dòng | `uv run pytest --collect-only -q` (09/11/2026); `src/` |
 | Nội bộ, **không đưa vào báo cáo/video** | 30/30 câu trả lời dựng sẵn đã duyệt (đường đi tắt của backend) | `data/prebuilt/answers.jsonl` |
-| Ticket | 83 = 69 `done` + 3 `wontfix` (72 đóng) + 11 mở (7 `ready-for-agent`, 4 `ready-for-human`) | `.scratch/*/issues/*.md`, dòng `**Status:**` |
+| Ticket | 84 = 74 `done` + 3 `wontfix` (77 đóng) + 7 mở (5 `ready-for-agent`, 2 `ready-for-human`) — **11/11**; hình H3 và PDF đã gửi giữ **72/83** (đúng tại thời điểm nộp 10/11) | `.scratch/*/issues/*.md`, dòng `**Status:**` |
 | Chi phí đã tiêu cho đo | P6-07 $0,511/$0,65 · hàng Jev tổng $0,7012 · red-team $0,029 | ticket 07, `TODO.md` §Đã chốt 06/11, `p4-…/13-…md:67` |
 
 ## 7. Mốc thời gian (cho mục 2 của video)
@@ -226,5 +227,6 @@ Luật riêng của video:
 - [ ] Video 5–6 phút, lời bình tiếng Việt nghe được, 1920×1080, không quay giao diện.
 - [ ] Mỗi cảnh video: ≤ 12 từ chữ trên hình, tiêu đề ≤ 6 từ, ≤ 2 số trong lời bình, dài ≤ 40 s, cỡ chữ
       ≥ 64/40/28 px (`DESIGN.md` §3). Kiểm bằng cách xem lại trên màn hình điện thoại.
-- [ ] Không tệp nào bị đổi tên/di chuyển; `git status` chỉ thêm tệp mới trong `docs/reports/` và thư mục video.
+- [ ] Không tệp nào bị đổi tên/di chuyển (trừ tệp PDF nộp); `git status` chỉ thêm tệp mới trong `docs/reports/` và
+      thư mục video.
 - [ ] Không có `.env`, key, token trong bất kỳ tệp nào được tạo.
