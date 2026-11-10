@@ -97,8 +97,8 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 
 - [x] **Soát Status của 11 vé mở** — **10/11**: đóng 3 vé lệch thực tế (`p4-answer-product/19` đã chạy + đã sửa;
       `p7-crossref-augment/03` đã commit `06fd8c3`/`0689170`; `p4-answer-product/15` RJ đã vào code + đo ở ticket 07),
-      gỡ blocker `p4-answer-product/13` (Q4 = 0,7 từ 07/11, chỉ còn ô lớp 4). Còn **8 vé mở** = 5 `ready-for-agent`
-      + 3 `ready-for-human`.
+      gỡ blocker `p4-answer-product/13` (Q4 = 0,7 từ 07/11, chỉ còn ô lớp 4). Còn **7 vé mở** = 5 `ready-for-agent`
+      + 2 `ready-for-human` (sau khi đóng `p4/18` và mở–đóng `p4/20`).
 - [x] **Lỗi phạm vi analyzer** — đổi câu hỏi định nghĩa sang **corpus 50 văn bản** (ADR-0031, ticket 20): chặn thật
       **18/256 → 6/256 (2,3 %)**, 40/40 câu ngoài corpus vẫn bị chặn, $0,0723/$0,25. 6 ca còn lại đều ở `devset-v1-llm`,
       không tiền ngữ (dị tật dev set, không phải lỗi cổng). Chưa đặt ngưỡng đạt (chủ dự án chốt 10/11). **11/11**

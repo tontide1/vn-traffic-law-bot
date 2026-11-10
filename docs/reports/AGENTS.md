@@ -180,7 +180,7 @@ Luật riêng của video:
 | Corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/{documents,provisions,relations,chunks}.jsonl` |
 | Sản phẩm | 1.073 test · 55 tệp `.py` / 15.047 dòng | `uv run pytest --collect-only -q` (09/11/2026); `src/` |
 | Nội bộ, **không đưa vào báo cáo/video** | 30/30 câu trả lời dựng sẵn đã duyệt (đường đi tắt của backend) | `data/prebuilt/answers.jsonl` |
-| Ticket | 83 = 72 `done` + 3 `wontfix` (75 đóng) + 8 mở (5 `ready-for-agent`, 3 `ready-for-human`) — **10/11 sau khi đóng 3 vé sổ sách**; hình H3 và PDF đã gửi giữ **72/83** (đúng tại thời điểm nộp) | `.scratch/*/issues/*.md`, dòng `**Status:**` |
+| Ticket | 84 = 74 `done` + 3 `wontfix` (77 đóng) + 7 mở (5 `ready-for-agent`, 2 `ready-for-human`) — **11/11**; hình H3 và PDF đã gửi giữ **72/83** (đúng tại thời điểm nộp 10/11) | `.scratch/*/issues/*.md`, dòng `**Status:**` |
 | Chi phí đã tiêu cho đo | P6-07 $0,511/$0,65 · hàng Jev tổng $0,7012 · red-team $0,029 | ticket 07, `TODO.md` §Đã chốt 06/11, `p4-…/13-…md:67` |
 
 ## 7. Mốc thời gian (cho mục 2 của video)
