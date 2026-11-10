@@ -43,8 +43,8 @@ Chỉ đổi **câu chữ phân loại** trong hai tệp prompt. Không đổi `
   nguyên vì đo bằng prompt cũ (ADR-0031).
 
 **Status:** done (11/11/2026 — 256/256 + 40/40, $0,072310/$0,25; chặn thật **18/256 → 6/256**; 40/40 câu ngoài corpus
-vẫn bị chặn; 6 ca còn lại đều là `devset-v1-llm` không tiền ngữ. Không đặt ngưỡng đạt; không chạy lại gold. Số đầy đủ ở
-mục "Kết quả đo")
+vẫn bị chặn; 6 ca còn lại đều là `devset-v1-llm` không tiền ngữ. Tiêu chí đạt chốt **hậu nghiệm** 11/11 — 4 tiêu chí,
+đều đạt, kèm điều cấm trích "giảm chặn nhầm trên câu thật" (Comments). Không chạy lại gold. Số đầy đủ ở mục "Kết quả đo")
 
 ## Comments
 
@@ -188,3 +188,31 @@ nổi. **Không** có ca nào còn lại là câu khách hàng thật (0/36 coll
    đánh giá như **hạn chế của định nghĩa**, không phải lỗi code.
 3. p50 analyzer tăng 2 590 → 6 265 ms; lượt này **không** đo nguyên nhân (prompt dài thêm ~1,7 nghìn ký tự). Đừng trích
    con số này như "chi phí của định nghĩa mới" khi chưa tách biến.
+
+### 11/11/2026 — Tiêu chí đạt: **hậu nghiệm**, chốt sau khi đã thấy số
+
+**Không phải đăng ký trước.** Chủ dự án chốt 10/11 là chưa đặt ngưỡng đạt; bốn tiêu chí dưới đây được chốt ngày
+11/11 **sau khi số đã có**, nên không được trình bày như "đã đăng ký trước" và không được dùng để suy ngược về
+lượt đo. Mẫu số, cách đo, model, trần tiền vẫn là bản đã commit trước lượt chạy.
+
+| # | tiêu chí | ngưỡng | số đạt | nguồn |
+|---|---|---|---:|---|
+| 1 | Không phát sinh chặn mới (câu `hoi_luat` cũ thành `ngoai_pham_vi` mà `_co_dia_chi` không cứu) | 0 câu | **0/256** | 2 ca đổi ngược là `devset-v1:20`, `devset-v1-llm-addr:11`, cả hai `co_dia_chi = true` |
+| 2 | Cổng không thành vô dụng: câu ngoài corpus vẫn bị chặn | ≥ 38/40 (95 %) | **40/40** | bảng bộ âm ở "Kết quả đo" |
+| 3 | Chi phí trong trần đã đăng ký | ≤ $0,25 | **$0,072310** | bảng chi phí ở "Kết quả đo" |
+| 4 | Ghi trung thực phần **không** đo được | bắt buộc | đạt | xem đoạn dưới |
+
+**Điều 4 — điều phải nói khi trích số này:** toàn bộ 12 ca giảm nằm ở hai bộ **LLM viết lại** (`devset-v1-llm`
+16 → 6, `devset-v1-llm-ref` 2 → 0). Bốn bộ còn lại — `devset-v1` (89), `-colloquial` (36), `-compound` (40),
+`-llm-addr` (14), tổng **179 câu** — có **chặn thật 0 → 0** ở cả hai lượt, vì `_co_dia_chi` đã cứu hết. Hệ quả:
+
+- Được viết: định nghĩa mới **bỏ một điểm mù** (câu có căn cứ trong corpus không còn bị xếp ngoài phạm vi chỉ vì không
+  nói "giao thông đường bộ"), và **không** nới cổng tới mức nhận câu ngoài corpus (40/40).
+- **Không** được viết: "giảm chặn nhầm từ 7,0 % xuống 2,3 % trên câu hỏi thật". Chưa có bằng chứng đó: trên 179 câu
+  ngoài hai bộ `-llm`/`-llm-ref`, tỷ lệ chặn nhầm bằng nhau và bằng 0.
+- 6 ca còn lại là dị tật tiền ngữ của `devset-v1-llm` (ticket 19 mục "Đọc số"), **không** phải lỗi cổng ⇒ không sửa
+  nhãn dev (đã công bố mẫu 256); chỉ ghi chú.
+
+**Chưa làm (đừng tưởng đã làm):** chưa có probe độ trễ ghép cặp để tách "prompt dài hơn" khỏi "provider chậm theo
+giờ" cho mức p50 2 590 → 6 265 ms. Đề xuất 20 câu × 2 prompt, trần $0,02 — chưa chạy.
+

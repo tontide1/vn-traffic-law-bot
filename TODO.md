@@ -101,7 +101,8 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
       + 2 `ready-for-human` (sau khi đóng `p4/18` và mở–đóng `p4/20`).
 - [x] **Lỗi phạm vi analyzer** — đổi câu hỏi định nghĩa sang **corpus 50 văn bản** (ADR-0031, ticket 20): chặn thật
       **18/256 → 6/256 (2,3 %)**, 40/40 câu ngoài corpus vẫn bị chặn, $0,0723/$0,25. 6 ca còn lại đều ở `devset-v1-llm`,
-      không tiền ngữ (dị tật dev set, không phải lỗi cổng). Chưa đặt ngưỡng đạt (chủ dự án chốt 10/11). **11/11**
+      không tiền ngữ (dị tật dev set, không phải lỗi cổng). Tiêu chí đạt chốt **hậu nghiệm** 11/11 (4 tiêu chí, đều đạt);
+      **không** trích "giảm chặn nhầm trên câu thật" — 179 câu ngoài `-llm`/`-llm-ref` có chặn thật 0 → 0. **11/11**
 - [ ] **`slide/DESIGN.md` chưa track** (tạo 12/11 15:14, tiêu đề "Thiết kế slide", khác `docs/reports/DESIGN.md`):
       giữ (đưa vào commit) hay xoá — chủ dự án.
 - [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
