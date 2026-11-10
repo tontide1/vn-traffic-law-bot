@@ -63,7 +63,8 @@ và `retrieval/eval.py`; chạy song song là hai harness lệch nhau đúng ch�
 
 **Chạy trên:** cần Arch cho lượt đo thật (dense + Qdrant); phần code + test viết được ở cả hai máy.
 
-**Status:** ready-for-human (code + 3 test + 4 lượt chạy xong 06/11/2026; chưa commit — chờ SA + reviewer độc lập soát số)
+**Status:** done (code + 3 test + 4 lượt chạy xong 06/11/2026; đã commit `06fd8c3`, đóng 2 nợ ở `0689170`; QA độc lập 7/7
+PASS. Nit 2–4 ở mục "Nợ kỹ thuật" là hạn chế đã biết, không chặn)
 
 ## Comments
 

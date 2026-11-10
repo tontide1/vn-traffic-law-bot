@@ -34,7 +34,9 @@ không sửa prompt, không chọn ngưỡng, không đổi default nào.
 
 **Chạy trên:** Arch (Omarchy), có khoá `OPENROUTER_API_KEY` sẵn trong môi trường.
 
-**Status:** ready-for-agent (đăng ký trước, chưa chạy)
+**Status:** done (09/11/2026 — 256/256 câu, $0,077478; sửa `turn._co_dia_chi` cứu thêm 3 ca, chặn thật 21 → 18/256;
+đo lại bằng `--recheck-dia-chi` phí $0. Khuyến nghị "đổi câu hỏi định nghĩa của analyzer" là **lượt đo mới**, phải đăng ký
+trước ở vé riêng — không thuộc vé này)
 
 ## Comments
 

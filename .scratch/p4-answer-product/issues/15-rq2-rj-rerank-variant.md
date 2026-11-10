@@ -41,7 +41,10 @@ harness P3-18 (`.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config
 **Blocked by:** 14 (client Jev dùng chung) — phần biến thể + cấu hình trong harness làm song song được. Khoá **không còn**
 là chặn; chặn thật là đóng băng câu hỏi Noul + ngân sách.
 
-**Status:** ready-for-agent
+**Status:** done (biến thể RJ đã vào code: `retrieval/rerank.py` khoá `rj:<mode>:<noul_sha>`, `b2rj`/`rj` trong
+`VARIANTS`; hàng RQ2 đo ở `p6-measurement/07-rq2-rj-row.md` — 4 lượt hợp lệ, hạ cấp 0–0,78 %, p95 **bước** 1 402–1 733 ms,
+$0,37/1.000 câu ở pool 20; quyết định bật Jev mặc định ở ADR-0030 nên addendum ADR-0020 không cần nữa. Hạn chế so với
+checklist gốc: **tên model không nằm trong `config_hash`** — ghim bằng `JEV_MODEL` và ghi `model` response vào trace)
 
 ## Comments
 - **2026-11-01 — ước chi phí hàng RJ (đo thật qua OpenRouter, `typesafe/jev-1.14-20261014`):** $0,00023 (pool 20),
