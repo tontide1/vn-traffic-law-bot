@@ -21,7 +21,9 @@ không định giá được `openai/<alias>`.
 
 **Chạy trên:** Ubuntu (test giả); kiểm thật trên Arch.
 
-**Status:** ready-for-human (chờ chạy thật trên Arch)
+**Status:** done (21–29/10/2026 — SDK gỡ khỏi `pyproject.toml`/`uv.lock`, `answer/llm.py` gọi thẳng OpenRouter bằng httpx;
+đã chạy thật 1 lượt trên Arch ngày 29/10: analyzer/generator `stop`, `usage.cost` cộng đúng, $0,00134/câu g0. Khoá
+`litellm` không còn trong lock)
 
 ## Comments
 

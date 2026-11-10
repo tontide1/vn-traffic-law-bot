@@ -45,6 +45,7 @@ Vị trí: `docs/reports/tien-do-10-11/`.
 - [ ] **K0-5** **Video 5–6 phút**: dựng `video-tien-do-10-11/` (Remotion, bê cấu trúc `slide-video/` — composition
       `Report` 1280×720 + `scripts/tts.py`, **không sửa** thư mục đó), 5 mục theo §5, chữ trên cảnh ≤ 12 từ, cảnh ≤ 40 s,
       có cảnh đính chính P3-18 ≤ 25 s.
+      *10/11: chủ dự án hoãn tới khi xong project; 12/11 soát lại — vẫn chưa có `video-tien-do-10-11/`, `HANDOFF.md` xếp là **đường găng**.*
 - [x] **K0-6** Chốt **3 hình** (H1–H3), bỏ H4; sửa đặc tả tự mâu thuẫn + số lệch. **10/11, `8eadc47`** — kiểm lại 12/11:
       `AGENTS.md` không còn "Bốn hình"/`H4`; `:77` "3 hình PNG", `:180` "1.073 test … 15.047 dòng", `:43,85,148`
       "72/83", `:220` checklist "Đủ **3 hình** H1–H3".
