@@ -149,3 +149,14 @@ gì?` + ca âm `Nghị định 100/2019/NĐ-CP Điều 5 …` vẫn `refusal`; m
 Ba ca mới cứu đúng là ba ca dự đoán ở mục "Đọc số" ở trên ⇒ 15/21 ca còn lại vẫn không có gì để phân giải (mục "Đọc số"
 không đổi: 14 ca không tiền ngữ, 4 ca chỉ nêu Điều/Khoản). Khuyến nghị ở trên vì vậy **giữ nguyên**: (b) đã làm và chỉ cứu
 1,2 % dev; lỗi phạm vi thật vẫn phải sửa ở câu hỏi định nghĩa của analyzer.
+
+### 11/11/2026 — Đã làm theo "Khuyến nghị": ticket 20 (đổi định nghĩa phạm vi, đo lại)
+
+Chủ dự án chốt 10/11/2026 đi đường "đổi câu hỏi định nghĩa" ⇒ vé mới
+`.scratch/p4-answer-product/issues/20-analyzer-scope-definition.md` (đăng ký trước, commit `60e1d56`; prompt + ADR-0031 ở
+`7a3ac24`; kết quả đo ở mục "Kết quả đo" của vé đó). Định nghĩa mới = **corpus 50 văn bản theo nhóm chủ đề**.
+Kết quả trên **đúng 256 câu dev**: chặn thật **18/256 (7,0 %) → 6/256 (2,3 %)**, 40/40 câu ngoài corpus vẫn bị chặn.
+
+Số ở vé này **không đổi** — nó là số của prompt cũ (`analyzer_prompt.md` sha `310a1f91…`, bản DeepSeek `00cfdcda…`); từ
+11/11/2026 prompt đổi mã băm (ADR-0031) nên đừng trộn hai bộ số.
+

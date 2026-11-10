@@ -76,6 +76,7 @@ Liberation Sans) + **3 hình** đúng ngưỡng + video 5–6 phút 1920×1080, 
 | Ngưỡng Q1/Q2 đo trên dev → **Q1 tắt, Q2 = 0,9** | 09/11, $0,0114 | `67c0000`; ticket 14 (Status `done`) |
 | Q3: bỏ miễn `khong_ro` + nhãn `pb03/pb08/pb23` | 09/11, đối chứng xấu 2/6 → 0/6 | `19735f9`, `bf25822` |
 | **Lỗi phạm vi analyzer**: đo $0,0775 + sửa `_co_dia_chi` | 09/11, cứu 11/256, chặn thật 21 → 18/256 | `d9f24d7`, `4b2d27f`, `76e01cf`, `c44e240` |
+| **Đổi định nghĩa phạm vi analyzer → corpus 50 văn bản** (ADR-0031) | 11/11, **18 → 6/256**, $0,0723 | `60e1d56`, `7a3ac24`; ticket `p4-answer-product/20` |
 | **Ngưỡng vào default của code** (`intent=1.01`, `match=0.9`) | 09/11 | `d0fb5ce`; `src/traffic_law_chatbot/answer/jev.py:105-109` |
 | **Báo cáo 10/11** (`main.tex`, 3 hình, `nguon-so.md`) | 09/11, `pdfinfo` 6 trang | `d0fb5ce` |
 | **Báo cáo 10/11 bản B**: bộ hình HTML+SVG, chốt 3 hình, chữ theo giọng chủ dự án, font có điều kiện | 10/11 | `045eac7`, `10fe068`, `309c880`, `8eadc47`, `481272f`, `c0f4ade` |
@@ -98,9 +99,9 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
       `p7-crossref-augment/03` đã commit `06fd8c3`/`0689170`; `p4-answer-product/15` RJ đã vào code + đo ở ticket 07),
       gỡ blocker `p4-answer-product/13` (Q4 = 0,7 từ 07/11, chỉ còn ô lớp 4). Còn **8 vé mở** = 5 `ready-for-agent`
       + 3 `ready-for-human`.
-- [ ] **Lỗi phạm vi analyzer, phần còn lại** — **18/256 (7,0 %)** bị cổng analyzer chặn trước truy hồi; 14/18 không có
-      tiền ngữ (dị tật `devset-v1-llm`), 4 ca chỉ nêu Điều/Khoản. Đóng hẳn phải **đổi câu hỏi định nghĩa** của analyzer
-      ("câu này có nằm trong 50 văn bản của corpus không") + **đăng ký lượt đo mới** (ticket 19, mục "Khuyến nghị").
+- [x] **Lỗi phạm vi analyzer** — đổi câu hỏi định nghĩa sang **corpus 50 văn bản** (ADR-0031, ticket 20): chặn thật
+      **18/256 → 6/256 (2,3 %)**, 40/40 câu ngoài corpus vẫn bị chặn, $0,0723/$0,25. 6 ca còn lại đều ở `devset-v1-llm`,
+      không tiền ngữ (dị tật dev set, không phải lỗi cổng). Chưa đặt ngưỡng đạt (chủ dự án chốt 10/11). **11/11**
 - [ ] **`slide/DESIGN.md` chưa track** (tạo 12/11 15:14, tiêu đề "Thiết kế slide", khác `docs/reports/DESIGN.md`):
       giữ (đưa vào commit) hay xoá — chủ dự án.
 - [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
