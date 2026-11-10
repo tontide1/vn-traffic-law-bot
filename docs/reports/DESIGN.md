@@ -40,7 +40,7 @@ Canvas 1280×720, xuất ra 1920×1080. Cỡ tính bằng px trên canvas.
 
 - Không cỡ nào dưới 28 px: video được xem trên điện thoại.
 - Không có dòng chú thích, không footnote, không chữ nhỏ ở đáy cảnh.
-- Font **Arial**, đủ dấu tiếng Việt.
+- Font **Arial**, máy không có Arial thì **Liberation Sans** (metric-compatible); đủ dấu tiếng Việt.
 
 ## 4. Luật bố cục
 
