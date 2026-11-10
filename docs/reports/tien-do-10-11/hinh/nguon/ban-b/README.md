@@ -27,8 +27,9 @@ không port sang định dạng đó; hình ở đây vẽ lại bằng HTML + S
   Chặng 1 đọc ngang 4 khối, nhánh quan hệ rẽ xuống dưới rồi chạy ngang sang `PostgreSQL` (hai kho xếp
   thành một cột phải). Chặng 2 chạy ngang 6 cột (BM25 ∥ Ngữ nghĩa là cặp khối xếp chồng, hai mũi tên
   song song vào và ra), rồi bẻ xuống hàng dưới 5 khối; nhánh `Kiểm trích dẫn` nối bằng **nét đứt**, có
-  đường quay lại `Sinh trả lời` mang nhãn `trượt: sinh lại 1 lần`. Hai khối Jev là focal (nền tint +
-  viền accent), `Cổng Jev` mang nhãn `đang bật`.
+  đường quay lại `Sinh trả lời` mang nhãn `trượt: sinh lại`. Hai khối Jev là focal (nền tint +
+  viền accent), `Cổng Jev` mang nhãn `đang bật`. Hai khối gọi model dùng chung kiểu `external` và ghi
+  **đủ tên** `DeepSeek V4.1 Flash`: một model cho cả phân tích câu lẫn sinh câu trả lời (ADR-0022).
 - **H3 — Gantt một trục.** Cột nhãn trái (tên 40 px + ngày 36 px), 8 thanh theo ngày thật (22 px/ngày,
   mốc 0 = 05/10), lưới tuần mờ. Trạng thái bằng độ đậm + nét: đã xong = nền xám nhạt/viền liền;
   đang làm = nền tint + viền accent 4 px; sau = không nền + viền nét đứt. Hai mốc 08/11 và 20/11 là
@@ -49,12 +50,12 @@ Toàn bộ là giá trị mặc định của `style-guide.md`; không tạo tok
 | node `backend` | `#ffffff` + viền `ink` | khối bước |
 | node `store` | `ink @ 0.05` + viền `muted` | `Qdrant`, `PostgreSQL`, thanh "đã xong" |
 | node `input` | `muted @ 0.10` + viền `soft` | `50 văn bản` |
-| node `external` | `ink @ 0.03` + viền `ink @ 0.35` | `Phân tích câu / DeepSeek` |
+| node `external` | `ink @ 0.03` + viền `ink @ 0.35` | `Phân tích` và `Sinh trả lời` — hai chỗ gọi model, cùng một model `DeepSeek V4.1 Flash` (ADR-0022) |
 | `rule` | `rgba(45,49,66,0.12)` | đường kẻ mảnh phân dải, baseline trục |
 
 Không dùng: `paper-2`, `link` (`#2e5aa8`), `series-*`.
 Lý do bỏ `link`: hình không có legend (bị cấm) nên một màu mũi tên thứ hai sẽ là ký hiệu không ai giải
-thích; mũi tên gọi model vẫn đọc được nhờ nhãn `DeepSeek` nằm ngay trong khối.
+thích; mũi tên gọi model vẫn đọc được nhờ nhãn `DeepSeek V4.1 Flash` nằm ngay trong hai khối đó.
 
 ## Type ramp
 
@@ -75,7 +76,7 @@ hình không có tiêu đề trong ảnh nên không cần serif.
 | hình | số từ (nhãn nhìn thấy) | chữ nhỏ nhất | PNG | lề hẹp nhất trong khối | tràn/cắt | `self_check.py` |
 |---|---|---|---|---|---|---|
 | H1 | **17** | 36 px | 3200 × 760 | 13,7 px (`4.947`) | không | OK |
-| H2 | **60** | 36 px | 3200 × 2520 | 10,8 px (`BM25`, `Ngữ nghĩa`) | không | OK |
+| H2 | **60** | 36 px | 3200 × 2520 | 12,9 px (`DeepSeek V4.1 Flash`) | không | OK |
 | H3 | **35** | 36 px | 3200 × 1952 | không có chữ trong khối; nhãn cách mép ≥ 32 px | không | OK |
 
 Đã kiểm, không phải suy đoán:
@@ -143,22 +144,20 @@ magick identify h1-pipeline.png h2-pipeline-rag.png h3-tien-do.png   # phải ra
 
 ## Lệch chuẩn có chủ ý / cần chủ dự án biết
 
-1. **H2 vượt ngân sách phức tạp của skill** (18 khối / 18 mũi tên, skill khuyến nghị ≤ 9 / ≤ 12).
-   Nội dung 18 khối là do `AGENTS.md` §4 chốt (gộp H2+H3 cũ), không cắt được; đã bù bằng cách gộp
-   cặp BM25 ∥ Ngữ nghĩa thành một cột, bỏ mọi nhãn mũi tên trừ nhánh `trượt`.
-2. **`AGENTS.md` §4 nói "một khối ≤ 3 chữ"**: các khối sau vượt vì chuỗi đã chốt, cắt là sai số/nghĩa —
-   `4.947 / quan hệ / hiệu lực` (5, H1), `Cổng Jev / đang bật` (4), `Phân tích câu / DeepSeek` (4),
-   `Jev xếp lại 20` (4), `Sinh trả lời / DeepSeek / V4.1 Flash` (5) (H2), hàng `Kho văn bản · 06–12/10`
-   (4, H3 — cột nhãn chứ không phải khối). Nhãn mốc `Kiểm chứng độc lập 08/11` và nhãn mũi tên
-   `trượt: sinh lại 1 lần` cũng 4 chữ; coi chúng là nhãn, không phải khối.
-3. **Ngày của "Sản phẩm"**: danh sách nhãn không cho ngày, nên thanh lấy 24/10–20/11 theo `PLAN.md`
+1. **`AGENTS.md` §4 nói "một khối ≤ 3 chữ"**: các khối sau vượt vì chuỗi đã chốt, cắt là sai số/nghĩa —
+   `4.947 / quan hệ / hiệu lực` (5, H1), `Cổng Jev / đang bật` (4), `Phân tích / DeepSeek V4.1 Flash` (5),
+   `Sinh trả lời / DeepSeek V4.1 Flash` (6) (H2), hàng `Kho văn bản · 06–12/10` (4, H3 — cột nhãn chứ không
+   phải khối). Nhãn mốc `Kiểm chứng độc lập 08/11` và nhãn mũi tên `trượt: sinh lại` cũng 4 chữ; coi chúng
+   là nhãn, không phải khối. Hai nhãn model phải viết **đủ tên** `DeepSeek V4.1 Flash`, không tách thành
+   `DeepSeek` / `V4.1 Flash`: vì thế hai hộp đó nới lên 376 px và hàng trên của chặng 2 chia lại cột.
+2. **Ngày của "Sản phẩm"**: danh sách nhãn không cho ngày, nên thanh lấy 24/10–20/11 theo `PLAN.md`
    (P5, đang làm, freeze 20/11). Nếu chủ dự án muốn mốc khác thì sửa `d0/d1` của hàng đó trong HTML.
    "Ba chương" là "sau 20/11" nên vẽ thanh mở từ 20/11 tới mép trục 30/11.
-4. **Bỏ `link` và hai họ chữ** như đã nêu ở trên. Nếu cần nhấn "gọi model qua API" thì thêm lại
-   `link` cho hai mũi tên vào `Phân tích câu` và `Sinh trả lời` — nhưng khi đó phải chấp nhận một
+3. **Bỏ `link` và hai họ chữ** như đã nêu ở trên. Nếu cần nhấn "gọi model qua API" thì thêm lại
+   `link` cho hai mũi tên vào `Phân tích` và `Sinh trả lời` — nhưng khi đó phải chấp nhận một
    màu thứ hai không có legend.
-5. **H3 dùng độ đậm + kiểu nét cho trạng thái**, không dùng 5 màu; "sau" không có nền nên đọc là
+4. **H3 dùng độ đậm + kiểu nét cho trạng thái**, không dùng 5 màu; "sau" không có nền nên đọc là
    "chưa bắt đầu" ngay cả khi in đen trắng.
-6. Ba hình này **đã thay** `../../h1-pipeline.png`, `../../h2-pipeline-rag.png`, `../../h3-tien-do.png`
+5. Ba hình này **đã thay** `../../h1-pipeline.png`, `../../h2-pipeline-rag.png`, `../../h3-tien-do.png`
    (chủ dự án chốt bản B ngày 10/11/2026). `main.tex` giữ nguyên đường dẫn `hinh/<tên>.png` nên không
    phải sửa gì thêm; muốn quay lại bản cũ thì lấy từ git (`d0fb5ce`).
