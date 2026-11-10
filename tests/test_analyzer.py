@@ -195,3 +195,32 @@ def test_model_van_ghi_khi_sai_schema(monkeypatch):
     assert result.fallback_reason
     assert result.model == that
     assert result.usage is None
+
+
+def _khoi_pham_vi(text: str) -> str:
+    """Đoạn định nghĩa phạm vi trong một tệp prompt (từ dòng tiêu đề tới `Chốt:`)."""
+    lines = text.splitlines()
+    start = next(
+        i for i, line in enumerate(lines) if line.startswith("PHẠM VI TRẢ LỜI ĐƯỢC")
+    )
+    end = next(
+        i for i, line in enumerate(lines[start:], start) if line.startswith("Chốt:")
+    )
+    return "\n".join(lines[start : end + 1])
+
+
+def test_hai_prompt_analyzer_cung_mot_dinh_nghia_pham_vi():
+    """Phạm vi = 50 văn bản của corpus phải giống nhau ở cả hai tệp prompt (ADR-0031).
+
+    `prompts.prompt_for` chọn bản riêng theo model: lệch định nghĩa ở đây là sản phẩm
+    đổi hành vi theo model mà không ai biết.
+    """
+    chung = (analyzer.prompts._DIR / "analyzer_prompt.md").read_text(encoding="utf-8")
+    rieng = (
+        analyzer.prompts._DIR / "analyzer_prompt.deepseek-v4.1-flash-1017.md"
+    ).read_text(encoding="utf-8")
+
+    khoi = _khoi_pham_vi(chung)
+    assert khoi == _khoi_pham_vi(rieng)
+    assert '"hoi_luat"' in khoi
+    assert '"ngoai_pham_vi"' in chung.replace(khoi, "")

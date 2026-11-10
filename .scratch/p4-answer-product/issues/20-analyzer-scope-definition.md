@@ -62,3 +62,17 @@ devset-v1-llm-addr=14, devset-v1-llm-ref=39, devset-v1-llm=38, devset-v1=89, gol
 
 Đối chứng dương của phép so (chèn một câu gold-100 vào fixture): `trùng: 1`, exit 1 — phép so bắt được trùng thật.
 Chạy không cờ vẫn ra đúng dòng `red-team 40 câu | … | trùng: 0` như trước khi thêm `--fixture`.
+
+### 11/11/2026 — Đóng băng prompt trước lượt đo (ghim mã băm)
+
+Hai tệp prompt mang cùng một đoạn định nghĩa phạm vi (từ dòng `PHẠM VI TRẢ LỜI ĐƯỢC` tới dòng `Chốt:`), có test chống
+lệch (`tests/test_analyzer.py::test_hai_prompt_analyzer_cung_mot_dinh_nghia_pham_vi`; mutation: sửa một dòng ở bản
+DeepSeek ⇒ test đỏ, hoàn nguyên ⇒ xanh). Hợp đồng đầu ra không đổi: đúng 5 khoá, `y_dinh` vẫn 3 giá trị.
+
+| tệp | mã băm trước | mã băm đóng băng cho lượt này |
+|---|---|---|
+| `analyzer_prompt.md` | `310a1f91…5de85e` | `51e428a10a018ee1f3783d60db1947eab4a50b5b1202afb3864922ea0204d20b` |
+| `analyzer_prompt.deepseek-v4.1-flash-1017.md` | `00cfdcda…93030f` | `71e30da152319f153cf303ecbea89841a25064b59e4ca9a0ce3f3d4e9277325b` |
+
+Mã cũ của bản DeepSeek chính là mã đã công bố ở ADR-0022 addendum 31/10/2026; từ lượt này trace phải ghi mã mới, số
+cũ (RQ3, gold) là số của prompt cũ — không trộn (ADR-0031).
