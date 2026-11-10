@@ -57,3 +57,7 @@ Q1 của Jev.
   mẫu số/cách đo/model/trần tiền đã đăng ký trước ở ticket 20.
 - Sửa được lớp "analyzer hiểu phạm vi hẹp"; **không** sửa dị tật của `devset-v1-llm` (14/18 ca chặn thật không có tiền
   ngữ): câu không có referent thì vẫn không truy hồi nổi, dù analyzer có gắn `hoi_luat`.
+- **Hạn chế của định nghĩa** (review độc lập 11/11, ticket 20): tám nhóm chủ đề chưa trùm hết 50 văn bản
+  (`71/2025/TT-BXD` có mảng hàng không dân dụng/thanh tra, `24/2026/TT-BXD` có chương quy hoạch đô thị), và prompt
+  khai "thông tư liên tịch" trong khi corpus không có văn bản loại đó. Sửa cả hai ở lần đụng prompt sau, kèm lượt đo
+  đăng ký mới.

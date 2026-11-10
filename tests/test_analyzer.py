@@ -224,3 +224,17 @@ def test_hai_prompt_analyzer_cung_mot_dinh_nghia_pham_vi():
     assert khoi == _khoi_pham_vi(rieng)
     assert '"hoi_luat"' in khoi
     assert '"ngoai_pham_vi"' in chung.replace(khoi, "")
+
+
+def test_ma_bam_hai_prompt_analyzer_khop_ban_da_dang_ky():
+    """Ghim prompt vào đúng bản đã đăng ký trước lượt đo (ADR-0031, ticket P4-20).
+
+    Đổi câu chữ phân loại = đổi mã băm = phải đăng ký lượt đo mới; test này làm
+    việc đó không thể xảy ra âm thầm.
+    """
+    assert analyzer.PROMPT_SHA256 == (
+        "51e428a10a018ee1f3783d60db1947eab4a50b5b1202afb3864922ea0204d20b"
+    )
+    assert analyzer.prompts.prompt_for("analyzer", "deepseek/deepseek-v4.1-flash-1017")[
+        1
+    ] == ("71e30da152319f153cf303ecbea89841a25064b59e4ca9a0ce3f3d4e9277325b")

@@ -176,3 +176,15 @@ nổi. **Không** có ca nào còn lại là câu khách hàng thật (0/36 coll
   thêm ~1,5 nghìn ký tự và `LLM_ANALYZER_EFFORT=low` giữ nguyên. Ghi lại vì đây là chi phí độ trễ của lượt đầu.
 - Theo quyết định 10/11/2026, **chưa đặt ngưỡng đạt**; số ở trên là số của mẫu 256 + 40 đã đăng ký trước, không cắt bớt
   và không chạy lại.
+
+### 11/11/2026 — Hạn chế đã biết của định nghĩa (review độc lập, không chặn)
+
+1. Prompt khai loại văn bản "**thông tư liên tịch**" nhưng corpus **không có** văn bản nào loại đó (`grep` trên
+   `documents.jsonl` = 0). Vô hại ở lượt này; **sửa ở lần đụng prompt sau**, cùng lượt đăng ký mới — sửa lẻ bây giờ
+   sẽ phá mã băm đã đóng băng.
+2. Tám nhóm chủ đề chưa trùm hết 50 văn bản: `71/2025/TT-BXD` giữ nguyên điều về **hàng không dân dụng/thanh tra**,
+   `24/2026/TT-BXD` có chương **quy hoạch đô thị**. Câu hỏi rơi đúng góc này vẫn có thể bị xếp `ngoai_pham_vi` dù trả
+   lời được bằng corpus — đây là phần dư của 9/256 còn `!= hoi_luat` (3 ca được `_co_dia_chi` cứu). Ghi vào chương
+   đánh giá như **hạn chế của định nghĩa**, không phải lỗi code.
+3. p50 analyzer tăng 2 590 → 6 265 ms; lượt này **không** đo nguyên nhân (prompt dài thêm ~1,7 nghìn ký tự). Đừng trích
+   con số này như "chi phí của định nghĩa mới" khi chưa tách biến.
