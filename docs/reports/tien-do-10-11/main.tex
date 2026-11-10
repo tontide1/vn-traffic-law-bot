@@ -1,0 +1,266 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% Arial chỉ có trên máy cài ttf-ms-fonts; Liberation Sans metric-compatible nên layout không đổi.
+\IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{Liberation Sans}}
+\geometry{margin=1.8cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\pagestyle{plain}
+\setlength{\emergencystretch}{3em}
+\newcommand{\chuthich}[1]{\par\vspace{2pt}{\centering\small #1\par}}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Báo cáo tiến độ đồ án: trợ lý tra cứu luật giao thông}\\[4pt]
+  {\normalsize Phan Tấn Tài --- 22684181 --- DHKHDL18A}\\
+  {\normalsize Giảng viên hướng dẫn: ThS. Trần Tấn Thành --- ngày 10/11/2026}
+\end{center}
+
+\section*{1. Giới thiệu}
+
+\begin{itemize}\itemsep2.5pt
+  \item Một hành vi như vượt đèn đỏ nằm rải ở luật, nghị định, thông tư của Bộ Công an, Bộ Xây
+        dựng, Bộ Y tế, cộng thêm văn bản hợp nhất. Người hỏi dùng lời thường (``chạy quá tốc độ'', ``nồng độ cồn''); văn bản luật dùng
+        thuật ngữ khác. Tra tay vì thế chậm và dễ dẫn nhầm điều khoản đã bị sửa. Vì vậy, em chọn đề tài làm một trợ lý hỏi đáp tiếng Việt: trả lời ngắn, kèm trích dẫn đúng điều khoản, và
+        nói rõ khi không đủ căn cứ.
+  \item Phạm vi là 50 văn bản luật giao thông được tải về từ thư viện pháp luật.
+        quan trọng ngang phần trả lời.
+  \item Bốn câu hỏi nghiên cứu:
+    \begin{itemize}\itemsep2.5pt
+      \item \textbf{RQ1 --- cấu trúc:} thêm bước nhận địa chỉ pháp lý và bước tra hiệu lực có
+            tăng tỷ lệ tìm đúng điều khoản không?
+      \item \textbf{RQ2 --- xếp lại:} đưa bao nhiêu ứng viên vào bước xếp lại, và xếp lại bằng
+            mô hình ngôn ngữ có cho kết quả tốt hơn không?
+      \item \textbf{RQ3 --- trích dẫn:} bước kiểm trích dẫn tất định có làm giảm số con số nằm
+            ngoài đoạn dẫn không?
+      \item \textbf{RQ4 --- cắt đoạn:} cắt (chunking) theo cấu trúc điều khoản có tốt hơn cắt đều không?
+    \end{itemize}
+\end{itemize}
+
+\section*{2. Dữ liệu}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.97\textwidth]{hinh/h1-pipeline.png}
+  \chuthich{Hình 1. Từ văn bản gốc tới dữ liệu tra cứu.}
+\end{figure}
+
+\begin{itemize}\itemsep2.5pt
+  \item 50 văn bản luật giao thông và y tế liên quan; 28 văn bản đã đánh chỉ mục đầy đủ.
+  \item 32.040 điều khoản, 4.947 quan hệ sửa đổi --- thay thế --- hợp nhất, kèm trạng thái hiệu
+        lực theo ngày.
+  \item 3.190 đoạn trích để tìm kiếm.
+  \item PostgreSQL giữ quan hệ và hiệu lực; Qdrant giữ véc-tơ 1024 chiều của từng đoạn.
+\end{itemize}
+
+\section*{3. Kiến trúc hệ thống}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\textwidth]{hinh/h2-pipeline-rag.png}
+  \chuthich{Hình 2. Hai chặng: khởi tạo dữ liệu và trả lời câu hỏi.}
+\end{figure}
+
+\begin{itemize}\itemsep2.5pt
+  \item \textbf{Chặng khởi tạo dữ liệu} (mỗi lần nạp): cắt đoạn, mã hoá bằng
+        \textit{AITeamVN/\hspace{0pt}Vietnamese\_Embedding} thành véc-tơ 1024 chiều → Qdrant; quan hệ và
+        trạng thái hiệu lực → PostgreSQL.
+  \item \textbf{Chặng trả lời câu hỏi} (chạy mỗi lượt), ba bước:
+    \begin{itemize}\itemsep2.5pt
+      \item Đọc câu hỏi: viết lại, tách câu ghép, nhận loại phương tiện.
+      \item Tìm kiếm: BM25 kết hợp với model Embedding AITeamVN, gộp hai danh sách (RRF), xếp lại 20 ứng viên.
+      \item Chốt: tra cấu trúc (địa chỉ pháp lý, hiệu lực, tham chiếu chéo), giữ 10 đoạn,
+            sinh câu trả lời.
+    \end{itemize}
+  \item \textbf{Lý do tìm hai đường:} câu nêu đúng thuật ngữ luật trúng nhờ BM25 và câu văn theo
+        lời thường trúng nhờ ngữ nghĩa. Đoạn đứng đầu ở cả hai đường được đẩy lên trước.
+  \item \textbf{Hai ngưỡng chặn:} cổng quyết định ở đầu lượt, bước kiểm trích dẫn sau khi sinh
+        --- trượt thì sinh lại một lần, trượt nữa thì chatbot trả lời từ chối.
+  \item \textbf{Cổng quyết định}, sử dụng model decision Jev để xét bốn lớp theo thứ tự:
+    \begin{itemize}\itemsep2.5pt
+      \item Lớp 1, loại bỏ các câu hỏi, yêu cầu sai lệch (hạn chế prompt injection): ngưỡng 0,70 --- chặn đúng 27/31 benchmark. Và toàn bộ câu hỏi trong bộ dev benchmark thì không chặn câu nào.
+      \item Lớp 2, ngoài phạm vi: em đang tìm kiếm ngưỡng phù hợp. Hiện tại em đã thực hiện tinh chỉnh các mức ngưỡng khác nhau nhưng vẫn chưa tìm ra ngưỡng phù hợp nhất.
+      \item Lớp 3, đi tắt sang câu trả lời dựng sẵn (trả lời trực tiếp đối với các câu hỏi đơn giản, tối ưu chi phí): cần khớp ≥ 0,90, đúng loại phương
+            tiện, đúng bản dữ liệu và đủ điểm khớp truy hồi 0,60.
+    \end{itemize}
+  \item \textbf{Bốn mô hình, bốn việc:}
+    \begin{itemize}\itemsep2.5pt
+      \item \textit{DeepSeek V4.1 Flash}: đọc câu hỏi và viết câu trả lời, cùng một mô hình cho
+            cả hai vai để chi phí và độ trễ dễ đoán.
+      \item \textit{Jev}: xếp lại thứ tự và làm cổng quyết định.
+      \item \textit{AITeamVN/\hspace{0pt}Vietnamese\_Embedding}: tìm theo ngữ nghĩa.
+      \item \textit{AITeamVN/\hspace{0pt}Vietnamese\_Reranker}: xếp hạng các ứng viên sau khi truy vấn (model Reranker được dùng để benchmark so sánh trong RQ2).
+    \end{itemize}
+  \item \textbf{Bước xếp lại bật mặc định:} xếp lại 20 ứng viên, tốn thêm khoảng 760 mili-giây
+        mỗi lượt và 0,37 đô-la cho mỗi 1.000 câu.
+  \item \textbf{Fall back:} mô hình lỗi, chậm hoặc hết hạn mức thì lượt hỏi vẫn trả lời bằng
+        đường tất định và ghi rõ đã hạ cấp.
+  \item \textbf{Log mỗi lượt:} tham số, xác suất cổng quyết định, số token, chi phí, lý do
+        từ chối. Dùng để tìm phân tích hệ thống và tối ưu khi cần.
+\end{itemize}
+
+\section*{4. Kết quả bốn câu hỏi nghiên cứu}
+
+\begin{itemize}\itemsep2.5pt
+  \item Hai bộ câu dùng chung: 255 câu thử để chỉnh tham số, 95 câu chuẩn để tính điểm; mỗi câu
+        gắn sẵn điều khoản đúng.
+  \item Chênh lệch đo bằng bootstrap ghép cặp 1.000 mẫu, báo kèm khoảng tin cậy 95\% và p.
+  \item Mỗi lượt đo đăng ký trước, chạy một lần. Số công bố là số chốt, không chỉnh sau khi nhìn
+        kết quả.
+\end{itemize}
+
+\subsection*{RQ1 --- có đưa bước nhận địa chỉ và bước tra hiệu lực vào mặc định?}
+\begin{itemize}\itemsep2.5pt
+  \item \textbf{Bước nhận địa chỉ:} tìm số hiệu văn bản, số điều, số khoản --- kể cả khi viết
+        tắt hay dẫn văn bản hợp nhất --- rồi chỉ giữ ứng viên đúng địa chỉ đó.
+  \item \textbf{Bước tra hiệu lực:} dùng bảng quan hệ để loại điều khoản đã bị thay thế và thêm
+        điều khoản hợp nhất tương ứng.
+\end{itemize}
+
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Phương án & Tỷ lệ tìm đúng trong 10 kết quả & Thứ hạng trung bình \\
+    \midrule
+    Tìm theo từ khoá + ngữ nghĩa            & 0,7000 & 0,5362 \\
+    Thêm bước nhận địa chỉ pháp lý          & 0,8053 & 0,6587 \\
+    Thêm bước tra cấu trúc hiệu lực (đang dùng) & 0,8000 & 0,3797 \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 1. Ba phương án truy hồi trên 95 câu hỏi chuẩn.}
+\end{table}
+
+\begin{itemize}\itemsep2.5pt
+  \item \textbf{Bước nhận địa chỉ là bước tốt nhất:} tỷ lệ tìm đúng tăng 0,1053 (p nhỏ hơn
+        0,05); ở nhóm 12 câu có nêu địa chỉ, tỷ lệ lên 1,0000.
+  \item \textbf{Bước tra hiệu lực giữ nguyên tỷ lệ tìm đúng nhưng xấu thứ hạng:} 0,3797 so
+        0,5362, chênh 0,1565, p = 0,004. Em vẫn chọn, vì đúng văn bản còn hiệu lực quan trọng
+        hơn thứ hạng.
+  \item \textbf{Trần của tầng khó:} 30 câu không nêu địa chỉ / điều khoản / pháp lý --- trần truy hồi chỉ 0,5333, là
+        giới hạn của dữ liệu chứ không phải của bước xếp hạng.
+\end{itemize}
+
+\subsection*{RQ2 --- xếp lại bao nhiêu ứng viên, và có dùng mô hình ngôn ngữ?}
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Phương án & Tỷ lệ tìm đúng (10 đầu) & Chi phí / 1.000 câu \\
+    \midrule
+    Xếp lại 10 ứng viên       & 0,4765 & 0,19 \\
+    Xếp lại 20 ứng viên       & 0,5353 & 0,37 \\
+    Xếp lại 35 ứng viên       & 0,5373 & 0,61 \\
+    Cấu hình đang dùng         & 0,7314 & 0,37 \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 2. Bốn phương án xếp lại trên 255 câu thử.}
+\end{table}
+
+\begin{itemize}\itemsep2.5pt
+  \item \textbf{Hai mươi là đủ:} lên 35 không hơn mà chi phí gấp 1,65 lần; xuống 10 mất 0,0588
+        tỷ lệ tìm đúng, p nhỏ hơn 0,05.
+  \item \textbf{Giá của bước xếp lại:} thêm 0,37 đô-la mỗi 1.000 câu và khoảng 760 mili-giây
+        mỗi lượt.
+  \item \textbf{Đổi lại:} 0,7020 → 0,7314 trên 255 câu thử (p = 0,016); 0,8000 → 0,8825 trên
+        95 câu chuẩn (p nhỏ hơn 0,05).
+  \item \textbf{Mức tăng trên bộ chuẩn (0,0825) lớn hơn bộ thử (0,0294)} vì câu chuẩn dài hơn và
+        nêu tình huống thay vì nêu từ khoá.
+  \item \textbf{Đã bỏ cách xếp lại cục bộ (model Reranker)} từng thử: hơn 11 giây mỗi lượt.
+\end{itemize}
+
+\subsection*{RQ3 --- có bắt buộc kiểm trích dẫn trước khi trả lời?}
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrrr}
+    \toprule
+    Chế độ & Tỷ lệ số đúng & Số nằm ngoài đoạn trích & Thời gian trả lời trung vị \\
+    \midrule
+    Không kiểm tra            & 0,610 & 0,025 & 11,3 giây \\
+    Có kiểm tra (đang dùng)    & 0,583 & 0,000 & 11,7 giây \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 3. Ảnh hưởng của bước kiểm trích dẫn trên 100 câu chuẩn.}
+\end{table}
+
+\begin{itemize}\itemsep2.5pt
+  \item \textbf{Bước kiểm xoá hẳn số nằm ngoài đoạn dẫn:} 0,025 xuống 0,000.
+  \item \textbf{Bộ 100 câu} gồm 11 câu hỏi có con số (mức phạt, thời hạn, nồng độ); hai nhóm
+        chịu ảnh hưởng khác nhau nên bảng tách riêng nhóm có con số.
+  \item \textbf{Giá:} 0,027 tỷ lệ số đúng, nhưng khoảng tin cậy 95\% chứa 0 (p = 0,132); ở
+        nhóm có con số, tỷ lệ đúng nhích lên 0,684 → 0,710.
+  \item \textbf{Em vẫn bật mặc định,} vì bước này chặn đúng loại lỗi nguy hiểm nhất: trích một
+        mức phạt không có trong điều khoản được dẫn.
+\end{itemize}
+
+\subsection*{RQ4 --- cắt đoạn theo cách nào?}
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{lrr}
+    \toprule
+    Cách cắt đoạn & Tỷ lệ tìm đúng (10 đầu) & Chênh lệch (CI 95\%) \\
+    \midrule
+    Cắt đều theo số ký tự       & 0,4667 & mốc \\
+    Cắt theo cửa sổ trượt        & 0,5216 & +0,0549 [+0,0216; +0,0922] \\
+    Theo cấu trúc (đang dùng)    & 0,6216 & +0,1549 [+0,1039; +0,2118] \\
+    \bottomrule
+  \end{tabular}
+  \chuthich{Bảng 4. Ba cách cắt đoạn trên 255 câu thử.}
+\end{table}
+
+\begin{itemize}\itemsep2.5pt
+  \item \textbf{Ba cách cắt:} đều theo số ký tự (mốc), cửa sổ trượt (overlap), và theo cấu
+        trúc --- mỗi đoạn là một khoản trọn vẹn, giữ tiêu đề điều và số hiệu ở đầu đoạn.
+  \item \textbf{Đã thử cắt theo dòng} để giữ nguyên con số tiền, nhưng cách đó làm mất 4 trong
+        607 con số cần giữ, nên không chọn làm mặc định.
+  \item \textbf{Trên 255 câu thử,} cắt theo cấu trúc hơn cắt đều 0,1549, p nhỏ hơn 0,05.
+  \item \textbf{Trên 95 câu chuẩn,} chênh lệch chỉ còn 0,0632 và khoảng tin cậy chứa 0, tức chưa
+        đủ lực để kết luận.
+  \item \textbf{Đọc cùng ngân sách khoảng 2.000 token} thì chênh lệch gần như bằng 0.
+  \item \textbf{Ưu thế thật của cách cắt này} là tiết kiệm ngân sách đọc, nên nó quyết định
+        trực tiếp chi phí và độ trễ từng lượt.
+\end{itemize}
+
+\subsection*{Tổng kết bốn kết quả}
+\begin{itemize}\itemsep2.5pt
+  \item Hai chỗ đóng góp nhiều nhất là cấu trúc pháp lý và bước xếp lại; cả hai đều trả giá ---
+        một bên bằng thứ hạng, một bên bằng tiền và độ trễ.
+  \item Cắt đoạn có lợi thật, nhưng lợi thế nằm ở ngân sách đọc.
+  \item Kiểm trích dẫn là bước rẻ nhất và loại được một loại lỗi khó thấy.
+  \item Ba trong bốn câu hỏi có chênh lệch vượt nhiễu ở ít nhất một bộ câu; riêng phần kiểm
+        trích dẫn chưa tách khỏi nhiễu --- em đang hoàn thành bước này.
+\end{itemize}
+
+\section*{5. Tiến độ}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.86\textwidth]{hinh/h3-tien-do.png}
+  \chuthich{Hình 3. Tám giai đoạn của đồ án.}
+\end{figure}
+
+\begin{itemize}\itemsep2.5pt
+  \item Tính đến 10/11/2026 em đã hoàn thành xong benchmark pipeline retrieval thông qua cuộc thi UIT-DSC 2026, hoàn thành xong 4 câu hỏi nghiên cứu để có dữ liệu và làm tiền đề hoàn thiện kiến trúc rag cuối cùng.
+  \item Ngày 08/11 em đã chạy một lượt kiểm chứng độc lập để thử đúng việc đó: 4/4 điều kiện đạt,
+        và bắt được một lỗi cấu hình ở phương án so sánh, sửa trước khi báo cáo.
+  \item Ba mốc: UIT-DSC 2026 tháng 9 đạt 0,9440 trên bộ câu công khai, hạng 8.
+  \item Ba việc còn lại, không việc nào đòi đo lại số đã công bố:
+    \begin{itemize}\itemsep2.5pt
+      \item Chốt kiến trúc pipeline RAG và hoàn thiện giao diện.
+      \item Thêm 2 tính năng là trang quản lý hệ thống dành cho admin (theo dõi chi phí, hệ thống, feedback của user) và tính năng yêu cầu chatbot đặt lịch hẹn với luật sư.
+      \item Đóng gói hoàn chỉnh project và deploy.
+      \item Hoàn thiện báo cáo đồ án.
+    \end{itemize}
+\end{itemize}
+
+\end{document}

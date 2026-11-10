@@ -62,8 +62,9 @@ p=0,000, R@10 trong nhiễu (p=0,420); đổi lại giá $0,37/1.000 câu (R1: $
 - **Phụ thuộc API đóng**: Jev lỗi/timeout/hết quota thì hạ cấp, giữ thứ tự hybrid và ghi `degraded_reason`
   (`degraded` 0/95 khi đo, nhưng đây là mạng thật lúc chạy). Câu hỏi người dùng đi qua bên thứ ba — cùng loại
   rủi ro đã có với analyzer/generator (ADR-0028), không phải loại mới.
-- **Ngưỡng Q1 (chặn sớm) và Q2 (đi tắt) vẫn là 0,9 tạm, chưa hiệu chỉnh trên dev** (ticket 14). Chúng đang
-  sống vì cổng bật. Muốn tắt riêng hai nhánh đó: `JEV_THRESHOLD_INTENT=1.0`, `JEV_THRESHOLD_MATCH=1.0`.
+- **Ngưỡng Q1/Q2 chốt 09/11/2026 (ticket 14)**: Q1 **tắt** (`intent=1.01`, default của code — 0,7/0,9/0,95
+  đều chặn sớm câu thật), Q2 = 0,9 (30/30 đi tắt đúng id, dev 0 lần đi tắt), Q4 = 0,7. Tắt Q2 khi cần:
+  `JEV_THRESHOLD_MATCH=1.01`, không phải `1.0` (`decide` so `>=`, `p` có thể bằng đúng 1,000).
 - **Một lượt/bộ câu**: Jev là API đóng nên đây là giới hạn tái lập (biên độ R@10 giữa hai lượt cùng hash đã đo ở
   ticket 07 là ~1,2 điểm).
 
