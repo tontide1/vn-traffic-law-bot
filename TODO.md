@@ -39,6 +39,8 @@ Vị trí: `docs/reports/tien-do-10-11/`.
       `c0f4ade`), font nhúng = **Liberation Sans**.
       *Tiêu chí cũ "font Arial nhúng" **hết đúng**: `main.tex:11` dùng `\IfFontExistsTF{Arial}{…}{Liberation Sans}`
       và máy Arch này không có Arial (`fc-list | grep -ci arial` = 0) — xem `docs/reports/AGENTS.md` §3.*
+      *Bản **đã gửi** giảng viên là `báo-cáo-đồ-án-chatbot-luật-2026-11-10.pdf` (`LiberationSans*`); `main.pdf`
+      sinh lại mỗi lần compile ⇒ phải đổi tên lại trước khi nộp.*
       *Còn chưa kiểm: `pdftoppm` từng trang xem có tràn bảng/hình; ngưỡng chữ ≥ 35 px trên 3 PNG.*
 - [ ] **K0-5** **Video 5–6 phút**: dựng `video-tien-do-10-11/` (Remotion, bê cấu trúc `slide-video/` — composition
       `Report` 1280×720 + `scripts/tts.py`, **không sửa** thư mục đó), 5 mục theo §5, chữ trên cảnh ≤ 12 từ, cảnh ≤ 40 s,
@@ -91,10 +93,10 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 
 ## Việc nhỏ đang treo
 
-- [ ] **Soát Status của 11 vé mở** (7 `ready-for-agent` + 4 `ready-for-human`). Bốn vé lệch thực tế:
-      `p4-answer-product/13` (ghi "chờ ngưỡng Q4" — Q4 chốt 0,7 từ 07/11), `p4-answer-product/19` (ghi "chưa chạy" — đã
-      chạy + đã sửa), `p7-crossref-augment/03` (ghi "chưa commit" — có `06fd8c3`, `0689170`), `p4-answer-product/15`
-      (checklist còn `- [ ]` nhưng hàng RJ đã đo ở K2).
+- [x] **Soát Status của 11 vé mở** — **10/11**: đóng 3 vé lệch thực tế (`p4-answer-product/19` đã chạy + đã sửa;
+      `p7-crossref-augment/03` đã commit `06fd8c3`/`0689170`; `p4-answer-product/15` RJ đã vào code + đo ở ticket 07),
+      gỡ blocker `p4-answer-product/13` (Q4 = 0,7 từ 07/11, chỉ còn ô lớp 4). Còn **8 vé mở** = 5 `ready-for-agent`
+      + 3 `ready-for-human`.
 - [ ] **Lỗi phạm vi analyzer, phần còn lại** — **18/256 (7,0 %)** bị cổng analyzer chặn trước truy hồi; 14/18 không có
       tiền ngữ (dị tật `devset-v1-llm`), 4 ca chỉ nêu Điều/Khoản. Đóng hẳn phải **đổi câu hỏi định nghĩa** của analyzer
       ("câu này có nằm trong 50 văn bản của corpus không") + **đăng ký lượt đo mới** (ticket 19, mục "Khuyến nghị").
