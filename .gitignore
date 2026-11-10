@@ -23,6 +23,14 @@ dist/
 *.log
 .playwright-mcp/
 
+# LaTeX (báo cáo dựng bằng latexmk + xelatex; main.log đã khớp *.log ở trên)
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+*.out
+
 # Worktree phụ (kiến trúc sư tự kiểm độc lập trên cây sạch; xem kế hoạch P1)
 /.worktrees/
 
