@@ -41,7 +41,9 @@ Dùng lam có chọn lọc: tiêu đề, chỗ cần nhấn, sơ đồ, con số
 - Neo theo **vai trò**, không theo con số cứng: tiêu đề phải nổi rõ so với thân; thân phải đọc được khi chiếu; nhãn
   nhỏ nhất vẫn đọc được khi xem trên laptop hoặc điện thoại.
 - Điểm khởi đầu tham khảo (được phép lệch nếu bố cục cần): tiêu đề ~40–48 pt, thân ~18–24 pt, nhãn/nguồn ~12–16 pt.
-- Deck `slide/tien-do-10-11/` dùng 30 / 15,5–18 / 11,5–13 pt: tiêu đề tiếng Việt dài phải giữ một dòng nên hạ cỡ, thứ bậc tiêu đề–thân–nhãn không đổi.
+- Deck `slide/tien-do-10-11/` dùng **32 / 18–20 / 13 pt** (bảng 18, số KPI 40–54, phụ đề 16, footer 11): tiêu đề tiếng
+  Việt dài phải giữ một dòng nên hạ cỡ; **giảm chữ chứ không thu nhỏ cỡ** — tối đa 4 gạch đầu dòng mỗi slide, chi tiết
+  đẩy vào speaker notes.
 - Không nhồi chú thích dưới đáy slide. Nguồn và giải thích dài để ở **speaker notes**.
 
 ## 4. Bố cục
@@ -54,6 +56,10 @@ Dùng lam có chọn lọc: tiêu đề, chỗ cần nhấn, sơ đồ, con số
 
 ## 5. Nội dung
 
+- **Thuật ngữ ML/IR giữ tiếng Anh, không dịch nghĩa**: rerank, embedding, vector, retrieval, chunk/chunking, span,
+  token, Recall@10, MRR, nDCG@10, gold set, dev set, pipeline, gate, LLM, benchmark, BM25, dense, hybrid, RRF,
+  cross-encoder, fine-tune. Phần nghiệp vụ viết tiếng Việt (văn bản, điều khoản, hiệu lực, câu hỏi, trích dẫn).
+  Hình tái dùng từ báo cáo cũng theo luật này — `render-hinh.sh` có bước thay chữ trên bản sao, không sửa bản gốc.
 - Mỗi slide một thông điệp, đọc được trong vài giây. Chia 2–4 gạch đầu dòng ngắn thay vì đoạn văn; slide có bảng
   hoặc sơ đồ thì bảng/sơ đồ là nội dung chính, chữ chỉ để dẫn.
 - Không lặp thông tin giữa các slide.

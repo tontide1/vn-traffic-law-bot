@@ -28,6 +28,15 @@ sed -i \
   -e 's/rgba(45,49,66,0.07)/rgba(38,52,77,0.07)/g' \
   "$out"/*.html
 
+# Thuật ngữ ML/IR giữ tiếng Anh (slide/DESIGN.md §3). Chép nguồn từ báo cáo vốn dịch nghĩa,
+# nên đổi ngay trên bản sao của deck — không sửa bản trong docs/reports/.
+sed -i \
+  -e 's/đoạn trích/chunk/g' \
+  -e 's/Jev xếp lại/Jev rerank/g' \
+  -e 's/Cổng Jev/Gate Jev/g' \
+  -e 's/>Ngữ nghĩa</>dense</g' \
+  "$out"/*.html
+
 # window-size = viewBox, --force-device-scale-factor=2 => PNG rộng 3200 px (docs/reports/AGENTS.md §4).
 for pair in "h1-pipeline 380" "h2-pipeline-rag 1260" "h3-tien-do 976"; do
   set -- $pair
