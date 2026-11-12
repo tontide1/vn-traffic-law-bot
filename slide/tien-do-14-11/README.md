@@ -1,4 +1,4 @@
-# Deck slide báo cáo tiến độ 10/11/2026
+# Deck slide báo cáo tiến độ 14/11/2026
 
 14 slide 16:9 dựng bằng `pptxgenjs`. Nội dung lấy từ `docs/reports/tien-do-10-11/main.tex`, số tra ở
 `nguon-so.md`; hình thức theo `slide/DESIGN.md`.

@@ -41,7 +41,7 @@ Dùng lam có chọn lọc: tiêu đề, chỗ cần nhấn, sơ đồ, con số
 - Neo theo **vai trò**, không theo con số cứng: tiêu đề phải nổi rõ so với thân; thân phải đọc được khi chiếu; nhãn
   nhỏ nhất vẫn đọc được khi xem trên laptop hoặc điện thoại.
 - Điểm khởi đầu tham khảo (được phép lệch nếu bố cục cần): tiêu đề ~40–48 pt, thân ~18–24 pt, nhãn/nguồn ~12–16 pt.
-- Deck `slide/tien-do-10-11/` dùng **32 / 18–20 / 13 pt** (bảng 18, số KPI 40–54, phụ đề 16, footer 11): tiêu đề tiếng
+- Deck `slide/tien-do-14-11/` dùng **32 / 18–20 / 13 pt** (bảng 18, số KPI 40–54, phụ đề 16, footer 11): tiêu đề tiếng
   Việt dài phải giữ một dòng nên hạ cỡ; **giảm chữ chứ không thu nhỏ cỡ** — tối đa 4 gạch đầu dòng mỗi slide, chi tiết
   đẩy vào speaker notes.
 - Không nhồi chú thích dưới đáy slide. Nguồn và giải thích dài để ở **speaker notes**.

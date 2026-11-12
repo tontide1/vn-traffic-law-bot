@@ -1,4 +1,4 @@
-// Deck slide báo cáo tiến độ 10/11/2026 — node build.js -> deck.pptx.
+// Deck slide báo cáo tiến độ 14/11/2026 — node build.js -> deck.pptx.
 // Nội dung lấy từ docs/reports/tien-do-10-11/main.tex, số tra ở nguon-so.md; đặc tả hình thức ở slide/DESIGN.md.
 const path = require("path");
 const pptxgen = require("pptxgenjs");
@@ -41,7 +41,7 @@ pres.defineSlideMaster({
     { line: { x: MX, y: FOOT_Y, w: CW, h: 0, line: { color: HEX.hair, width: 1 } } },
     {
       text: {
-        text: "Báo cáo tiến độ · 10/11/2026",
+        text: "Báo cáo tiến độ · 14/11/2026",
         options: { x: MX, y: FOOT_Y + 0.04, w: 6, h: 0.28, fontFace: FN, fontSize: 10.5, color: HEX.muted, margin: 0 },
       },
     },
@@ -146,7 +146,7 @@ function band(s, text, y, h = 0.72, o = {}) {
 {
   const s = pres.addSlide({ masterName: "COVER" });
   s.addShape(pres.shapes.RECTANGLE, { x: MX, y: 1.6, w: 0.07, h: 2.0, fill: { color: HEX.primary }, line: { color: HEX.primary, width: 0 } });
-  txt(s, "BÁO CÁO TIẾN ĐỘ ĐỒ ÁN · 10/11/2026", MX + 0.3, 1.6, 9, 0.3, { fontSize: 12.5, bold: true, color: HEX.primary, charSpacing: 1.8 });
+  txt(s, "BÁO CÁO TIẾN ĐỘ ĐỒ ÁN · 14/11/2026", MX + 0.3, 1.6, 9, 0.3, { fontSize: 12.5, bold: true, color: HEX.primary, charSpacing: 1.8 });
   txt(s, "Trợ lý tra cứu luật giao thông", MX + 0.3, 1.98, 11.2, 1.05, { fontSize: 46, bold: true, color: HEX.dark, valign: "middle" });
   txt(s, "Hỏi đáp tiếng Việt: trả lời ngắn, kèm trích dẫn đúng điều khoản, nói rõ khi thiếu căn cứ.", MX + 0.3, 3.14, 11.2, 0.5, {
     fontSize: 19, color: HEX.muted,
@@ -155,7 +155,7 @@ function band(s, text, y, h = 0.72, o = {}) {
   const meta = [
     ["SINH VIÊN", "Phan Tấn Tài — 22684181", "DHKHDL18A"],
     ["GIẢNG VIÊN HƯỚNG DẪN", "ThS. Trần Tấn Thành", ""],
-    ["NGÀY BÁO CÁO", "10/11/2026", ""],
+    ["NGÀY BÁO CÁO", "14/11/2026", ""],
   ];
   meta.forEach(([k, v1, v2], i) => {
     const x = MX + i * 4.0;
@@ -164,7 +164,7 @@ function band(s, text, y, h = 0.72, o = {}) {
     if (v2) txt(s, v2, x, 5.7, 3.7, 0.3, { fontSize: 16, color: HEX.muted });
   });
   s.addNotes(
-    "Báo cáo tiến độ đồ án trợ lý tra cứu luật giao thông, nộp ngày 10/11/2026. Deck đi theo đúng thứ tự báo cáo: bài toán và phạm vi, dữ liệu, kiến trúc, bốn câu hỏi nghiên cứu, rồi tiến độ và việc còn lại. "
+    "Báo cáo tiến độ đồ án trợ lý tra cứu luật giao thông, báo cáo ngày 14/11/2026 (bản PDF nộp 10/11/2026). Deck đi theo đúng thứ tự báo cáo: bài toán và phạm vi, dữ liệu, kiến trúc, bốn câu hỏi nghiên cứu, rồi tiến độ và việc còn lại. "
     + "Nguồn: main.tex:15-19 (bìa); nội dung các slide sau lấy từ main.tex:21-260, số tra ở nguon-so.md.",
   );
 }
@@ -508,10 +508,10 @@ function band(s, text, y, h = 0.72, o = {}) {
   ], x, 2.94, w, 2.5, { fontSize: 18, spaceAfter: 14 });
   txt(s, "Không việc nào còn lại đòi đo lại số đã công bố.", x, 5.6, w, 0.7, { fontSize: 16, color: HEX.muted });
   s.addNotes(
-    "Tính đến 13/11 em đã đóng 77 trong 84 đầu việc: phần lớn là retrieval pipeline, bộ đo, bốn câu hỏi nghiên cứu và sản phẩm. "
+    "Tính đến 14/11 em đã đóng 77 trong 84 đầu việc: phần lớn là retrieval pipeline, bộ đo, bốn câu hỏi nghiên cứu và sản phẩm. "
     + "Benchmark retrieval pipeline đã chạy qua cuộc thi UIT-DSC 2026: tháng 9 đạt 0,9440 trên bộ câu công khai, hạng 8. "
     + "Đóng băng tính năng 20/11, ba chương RQ1, RQ2, RQ4 viết sau đó; việc còn lại là chốt kiến trúc và giao diện, trang quản trị cho admin cùng tính năng đặt lịch hẹn luật sư, deploy và đóng gói. "
-    + "Nguồn: nguon-so.md §Tiến độ — 13/11: 84 đầu việc = 74 done + 3 wontfix + 7 mở; bản nộp 10/11 là 72/83. Mốc 20/11 theo PLAN.md:3.",
+    + "Nguồn: nguon-so.md §Tiến độ — 84 đầu việc = 74 done + 3 wontfix + 7 mở; bản nộp 10/11 là 72/83. Mốc 20/11 theo PLAN.md:3.",
   );
 }
 
