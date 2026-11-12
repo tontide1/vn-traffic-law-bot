@@ -4,18 +4,19 @@ Danh sách **thứ tự thực hiện**. Nguồn chuẩn vẫn là `PLAN.md`, `d
 đổi phạm vi, không đổi đăng ký trước, không thay quyết định nào. Xong thì tick + ghi Commit/ngày (một dòng).
 
 **Định nghĩa "xong RQ" (chốt 06/11): có số + bảng trong ticket.** Chương viết sau freeze (`PLAN.md:3`).
+**Kiểm 13/11: cả 4 RQ đã đạt định nghĩa này**; còn 3 chương (RQ3 đã có).
 
 **Quy ước (từ `AGENTS.md` + `PLAN.md`):** đăng ký trước phải **commit trước** lượt đo; số chạy trên **Arch**; không chạy hai
 job GPU cùng lúc; `.env` không đọc (dùng `set -a; . ./.env; set +a` rồi in masked); không sửa sau khi có số.
 
-Trạng thái RQ (cập nhật 13/11/2026):
+Trạng thái RQ (cập nhật 14/11/2026 — kiểm lại 13/11):
 
 | RQ | Số đo | Chương | Thiếu |
 |---|---|---|---|
-| RQ1 cấu trúc | ✅ dev 255 + gold 95 (`.scratch/p3-retrieval-seam/issues/18-…md:111-135`) | ❌ | câu chữ S3b |
-| RQ2 rerank | ✅ 4 cấu hình trên trục `--rerank-candidates` (`.scratch/p6-measurement/issues/07-…md:217-307`) **+ mặc định mới `rjs3a`** (`docs/adr/0030-…md:29-52`) | ❌ | chương; phải nói **Q2 đã bật 0,9** |
-| RQ3 trích dẫn | ✅ | ✅ `docs/research/chuong-rq3.md` | — |
-| RQ4 chunking | ✅ dev + gold + theo tầng (`.scratch/p6-measurement/issues/05-…md:85-125`) | ❌ | — |
+| RQ1 cấu trúc | ✅ dev 255 + gold 95 (`.scratch/p3-retrieval-seam/issues/18-…md:111-135`); bảng dev đầy đủ **chỉ ở** `artifacts/p3-ablation/bang.md` (gitignored) | ❌ | câu chữ S3b; chép bảng dev vào git; tính lại p/CI bảng tầng |
+| RQ2 rerank | ✅ 4 cấu hình trên trục `--rerank-candidates` (`.scratch/p6-measurement/issues/07-…md:217-307`) **+ mặc định mới `rjs3a`** (`docs/adr/0030-…md:29-52`) | ❌ | chương; nói **Q2 đã bật 0,9**; 3 lỗ hổng: gold thiếu hàng `b2r1/b2r2/b2rj`, thiếu bảng tầng cho RJ, hàng `rc20e` (trần 3 s = sản phẩm, `artifacts/p6-rj/b2rj-rc20e.json`) chưa vào bảng |
+| RQ3 trích dẫn | ✅ micro `.610 → .583` (PDF đã nộp) + **macro 28 câu `.637 → .663`, p=0,169** (metric chính từ 02/11) | ✅ `docs/research/chuong-rq3.md` | chương phải in **cả hai** bảng, không trích “−2,7 điểm” |
+| RQ4 chunking | ✅ dev 255 `.4667 → .6216 (+.1549)` (`04-…md:262-266`) + gold `.7000 → .7632 (+.0632 p=.158)` (`05-…md:85-125`) + cắt theo tầng (`05-…md:163-199`) | ❌ | — |
 
 **Sản phẩm đang chạy khác mốc đo:** bước xếp lại mặc định = **Jev `rjs3a`**; cổng Jev bật với **Q1 tắt (1,01), Q2 = 0,90,
 Q4 = 0,7** (`src/traffic_law_chatbot/answer/jev.py:105-109`). Gold R@10 0,8000 → **0,8825**, MRR 0,3797 → **0,4630** (p=0,000). Chi tiết + hệ quả:
@@ -55,10 +56,13 @@ Vị trí: `docs/reports/tien-do-10-11/`.
 - [x] **K0-8** Deck slide báo cáo tiến độ: **14 slide 16:9** dựng bằng pptxgenjs ở `slide/tien-do-14-11/`, đặc tả
       `slide/DESIGN.md`; hình H1–H3 đổi sang palette lam. **12/11** — `check-pptx.py` PASSED; artifact (`deck.pptx`,
       `deck.pdf`, `render/`) bị gitignore ⇒ tái tạo bằng `node build.js` + `render.sh` rồi mới kiểm `pdfinfo` 14 trang.
-      **13/11**: số tiến độ trên deck cập nhật **77/84** (bản đã nộp giữ 72/83).
+- [x] **K0-9** Deck cho buổi **14/11**: ít chữ, chữ to (32 / 18–20 / 13 pt, bảng 18, KPI 44–54, ≤ 4 bullet),
+      thuật ngữ ML/IR giữ **tiếng Anh** (rerank, embedding, chunk, gold set, dev set, Recall@10, MRR…); mốc ngày
+      14/11 ở bìa + footer; đổi tên `slide/tien-do-10-11/` → `slide/tien-do-14-11/`. **13/11**, `bc464a9` + `8decf07`
+      — `check-pptx.py` PASSED, `pdfinfo` 14 trang, đã xem cả 14 ảnh.
 
-**Điều kiện xong:** `main.pdf` đúng 6 trang, font nhúng đúng nhánh `\IfFontExistsTF` (Arial nếu máy có, không thì
-Liberation Sans) + **3 hình** đúng ngưỡng + video 5–6 phút 1920×1080, không cảnh nào quay giao diện, không có
+**Điều kiện xong:** `main.pdf` (đổi tên trước khi nộp) đúng 6 trang, font nhúng đúng nhánh `\IfFontExistsTF` (Arial nếu máy có,
+không thì Liberation Sans) + **3 hình** đúng ngưỡng + video 5–6 phút 1920×1080, không cảnh nào quay giao diện, không có
 `ADR`/`PLAN`/ticket trong PDF và lời bình.
 
 ## Khối 1–3, 5 — đã xong (giữ để tra commit)
@@ -96,20 +100,34 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 
 ## Việc nhỏ đang treo
 
-- [x] **Soát Status của 11 vé mở** — **10/11**: đóng 3 vé lệch thực tế (`p4-answer-product/19` đã chạy + đã sửa;
-      `p7-crossref-augment/03` đã commit `06fd8c3`/`0689170`; `p4-answer-product/15` RJ đã vào code + đo ở ticket 07),
-      gỡ blocker `p4-answer-product/13` (Q4 = 0,7 từ 07/11, chỉ còn ô lớp 4). Còn **7 vé mở** = 5 `ready-for-agent`
-      + 2 `ready-for-human` (sau khi đóng `p4/18` và mở–đóng `p4/20`).
+- [ ] **`p4/17` chốt chuẩn đạt ô cuối** — chờ chủ dự án chọn “target trong top-10 + trích đúng” (tick, đóng vé) hay
+      “hạng 1” (mở việc sửa **thứ tự khối cấu trúc**: `promote_structural` luôn chèn đầu, `retriever.py:283-286`, nên S3a
+      đè S1; phải đăng ký + đo lại dev/gold vì đổi số RQ1). Vế “giấy phép liên vận” đã xác định là lỗi **S3a**, không phải S1.
+- [ ] **`p5/01`** (chặn cổng P5): 5 bước trong vé — đo 10 lượt/model, chốt `LLM_MODEL` + `LLM_FALLBACK_MODELS` (≥1 provider
+      khác), `curl ifconfig.me` từ 2 máy ⇒ `GUEST_HOURLY_LIMIT` (150 lượt ⇒ **200**) và `DAILY_BUDGET_USD` (150 × $/lượt × 2–3),
+      kiểm fallback bằng slug sai, diễn tập 150 lượt. **< $0,3**. Bẫy: mặc định `GUEST_HOURLY_LIMIT=20` ⇒ 429 từ lượt 21.
+- [ ] **Đóng `p6/01`** (5 phút): 5/5 ô `[x]`, nhánh `p6-01-span-aware` đã xoá, code ở `main` (`1bd0910`) ⇒ chỉ sửa
+      `Status:` ở `01-…md:49` + bỏ câu “Còn lại của ticket 01” ở `PLAN.md:54`.
+- [ ] **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, `--max-usd` (~$0,1); chặn 1 hàng của bảng 8 nhóm.
+- [ ] **Nợ tài liệu (7 chỗ)** — danh sách + bằng chứng ở `HANDOFF.md` §4.2 (ADR-0020/0026, PLAN `:10,19,38,54`, ticket 15).
+      Sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
+- [ ] **Prebuilt vs dev set** — câu “Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?” đang là **câu dev**
+      (`devset-v1-bo-sung.jsonl`, gold `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`); ADR-0009 không cho vừa đo vừa làm câu dựng sẵn.
+- [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
+- [ ] (nhỏ) Quyết định có thêm câu “nón bảo hiểm” vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
+- [x] **Soát Status của 11 vé mở** — **10/11**: đóng 3 vé lệch thực tế; còn **7 vé mở** = 5 `ready-for-agent` + 2 `ready-for-human`.
 - [x] **Lỗi phạm vi analyzer** — đổi câu hỏi định nghĩa sang **corpus 50 văn bản** (ADR-0031, ticket 20): chặn thật
       **18/256 → 6/256 (2,3 %)**, 40/40 câu ngoài corpus vẫn bị chặn, $0,0723/$0,25. 6 ca còn lại đều ở `devset-v1-llm`,
       không tiền ngữ (dị tật dev set, không phải lỗi cổng). Tiêu chí đạt chốt **hậu nghiệm** 11/11 (4 tiêu chí, đều đạt);
       **không** trích "giảm chặn nhầm trên câu thật" — 179 câu ngoài `-llm`/`-llm-ref` có chặn thật 0 → 0. **11/11**
 - [x] **`slide/DESIGN.md`** — chủ dự án chốt **giữ**, đã track; gom deck vào `slide/` (`deck-html/` + `tien-do-14-11/`).
-- [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
-- [ ] **P5-01** nguồn LLM cho bản public + hạn mức buổi demo — `ready-for-human`.
-- [ ] (nhỏ) Quyết định có thêm câu "nón bảo hiểm" vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
+- [x] **`p4/17` code + test + chạy thật** — S1 đảo “Điều → khoản → điểm” + nhận `NĐ`/`TT`; chạy 29/10 chỉ còn thiếu
+      quyết chuẩn đạt (xem mục treo đầu tiên).
 
 ## Đã chốt (mới nhất ở trên)
+
+**13/11/2026** — **deck** ít chữ/chữ to (32 / 18–20 / 13 pt, ≤ 4 bullet), thuật ngữ ML/IR **giữ tiếng Anh**; mốc ngày
+**14/11**; thư mục `slide/tien-do-14-11/`. **4 RQ đã đủ số**, chỉ còn 3 chương (RQ3 đã có). Nợ tài liệu 7 chỗ: `HANDOFF.md` §4.2.
 
 **10/11/2026** — **chốt 3 hình** (H1–H3), không dựng H4; PDF không phải nguồn sự thật, `main.tex` là nguồn sống.
 

@@ -1,166 +1,153 @@
-# HANDOFF — 12/11/2026 — báo cáo 6 trang đã chốt (3 hình, font có điều kiện); video là đường găng
+# HANDOFF — 13/11/2026 — 4 RQ đã đủ số, còn 3 chương; deck đã dọn cho buổi 14/11
 
-Phiên trước: `git show c0f4ade:HANDOFF.md`. Đọc `AGENTS.md` trước, rồi `docs/reports/AGENTS.md` (đặc tả báo cáo +
-video) và `docs/reports/DESIGN.md` (video). Máy: **Arch (Omarchy)** ⇒ chạy được workload nặng.
+Phiên trước: `git show 00b8fb6:HANDOFF.md`. Đọc `AGENTS.md` trước, rồi `slide/DESIGN.md` (deck) và
+`docs/reports/AGENTS.md` (báo cáo + video). Máy hiện tại: **Arch (Omarchy)** ⇒ chạy được workload nặng.
 
 ## 0. Trạng thái git
 
-- `main` = `origin/main` = **`c0f4ade`** (10/11 13:43) — không có commit nào chưa push.
-- Cây làm việc sạch, **trừ** `?? slide/DESIGN.md`: tệp chưa track, tạo 12/11 15:14, tiêu đề "Thiết kế slide"
-  (khác `docs/reports/DESIGN.md` "Thiết kế video"); không thuộc commit nào ⇒ chủ dự án quyết giữ hay xoá.
-- Từ mốc HANDOFF trước (`d0fb5ce`, 09/11 16:56) tới nay: **7 commit**, toàn bộ thuộc báo cáo 10/11.
+- `main` = `origin/main` sau phiên 13/11 (commit cuối là tài liệu này). Deck đổi ở `bc464a9` (restyle) và `8decf07`
+  (mốc 14/11 + đổi tên thư mục); gom `slide/` ở `084eb84`. Cây làm việc sạch, không còn commit chờ push.
+- **Đổi máy — hai thứ không đi theo git:**
+  - `artifacts/` (JSON thô của mọi lượt đo) **bị gitignore** (`.gitignore:22`) ⇒ máy mới **không tái lập** được số
+    RQ1/RQ2/RQ3, chỉ đọc được số chép trong ticket/ADR. Muốn đo lại phải chạy Qdrant + dense thật.
+  - `slide/tien-do-14-11/{deck.pptx,deck.pdf,render/}` gitignored ⇒ dựng lại: `npm ci && node build.js`, rồi
+    `render.sh` (§6). Không có `node_modules` trong repo.
 
-## 1. Đã xong kể từ `d0fb5ce`
+## 1. Đã xong phiên này
 
 | việc | kết quả | commit |
 |---|---|---|
-| Chốt bộ hình **bản B** | 3 hình H1/H2/H3 dựng bằng HTML+SVG inline (Arial), xoá nguồn Excalidraw + 3 HTML bản 08/11 | `045eac7` |
-| Viết lại 6 trang theo giọng chủ dự án | dạng gạch đầu dòng, bỏ ký hiệu nội bộ | `10fe068` |
-| Cập nhật HANDOFF/TODO phiên 10/11 | — | `44e18c9` |
-| Pin recipe `latexmk -xelatex` cho VS Code | `.vscode` | `309c880` |
-| **Chốt 3 hình** + sửa số lệch trong `docs/reports/AGENTS.md` | `:77` "3 hình PNG", `:180` "1.073 test … 15.047 dòng", `:43,85,148` "72/83", `:220` checklist "Đủ **3 hình** H1–H3" | `8eadc47` |
-| Vẽ lại H2, ghi đủ tên mô hình | `DeepSeek V4.1 Flash` | `481272f` |
-| Tinh chỉnh nội dung 6 trang | cho bối cảnh gửi giảng viên | `c0f4ade` |
-
-**Đã kiểm lại 12/11** (không chép từ tài liệu cũ): `pdfinfo` → **6 trang A4**; `pdffonts` → `LiberationSans{, -Bold,
--Italic}` nhúng; `fc-list | grep -i arial` → **0** (máy này không có Arial, nên `\IfFontExistsTF` chọn Liberation —
-`main.tex:11`, đúng như `docs/reports/AGENTS.md` §3); PDF khớp `main.tex` mới nhất — `pdftotext` có `Giảng viên hướng
-dẫn` + `1. Giới thiệu`, hai chuỗi chỉ xuất hiện từ `c0f4ade`;
-`uv run --extra dev pytest --collect-only -q` → **1.073 test**; `find src -name '*.py'` → **55 tệp / 15.047 dòng**;
-vé: **83 = 69 `done` + 3 `wontfix` + 11 mở** (7 `ready-for-agent`, 4 `ready-for-human`).
+| Đồng bộ tài liệu với code sau p4-20 | PLAN P3/P4/P7 + 3 ràng buộc P6 viết lại; TODO line-ref; `docs/reports/AGENTS.md` 1.075 test; `nguon-so.md` tách bản nộp/hiện tại | `3eff42b` |
+| Deck: ít chữ, chữ to, thuật ngữ ML/IR giữ tiếng Anh | 32 / 18–20 / 13 pt, bảng 18, KPI 44–54, ≤ 4 bullet; rerank/embedding/chunk/gold set/dev set/Recall@10/MRR… | `bc464a9` |
+| Deck: mốc **14/11** + đổi tên thư mục | `slide/tien-do-10-11/` → `slide/tien-do-14-11/`, `package name`, README, DESIGN §3, TODO K0-8 | `8decf07` |
+| Gom deck vào `slide/` | `slide/{DESIGN.md,README.md,deck-html/,tien-do-14-11/}`; `slide/DESIGN.md` đã track | `084eb84` |
+| Kiểm 4 RQ + 7 vé mở (2 scout + tự kiểm) | cả 4 RQ đạt định nghĩa "có số + bảng"; chi tiết §2, §3 | — (không sửa code) |
 
 ## 2. Việc tiếp, theo thứ tự
 
-1. **VIDEO 5–6 phút (K0-5) — đường găng, hạn 10/11 ĐÃ TRƯỢT.** Chưa có thư mục `video-tien-do-10-11/`. Bê cấu trúc
-   từ `slide-video/` (Remotion 4.0.541, `src/Root.tsx`, `src/Deck.tsx`, `scripts/tts.py`) — **đọc, không sửa** thư mục
-   đó. Theo `docs/reports/DESIGN.md` + `AGENTS.md` §5: chữ trên cảnh **≤ 12 từ**, cảnh **≤ 40 s**, cỡ chữ ≥ 64/40/28 px,
-   không quay giao diện, có cảnh đính chính P3-18 ≤ 25 s, mỗi cảnh tối đa 2 số.
-2. **Sửa lỗi câu trong `main.tex`** (mới phát hiện 12/11, chưa ai sửa):
-   - `main.tex:36-37` câu cụt: "Phạm vi là 50 văn bản … thư viện pháp luật. **quan trọng ngang phần trả lời.**"
-     (mất chủ ngữ; chỗ này phải là ý "trích dẫn nguyên văn quan trọng ngang phần trả lời" — câu đã bị xoá đầu).
-   - Lẫn tiếng Anh giữa câu: `benchmark`, `rag`, `user`, `feedback` ở §3 (Lớp 1) và §5; `main.tex` §3 còn câu
-     "Dùng để tìm phân tích hệ thống".
-   - §5 "Ba việc còn lại" nhưng liệt kê **4** gạch đầu dòng.
+1. **Buổi 14/11**: dựng lại deck trên máy mới (`§6`), xem **toàn bộ 14 ảnh** trước khi in. Wire lại 3 hình nếu
+   `render-hinh.sh` chạy trên máy khác (cần `chromium`, `magick`).
+2. **K0-5 video 5–6 phút: CHƯA có thư mục, hạn 10/11 đã trượt** — vẫn là đường găng. Bê cấu trúc `slide-video/`
+   (đọc, **không sửa**), đặc tả `docs/reports/DESIGN.md` + `AGENTS.md` §5.
 3. **Ba chương RQ1/RQ2/RQ4** (`TODO.md` Khối 4, khuôn `docs/research/chuong-rq3.md`) — chỉ dùng số đã có.
-4. **Soát 11 vé mở.** Bốn vé có `Status` lệch thực tế: `p4-answer-product/13` (ghi "chờ ngưỡng Q4" — Q4 chốt 0,7 từ
-   07/11), `p4-answer-product/19` (ghi "chưa chạy" — đã chạy + `_co_dia_chi` đã sửa), `p7-crossref-augment/03`
-   (ghi "chưa commit" — có `06fd8c3`, `0689170`), `p4-answer-product/15` (checklist còn `- [ ]` nhưng hàng RJ đã đo ở K2).
-5. **Lỗi phạm vi analyzer, phần còn lại**: **18/256 (7,0 %)** vẫn bị cổng analyzer (`answer/turn.py:300-311`) chặn
-   trước truy hồi, độc lập ngưỡng Jev; **14/18 không có tiền ngữ** (dị tật `devset-v1-llm`), 4 ca chỉ nêu Điều/Khoản.
-   Muốn đóng hẳn phải **đổi câu hỏi định nghĩa** của analyzer ("câu này có nằm trong 50 văn bản của corpus không") +
-   đăng ký lượt đo mới (ticket 19, mục "Khuyến nghị").
-6. **Chờ chủ dự án**: `P5-01` (nguồn LLM cho bản public + hạn mức demo), dọn `reference/` (257 MB, 397 tệp đang
-   được git track), câu "nón bảo hiểm" vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
+   RQ2 phải nói 3 lỗ hổng số (§3) và **Q2 đã bật 0,90**; RQ3 nói rõ metric chính là macro 28 câu, không phải micro.
+4. **Chờ chủ dự án quyết** (§10): chuẩn đạt của `p4/17` (top-3 hay fix thứ tự khối cấu trúc), số cho `p5/01`,
+   câu "nón bảo hiểm", prebuilt vs dev set cho câu "xe máy vượt đèn đỏ", xoá `reference/`, video.
+5. **Đóng `p6/01`** (5 phút, agent): 5/5 ô `[x]`, nhánh `p6-01-span-aware` **đã xoá**, code ở `main` (`1bd0910`);
+   chỉ sửa `Status:` ở `01-…md:49` và bỏ câu "Còn lại của ticket 01" ở `PLAN.md:54`.
+6. **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, có `--max-usd`, ~$0,1; chặn 1 hàng
+   của bảng 8 nhóm (`p6/09:33`).
+7. **Nợ tài liệu** (§4.2) — sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
 
-## 3. Số chốt (dùng lại, đừng đo lại)
+## 3. Số chốt (đã kiểm 13/11, đừng đo lại)
 
 | số | giá trị | nguồn |
 |---|---|---|
-| dev 255 `b2s1s3a` → `rjs3a` | R@10 **0,7020 → 0,7314** (p=0,016); MRR 0,4385 → 0,4562 (**p=0,064 — trong nhiễu**) | `docs/adr/0030-…md:24-25` |
-| gold 95 `b2s1s3a` → `rjs3a` | R@10 **0,8000 → 0,8825** (p=0,000); MRR 0,3797 → **0,4630** (p=0,000); hạ cấp 0/95 | `docs/adr/0030-…md:26-27,34` |
-| giá bước xếp lại | 759 ms p50 · 1 139 ms p95 · **$0,337–0,374 / 1.000 câu** (rerank cục bộ R1: 11 147 ms) | `docs/adr/0030-…md:41` |
-| ngưỡng cổng | Q1 **1,01** (tắt) · Q2 **0,90** (bật) · Q4 **0,7** · sàn khớp 0,6 | `src/traffic_law_chatbot/answer/jev.py:105-109` |
-| Q1 quét dev (chặn sớm) | 0,70 → **52/256** · 0,90 → **26/256** · 0,95 → **17/256** ⇒ không ngưỡng nào đạt | ticket 14, bảng "A1" |
-| Q2 sau khi sửa Q3 | A2 **30/30** `di_tat` đúng `id`, 0 id sai; dev **0** lần `di_tat` | ticket 14, mục 09/11 |
-| phạm vi analyzer | cứu **11/256**; chặn thật **18/256 = 7,0 %** (6 BXD/BYT + 12 luật GT, đều có gold trong corpus) | ticket 19 |
-| corpus | 50 văn bản · **32.040** điều khoản · **4.947** quan hệ · **3.190** đoạn (`wc -l` 12/11) · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/*.jsonl` |
-| sản phẩm | **1.073 test** · 55 tệp `.py` / **15.047** dòng | `uv run --extra dev pytest --collect-only -q`; `find src` (12/11) |
-| vé | **83** = 69 `done` + 3 `wontfix` (72 đóng, 86,7 %) + 11 mở | `.scratch/*/issues/*.md` |
-| báo cáo | `main.pdf` **6 trang A4** · 3 hình H1–H3 · font nhúng = Liberation Sans (máy không có Arial) | `pdfinfo`, `pdffonts` (12/11) |
-| dựng sẵn | **30/30** đã duyệt — **nội bộ**, không đưa vào báo cáo/video | `data/prebuilt/answers.jsonl` |
+| RQ1 gold 95 | `b2` .7000/.5362 · `b2s1` .8053/.6587 · `b2s1s3a` .8000/.3797 (R@10/MRR) | `.scratch/p3-retrieval-seam/issues/18-…md:117-128` |
+| RQ1 dev 255 | `b2` R@5 .3725 · `b2s1` .6373 (bảng dev đầy đủ **chỉ ở** `artifacts/p3-ablation/bang.md`, gitignored) | `artifacts/p3-ablation/norerank-*.json` |
+| RQ2 mặc định `rjs3a` | gold R@10 **.8825** so .8000, MRR **.4630** so .3797 (p=0,000); dev .7314 so .7020 (p=0,016); 759 ms, $0,337/1.000 câu | `docs/adr/0030-…md:22-41` |
+| RQ2 hàng RJ (rc10/20/20c/35) | R@10 .4765/.5353/.5471/.5373 · $0,19–0,61/1.000 câu · đo ở `JEV_TIMEOUT_SECONDS=2` | `.scratch/p6-measurement/issues/07-…md:225-232` |
+| RQ2 rc20e (trần **3 s**, = sản phẩm) | R@5 .5039 · R@10 **.5353** · MRR .4626 · degraded 0 — **chưa vào bảng RQ2** | `artifacts/p6-rj/b2rj-rc20e.json` |
+| RQ3 micro (PDF đã nộp) | số đúng .610 → .583, p=0,132; số ngoài chunk .025 → **.000** | `.scratch/p4-answer-product/gold-100/RESULTS.md:26-36` |
+| RQ3 macro (metric chính từ 02/11) | 28 câu có số: .637 → .663, **+2,6 điểm, p=0,169** | `RESULTS.md:198-201`, chương `chuong-rq3.md:130-131` |
+| RQ4 dev 255 | A0 .4667 · A1 .5216 (+.0549) · A2 .4608 · A3 **.6216 (+.1549 [+.1039;+.2118])** · A3b .6059; equal-token Δ−.0039 p=.906; `money_kept` A2 603/607 | `p6-measurement/issues/04-…md:262-286` |
+| RQ4 gold 95 | A3 .7632 **+.0632 [−.0246;+.1421] p=.158**; equal-token +.0018 p=.930; cắt theo tầng: chỉ mô tả | `05-…md:85-152` |
+| ngưỡng cổng | Q1 **1,01** (tắt) · Q2 **0,90** · Q4 **0,7** · sàn khớp **0,6** | `src/traffic_law_chatbot/answer/jev.py:105-109` |
+| corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/*.jsonl` |
+| sản phẩm | **1.075 test** · 55 tệp `.py` / 15.047 dòng | `uv run --extra dev pytest --collect-only -q`; `find src` |
+| vé | **84** = 74 `done` + 3 `wontfix` (77 đóng) + **7 mở** (5 agent, 2 human) | `.scratch/*/issues/*.md` |
+| báo cáo đã nộp | `docs/reports/tien-do-10-11/báo-cáo-đồ-án-chatbot-luật-2026-11-10.pdf`: **6 trang A4**, LiberationSans* nhúng; `main.pdf` **không còn** (đã đổi tên) | `pdfinfo`, `pdffonts` |
 
-Chưa kiểm: ngưỡng chữ ≥ 35 px trên 3 PNG; số trong `nguon-so.md` khớp từng dòng `main.tex`; layout 6 trang có tràn
-bảng/hình không (`pdftoppm` từng trang).
+## 4. Chẩn đoán + bẫy
 
-## 4. Bẫy đã gặp
+### 4.1 Vì sao câu nêu địa chỉ đầy đủ chỉ được **hạng 3** (`p4/17`)
 
-- **`uv run pytest` KHÔNG chạy được** trên cây này: `pytest` nằm trong `optional-dependencies.dev` (`pyproject.toml:16-20`)
-  ⇒ phải `uv run --extra dev pytest …`. Lỗi điển hình: `Failed to spawn: pytest`.
-- **Tài liệu bàn giao tự lạc hậu**: HANDOFF 09/11 khai HEAD = `d0fb5ce` khi đã có 7 commit mới, và khai "font Arial
-  nhúng" trong khi `main.tex:11` đã chuyển sang font **có điều kiện**. Đọc `git log --oneline -10` trước khi tin §0/§3.
-- **`pdfinfo` CreationDate không phải lần biên dịch thật**: PDF hiện tại ghi `10/11 11:58` trong khi `main.tex` được
-  sửa lúc `13:43` cùng ngày, mà nội dung PDF lại có chuỗi của bản `13:43`. Muốn biết PDF cũ hay mới thì so **nội dung**
-  (`pdftotext main.pdf - | grep '<chuỗi mới>'`), đừng so ngày.
-- **`pdffonts` ra Liberation không phải lỗi**: `\IfFontExistsTF{Arial}{…}{Liberation Sans}`; máy Arch này không cài
-  `ttf-ms-fonts` (`fc-list | grep -ci arial` = 0). Muốn ra ArialMT phải cài font, không phải sửa `.tex`.
-- **`1.0` không phải "tắt"**: `decide` so `>=` và **7/256** câu dev có `p` đúng 1,000 ⇒ tắt thật = **1.01**. Đã vào
-  default và có test ghim.
-- **Q1 sai định nghĩa phạm vi, không phải chuyện chỉnh ngưỡng**: nhãn `ngoai_pham_vi` của Jev = "không phải luật giao
-  thông", còn phạm vi sản phẩm = **50 văn bản** (có cả BXD/BYT) ⇒ câu bị chặn vẫn có gold trong corpus. **Đừng bật Q1**.
-- **Miễn Q3 cho `khong_ro` là bẫy**: 2/6 câu đối chứng xấu vẫn đi tắt sang bản dựng sẵn gắn **một** loại xe ⇒ khách đi
-  ô tô nhận mức phạt xe máy. Giữ Q3 chặt, sửa nhãn dữ liệu.
-- **`AddressIndex` cố ý không sinh provision cho câu chỉ nêu số hiệu** ⇒ `turn._co_dia_chi` phải xét thêm mức `van_ban`
-  và `provision_khong_co`, vẫn chặn `ngoai_corpus`/`khong_phan_giai`.
-- **Đổi mặc định Jev ⇒ test/script gọi API thật**: `tests/conftest.py` autouse đặt `JEV_ENABLED=false`;
-  `scripts/eval_answer.py` ghim mẫu số về `b2s1s3a` khi không truyền `--variant`.
-- **Thiếu khoá Jev**: `default_config()` rơi về `none_rerank`; lỗi *cấu hình* của bước RJ bị ném ra ngoài `try`
-  (ADR-0026) nên không được chọn `jev` khi thiếu khoá.
-- **`pkill -f 'uvicorn …'` tự giết shell của mình** (pattern khớp chính lệnh đang chạy). Dùng `pgrep` rồi `kill` theo PID.
-- **Đọc trace thật** (không cần đọc `.env`): `docker exec vn-traffic-law-bot-postgres-1 sh -c 'psql -U "$POSTGRES_USER"
-  -d "$POSTGRES_DB" …'` rồi soi `detail->'jev'->>'nhanh'`, `detail->>'chan_boi'`, `detail->>'variant'`.
-- **Hình báo cáo KHÔNG dùng Excalidraw nữa**: nguồn sống duy nhất là `hinh/nguon/ban-b/*.html` (SVG inline, Arial);
-  `.excalidraw` và 3 HTML bản 08/11 đã xoá 10/11 — lấy lại bằng `git show d0fb5ce:…`, đừng đi tìm trong `nguon/`.
-- **`AGENTS.md` §4 dùng canvas 1600 px, `DESIGN.md` §3 dùng 1280 px** — đừng so trực tiếp hai ngưỡng (`AGENTS.md:105-107`).
-- **Đừng tin số dòng/tệp chép tay**: đếm lại bằng lệnh; đã có lần `AGENTS.md:162` ghi 14.979 dòng trong khi thật là 15.047.
+- `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc` **không có chunk** (chỉ 755/5.948 node `Điểm` có chunk; `Khoản 7` có 1 chunk).
+- `AddressIndex.emit()` **đã** thêm cả Khoản và Điều (`retrieval/address_lookup.py:437-455`) ⇒ S1 **có** đưa chunk
+  `Khoản 7` lên đầu.
+- Nhưng thứ tự bước của `b2s1s3a` là `… → s1 → s3a` (`retriever.py:1454-1456`), và `promote_structural` **luôn chèn
+  vào đầu** danh sách (`retriever.py:283-286`) ⇒ S3a chèn cặp (`238/2026:Điều19.Khoản14`, `168/2024:Điều48.Khoản1.Điểma`)
+  **lên trên** chunk S1 vừa đặt. Hạng 1 hiện tại là chỉ dẫn "Bỏ cụm từ …" (9 chunk loại này trong corpus).
+- Hướng sửa (chưa làm, phải đăng ký + đo lại dev/gold vì **đổi số RQ1**): chèn theo thứ tự bước thay vì luôn chèn đầu.
+- Vế "giấy phép liên vận": không phải lỗi S1 — provision `58/VBHN-BXD#p1:Điều59.Khoản7.Điểmc` có text đúng
+  ("01 ngày làm việc") nhưng `status = bi_sua_doi` ⇒ S3a gắn ghi chú + cổng trả lời từ chối. Thuộc S3a/hiệu lực, để sau.
+
+### 4.2 Nợ tài liệu đã kiểm (chưa sửa)
+
+1. `docs/adr/0020-…md:12` ghi `b2s1 .6378 vs b2 .2677` (số trước khi sửa bộ chấm) — thật: `.6373` / `.3725`.
+2. `docs/adr/0026-…md:31-33` nói bản tự host mặc định `b2s1s3a` không rerank — nay là `rjs3a` (`retriever.py:1483`).
+3. `PLAN.md:10,19` đăng ký trục RQ2 là lưới pool 20/50/100 — trục thật là `--rerank-candidates` 10/20/35.
+4. `PLAN.md:38`: "9 ticket" (P6 có **10**) và "01/02/03/06 xong" (vé 01 vẫn mở).
+5. `PLAN.md:54`: "còn lại ticket 01: bất biến A0 + chạy dev" — đã xong 04/11.
+6. `TODO.md` bảng RQ4 trỏ số **dev** vào `05-…md:85-125` (vùng gold); dev ở `04-…md:262-266`.
+7. `p4-answer-product/issues/15-…md:44-48` nói "addendum ADR-0020 không cần nữa" nhưng ADR-0020 **đã có** addendum 08/11.
+
+### 4.3 Bẫy cũ vẫn đúng
+
+- `uv run pytest` **không chạy** — phải `uv run --extra dev pytest …` (pytest ở `optional-dependencies.dev`).
+- `ruff check` có **1 lỗi có sẵn** `E501` ở `slide-video/scripts/tts.py:1` (không sửa — thư mục khuôn).
+- `JEV_TIMEOUT_SECONDS` mặc định **3 s**, nhưng bảng RQ2 đo ở **2 s** ⇒ trích thẳng bảng cũ là trích cấu hình khác sản phẩm.
+- `GUEST_HOURLY_LIMIT` mặc định **20**, tính thuần theo IP ⇒ demo 150 lượt trong phòng chung wifi sẽ 429 từ lượt 21.
+- Đọc trace thật không cần `.env`: `docker exec <pg> sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" …'`, soi
+  `detail->'model'->>'generator'`, `detail->>'chan_boi'`, `detail->>'variant'`.
+- Nhánh `p6-01-span-aware` đã xoá; code ở `main` — đừng đi tìm nhánh.
 
 ## 5. Tệp quan trọng
 
-- `docs/reports/AGENTS.md` — đặc tả báo cáo + video; số liệu **đã đồng bộ 12/11** (3 hình, 1.073 test, 72/83).
-- `docs/reports/DESIGN.md` — thiết kế video (palette lam, cỡ chữ px, luật nội dung, QA).
-- `docs/reports/tien-do-10-11/` — `main.tex` (nguồn sự thật), `main.pdf` (6 trang), `nguon-so.md` (81 dòng),
-  `hinh/{h1-pipeline,h2-pipeline-rag,h3-tien-do}.png` + `hinh/nguon/ban-b/*.html`.
-- `slide-video/` — khuôn video (Remotion 4.0.541, `Deck.tsx`, `scripts/tts.py`); **không sửa**.
-- `docs/adr/0030-jev-default-on-and-rerank-replacement.md` — Jev mặc định + số đo + ngưỡng chốt.
-- `docs/research/chuong-rq3.md` — chương mẫu để viết RQ1/RQ2/RQ4 (Khối 4).
-- `.scratch/p4-answer-product/issues/{14-jev-decision-gate,19-analyzer-scope-denominator}.md` — đăng ký trước + kết quả.
-- `artifacts/` (gitignored): `p6-jev-default/`, `p4-jev/{q12,q3fix}-sweep.json`, `p4-analyzer/scope.json`.
+- `slide/DESIGN.md` — đặc tả deck (palette, cỡ chữ 32/18–20/13, luật thuật ngữ ML/IR).
+- `slide/tien-do-14-11/` — `build.js` (nguồn deck), `assets/` + `render-hinh.sh` (3 hình, đổi màu + đổi chữ trên bản sao).
+- `docs/reports/tien-do-10-11/` — `main.tex` (nguồn báo cáo), `nguon-so.md` (81 dòng), PDF đã nộp.
+- `docs/adr/0030-…` (Jev mặc định), `0031-…` (phạm vi analyzer = corpus).
+- `.scratch/p3-retrieval-seam/issues/18-…` (RQ1), `p6-measurement/issues/{04,05,07,09}-…` (RQ4, RQ2, 8 nhóm),
+  `p4-answer-product/gold-100/RESULTS.md` (RQ3).
+- `docs/research/chuong-rq3.md` — khuôn viết 3 chương còn lại.
 
 ## 6. Vận hành
 
-- Test: `uv run --extra dev pytest tests/<file>` (bắt buộc `--extra dev`, xem §4). Lint: `uv run --extra dev ruff check`.
-- API thật: `set -a; . ./.env; set +a; uv run uvicorn --factory traffic_law_chatbot.api:create_app --host 127.0.0.1
-  --port 8765`; gọi `POST /api/chat` (SSE); tắt bằng `pgrep -f 'traffic_law_chatbot.api' | xargs -r kill`.
+```bash
+uv run --extra dev pytest tests/<file>          # lint: uv run --extra dev ruff check
+cd slide/tien-do-14-11 && npm ci && node build.js   # -> deck.pptx
+bash /home/tontide1/coding/presentation-intern/.claude/skills/slide-deck/scripts/render.sh "$PWD/deck.pptx"
+python3 /home/tontide1/coding/presentation-intern/.claude/skills/slide-deck/scripts/check-pptx.py deck.pptx
+```
+- API: `set -a; . ./.env; set +a; uv run uvicorn --factory traffic_law_chatbot.api:create_app --host 127.0.0.1 --port 8765`;
+  gọi `POST /api/chat` (SSE); tắt `pgrep -f traffic_law_chatbot.api | xargs -r kill`.
 - Docker đang chạy: `vn-traffic-law-bot-postgres-1`, `vn-traffic-law-bot-qdrant-1`. **Không** `docker compose down -v`.
-- LaTeX: `~/.local/bin/tectonic -X compile main.tex` (0.17.0); font `\IfFontExistsTF{Arial}{…}{Liberation Sans}`.
-- Ảnh: `chromium --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=W,H --screenshot=…`;
-  cắt `magick x.png -trim +repage -border 24`.
-- Video: `npx remotion render <Composition> out/<ten>.mp4 --scale=1.5` (1920×1080 từ 1280×720).
+- LaTeX: `~/.local/bin/tectonic -X compile main.tex`.
 - TTS: `~/coding/VieNeu-TTS/.venv/bin/python scripts/tts.py` (mẫu `slide-video/scripts/tts.py` — đọc, không sửa).
-- `.env`: **không đọc**; cần env thì `set -a; . ./.env; set +a` trong subshell, không in giá trị.
 
-## 7. Chi phí đo (ngày 09/11, chưa phát sinh mới)
+## 7. Chi phí đo (tích luỹ)
 
-Việc A đo quy mô analyzer **$0,0775** (trần $0,30) · đối chứng xấu Q3 **$0,00025** · đo lại 6 câu **$0,00042** ·
-lượt đo lại bằng JSON **$0** ⇒ **≈ $0,078**. Bảng ngưỡng Q1/Q2 (311 lượt, 08/11) tính riêng: $0,0114.
+P6-07 hàng RJ **$0,7012** · analyzer scope $0,0775 + $0,0723 · gold RQ3 **≈$0,1336** · red-team $0,029 · Jev thử 16 lượt
+$0,0084 ⇒ **≈$1,02**. Chưa gồm: diễn tập demo `p5/01` (~$0,3) và lớp 4 red-team (~$0,1).
 
 ## 8. Skill nên gọi
 
-| Việc | Skill |
-|---|---|
-| Giao việc / đọc report từ pane khác | `herdr-orch` |
-| Chốt câu chữ, grill quyết định | `grilling`, `domain-modeling` |
-| Viết/sửa test | `test-audit` |
-| Review diff trước khi commit | `code-review`, `ponytail-review` |
-| Dựng video | `.agents/skills/remotion-best-practices` (đọc, **không sửa**) |
-| Chuyển phiên | `handoff` |
+`herdr-orch` (giao việc giữa pane) · `grilling`/`domain-modeling` (chốt câu chữ, ADR) · `test-audit` (viết test) ·
+`code-review` (trước commit) · `slide-deck` + `pptx` (sửa deck, QA ảnh) · `remotion-best-practices` (video) ·
+`handoff` (chuyển phiên).
 
 ## 9. Quyết định đã chốt
 
-| # | ngày | Quyết định | Nội dung |
-|---|---|---|---|
-| 1 | 08/11 | Jev mặc định **bật** | Bước xếp lại `rjs3a` + cổng đầu lượt (ADR-0030). Căn cứ: gold R@10 0,8825 vs 0,8000, p=0,000 |
-| 2 | 08/11 | Cách nói: **thêm** bước xếp lại | Sản phẩm chưa từng chạy rerank; không nói "thay rerank" |
-| 3 | 09/11 | **Q1 tắt, Q2 bật** | Q1 = 1,01; Q2 = 0,90 sau khi sửa Q3 (A2 30/30, dev 0) — ghi vào **default của code** |
-| 4 | 09/11 | Q4 = **0,7** | 27/31 chặn đúng, 1 chặn nhầm `d6`, dev 0/256 |
-| 5 | 09/11 | Sửa `_co_dia_chi` dù chỉ cứu ~1,2 % dev | Đó là hợp đồng ADR-0004; lỗi phạm vi thật nằm ở câu hỏi định nghĩa của analyzer |
-| 6 | 09/11 | Báo cáo/video: **ngôn ngữ tự nhiên** | Không ADR/PLAN/ticket/`path:line` trong PDF và lời bình; nguồn số ở `nguon-so.md` |
-| 7 | 09/11 | Hình: **ít chữ, chữ to** | ≤ 60 từ/hình, chữ ≥ 35 px/1600, caption một dòng, không footnote/ghi chú dưới hình |
-| 8 | 09/11 | Video: chữ trên cảnh **≤ 12 từ** | cảnh ≤ 40 s, cỡ chữ ≥ 64/40/28 px, không quay giao diện |
-| 9 | 10/11 | **Chốt 3 hình** (H1–H3), không dựng H4 | Đặc tả `docs/reports/AGENTS.md` sửa theo (§4 "Ba hình"); báo cáo dùng đúng 3 hình (`main.tex:54,70,248`) |
+| # | ngày | Quyết định |
+|---|---|---|
+| 1 | 08/11 | Jev bật **mặc định** (`rjs3a` + cổng), ADR-0030 |
+| 2 | 09/11 | **Q1 tắt (1,01) / Q2 bật (0,90) / Q4 = 0,7** — vào default code |
+| 3 | 09/11 | Báo cáo/video: ngôn ngữ tự nhiên; **deck**: thuật ngữ ML/IR **giữ tiếng Anh** (13/11) |
+| 4 | 10/11 | Chốt **3 hình** H1–H3, không dựng H4 |
+| 5 | 11/11 | Phạm vi analyzer = **corpus 50 văn bản** (ADR-0031); tiêu chí đạt chốt hậu nghiệm |
+| 6 | 13/11 | Deck: ít chữ, chữ to (32/18–20/13), ≤ 4 bullet; mốc **14/11**; thư mục `slide/tien-do-14-11/` |
 
 ## 10. Còn chờ chủ dự án
 
-- **Video**: dựng ngay phiên này hay đổi hạn (hạn cũ 10/11 đã trượt; freeze 20/11 còn 8 ngày) — chặn K0-5.
-- **`slide/DESIGN.md`** chưa track: giữ (đưa vào commit) hay xoá.
-- `P5-01` (nguồn LLM cho bản public + hạn mức demo) · dọn `reference/` (257 MB, 397 tệp đang được git track).
-- (nhỏ) Có thêm câu "nón bảo hiểm" vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
+- **`p4/17`**: chuẩn đạt của ô cuối — "target trong top-10 + trích đúng" (tick, đóng vé) **hay** "hạng 1" (mở việc sửa
+  thứ tự khối cấu trúc, phải đo lại RQ1 và nên làm sau freeze). Xác nhận câu gợi ý "giấy phép liên vận" đã bỏ khỏi
+  trang chủ; quyết câu 21–22 `devset-v1-colloquial.jsonl` (viết lại hay để).
+- **`p5/01`** (chặn cổng P5): đo 10 lượt/model → chốt `LLM_MODEL` + `LLM_FALLBACK_MODELS` (≥1 provider khác) →
+  `curl ifconfig.me` từ 2 máy → đặt `GUEST_HOURLY_LIMIT` (150 lượt ⇒ 200) và `DAILY_BUDGET_USD` (≈ 150 × $/lượt × 2–3) →
+  kiểm fallback bằng slug sai → diễn tập 150 lượt. Tổng < $0,3.
+- **Prebuilt vs dev set**: câu "Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?" đang là **câu dev** (gold
+  `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`, `devset-v1-bo-sung.jsonl`) — không được vừa đo vừa làm câu dựng sẵn (ADR-0009).
+- Câu **"nón bảo hiểm"** vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
+- Xoá `reference/` (257 MB, 397 tệp đang track) trước khi public repo.
+- **K0-5 video** và hạn nộp.
