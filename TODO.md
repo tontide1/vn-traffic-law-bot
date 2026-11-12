@@ -52,7 +52,7 @@ Vị trí: `docs/reports/tien-do-10-11/`.
 - [ ] **K0-7** Sửa lỗi câu trong `main.tex` (phát hiện 12/11): `:36-37` câu cụt — "Phạm vi là 50 văn bản … thư viện pháp
       luật. **quan trọng ngang phần trả lời.**" (mất chủ ngữ); §3 Lớp 1 và §5 lẫn tiếng Anh giữa câu (`benchmark`,
       `rag`, `user`, `feedback`); §3 còn "Dùng để tìm phân tích hệ thống"; §5 "Ba việc còn lại" nhưng liệt kê **4** mục.
-- [x] **K0-8** Deck slide báo cáo tiến độ: **14 slide 16:9** dựng bằng pptxgenjs ở `slide-tien-do-10-11/`, đặc tả
+- [x] **K0-8** Deck slide báo cáo tiến độ: **14 slide 16:9** dựng bằng pptxgenjs ở `slide/tien-do-10-11/`, đặc tả
       `slide/DESIGN.md`; hình H1–H3 đổi sang palette lam. **12/11** — `check-pptx.py` PASSED, `pdfinfo` 14 trang;
       artifact (`deck.pptx`, `deck.pdf`, `render/`) bị gitignore, tái tạo bằng `node build.js` + `render.sh`.
 
@@ -103,8 +103,7 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
       **18/256 → 6/256 (2,3 %)**, 40/40 câu ngoài corpus vẫn bị chặn, $0,0723/$0,25. 6 ca còn lại đều ở `devset-v1-llm`,
       không tiền ngữ (dị tật dev set, không phải lỗi cổng). Tiêu chí đạt chốt **hậu nghiệm** 11/11 (4 tiêu chí, đều đạt);
       **không** trích "giảm chặn nhầm trên câu thật" — 179 câu ngoài `-llm`/`-llm-ref` có chặn thật 0 → 0. **11/11**
-- [ ] **`slide/DESIGN.md` chưa track** (tạo 12/11 15:14, tiêu đề "Thiết kế slide", khác `docs/reports/DESIGN.md`):
-      giữ (đưa vào commit) hay xoá — chủ dự án.
+- [x] **`slide/DESIGN.md`** — chủ dự án chốt **giữ**, đã track; gom deck vào `slide/` (`deck-html/` + `tien-do-10-11/`).
 - [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
 - [ ] **P5-01** nguồn LLM cho bản public + hạn mức buổi demo — `ready-for-human`.
 - [ ] (nhỏ) Quyết định có thêm câu "nón bảo hiểm" vào dev set hay không (`b2s3b` đo lại 07/11: no-op).

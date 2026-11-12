@@ -4,7 +4,7 @@
 # Chạy: bash render-hinh.sh   (từ thư mục này)
 set -euo pipefail
 
-src=../docs/reports/tien-do-10-11/hinh/nguon/ban-b
+src=../../docs/reports/tien-do-10-11/hinh/nguon/ban-b
 out=assets/nguon
 mkdir -p "$out"
 
