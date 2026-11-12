@@ -8,7 +8,7 @@ Danh sách **thứ tự thực hiện**. Nguồn chuẩn vẫn là `PLAN.md`, `d
 **Quy ước (từ `AGENTS.md` + `PLAN.md`):** đăng ký trước phải **commit trước** lượt đo; số chạy trên **Arch**; không chạy hai
 job GPU cùng lúc; `.env` không đọc (dùng `set -a; . ./.env; set +a` rồi in masked); không sửa sau khi có số.
 
-Trạng thái RQ (cập nhật 09/11/2026, khuya):
+Trạng thái RQ (cập nhật 12/11/2026):
 
 | RQ | Số đo | Chương | Thiếu |
 |---|---|---|---|
@@ -34,18 +34,28 @@ Vị trí: `docs/reports/tien-do-10-11/`.
       nguồn HTML+SVG ở `hinh/nguon/ban-b/` (Arial, canvas 1600). **10/11, chốt bản B, xoá bản A và C**
 - [x] **K0-3** `main.tex` + `nguon-so.md` (81 dòng, mỗi số một dòng `giá trị — path:line`); RQ2 có hàng "Cấu hình đang
       dùng 0,7314"; không ADR/PLAN/ticket/`path:line` trong PDF (đã grep). **09/11, `d0fb5ce`**
-- [x] **K0-4** `tectonic -X compile main.tex`; `pdfinfo` = **6 trang**. **09/11, `d0fb5ce`**
-      *(lần soát 09/11 23:15 chỉ kiểm số trang — font Arial nhúng và `pdftoppm` soi tràn bảng chưa kiểm lại.)*
+- [x] **K0-4** `tectonic -X compile main.tex`; `pdfinfo` = **6 trang**. **09/11, `d0fb5ce`** — soát lại **12/11**: 6 trang
+      A4, PDF khớp `main.tex` mới nhất (`pdftotext` có `Giảng viên hướng dẫn` + `1. Giới thiệu`, chỉ xuất hiện từ
+      `c0f4ade`), font nhúng = **Liberation Sans**.
+      *Tiêu chí cũ "font Arial nhúng" **hết đúng**: `main.tex:11` dùng `\IfFontExistsTF{Arial}{…}{Liberation Sans}`
+      và máy Arch này không có Arial (`fc-list | grep -ci arial` = 0) — xem `docs/reports/AGENTS.md` §3.*
+      *Còn chưa kiểm: `pdftoppm` từng trang xem có tràn bảng/hình; ngưỡng chữ ≥ 35 px trên 3 PNG.*
 - [ ] **K0-5** **Video 5–6 phút**: dựng `video-tien-do-10-11/` (Remotion, bê cấu trúc `slide-video/` — composition
       `Report` 1280×720 + `scripts/tts.py`, **không sửa** thư mục đó), 5 mục theo §5, chữ trên cảnh ≤ 12 từ, cảnh ≤ 40 s,
       có cảnh đính chính P3-18 ≤ 25 s.
-- [ ] **K0-6** Chốt **3 hay 4 hình** rồi sửa đặc tả đang tự mâu thuẫn: `AGENTS.md:86` ("Bốn hình"), `:63` ("4 hình PNG"),
-      `:198` (checklist đòi H1–H4) vs bảng `:112-114` chỉ còn 3 hình và báo cáo dùng 3 (`main.tex:56,70,251`);
-      §3 `:68-71` và §5 `:129-130` còn chia H2/H3/H4 theo cách cũ. Cùng lúc sửa số lệch: `:129` "1.068 test"
-      → 1.073; `:162` "14.979 dòng" → **15.047**; `:71,130` "71/82 đầu việc" → **72/83**.
+- [x] **K0-6** Chốt **3 hình** (H1–H3), bỏ H4; sửa đặc tả tự mâu thuẫn + số lệch. **10/11, `8eadc47`** — kiểm lại 12/11:
+      `AGENTS.md` không còn "Bốn hình"/`H4`; `:77` "3 hình PNG", `:180` "1.073 test … 15.047 dòng", `:43,85,148`
+      "72/83", `:220` checklist "Đủ **3 hình** H1–H3".
+- [ ] **K0-7** Sửa lỗi câu trong `main.tex` (phát hiện 12/11): `:36-37` câu cụt — "Phạm vi là 50 văn bản … thư viện pháp
+      luật. **quan trọng ngang phần trả lời.**" (mất chủ ngữ); §3 Lớp 1 và §5 lẫn tiếng Anh giữa câu (`benchmark`,
+      `rag`, `user`, `feedback`); §3 còn "Dùng để tìm phân tích hệ thống"; §5 "Ba việc còn lại" nhưng liệt kê **4** mục.
+- [x] **K0-8** Deck slide báo cáo tiến độ: **14 slide 16:9** dựng bằng pptxgenjs ở `slide-tien-do-10-11/`, đặc tả
+      `slide/DESIGN.md`; hình H1–H3 đổi sang palette lam. **12/11** — `check-pptx.py` PASSED, `pdfinfo` 14 trang;
+      artifact (`deck.pptx`, `deck.pdf`, `render/`) bị gitignore, tái tạo bằng `node build.js` + `render.sh`.
 
-**Điều kiện xong:** `main.pdf` đúng 6 trang font Arial nhúng + hình đúng ngưỡng (± H4 nếu K0-6 chọn (b)) + video 5–6 phút
-1920×1080, không cảnh nào quay giao diện, không có `ADR`/`PLAN`/ticket trong PDF và lời bình.
+**Điều kiện xong:** `main.pdf` đúng 6 trang, font nhúng đúng nhánh `\IfFontExistsTF` (Arial nếu máy có, không thì
+Liberation Sans) + **3 hình** đúng ngưỡng + video 5–6 phút 1920×1080, không cảnh nào quay giao diện, không có
+`ADR`/`PLAN`/ticket trong PDF và lời bình.
 
 ## Khối 1–3, 5 — đã xong (giữ để tra commit)
 
@@ -65,6 +75,7 @@ Vị trí: `docs/reports/tien-do-10-11/`.
 | **Lỗi phạm vi analyzer**: đo $0,0775 + sửa `_co_dia_chi` | 09/11, cứu 11/256, chặn thật 21 → 18/256 | `d9f24d7`, `4b2d27f`, `76e01cf`, `c44e240` |
 | **Ngưỡng vào default của code** (`intent=1.01`, `match=0.9`) | 09/11 | `d0fb5ce`; `src/traffic_law_chatbot/answer/jev.py:105-109` |
 | **Báo cáo 10/11** (`main.tex`, 3 hình, `nguon-so.md`) | 09/11, `pdfinfo` 6 trang | `d0fb5ce` |
+| **Báo cáo 10/11 bản B**: bộ hình HTML+SVG, chốt 3 hình, chữ theo giọng chủ dự án, font có điều kiện | 10/11 | `045eac7`, `10fe068`, `309c880`, `8eadc47`, `481272f`, `c0f4ade` |
 
 ## Khối 4 — Chương RQ1 / RQ2 / RQ4 (sau freeze, không thuộc định nghĩa xong RQ)
 
@@ -87,11 +98,15 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 - [ ] **Lỗi phạm vi analyzer, phần còn lại** — **18/256 (7,0 %)** bị cổng analyzer chặn trước truy hồi; 14/18 không có
       tiền ngữ (dị tật `devset-v1-llm`), 4 ca chỉ nêu Điều/Khoản. Đóng hẳn phải **đổi câu hỏi định nghĩa** của analyzer
       ("câu này có nằm trong 50 văn bản của corpus không") + **đăng ký lượt đo mới** (ticket 19, mục "Khuyến nghị").
+- [ ] **`slide/DESIGN.md` chưa track** (tạo 12/11 15:14, tiêu đề "Thiết kế slide", khác `docs/reports/DESIGN.md`):
+      giữ (đưa vào commit) hay xoá — chủ dự án.
 - [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
 - [ ] **P5-01** nguồn LLM cho bản public + hạn mức buổi demo — `ready-for-human`.
 - [ ] (nhỏ) Quyết định có thêm câu "nón bảo hiểm" vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
 
 ## Đã chốt (mới nhất ở trên)
+
+**10/11/2026** — **chốt 3 hình** (H1–H3), không dựng H4; PDF không phải nguồn sự thật, `main.tex` là nguồn sống.
 
 **09/11/2026** — 8 quyết định, ghi đủ ở `HANDOFF.md` §9: Jev bật mặc định; nói "thêm bước xếp lại" chứ không "thay
 rerank"; **Q1 tắt (1,01) / Q2 bật (0,90) — đưa vào default của code**; Q4 = 0,7; sửa `_co_dia_chi` nhận mức văn bản
