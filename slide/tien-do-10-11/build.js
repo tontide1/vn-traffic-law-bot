@@ -495,11 +495,11 @@ function band(s, text, y, h = 0.72, o = {}) {
 
 // 14. Tiến độ + việc còn lại
 {
-  const s = content("Tiến độ · Việc còn lại", "72 trong 83 đầu việc đã đóng, còn deploy và đóng gói");
+  const s = content("Tiến độ · Việc còn lại", "77 trong 84 đầu việc đã đóng, còn deploy và đóng gói");
   img(s, "h3-tien-do.png", MX, 1.7, 8.0, 976 / 1600); // h = 4.88
   const x = MX + 8.0 + 0.3;
   const w = W - MX - x;
-  kpi(s, x, 1.7, w, "72/83", "đầu việc đã đóng", { vs: 40, vh: 0.72 });
+  kpi(s, x, 1.7, w, "77/84", "đầu việc đã đóng", { vs: 40, vh: 0.72 });
   rule(s, x, 2.72, w, HEX.hair, 1);
   bullets(s, [
     "UIT-DSC 2026 tháng 9: 0,9440 trên bộ câu công khai, hạng 8.",
@@ -508,10 +508,10 @@ function band(s, text, y, h = 0.72, o = {}) {
   ], x, 2.88, w, 2.6, { fontSize: 14, spaceAfter: 14 });
   txt(s, "Không việc nào còn lại đòi đo lại số đã công bố.", x, 5.66, w, 0.62, { fontSize: 13.5, color: HEX.muted });
   s.addNotes(
-    "Tính đến 10/11 em đã đóng 72 trong 83 đầu việc: phần lớn là pipeline truy hồi, bộ đo, bốn câu hỏi nghiên cứu và sản phẩm. "
+    "Tính đến 13/11 em đã đóng 77 trong 84 đầu việc: phần lớn là pipeline truy hồi, bộ đo, bốn câu hỏi nghiên cứu và sản phẩm. "
     + "Benchmark pipeline truy hồi đã chạy qua cuộc thi UIT-DSC 2026: tháng 9 đạt 0,9440 trên bộ câu công khai, hạng 8. "
     + "Đóng băng tính năng 20/11, ba chương RQ1, RQ2, RQ4 viết sau đó; việc còn lại là chốt kiến trúc và giao diện, trang quản trị cho admin cùng tính năng đặt lịch hẹn luật sư, deploy và đóng gói. "
-    + "Nguồn: main.tex:235-268; 72/83 theo nguon-so.md §Tiến độ (83 đầu việc = 69 done + 3 wontfix + 11 mở); mốc 20/11 theo PLAN.md:3.",
+    + "Nguồn: nguon-so.md §Tiến độ — 13/11: 84 đầu việc = 74 done + 3 wontfix + 7 mở; bản nộp 10/11 là 72/83. Mốc 20/11 theo PLAN.md:3.",
   );
 }
 

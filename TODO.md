@@ -8,7 +8,7 @@ Danh sách **thứ tự thực hiện**. Nguồn chuẩn vẫn là `PLAN.md`, `d
 **Quy ước (từ `AGENTS.md` + `PLAN.md`):** đăng ký trước phải **commit trước** lượt đo; số chạy trên **Arch**; không chạy hai
 job GPU cùng lúc; `.env` không đọc (dùng `set -a; . ./.env; set +a` rồi in masked); không sửa sau khi có số.
 
-Trạng thái RQ (cập nhật 12/11/2026):
+Trạng thái RQ (cập nhật 13/11/2026):
 
 | RQ | Số đo | Chương | Thiếu |
 |---|---|---|---|
@@ -47,14 +47,15 @@ Vị trí: `docs/reports/tien-do-10-11/`.
       có cảnh đính chính P3-18 ≤ 25 s.
       *10/11: chủ dự án hoãn tới khi xong project; 12/11 soát lại — vẫn chưa có `video-tien-do-10-11/`, `HANDOFF.md` xếp là **đường găng**.*
 - [x] **K0-6** Chốt **3 hình** (H1–H3), bỏ H4; sửa đặc tả tự mâu thuẫn + số lệch. **10/11, `8eadc47`** — kiểm lại 12/11:
-      `AGENTS.md` không còn "Bốn hình"/`H4`; `:77` "3 hình PNG", `:180` "1.073 test … 15.047 dòng", `:43,85,148`
-      "72/83", `:220` checklist "Đủ **3 hình** H1–H3".
+      `AGENTS.md` không còn "Bốn hình"/`H4`; `:77` "3 hình PNG", `:181` "1.075 test … 15.047 dòng" (bản nộp 10/11 ghi
+      1.073), `:149,183` "72/83" (mốc bản nộp), `:221` checklist "Đủ **3 hình** H1–H3".
 - [ ] **K0-7** Sửa lỗi câu trong `main.tex` (phát hiện 12/11): `:36-37` câu cụt — "Phạm vi là 50 văn bản … thư viện pháp
       luật. **quan trọng ngang phần trả lời.**" (mất chủ ngữ); §3 Lớp 1 và §5 lẫn tiếng Anh giữa câu (`benchmark`,
       `rag`, `user`, `feedback`); §3 còn "Dùng để tìm phân tích hệ thống"; §5 "Ba việc còn lại" nhưng liệt kê **4** mục.
 - [x] **K0-8** Deck slide báo cáo tiến độ: **14 slide 16:9** dựng bằng pptxgenjs ở `slide/tien-do-10-11/`, đặc tả
-      `slide/DESIGN.md`; hình H1–H3 đổi sang palette lam. **12/11** — `check-pptx.py` PASSED, `pdfinfo` 14 trang;
-      artifact (`deck.pptx`, `deck.pdf`, `render/`) bị gitignore, tái tạo bằng `node build.js` + `render.sh`.
+      `slide/DESIGN.md`; hình H1–H3 đổi sang palette lam. **12/11** — `check-pptx.py` PASSED; artifact (`deck.pptx`,
+      `deck.pdf`, `render/`) bị gitignore ⇒ tái tạo bằng `node build.js` + `render.sh` rồi mới kiểm `pdfinfo` 14 trang.
+      **13/11**: số tiến độ trên deck cập nhật **77/84** (bản đã nộp giữ 72/83).
 
 **Điều kiện xong:** `main.pdf` đúng 6 trang, font nhúng đúng nhánh `\IfFontExistsTF` (Arial nếu máy có, không thì
 Liberation Sans) + **3 hình** đúng ngưỡng + video 5–6 phút 1920×1080, không cảnh nào quay giao diện, không có
