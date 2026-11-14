@@ -12,8 +12,12 @@ Mọi model đi thẳng OpenRouter (`https://openrouter.ai/api/v1`) bằng httpx
 trung gian (ADR-0028). Ghim nhà cung cấp chỉ dùng cho lượt đo RQ (harness truyền
 `pin_providers`), sản phẩm để OpenRouter tự chọn.
 
-Env (chỉ đọc `os.environ`, không tự đọc `.env`): `OPENROUTER_API_KEY`, `LLM_MODEL` (khi
-`model` để trống), `LLM_BASE_URL` (mặc định endpoint OpenRouter), `LLM_<VAI>_EFFORT`
+Khoá OpenRouter **không** đọc trực tiếp ở đây: đi qua
+`api.settings.resolve_openrouter_key()` (DB thắng env, đổi từ trang admin không cần
+restart — vé p8/03).
+
+Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL` (khi `model` để trống),
+`LLM_BASE_URL` (mặc định endpoint OpenRouter), `LLM_<VAI>_EFFORT`
 (`reasoning.effort`, để trống = không gửi), `APP_PROFILE` + `LLM_RESPONSE_CACHE_TTL`
 (bộ đệm phản hồi OpenRouter, chỉ bật ở profile `demo`).
 """
@@ -29,6 +33,7 @@ from dataclasses import dataclass
 import httpx
 
 from traffic_law_chatbot.answer import prompts
+from traffic_law_chatbot.api import settings
 
 __all__ = [
     "Completion",
@@ -84,11 +89,18 @@ class LLMHTTPError(RuntimeError):
         self.status_code = status_code
 
 
-async def chat_completion(*, base_url: str | None = None, **payload) -> dict:
-    """`POST /chat/completions` của OpenRouter; trả JSON dạng OpenAI."""
+async def chat_completion(
+    *, base_url: str | None = None, api_key: str | None = None, **payload
+) -> dict:
+    """`POST /chat/completions` của OpenRouter; trả JSON dạng OpenAI.
+
+    `api_key` để trống thì hỏi `api.settings` (PG thắng env, vé p8/03). Khoá đi qua
+    tham số, không gán vào `os.environ`.
+    """
     base = (base_url or os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+    key = api_key if api_key is not None else settings.resolve_openrouter_key()
     headers = {
-        "Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', '')}",
+        "Authorization": f"Bearer {key or ''}",
         **response_cache_headers(),
     }
     async with httpx.AsyncClient(timeout=_HTTP_TIMEOUT) as http:

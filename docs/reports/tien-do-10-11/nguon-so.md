@@ -51,9 +51,10 @@ báo cáo, sửa ở đây trước rồi mới sửa `main.tex`.
 
 ## Tiến độ (mục 5) và kỹ thuật (mục 3)
 
-- 83 đầu việc = 69 `done` + 3 `wontfix` + 11 mở — `ls .scratch/*/issues/*.md | wc -l` và
-  `grep -lE '^\*\*Status:\*\* ?done' .scratch/*/issues/*.md | wc -l`.
-- 1.073 test thu thập được — `uv run pytest --collect-only -q` (09/11/2026).
+- **Bản nộp 10/11:** 83 đầu việc = 69 `done` + 3 `wontfix` + 11 mở ⇒ **72/83 đóng** — `ls .scratch/*/issues/*.md | wc -l` và
+  `grep -lE '^\*\*Status:\*\* ?(done|wontfix)' .scratch/*/issues/*.md | wc -l`.
+- **Hiện tại 13/11:** 84 = 74 `done` + 3 `wontfix` (77 đóng) + 7 mở (5 `ready-for-agent`, 2 `ready-for-human`) ⇒ **77/84**.
+- **Bản nộp 10/11:** 1.073 test. **Hiện tại 13/11:** **1.075** test — `uv run --extra dev pytest --collect-only -q`.
 - 760 ms mỗi lượt, $0,37/1.000 câu, 20 ứng viên — `docs/adr/0030-jev-default-on-and-rerank-replacement.md:25`.
 - Hạ cấp 0/255 và 0/95 — cùng ADR.
 - Baseline cuộc thi UIT-DSC 2026: Recall 0,9440 public, hạng 8 — `docs/reports/weekly-2026-10-10/weekly-2026-10-10.md:119`.

@@ -21,6 +21,7 @@ from test_api_sse import (
     _setup_fake_llm,
 )
 from test_db_corpus import _connect
+from traffic_law_chatbot.api import auth
 from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.db import migrate
 from traffic_law_chatbot.retrieval.retriever import Retriever
@@ -199,3 +200,94 @@ def test_seed_admin_tao_admin_dang_nhap_duoc(conn, retriever, monkeypatch):
         with conn.cursor() as cur:
             cur.execute("DELETE FROM accounts WHERE email = %s", (email,))
         conn.commit()
+
+
+def test_gioi_han_dang_ky_theo_ip(conn, retriever, monkeypatch):
+    """ADR-0008 addendum mục 3: 20 tài khoản/giờ/IP; lượt 21 bị 429, IP khác vẫn 201."""
+    monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
+
+    async def scenario(c: httpx.AsyncClient):
+        ip = {"CF-Connecting-IP": "10.20.0.1"}
+        for _ in range(20):
+            r = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+            assert r.status_code == 201
+
+        blocked = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+        assert blocked.status_code == 429
+        assert "đăng ký" in blocked.json()["detail"]
+
+        other_ip = await c.post(
+            "/api/auth/register",
+            json=_creds(_email()),
+            headers={"CF-Connecting-IP": "10.20.0.2"},
+        )
+        assert other_ip.status_code == 201
+
+    _run(conn, retriever, scenario)
+
+
+def test_override_han_muc_dang_ky_tu_env(conn, retriever, monkeypatch):
+    """`REGISTER_HOURLY_LIMIT` chặn đúng ở lượt thứ 3, không phải ở ngưỡng mặc định."""
+    monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
+    monkeypatch.setenv("REGISTER_HOURLY_LIMIT", "2")
+
+    async def scenario(c: httpx.AsyncClient):
+        ip = {"CF-Connecting-IP": "10.40.0.1"}
+        for _ in range(2):
+            r = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+            assert r.status_code == 201
+
+        blocked = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+        assert blocked.status_code == 429
+
+    _run(conn, retriever, scenario)
+
+
+@pytest.mark.parametrize("raw", [None, "abc", "0", "-1", "", "2.5", " "])
+def test_han_muc_dang_ky_ve_mac_dinh_khi_env_thieu_hoac_hong(monkeypatch, raw):
+    """Thiếu biến, giá trị hỏng hoặc <= 0 đều rơi về 20 — đặt 0 không khoá đăng ký."""
+    if raw is None:
+        monkeypatch.delenv("REGISTER_HOURLY_LIMIT", raising=False)
+    else:
+        monkeypatch.setenv("REGISTER_HOURLY_LIMIT", raw)
+    assert auth.REGISTER_LIMIT == 20
+    assert auth.register_limit() == 20
+
+def test_gioi_han_dang_nhap_theo_ip_khong_khoa_vinh_vien(conn, retriever, monkeypatch):
+    """ADR-0008: 10 lượt/phút/IP; hết cửa sổ thì mật khẩu đúng vào lại được."""
+    monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
+    email = _email()
+    now = [1_000.0]
+    monkeypatch.setattr(auth, "_clock", lambda: now[0])
+    auth.reset_rate_limits()  # dựng bộ đếm bằng đồng hồ giả ở trên
+
+    async def scenario(c: httpx.AsyncClient):
+        ip = {"CF-Connecting-IP": "10.30.0.1"}
+        await c.post("/api/auth/register", json=_creds(email), headers=ip)
+        await c.post("/api/auth/logout")
+
+        for _ in range(auth.LOGIN_LIMIT):
+            wrong = await c.post(
+                "/api/auth/login",
+                json={"email": email, "password": "sai-mat-khau"},
+                headers=ip,
+            )
+            assert wrong.status_code == 401
+
+        # Trong cửa sổ: chặn cả lượt mật khẩu đúng (chặn theo IP, không theo tài khoản).
+        blocked = await c.post("/api/auth/login", json=_creds(email), headers=ip)
+        assert blocked.status_code == 429
+        assert "đăng nhập" in blocked.json()["detail"]
+
+        other_ip = await c.post(
+            "/api/auth/login",
+            json=_creds(email),
+            headers={"CF-Connecting-IP": "10.30.0.2"},
+        )
+        assert other_ip.status_code == 200
+
+        now[0] += auth.LOGIN_WINDOW_SECONDS + 1
+        again = await c.post("/api/auth/login", json=_creds(email), headers=ip)
+        assert again.status_code == 200
+
+    _run(conn, retriever, scenario)

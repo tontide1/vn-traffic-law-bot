@@ -40,7 +40,7 @@ Người nhận là giảng viên, **không đọc code**. Họ cần quá trìn
 
 - Tiếng Việt, câu ngắn. Không emoji, không từ hoa mỹ, không sáo ngữ, không câu đệm.
 - **Số đứng cạnh nghĩa, cùng một dòng**: `R@10 0,4667` · `p50 904,3 ms` · `$0,37/1.000 câu` ·
-  `72/83 đầu việc`. Không viết "đạt 0,4667" rồi giải nghĩa ở câu sau.
+  `77/84 đầu việc`. Không viết "đạt 0,4667" rồi giải nghĩa ở câu sau.
 - **Không** đưa ngôn ngữ nội bộ vào PDF, hình, lời bình: không `ADR`, `PLAN`, ticket, mã việc, tên nhánh,
   tên biến, `path:line`. Nguồn số để ở `nguon-so.md` (§6) — tệp nội bộ, không in vào PDF, không đọc trong video.
 - **Không footnote, không ghi chú dưới hình, không câu "chú thích" ở chân slide.** Điều gì người đọc phải
@@ -83,7 +83,7 @@ Vị trí: `docs/reports/tien-do-10-11/main.tex` + `hinh/` (3 hình PNG) + `nguo
 | 2 | 0,5 | **Dữ liệu**: H1 + 3–4 dòng (50 văn bản, 28 đánh chỉ mục, 32.040 điều khoản, 4.947 quan hệ, 3.190 đoạn) |
 | 3 | 1,75 | **Kiến trúc đang chạy**: H2 (pipeline RAG hai chặng, 2 ngưỡng chặn) + 5–6 dòng về cổng quyết định Jev và bước kiểm tra trích dẫn tất định |
 | 4 | 2,0 | **Bốn RQ**, mỗi RQ 0,5 trang: câu hỏi → nó quyết định gì trong sản phẩm → **một bảng** → kết luận + chỗ **chưa kết luận được** |
-| 5 | 0,5 | **Tiến độ**: H3 + 2 dòng (72/83 đầu việc đã đóng; 20/11 đóng băng tính năng) |
+| 5 | 0,5 | **Tiến độ**: H3 + 4 gạch đầu dòng (benchmark UIT-DSC 0,9440; kiểm chứng độc lập 08/11; ba mốc; việc còn lại) + 20/11 đóng băng tính năng. **Không** ghi số vé trong PDF — số vé tra ở `nguon-so.md` §Tiến độ kèm mốc ngày |
 | 6 | 0,5 | **Việc còn lại & rủi ro**: ba chương RQ1/RQ2/RQ4 viết sau đóng băng · bản deploy **chưa có** · việc chờ chủ dự án |
 
 Khuôn chữ: `fontspec` + **Arial**, máy không có Arial thì **Liberation Sans** (metric-compatible với Arial, có sẵn
@@ -145,8 +145,8 @@ Cảnh video rộng 1280 px nên tệp PNG 1600 px bị co ×0,8 ⇒ 35 × 0,8 =
 | 1 | **Tổng quan đồ án** | 0:00–0:45 | Bài toán (tra luật giao thông khó: số hiệu sửa đổi liên tục, một quy định rải nhiều văn bản, câu đời thường không khớp từ ngữ luật) → sản phẩm (chatbot trả lời **kèm trích dẫn nguyên văn điều khoản**) → mục tiêu bốn RQ |
 | 2 | **Quá trình làm đồ án** | 0:45–1:55 | Mốc ở §7, mỗi mốc một dòng trên hình: 14–22/09 baseline cuộc thi → 05–07/10 P0 → 06–12/10 P1 corpus → 09–15/10 P2 → 13–20/10 P3 (chốt mặc định) → 31/10 gold một lượt → 01–07/11 P6 → 08/11 kiểm chứng độc lập → 20/11 freeze |
 | 3 | **Bốn RQ** | 1:55–4:25 | Mỗi RQ ~35 s: câu hỏi → quyết định gì → **1 số chính + 1 hạn chế**. RQ1 nói giá của S3a (MRR 0,3797 so 0,5362, p=0,004); RQ2 nói Jev là bước xếp lại mặc định (R@10 0,8825 so 0,8000 trên 95 câu gold, p=0,000); RQ3 nói **chưa kết luận được**; RQ4 nói **equal-token Δ≈0** |
-| 4 | **Kiến trúc đang chạy** | 4:25–5:15 | H2 (pipeline RAG hai chặng, 2 ngưỡng). Nói rõ: FastAPI + React, PostgreSQL 16.15 (8 bảng), Qdrant 1.19.2 (3.190 điểm), BM25 tự viết, embedding 1024 chiều, LLM qua API, Jev **đang bật: bước xếp lại mặc định + cổng quyết định**, 1.073 test. **Không** quay giao diện, **không** nói deploy |
-| 5 | **Tiến độ so với kế hoạch** | 5:15–6:00 | H3: 4/4 RQ có số · 1/4 chương · 72/83 đầu việc đã đóng · ba chương RQ1/RQ2/RQ4 viết sau đóng băng · việc chờ chủ dự án (nguồn LLM cho bản public, dọn `reference/` 257 MB đang được git theo dõi) |
+| 4 | **Kiến trúc đang chạy** | 4:25–5:15 | H2 (pipeline RAG hai chặng, 2 ngưỡng). Nói rõ: FastAPI + React, PostgreSQL 16.15 (8 bảng), Qdrant 1.19.2 (3.190 điểm), BM25 tự viết, embedding 1024 chiều, LLM qua API, Jev **đang bật: bước xếp lại mặc định + cổng quyết định**, 1.075 test. **Không** quay giao diện, **không** nói deploy |
+| 5 | **Tiến độ so với kế hoạch** | 5:15–6:00 | H3: 4/4 RQ có số · 1/4 chương · **77/84** đầu việc đã đóng (số tại lúc dựng video; PDF đã nộp 10/11 giữ 72/83) · ba chương RQ1/RQ2/RQ4 viết sau đóng băng · việc chờ chủ dự án (nguồn LLM cho bản public, dọn `reference/` 257 MB đang được git theo dõi) |
 
 Mã phương án trong các bảng của tệp này (`S3a`, `b2s1s3a`, `rc20`, A3…) **chỉ để tra số**: không đọc lên,
 không in vào hình, không viết vào lời bình. Dịch theo bảng quy đổi ở §2 trước khi viết.
@@ -178,7 +178,7 @@ Luật riêng của video:
 | RQ4 gold | +0,0632 [−0,0246;+0,1421]; equal-token Δ≈0 | `.scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:92,118,141` |
 | Bảng 8 nhóm × ba nhãn | 7/8 `đã đo`; `ops` có instrumentation; TTFT `không đo được` | `.scratch/p6-measurement/issues/09-eight-group-status-table.md` |
 | Corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/{documents,provisions,relations,chunks}.jsonl` |
-| Sản phẩm | 1.073 test · 55 tệp `.py` / 15.047 dòng | `uv run pytest --collect-only -q` (09/11/2026); `src/` |
+| Sản phẩm | **1.075** test · 55 tệp `.py` / 15.047 dòng | `uv run --extra dev pytest --collect-only -q` (13/11/2026); `src/` — bản nộp 10/11 ghi 1.073 |
 | Nội bộ, **không đưa vào báo cáo/video** | 30/30 câu trả lời dựng sẵn đã duyệt (đường đi tắt của backend) | `data/prebuilt/answers.jsonl` |
 | Ticket | 84 = 74 `done` + 3 `wontfix` (77 đóng) + 7 mở (5 `ready-for-agent`, 2 `ready-for-human`) — **11/11**; hình H3 và PDF đã gửi giữ **72/83** (đúng tại thời điểm nộp 10/11) | `.scratch/*/issues/*.md`, dòng `**Status:**` |
 | Chi phí đã tiêu cho đo | P6-07 $0,511/$0,65 · hàng Jev tổng $0,7012 · red-team $0,029 | ticket 07, `TODO.md` §Đã chốt 06/11, `p4-…/13-…md:67` |

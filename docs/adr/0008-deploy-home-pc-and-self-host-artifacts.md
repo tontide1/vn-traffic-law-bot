@@ -32,3 +32,42 @@ $5/ngày ≈ 2.500 lượt, hơn mười lần một buổi demo (~150 lượt);
 - Muốn công bằng giữa người dùng (mỗi người một hạn mức thay vì chia nhau một bucket IP) thì phải có định danh phiên: sinh `guest_id` (UUID ở
   localStorage, gửi qua header) và hạn mức theo `(ip, guest_id)`, IP giữ trần thô cao. Việc này làm **cùng ticket tài khoản P4-09**, không làm
   riêng; nếu bản public đông người thì đây là việc bắt buộc trước khi coi phần guest là xong.
+
+## Addendum 14/11/2026: container hoá + một origin, giới hạn đăng nhập/đăng ký, lịch xoá trace
+
+Bản gốc viết cho "PC nhà + Cloudflare Tunnel + CORS giới hạn domain + cookie `SameSite=Strict`". P8 chuyển sang stack container
+một origin (`web` nginx phục vụ `frontend/dist` và proxy `/api`, vé 05). Addendum này chốt những chỗ **code đang lệch bản gốc**;
+phần lịch sử phía trên giữ nguyên.
+
+1. **Cookie `SameSite=Lax`, không phải `Strict`** — `api/auth.py` đặt `samesite="lax"` cho cả lúc đặt và xoá cookie. Lý do: một
+   origin nên không có request cross-site nào cần cookie; `Lax` vẫn **không** gửi cookie trong POST cross-site (đúng thứ cần chặn
+   cho CSRF, cùng lớp với kiểm role + CSRF header của admin), nhưng vẫn gửi khi người dùng **điều hướng top-level** vào `/admin`
+   từ link ngoài (chat, email, tunnel) — với `Strict` lần điều hướng đó hiện ra như chưa đăng nhập. `Secure`/`HttpOnly`/7 ngày
+   không đổi.
+2. **Không CORS** — vì một origin: static và `/api` cùng một host, app không gắn `CORSMiddleware` và không có origin thứ hai để
+   cho phép. Câu "CORS giới hạn domain" ở bản gốc được thay bằng quyết định này. Dev (`vite` cổng 5173) phải đi qua proxy của
+   `vite`, không mở CORS trong app.
+3. **Giới hạn đăng ký/đăng nhập theo IP** — **20 tài khoản/giờ/IP** và **10 lượt đăng nhập/phút/IP**, hai bucket riêng cùng cơ chế
+   cửa sổ trượt với guest (`api/rate_limit.py`), vượt thì trả **429**. Hết cửa sổ là dùng lại bình thường: đây là chặn theo IP,
+   **không** khoá tài khoản. Lý do: research 02 (14/11/2026, `.scratch/p8-mvp-ship/research/02-tunnel-sse.md`) chỉ ra
+   `/api/auth/login` chưa có giới hạn nào; khi chưa có Cloudflare Access thì đây là lớp duy nhất chặn dò mật khẩu.
+   - Hạn mức đăng ký đọc `REGISTER_HOURLY_LIMIT` (số nguyên > 0; thiếu, hỏng hay <= 0 thì dùng 20) nên hạ ngưỡng cho một buổi
+     demo hay nâng lên không phải sửa mã. Ngưỡng 5 của vé 06 bị nâng lên 20 vì **phòng demo đi chung một IP NAT**: hội đồng thử
+     đăng ký thì người thứ 6 bị 429 cả tiếng — rủi ro demo, không phải yêu cầu bảo mật. Đăng nhập vẫn 10/phút/IP, và chốt chặn
+     tiền vẫn là `DAILY_BUDGET_USD`, nên 20 tài khoản/giờ/IP vẫn chặn spam tạo tài khoản.
+   - Đánh đổi đã chấp nhận: trong cửa sổ, **mọi** lượt đăng nhập từ IP đó đều bị 429, kể cả lượt có mật khẩu đúng (60 s), và
+     nhiều người sau cùng một IP egress (demo LAN, 4G) chia nhau bucket đăng nhập; hạn mức câu hỏi guest đã có cùng tính chất
+     (addendum 18/10/2026).
+4. **Cloudflare Access cho `/api/admin` — hoãn** — quick tunnel không hỗ trợ SSE nên phải named tunnel + zone; tunnel là stretch,
+   demo chạy local + LAN (vé 02). Access chắn theo path `/api/admin` **được** trên gói miễn phí (~15–20 phút cấu hình), nhưng chỉ
+   làm **sau khi `make up` local xanh** (vé 05). Trong lúc chưa có Access, lớp bảo vệ là: kiểm role ở server, CSRF header cho mọi
+   endpoint ghi của admin (vé 04), giới hạn đăng nhập (mục 3), mật khẩu admin mạnh, cookie `Secure/HttpOnly/Lax`. **Trước khi mở
+   cho người ngoài phải có Access, hoặc chủ dự án chấp nhận các lớp trong app là đủ.**
+5. **Lịch xoá trace đã có** — `scripts/purge_traces.py --days 90 [--dry-run]` xoá `traces` cũ hơn 90 ngày và in số dòng; docstring
+   có ví dụ systemd timer và cron. Bản gốc chỉ có câu SQL trong `db/migrations/002_app.sql`. **Chưa bật lịch trên host nào** (chưa
+   có bản deploy) ⇒ hiện phải chạy tay; `feedback` xoá theo trace (`CASCADE`), `messages` giữ lại và chỉ mất `trace_id`.
+6. **Nghĩa vụ PII: vẫn chưa kiểm** — bản gốc ghi "Nghĩa vụ pháp lý về dữ liệu cá nhân chưa tra". Vẫn chưa tra ⇒ chương đánh giá
+   production-ready (`p6/09`) giữ nhãn **chưa kiểm** cho ô này. Job xoá trace là dọn dữ liệu, **không** thay cho việc tra nghĩa vụ.
+7. **Copy UI nói đúng sự thật** — UI thôi ghi "Câu hỏi được lưu ẩn danh": `frontend/src/App.tsx`, `components/Composer.tsx`,
+   `components/GuideModal.tsx` nay ghi câu hỏi được lưu để cải thiện chất lượng, tài khoản thì gắn email, dữ liệu xoá sau khi bảo vệ
+   đồ án (IP chỉ lưu dạng băm) — khớp mục "Trace lưu nguyên văn câu hỏi…" của bản gốc.

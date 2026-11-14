@@ -54,7 +54,9 @@ Q1 của Jev.
 - **Q1 của Jev giữ nguyên tắt** (`intent=1,01`) và không đổi nhãn Q1 trong `jev.py`: bật lại Q1 phải áp **cùng định
   nghĩa mới** này, nếu không lỗi định nghĩa cũ quay lại nguyên vẹn.
 - **Lượt này chỉ đo và báo số.** Chủ dự án chốt 10/11/2026: chưa đặt ngưỡng đạt; tiêu chí đạt chốt sau khi có số, trên
-  mẫu số/cách đo/model/trần tiền đã đăng ký trước ở ticket 20.
+  mẫu số/cách đo/model/trần tiền đã đăng ký trước ở ticket 20. Tiêu chí đạt đã chốt **hậu nghiệm** ngày 11/11 (ticket 20,
+  bốn tiêu chí, đều đạt) — kèm điều cấm: **không** trích "giảm chặn nhầm trên câu hỏi thật", vì 179 câu ngoài hai bộ
+  `-llm`/`-llm-ref` có chặn thật 0 → 0.
 - Sửa được lớp "analyzer hiểu phạm vi hẹp"; **không** sửa dị tật của `devset-v1-llm` (14/18 ca chặn thật không có tiền
   ngữ): câu không có referent thì vẫn không truy hồi nổi, dù analyzer có gắn `hoi_luat`.
 - **Hạn chế của định nghĩa** (review độc lập 11/11, ticket 20): tám nhóm chủ đề chưa trùm hết 50 văn bản

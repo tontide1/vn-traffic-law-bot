@@ -2,17 +2,31 @@
 
 Mọi endpoint đều đi qua `require_admin` ở cấp router: chưa đăng nhập hoặc tài khoản bị
 khoá → 401, đăng nhập nhưng không phải admin → 403.
+
+Phần **Cấu hình** (vé p8/03): khoá OpenRouter lưu mã hoá trong PG (`api/settings.py`).
+GET chỉ trả bản che; PUT đòi header `X-Requested-With` (chặn CSRF) và ghi audit.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+import os
 
-from traffic_law_chatbot.api import auth
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field
+
+from traffic_law_chatbot.answer import jev
+from traffic_law_chatbot.api import auth, settings
 from traffic_law_chatbot.api.schemas import LockRequest, TempPassword
 from traffic_law_chatbot.db import app as db_app
 
 __all__ = ["require_admin", "router"]
+
+# Ghi từ trang admin phải kèm header này: trình duyệt không tự thêm khi form bị
+# điều hướng chéo site, nên một POST/PUT lạ từ site khác không qua được.
+CSRF_HEADER = "X-Requested-With"
+CSRF_VALUE = "XMLHttpRequest"
+
+_TRUE = {"1", "true", "yes", "on"}
 
 
 def require_admin(request: Request) -> dict:
@@ -116,3 +130,77 @@ def cost_daily(
     request: Request, days: int = Query(default=30, ge=1, le=365)
 ) -> list[dict]:
     return db_app.cost_by_day(_db(request), days=days)
+
+
+# ---- Cấu hình: khoá OpenRouter (vé p8/03) ----
+
+
+def _jev_state() -> dict:
+    """Jev đang bật hay không + lý do + model hiệu dụng, để admin biết khoá mới đã có
+    hiệu lực chưa.
+
+    Chưa ghim `JEV_MODEL` thì vẫn bật được (alias `jev-latest`) nhưng phải **cảnh báo**:
+    alias trượt phiên bản, đã chốt ngưỡng thì phải ghim (AGENTS.md).
+    """
+    model, pinned = jev.model_hien_dung()
+    warning: str | None = None
+    if not pinned:
+        warning = (
+            f"{jev.MODEL_ENV} chưa ghim: đang dùng alias {model}, "
+            "phiên bản có thể trượt"
+        )
+    if os.environ.get(jev.ENABLED_ENV, "true").strip().lower() not in _TRUE:
+        return {
+            "enabled": False,
+            "reason": f"{jev.ENABLED_ENV} đang tắt",
+            "model": model,
+            "warning": warning,
+        }
+    if not jev.co_khoa():
+        return {
+            "enabled": False,
+            "reason": "chưa có khoá OpenRouter",
+            "model": model,
+            "warning": warning,
+        }
+    return {
+        "enabled": True,
+        "reason": "đang bật" if pinned else "đang bật (chưa ghim model)",
+        "model": model,
+        "warning": warning,
+    }
+
+
+class OpenRouterKeyIn(BaseModel):
+    """Body của PUT: khoá dán từ trang admin (không bao giờ trả lại nguyên văn)."""
+
+    key: str = Field(min_length=1, max_length=512)
+
+
+@router.get("/settings/openrouter-key")
+def get_openrouter_key() -> dict:
+    """Trạng thái cấu hình: bản che + version + trạng thái Jev (không có khoá thật)."""
+    return {**settings.key_status(), "jev": _jev_state()}
+
+
+@router.put("/settings/openrouter-key")
+def put_openrouter_key(
+    body: OpenRouterKeyIn,
+    request: Request,
+    admin: dict = Depends(require_admin),
+) -> dict:
+    """Lưu khoá mới (mã hoá Fernet) và tăng version để các tiến trình tự dựng lại."""
+    if request.headers.get(CSRF_HEADER, "") != CSRF_VALUE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Thiếu header {CSRF_HEADER}: {CSRF_VALUE}",
+        )
+    try:
+        return settings.set_openrouter_key(body.key, actor_id=admin["id"])
+    except settings.SettingsKeyMissing as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Chưa cấu hình khoá chủ trên server: {exc}",
+        )
+    except settings.InvalidKey as exc:
+        raise HTTPException(status_code=422, detail=str(exc))

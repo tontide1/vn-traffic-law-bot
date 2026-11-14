@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import hashlib
 import hmac
 import threading
@@ -41,16 +41,23 @@ def hmac_ip(ip: str, secret: bytes) -> bytes:
 
 
 class GuestRateLimiter:
-    """Sliding-window in-memory rate limiter cho guest IP."""
+    """Sliding-window in-memory rate limiter theo IP.
 
-    def __init__(self, window_seconds: float = 3600.0) -> None:
+    Cửa sổ trượt ⇒ hết cửa sổ là dùng lại được, không khoá vĩnh viễn. `clock` tách
+    ra để kiểm thử tua thời gian thay vì `sleep`.
+    """
+
+    def __init__(
+        self, window_seconds: float = 3600.0, clock: Callable[[], float] = time.time
+    ) -> None:
         self.window_seconds = window_seconds
+        self._clock = clock
         self._history: dict[str, list[float]] = defaultdict(list)
         self._lock = threading.Lock()
 
     def check_and_record(self, ip: str, limit: int = 20) -> bool:
         """Kiểm tra và ghi nhận 1 request từ `ip`."""
-        now = time.time()
+        now = self._clock()
         cutoff = now - self.window_seconds
         with self._lock:
             history = self._history[ip]

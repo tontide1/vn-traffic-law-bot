@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import type { Account } from "../lib/account";
 import {
-  dailyCost, getTrace, listAccounts, listFeedback, listTraces, PAGE, setLocked, setTempPassword,
-  type AdminAccount, type AdminFeedback, type AdminTrace, type AdminTraceDetail, type DailyCost,
+  dailyCost, getKeyStatus, getTrace, listAccounts, listFeedback, listTraces, PAGE, saveKey, setLocked,
+  setTempPassword, type AdminAccount, type AdminFeedback, type AdminTrace, type AdminTraceDetail, type DailyCost,
 } from "../lib/admin";
 import { formatDate } from "../lib/format";
 import { ApiError } from "../lib/sse";
@@ -17,7 +17,10 @@ const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: 
 const usd = (n: number) => `$${n.toFixed(4)}`;
 
 const STATUSES = ["answer", "answer_warning", "refusal", "xa_giao", "error", "budget"];
-const TABS = [["accounts", "Tài khoản"], ["traces", "Trace"], ["feedback", "Feedback"], ["cost", "Chi phí"]] as const;
+const TABS = [
+  ["accounts", "Tài khoản"], ["traces", "Trace"], ["feedback", "Feedback"],
+  ["cost", "Chi phí"], ["settings", "Cấu hình"],
+] as const;
 type Tab = (typeof TABS)[number][0];
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
@@ -236,6 +239,72 @@ function CostTab() {
   );
 }
 
+function SettingsTab() {
+  const { data, error, reload } = useLoad(getKeyStatus, []);
+  const [key, setKey] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      const saved = await saveKey(key);
+      setNote({ ok: true, text: `Đã lưu khoá ${saved.masked} (version ${saved.version}). Lượt chat kế tiếp dùng khoá mới.` });
+      setKey("");
+      reload();
+    } catch (err) {
+      setNote({ ok: false, text: message(err) });
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Status error={error} empty={false} loading={!data && !error} />
+      {data && (
+        <div className="flex flex-col gap-2 rounded-xl border border-line p-3 bg-surface-2">
+          <p className="text-ink">
+            Khoá OpenRouter:{" "}
+            {data.configured
+              ? <span className="font-semibold">{data.masked} · version {data.version}</span>
+              : <span className="font-semibold text-[#B42318]">chưa cấu hình</span>}
+          </p>
+          <p className="text-ink-faint">
+            Nguồn: {data.source === "db" ? "cơ sở dữ liệu" : data.source === "env" ? "biến môi trường (dự phòng)" : "—"}
+            {data.env_fallback ? " · có OPENROUTER_API_KEY trong môi trường" : ""}
+          </p>
+          <p className="text-ink-faint">
+            Jev: {data.jev.enabled ? "đang bật" : "đang tắt"} — {data.jev.reason} · model {data.jev.model}
+          </p>
+          {data.jev.warning && <p role="alert" className="text-[#B42318]">{data.jev.warning}</p>}
+          {data.updated_by && <p className="text-ink-faint">Người đặt gần nhất: {data.updated_by} · {data.updated_at ? when(data.updated_at) : "—"}</p>}
+          {data.reason && <p role="alert" className="text-[#B42318]">{data.reason}</p>}
+        </div>
+      )}
+      <p className="text-ink-faint">
+        Khoá lưu mã hoá trong PostgreSQL; giao diện chỉ hiển thị bản che. Dán khoá mới để thay thế, áp dụng ngay không cần restart.
+      </p>
+      <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+        <input className={`${input} flex-1 min-w-[280px]`} type="password" autoComplete="off" spellCheck={false}
+          placeholder={data?.configured ? "Dán khoá mới để thay thế" : "sk-or-v1-…"} value={key}
+          onChange={(e) => { setKey(e.target.value); setConfirming(false); }} />
+        {confirming ? (
+          <>
+            <button type="submit" className={`${btn} bg-brand-400 text-white border-brand-400`}>Xác nhận lưu</button>
+            <button type="button" className={btn} onClick={() => setConfirming(false)}>Huỷ</button>
+          </>
+        ) : (
+          <button type="button" className={btn} disabled={key.trim().length < 20}
+            title={key.trim().length < 20 ? "Khoá phải dài ít nhất 20 ký tự" : undefined}
+            onClick={() => { setNote(null); setConfirming(true); }}>Lưu</button>
+        )}
+      </form>
+      {note && <p role="status" className={note.ok ? "text-brand-500" : "text-[#B42318]"}>{note.text}</p>}
+    </div>
+  );
+}
+
 export function AdminView({ me, onBack }: { me: Account; onBack: () => void }) {
   const [tab, setTab] = useState<Tab>("accounts");
   return (
@@ -254,6 +323,7 @@ export function AdminView({ me, onBack }: { me: Account; onBack: () => void }) {
       {tab === "traces" && <TracesTab />}
       {tab === "feedback" && <FeedbackTab />}
       {tab === "cost" && <CostTab />}
+      {tab === "settings" && <SettingsTab />}
     </div>
   );
 }
