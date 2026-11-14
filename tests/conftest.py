@@ -8,7 +8,19 @@ API thật (tốn tiền, số không tái lập). Test muốn thử cổng thì
 
 import pytest
 
+from traffic_law_chatbot.api import auth
+
 
 @pytest.fixture(autouse=True)
 def _tat_jev(monkeypatch):
     monkeypatch.setenv("JEV_ENABLED", "false")
+
+
+@pytest.fixture(autouse=True)
+def _xoa_gioi_han_dang_ky_dang_nhap():
+    """Bộ đếm giới hạn của `api/auth.py` nằm ở mức module: mỗi test bắt đầu từ 0,
+    nếu không test sau ăn 429 của các lượt đăng ký/đăng nhập của test trước (cùng IP).
+    """
+    auth.reset_rate_limits()
+    yield
+    auth.reset_rate_limits()
