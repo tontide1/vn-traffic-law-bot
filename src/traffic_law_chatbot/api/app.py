@@ -32,7 +32,7 @@ import psycopg
 
 from traffic_law_chatbot.answer import jev
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
-from traffic_law_chatbot.api import admin, auth, config, documents
+from traffic_law_chatbot.api import admin, auth, config, documents, settings
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
 from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
@@ -46,6 +46,11 @@ logger = logging.getLogger(__name__)
 
 HISTORY_TURNS = 6
 _HISTORY_STATUSES = ("answer", "answer_warning")
+# Câu báo lỗi cấu hình (thiếu khoá OpenRouter) — UI hiển thị nguyên văn thay câu lỗi
+# hệ thống chung, để admin biết phải vào tab Cấu hình.
+THIEU_KHOA_OPENROUTER = (
+    "Hệ thống chưa có khoá OpenRouter. Quản trị viên vào tab Cấu hình để nhập khoá."
+)
 
 
 def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
@@ -75,6 +80,11 @@ def create_app(
     _secret = config.get_guest_ip_secret(explicit=guest_ip_secret)
     _primary_model = config.get_llm_model(explicit=llm_model)
     _fallbacks = config.get_fallback_models(explicit=fallback_models)
+
+    # Seam cấu hình (vé p8/03): khoá OpenRouter trong PG. `bind` để `answer/llm.py` +
+    # `answer/jev.py` resolve được mà không nhận `conn` xuyên qua mọi lời gọi;
+    # lifespan bind lại khi connection mở muộn.
+    settings.bind(db_conn)
 
     retriever_thread_lock = threading.Lock()
 
@@ -115,6 +125,8 @@ def create_app(
                 db_conn = None
 
         app.state.db_conn = db_conn
+        settings.bind(db_conn)
+        _current_gate()  # dựng lại nếu khoá trong PG khác bản đã đọc lúc create_app
         yield
 
         if db_conn is not None:
@@ -139,6 +151,10 @@ def create_app(
     app.state.llm_fallbacks = _fallbacks
     # Cổng Jev dựng một lần (nạp bộ dựng sẵn + BM25 một lần); tắt mặc định (ADR-0024).
     app.state.jev_gate = jev_gate or jev.from_env()
+    # Version của khoá lúc dựng gate; khác version trong DB ⇒ lượt sau dựng lại.
+    app.state.jev_gate_version = (
+        None if jev_gate is not None else settings.current_version()
+    )
     app.state.background_tasks = set()
     app.include_router(auth.router)
     app.include_router(admin.router)
@@ -150,6 +166,22 @@ def create_app(
             sem = asyncio.Semaphore(config.get_max_concurrent())
             app.state.semaphore = sem
         return sem
+
+    def _current_gate() -> jev.JevGate | None:
+        """Cổng Jev, dựng lại khi `version` của khoá trong PG đổi (không cần restart).
+
+        Cổng nạp bộ câu dựng sẵn + BM25 nên dựng lại mỗi lượt là quá đắt: chỉ so
+        `version` (một truy vấn khoá chính) rồi dựng lại khi admin vừa đổi khoá.
+        Cổng tiêm từ ngoài (test) thì không bao giờ bị thay.
+        """
+        if jev_gate is not None:
+            return jev_gate
+        version = settings.current_version()
+        if version != app.state.jev_gate_version:
+            app.state.jev_gate = jev.from_env()
+            app.state.jev_gate_version = version
+            logger.info("Dựng lại cổng Jev: version khoá = %s", version)
+        return app.state.jev_gate
 
     def _try_insert_trace(
         status_str: str,
@@ -392,6 +424,51 @@ def create_app(
                     },
                 )
 
+            # Không có khoá OpenRouter ở đâu: báo lỗi cấu hình rõ cho UI, đừng để
+            # lượt chết ở tầng LLM với thông báo chung (spec P8 §1).
+            if settings.resolve_openrouter_key() is None:
+                sem.release()
+                acquired = False
+                detail = {"cau_hoi_tho": question, "error": "thieu_cau_hinh_khoa"}
+                trace_id = _try_insert_trace(
+                    status_str="error",
+                    latency_ms=0,
+                    intent=None,
+                    ip_hmac_bytes=ip_hmac_bytes,
+                    degraded=False,
+                    cost_usd=0.0,
+                    detail=detail,
+                    account_id=account_id,
+                )
+                err = {
+                    "message": THIEU_KHOA_OPENROUTER,
+                    "reason": "thieu_cau_hinh_khoa",
+                }
+                _try_save_turn(
+                    conversation_id, question, "error", trace_id, [("error", err)]
+                )
+
+                async def stream_missing_key():
+                    yield _format_sse("error", err)
+                    yield _format_sse(
+                        "done",
+                        {
+                            "status": "error",
+                            "trace_id": trace_id,
+                            "conversation_id": conversation_id,
+                        },
+                    )
+
+                return StreamingResponse(
+                    stream_missing_key(),
+                    media_type="text/event-stream",
+                    headers={
+                        "Cache-Control": "no-cache",
+                        "Connection": "keep-alive",
+                        "X-Accel-Buffering": "no",
+                    },
+                )
+
             parsed_history: list[tuple[str, str]] = []
             if conversation_id is not None and chat_req.conversation_id is not None:
                 parsed_history = _account_history(conversation_id)
@@ -438,7 +515,7 @@ def create_app(
                                 on_event=on_event,
                                 model=app.state.llm_model,
                                 fallbacks=app.state.llm_fallbacks,
-                                jev_gate=app.state.jev_gate,
+                                jev_gate=_current_gate(),
                             ),
                             timeout=timeout_sec,
                         )
