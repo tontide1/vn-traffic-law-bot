@@ -203,12 +203,12 @@ def test_seed_admin_tao_admin_dang_nhap_duoc(conn, retriever, monkeypatch):
 
 
 def test_gioi_han_dang_ky_theo_ip(conn, retriever, monkeypatch):
-    """ADR-0008: 5 tài khoản/giờ/IP; IP khác vẫn đăng ký được."""
+    """ADR-0008 addendum mục 3: 20 tài khoản/giờ/IP; lượt 21 bị 429, IP khác vẫn 201."""
     monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
 
     async def scenario(c: httpx.AsyncClient):
         ip = {"CF-Connecting-IP": "10.20.0.1"}
-        for _ in range(auth.REGISTER_LIMIT):
+        for _ in range(20):
             r = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
             assert r.status_code == 201
 
@@ -225,6 +225,33 @@ def test_gioi_han_dang_ky_theo_ip(conn, retriever, monkeypatch):
 
     _run(conn, retriever, scenario)
 
+
+def test_override_han_muc_dang_ky_tu_env(conn, retriever, monkeypatch):
+    """`REGISTER_HOURLY_LIMIT` chặn đúng ở lượt thứ 3, không phải ở ngưỡng mặc định."""
+    monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
+    monkeypatch.setenv("REGISTER_HOURLY_LIMIT", "2")
+
+    async def scenario(c: httpx.AsyncClient):
+        ip = {"CF-Connecting-IP": "10.40.0.1"}
+        for _ in range(2):
+            r = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+            assert r.status_code == 201
+
+        blocked = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+        assert blocked.status_code == 429
+
+    _run(conn, retriever, scenario)
+
+
+@pytest.mark.parametrize("raw", [None, "abc", "0", "-1", "", "2.5", " "])
+def test_han_muc_dang_ky_ve_mac_dinh_khi_env_thieu_hoac_hong(monkeypatch, raw):
+    """Thiếu biến, giá trị hỏng hoặc <= 0 đều rơi về 20 — đặt 0 không khoá đăng ký."""
+    if raw is None:
+        monkeypatch.delenv("REGISTER_HOURLY_LIMIT", raising=False)
+    else:
+        monkeypatch.setenv("REGISTER_HOURLY_LIMIT", raw)
+    assert auth.REGISTER_LIMIT == 20
+    assert auth.register_limit() == 20
 
 def test_gioi_han_dang_nhap_theo_ip_khong_khoa_vinh_vien(conn, retriever, monkeypatch):
     """ADR-0008: 10 lượt/phút/IP; hết cửa sổ thì mật khẩu đúng vào lại được."""

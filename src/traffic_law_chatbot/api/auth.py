@@ -11,6 +11,7 @@ import base64
 from collections.abc import Callable
 import hashlib
 import hmac
+import os
 import secrets
 import time
 from typing import Any
@@ -28,6 +29,7 @@ __all__ = [
     "COOKIE_NAME",
     "current_account",
     "hash_password",
+    "register_limit",
     "reset_rate_limits",
     "router",
     "verify_password",
@@ -41,7 +43,9 @@ _MAXMEM = 64 * 1024 * 1024
 
 # ADR-0008: chặn spam tài khoản và dò mật khẩu. Hai bucket riêng, cửa sổ trượt nên
 # hết cửa sổ là dùng lại được — đây là chặn theo IP, không khoá tài khoản vĩnh viễn.
-REGISTER_LIMIT = 5  # tài khoản/giờ/IP
+# 20/giờ/IP (addendum 14/11/2026 mục 3): phòng demo đi chung một IP NAT, hạn mức 5
+# làm người thứ 6 bị 429 cả tiếng. Chốt chặn tiền vẫn là `DAILY_BUDGET_USD`.
+REGISTER_LIMIT = 20  # tài khoản/giờ/IP
 REGISTER_WINDOW_SECONDS = 3600.0
 LOGIN_LIMIT = 10  # lượt/phút/IP
 LOGIN_WINDOW_SECONDS = 60.0
@@ -55,6 +59,19 @@ _limiters: dict[str, tuple[float, GuestRateLimiter]] = {}
 def reset_rate_limits() -> None:
     """Xoá bộ đếm giới hạn đăng ký/đăng nhập (kiểm thử)."""
     _limiters.clear()
+
+
+def register_limit() -> int:
+    """Hạn mức đăng ký mỗi giờ, đọc `REGISTER_HOURLY_LIMIT` ở mỗi lượt gọi.
+
+    Chỉ nhận số nguyên > 0; biến thiếu, hỏng hay <= 0 đều rơi về `REGISTER_LIMIT`,
+    vì đặt 0 là vô tình khoá đăng ký của cả hệ thống.
+    """
+    try:
+        val = int(os.environ.get("REGISTER_HOURLY_LIMIT", ""))
+    except ValueError:
+        return REGISTER_LIMIT
+    return val if val > 0 else REGISTER_LIMIT
 
 
 def _throttle(
@@ -82,7 +99,7 @@ def _throttle_register(request: Request) -> None:
     _throttle(
         "register",
         request,
-        REGISTER_LIMIT,
+        register_limit(),
         REGISTER_WINDOW_SECONDS,
         "Quá nhiều lần đăng ký từ địa chỉ này, vui lòng thử lại sau",
     )

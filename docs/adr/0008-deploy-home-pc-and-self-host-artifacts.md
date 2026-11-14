@@ -47,10 +47,14 @@ phần lịch sử phía trên giữ nguyên.
 2. **Không CORS** — vì một origin: static và `/api` cùng một host, app không gắn `CORSMiddleware` và không có origin thứ hai để
    cho phép. Câu "CORS giới hạn domain" ở bản gốc được thay bằng quyết định này. Dev (`vite` cổng 5173) phải đi qua proxy của
    `vite`, không mở CORS trong app.
-3. **Giới hạn đăng ký/đăng nhập theo IP** — **5 tài khoản/giờ/IP** và **10 lượt đăng nhập/phút/IP**, hai bucket riêng cùng cơ chế
+3. **Giới hạn đăng ký/đăng nhập theo IP** — **20 tài khoản/giờ/IP** và **10 lượt đăng nhập/phút/IP**, hai bucket riêng cùng cơ chế
    cửa sổ trượt với guest (`api/rate_limit.py`), vượt thì trả **429**. Hết cửa sổ là dùng lại bình thường: đây là chặn theo IP,
    **không** khoá tài khoản. Lý do: research 02 (14/11/2026, `.scratch/p8-mvp-ship/research/02-tunnel-sse.md`) chỉ ra
    `/api/auth/login` chưa có giới hạn nào; khi chưa có Cloudflare Access thì đây là lớp duy nhất chặn dò mật khẩu.
+   - Hạn mức đăng ký đọc `REGISTER_HOURLY_LIMIT` (số nguyên > 0; thiếu, hỏng hay <= 0 thì dùng 20) nên hạ ngưỡng cho một buổi
+     demo hay nâng lên không phải sửa mã. Ngưỡng 5 của vé 06 bị nâng lên 20 vì **phòng demo đi chung một IP NAT**: hội đồng thử
+     đăng ký thì người thứ 6 bị 429 cả tiếng — rủi ro demo, không phải yêu cầu bảo mật. Đăng nhập vẫn 10/phút/IP, và chốt chặn
+     tiền vẫn là `DAILY_BUDGET_USD`, nên 20 tài khoản/giờ/IP vẫn chặn spam tạo tài khoản.
    - Đánh đổi đã chấp nhận: trong cửa sổ, **mọi** lượt đăng nhập từ IP đó đều bị 429, kể cả lượt có mật khẩu đúng (60 s), và
      nhiều người sau cùng một IP egress (demo LAN, 4G) chia nhau bucket đăng nhập; hạn mức câu hỏi guest đã có cùng tính chất
      (addendum 18/10/2026).
