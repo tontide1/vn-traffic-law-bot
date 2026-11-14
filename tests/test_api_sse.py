@@ -22,16 +22,21 @@ from __future__ import annotations
 import asyncio
 import json
 from typing import Any
+import uuid
 
 import httpx
 from httpx import ASGITransport
 from llm_fake import llm_json
+import pytest
 
+from test_db_corpus import _connect
 from traffic_law_chatbot.answer import llm
-from traffic_law_chatbot.api.app import create_app
+from traffic_law_chatbot.api import config
+from traffic_law_chatbot.api.app import SSE_PING, create_app
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI
+from traffic_law_chatbot.db import migrate
 from traffic_law_chatbot.retrieval.retriever import Retriever
 
 TEST_SECRET = b"test-secret-salt-12345"
@@ -123,8 +128,12 @@ def _setup_fake_llm(
     answer_text: str = (
         "Người tham gia giao thông phải tuân thủ tín hiệu đèn giao thông [1]."
     ),
+    generator_delay: float = 0.0,
 ):
-    """Thiết lập LLM giả trả JSON analyzer và văn bản generator."""
+    """Thiết lập LLM giả trả JSON analyzer và văn bản generator.
+
+    `generator_delay` giả lập generator chậm (khoảng lặng dài nhất của một lượt).
+    """
     calls: list[dict[str, Any]] = []
 
     async def fake_acompletion(**kwargs: Any) -> Any:
@@ -144,6 +153,8 @@ def _setup_fake_llm(
             )
         else:
             content = answer_text
+            if generator_delay:
+                await asyncio.sleep(generator_delay)
 
         return llm_json(
             content,
@@ -221,6 +232,191 @@ def test_luong_tron_ven_sse_va_trace_retriever_that(monkeypatch):
         assert "generations" in tr["detail"]
 
     asyncio.run(_test())
+
+
+def test_heartbeat_chen_ping_khi_generator_im(monkeypatch):
+    """Vé p8/09: generator chậm 0,5 s + heartbeat 0,05 s ⇒ ≥ 3 comment `: ping`
+    trước `answer`, `done` sau cùng, danh sách event không đổi (ping là comment).
+    """
+
+    async def _test():
+        _setup_fake_llm(monkeypatch, generator_delay=0.5)
+        monkeypatch.setenv("SSE_HEARTBEAT_SECONDS", "0.05")
+        db = _MockDBConn()
+        app = create_app(
+            retriever=Retriever.build(sources={}),
+            db_conn=db,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+
+        transport = ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            resp = await client.post(
+                "/api/chat",
+                json={
+                    "question": "vượt đèn đỏ xe máy phạt bao nhiêu",
+                    "history": [],
+                },
+            )
+
+        assert resp.status_code == 200
+        body = resp.text
+
+        events = _parse_sse(body)
+        assert [name for name, _ in events] == [
+            "analyzing",
+            "retrieving",
+            "evidence",
+            "generating",
+            "checking",
+            "answer",
+            "done",
+        ]
+
+        answer_at = body.index("event: answer")
+        assert body.count(SSE_PING, 0, answer_at) >= 3
+        # Ping là khối riêng, không chen vào giữa `event:`/`data:` của sự kiện.
+        for block in body.split("\n\n"):
+            if ": ping" in block:
+                assert block == ": ping"
+        # Ping không thành event và không lọt vào dữ liệu lưu trace.
+        assert all(": ping" not in json.dumps(d, ensure_ascii=False) for _, d in events)
+        assert len(db.traces) == 1
+
+    asyncio.run(_test())
+
+
+@pytest.mark.parametrize("raw", ["khong-phai-so", "0", "-2"])
+def test_heartbeat_env_hong_ve_mac_dinh(monkeypatch, raw):
+    """Vé p8/09: `SSE_HEARTBEAT_SECONDS` hỏng hoặc <= 0 ⇒ mặc định 15 s, không có
+    ping trong một lượt ngắn và stream vẫn trọn vẹn (không vòng lặp ping vô hạn).
+    """
+
+    async def _test():
+        _setup_fake_llm(monkeypatch, generator_delay=0.3)
+        monkeypatch.setenv("SSE_HEARTBEAT_SECONDS", raw)
+        app = create_app(
+            retriever=Retriever.build(sources={}),
+            db_conn=_MockDBConn(),
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+
+        transport = ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            # Chặn treo: nếu ngưỡng 0 lọt xuống stream thì generator ping vô hạn.
+            resp = await asyncio.wait_for(
+                client.post("/api/chat", json={"question": "hỏi luật"}), timeout=10
+            )
+
+        assert resp.status_code == 200
+        assert ": ping" not in resp.text
+        assert [name for name, _ in _parse_sse(resp.text)][-1] == "done"
+
+    asyncio.run(_test())
+
+
+def test_heartbeat_khong_chen_ping_vao_luong_tra_loi_tuc_thi(monkeypatch):
+    """Vé p8/09: nhánh `stream_budget_exceeded` dựng stream qua đúng đường có heartbeat
+    (ngưỡng được đọc cho nhánh này) và vì không có khoảng lặng nên không có ping.
+    """
+
+    async def _test():
+        _setup_fake_llm(monkeypatch)
+        seen: list[float] = []
+
+        def spy_heartbeat() -> float:
+            seen.append(0.05)
+            return 0.05
+
+        monkeypatch.setattr(config, "get_sse_heartbeat", spy_heartbeat)
+        budget = BudgetManager()
+        budget.reset(initial_spent=1.5)
+        app = create_app(
+            retriever=Retriever.build(sources={}),
+            budget_manager=budget,
+            db_conn=_MockDBConn(),
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+
+        transport = ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
+            resp = await client.post("/api/chat", json={"question": "hỏi luật"})
+
+        assert resp.status_code == 200
+        assert seen == [0.05]
+        assert ": ping" not in resp.text
+        assert [name for name, _ in _parse_sse(resp.text)] == ["refusal", "done"]
+
+    asyncio.run(_test())
+
+
+@pytest.mark.pg
+def test_heartbeat_khong_lot_vao_payload_luot_tai_khoan(monkeypatch):
+    """Vé p8/09: `: ping` không lọt `saved_events` ⇒ lượt của tài khoản phát lại từ
+    `payload` vẫn đúng (PG thật, rollback cuối test).
+    """
+    _setup_fake_llm(monkeypatch, generator_delay=0.3)
+    monkeypatch.setenv("SSE_HEARTBEAT_SECONDS", "0.05")
+    email = f"hb-{uuid.uuid4().hex[:10]}@example.vn"
+
+    conn = _connect()
+    migrate(conn)
+    # migrate đã commit: mở sẵn transaction ngoài để rollback cuối test dọn sạch.
+    conn.execute("SELECT 1")
+    try:
+        app = create_app(
+            retriever=Retriever.build(sources={}),
+            db_conn=conn,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+            jwt_secret=b"k" * 32,
+        )
+
+        async def _go():
+            async with httpx.AsyncClient(
+                transport=ASGITransport(app=app), base_url="https://test"
+            ) as client:
+                reg = await client.post(
+                    "/api/auth/register",
+                    json={"email": email, "password": "mat-khau-1"},
+                )
+                assert reg.status_code == 201
+                resp = await client.post(
+                    "/api/chat",
+                    json={"question": "vượt đèn đỏ xe máy phạt bao nhiêu"},
+                )
+                assert resp.status_code == 200
+                body = resp.text
+                assert body.count(SSE_PING, 0, body.index("event: answer")) >= 3
+                done_name, done = _parse_sse(body)[-1]
+                assert done_name == "done"
+                return (
+                    await client.get(f"/api/conversations/{done['conversation_id']}")
+                ).json()
+
+        turns = asyncio.run(_go())
+
+        assert len(turns) == 1
+        payload = turns[0]["payload"]
+        assert [name for name, _ in payload["events"]] == [
+            "evidence",
+            "answer",
+            "done",
+        ]
+        assert ": ping" not in json.dumps(payload, ensure_ascii=False)
+        assert turns[0]["answer"].startswith("Người tham gia giao thông")
+    finally:
+        conn.rollback()
+        conn.close()
 
 
 def test_timeout_ghi_trace_error_va_done_kem_trace_id(monkeypatch):
