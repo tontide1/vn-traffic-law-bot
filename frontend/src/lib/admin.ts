@@ -1,5 +1,6 @@
 // Trang admin (P4-10): mọi lệnh gọi đi qua /api/admin; backend trả 401/403 cho khách và thành viên thường.
 import { call } from "./account";
+import { ApiError } from "./sse";
 
 export const PAGE = 50;
 
@@ -14,6 +15,13 @@ export interface AdminFeedback {
   status: string; intent: string | null; cau_hoi: string | null;
 }
 export interface DailyCost { day: string; turns: number; cost_usd: number }
+// Cấu hình (vé p8/03): chỉ bản che của khoá, không bao giờ khoá đầy đủ.
+export interface KeyStatus {
+  configured: boolean; masked: string | null; source: "db" | "env" | null; version: number;
+  updated_at: string | null; updated_by: string | null; env_fallback: boolean;
+  settings_ready: boolean; reason: string | null; jev: { enabled: boolean; reason: string };
+}
+export interface KeySaved { configured: boolean; masked: string; version: number; updated_at: string }
 
 const page = (offset: number, extra: Record<string, string> = {}) =>
   new URLSearchParams({ limit: String(PAGE), offset: String(offset), ...extra }).toString();
@@ -26,3 +34,19 @@ export const listTraces = (status: string, offset: number) =>
 export const getTrace = (id: number) => call<AdminTraceDetail>("GET", `/api/admin/traces/${id}`);
 export const listFeedback = (offset: number) => call<AdminFeedback[]>("GET", `/api/admin/feedback?${page(offset)}`);
 export const dailyCost = () => call<DailyCost[]>("GET", "/api/admin/cost/daily");
+
+// Ghi từ trang admin phải kèm header X-Requested-With: backend coi đó là dấu hiệu CSRF.
+const write = async <T>(method: string, url: string, body: unknown): Promise<T> => {
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+    body: JSON.stringify(body),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, typeof j.detail === "string" ? j.detail : "", null);
+  return j as T;
+};
+
+export const getKeyStatus = () => call<KeyStatus>("GET", "/api/admin/settings/openrouter-key");
+export const saveKey = (key: string) =>
+  write<KeySaved>("PUT", "/api/admin/settings/openrouter-key", { key });

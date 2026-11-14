@@ -14,8 +14,9 @@ một request JSON, httpx đã có. Mọi thứ khác nhận hàm gọi qua tham
 Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
 
 Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định **bật** — ADR-0030; đặt `false`
-để tắt), `JEV_API_KEY` (rỗng thì dùng
-`OPENROUTER_API_KEY`), `JEV_MODEL` (mặc định `jev-latest` — **alias trượt phiên bản**;
+để tắt), `JEV_API_KEY` (rỗng thì dùng khoá OpenRouter qua
+`api.settings.resolve_openrouter_key()` — DB thắng env, vé p8/03), `JEV_MODEL`
+(mặc định `jev-latest` — **alias trượt phiên bản**;
 ghim `typesafe/jev-1.14-20261014` khi chốt ngưỡng), `JEV_BASE_URL` (để trống =
 OpenRouter; chỉ đặt khi trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định **3 s**
 — biến dùng chung cổng quyết định và bước rerank RJ; p95 bước rerank 1 530–1 542 ms,
@@ -61,8 +62,6 @@ logger = logging.getLogger(__name__)
 
 ENABLED_ENV = "JEV_ENABLED"
 API_KEY_ENV = "JEV_API_KEY"
-# Một khoá cho cả LLM và Jev (ADR-0028): chỉ khai `OPENROUTER_API_KEY` là đủ.
-OR_KEY_ENV = "OPENROUTER_API_KEY"
 TIMEOUT_ENV = "JEV_TIMEOUT_SECONDS"
 MODEL_ENV = "JEV_MODEL"
 BASE_ENV = "JEV_BASE_URL"
@@ -291,7 +290,8 @@ async def ask_jev(
 
     `candidates` = [(id, câu hỏi dựng sẵn)] là các lựa chọn của Q2 (rỗng ⇒ bỏ Q2,
     coi như "không khớp"). `base_url`: `None` = `JEV_BASE_URL` trong env, để trống là
-    OpenRouter (khoá: `JEV_API_KEY` hoặc `OPENROUTER_API_KEY`). Ném `JevError`:
+    OpenRouter (khoá: `JEV_API_KEY`, không thì khoá OpenRouter hiệu dụng). Ném
+    `JevError`:
     `het_quota` (429/529: docs không có mã riêng cho hết quota), `timeout`, `loi`
     (còn lại). `client`: test bơm transport giả.
     """
@@ -347,15 +347,31 @@ class NoulResult:
     base_url: str = ""
 
 
+def khoa_api() -> str:
+    """Khoá gọi Jev: `JEV_API_KEY` trong env, không thì khoá OpenRouter hiệu dụng.
+
+    Một khoá cho cả LLM và Jev (ADR-0028). Khoá OpenRouter đi qua `api.settings`
+    (DB thắng env) nên admin đổi khoá là cả LLM lẫn Jev dùng khoá mới ở lượt sau.
+    """
+    # Import trong hàm: `api/__init__.py` kéo `api.app` → `answer.turn` → module này,
+    # import ở cấp module sẽ thành vòng import.
+    from traffic_law_chatbot.api import settings
+
+    return os.environ.get(API_KEY_ENV, "") or settings.resolve_openrouter_key() or ""
+
+
 def noul_config() -> NoulConfig:
     """Env → cấu hình RJ. Thiếu khoá hay thiếu `JEV_MODEL` thì ném, **không** đoán.
 
     `JEV_MODEL` bắt buộc vì `jev-latest` là alias trượt phiên bản (AGENTS.md): lượt
     đo phải ghim model đã chốt, còn `model` thật trong response được ghi vào trace.
     """
-    key = os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, "")
+    key = khoa_api()
     if not key:
-        raise RuntimeError(f"thiếu {API_KEY_ENV} hoặc {OR_KEY_ENV}")
+        # Tên biến env phải có trong thông điệp: người vận hành cần biết đặt gì.
+        from traffic_law_chatbot.api.settings import ENV_KEY
+
+        raise RuntimeError(f"thiếu {API_KEY_ENV} hoặc {ENV_KEY} (PG hay env)")
     model = os.environ.get(MODEL_ENV, "").strip()
     if not model:
         raise RuntimeError(
@@ -567,8 +583,8 @@ class JevGate:
 
 
 def co_khoa() -> bool:
-    """Có khoá để gọi Jev chưa: `JEV_API_KEY`, không thì `OPENROUTER_API_KEY`."""
-    return bool(os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, ""))
+    """Có khoá để gọi Jev chưa: `JEV_API_KEY`, không thì khoá OpenRouter hiệu dụng."""
+    return bool(khoa_api())
 
 
 def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
@@ -580,15 +596,14 @@ def from_env(bank: PrebuiltBank | None = None) -> JevGate | None:
     """
     if os.environ.get(ENABLED_ENV, "true").strip().lower() not in _TRUE:
         return None
-    if not co_khoa():
+    key = khoa_api()
+    if not key:
         logger.warning(
-            "%s bật nhưng thiếu %s và %s: bỏ qua Jev",
+            "%s bật nhưng chưa có %s hay khoá OpenRouter: bỏ qua Jev",
             ENABLED_ENV,
             API_KEY_ENV,
-            OR_KEY_ENV,
         )
         return None
-    key = os.environ.get(API_KEY_ENV, "") or os.environ.get(OR_KEY_ENV, "")
     try:
         timeout = float(os.environ.get(TIMEOUT_ENV, "3"))
     except ValueError:
