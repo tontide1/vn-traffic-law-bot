@@ -34,13 +34,14 @@ make down                     # 5. tắt máy chủ (volume giữ nguyên dữ l
 |---|---|
 | `docker build` (cold, `--no-cache`) | **231 s** |
 | Build context | **33,9 MB** (repo 317 MB; `.dockerignore` loại `.env*`, `reference/`, `docs/corpus/sources`) |
-| Image `traffic-law-api` | `docker image ls` **14,1 GB**; nội dung rootfs `/app` 5,9 GB + `/models` 2,2 GB + `/usr` 163 MB |
+| Image `traffic-law-api` | `docker image ls` **14,1 GB**; nội dung rootfs `/app` 5,9 GB + `/models` 2,2 GB + `/usr` 163 MB. Chênh lệch: `image ls` cộng dung lượng **từng tầng** (`.venv` + torch/nvidia xuất hiện ở tầng cài đặt, weights ở tầng bake), còn `du` trong container chỉ đếm file cuối. Nợ: chưa tối ưu (cắt `triton`, `nvidia-*` không dùng, hoặc tách image `api-cpu`) — xem `docker history --no-trunc traffic-law-api:dev` |
+| GPU trong image | `docker run --rm --gpus all traffic-law-api:dev python -c "import torch; print(torch.__version__, torch.cuda.is_available())"` → `2.14.1+cu130 True` |
 | Image `traffic-law-web` | **94,3 MB** |
 | `make up` từ volume sạch | **841 s** (nhúng 3.190 chunk lần đầu, peak VRAM 1.714 MB) |
 | `make bootstrap` lần 2 | **4 s**, exit 0 |
 | `make down && make up` (giữ volume) | **111 s**, dữ liệu còn nguyên |
 
-## 6 bẫy đã gặp
+## 9 bẫy đã gặp
 
 1. **PG rỗng hoặc Qdrant lệch ⇒ API từ chối khởi động** (`CorpusMismatchError`: artifact, Qdrant
    và PG phải cùng một Bản corpus). Vì vậy `make up` chạy `bootstrap` **trước** khi dựng `api`;
@@ -61,13 +62,37 @@ make down                     # 5. tắt máy chủ (volume giữ nguyên dữ l
    `nvidia-container-toolkit` + CDI spec (`/var/run/cdi/nvidia.yaml`) rồi restart docker;
    kiểm nhanh: `docker run --rm --gpus all <image> python -c "import torch;print(torch.cuda.is_available())"`.
 
+7. **Mở web ra LAN là mở luôn khả năng giả IP.** `WEB_BIND=0.0.0.0` (LAN rehearsal, spec §demo
+   local + LAN) chỉ dùng trong mạng tin cậy. Khi đã bật nginx ra ngoài, `X-Real-IP` do nginx ghi
+   nên client LAN không tự đặt được — nhưng nếu bật `BEHIND_CLOUDFLARE=1` thì nginx **không** ghi
+   đè `CF-Connecting-IP`, tức client LAN tự khai được IP để né hạn mức. Vì vậy: dùng tunnel thì
+   giữ `WEB_BIND=127.0.0.1` (chỉ cloudflared gọi vào), đừng mở cả hai.
+8. **Bootstrap không reset mật khẩu admin** (`seed_admin.py --create-only`): `make up` lặp lại vẫn
+   giữ mật khẩu cũ. Muốn đặt lại có chủ đích: `make seed-admin` (không kèm `--create-only`).
+9. **Máy không có GPU** (hoặc chưa cài NVIDIA Container Toolkit): bỏ `gpus: all` của service
+   `api` và `bootstrap` (file override), đặt `EMBED_DEVICE=cpu` cho bootstrap — nhúng 3.190 chunk
+   trên CPU rất chậm (ước vài chục phút), lượt chat vẫn chạy nhưng truy hồi dense hạ cấp BM25.
+   Cổng host đổi được bằng `POSTGRES_HOST_PORT`, `QDRANT_HTTP_PORT`, `QDRANT_GRPC_PORT`, `WEB_PORT`.
+
 `docker compose config` không in giá trị từ `env_file` (chỉ in tên tệp), nên secret phải nằm trong
 `.env` + `env_file:` — **không** khai trong `environment:` (khai ở đó là `config` in ra giá trị).
 
 ## Tunnel (stretch, không thuộc đường ship)
 
-`docker compose --profile tunnel up -d` chạy thêm `cloudflare/cloudflared` với `TUNNEL_TOKEN`
-trong `.env`, trỏ về `http://web:80`. **Quick tunnel không dùng được**: Cloudflare ghi rõ quick
-tunnel không hỗ trợ SSE (research 02), nên phải là named tunnel + tên miền trên Cloudflare. Trước
-khi mở cho người ngoài cần Cloudflare Access cho `/api/admin*` (hoặc rate limit đăng nhập của
-vé p8/06).
+```bash
+cp .env.tunnel.example .env.tunnel   # chỉ TUNNEL_TOKEN (container third-party không thấy secret app)
+make up                              # stack phải xanh TRƯỚC (bootstrap cần chạy một mình)
+make tunnel                          # = docker compose up -d tunnel
+```
+
+Đừng dùng `docker compose --profile tunnel up -d`: trên volume sạch nó dựng `tunnel` **song song**
+với `bootstrap`/`api`, trước khi có Bản corpus.
+
+- `BEHIND_CLOUDFLARE=1` trong `.env` để tin `CF-Connecting-IP`; `web` giữ bind loopback.
+- **Edge Cloudflare cắt stream sau ~125 s im lặng** (Proxy Read Timeout, chỉ Enterprise nâng được).
+  App cho phép một lượt 180 s mà event cuối `answer` chỉ phát ở cuối ⇒ heartbeat `: ping` của vé
+  **p8/09** mới là thứ giữ stream sống khi generator chậm; trước khi vé 09 merge, lượt > 125 s qua
+  tunnel sẽ bị 524 (local/LAN không bị).
+- **Quick tunnel không dùng được**: Cloudflare ghi rõ quick tunnel không hỗ trợ SSE (research 02),
+  nên phải là named tunnel + tên miền trên Cloudflare. Trước khi mở cho người ngoài cần Cloudflare
+  Access cho `/api/admin*` (hoặc rate limit đăng nhập của vé p8/06).

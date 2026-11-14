@@ -15,7 +15,7 @@ import pytest
 from httpx import ASGITransport
 
 from test_api_sse import TEST_PRIMARY_MODEL, TEST_SECRET
-from traffic_law_chatbot.api import health
+from traffic_law_chatbot.api import health, settings
 from traffic_law_chatbot.api.app import create_app
 
 CORPUS_CODE = "2026-11-14@abc123def456"
@@ -33,12 +33,16 @@ class _FakeRetriever:
 class _FakePG:
     def __init__(self, *, broken: bool = False) -> None:
         self.broken = broken
+        self.closed = False
 
     def execute(self, sql: str, *_args):
         assert sql == "SELECT 1"
         if self.broken:
             raise RuntimeError("connection đã đóng")
         return None
+
+    def close(self) -> None:
+        self.closed = True
 
 
 def _client(app) -> httpx.AsyncClient:
@@ -99,14 +103,20 @@ def test_health_503_khi_qdrant_hoac_pg_chet(monkeypatch, qdrant_ok, pg_broken):
     assert body["pg"] == ("down" if pg_broken else "ok")
 
 
-def test_health_pg_ok_khi_connection_cu_da_chet(monkeypatch):
+def test_health_thay_connection_pg_da_chet_va_gan_lai_cho_app(monkeypatch):
     """PG sống nhưng connection giữ từ lúc khởi động đã chết (PG bị tạo lại container):
-    health phải thử connection mới thay vì 503 vĩnh viễn."""
+    health phải thay bằng connection mới **và gán lại cho app** — nếu chỉ kiểm rồi đóng
+    thì health xanh trong khi chat/admin vẫn dùng connection chết và trả 500.
+    """
     monkeypatch.setattr(health, "_check_qdrant", _always(True))
-    monkeypatch.setattr(health, "_fresh_pg", lambda: _FakePG())
+    old = _FakePG(broken=True)
+    fresh = _FakePG()
+    monkeypatch.setattr(health, "_fresh_pg", lambda: fresh)
+    bound: list[object] = []
+    monkeypatch.setattr(settings, "bind", bound.append)
     app = create_app(
         retriever=_FakeRetriever(),
-        db_conn=_FakePG(broken=True),
+        db_conn=old,
         guest_ip_secret=TEST_SECRET,
         llm_model=TEST_PRIMARY_MODEL,
     )
@@ -115,3 +125,8 @@ def test_health_pg_ok_khi_connection_cu_da_chet(monkeypatch):
 
     assert resp.status_code == 200
     assert resp.json()["pg"] == "ok"
+    assert app.state.db_conn is fresh
+    # `create_app` cũng `settings.bind` cho connection lúc khởi động ⇒ xét lần gọi cuối.
+    assert bound[-1] is fresh
+    assert old.closed is True
+    assert fresh.closed is False
