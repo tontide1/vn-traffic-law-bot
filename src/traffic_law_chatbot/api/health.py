@@ -1,0 +1,109 @@
+"""`GET /api/health` — trạng thái sống của API và các nguồn dữ liệu (vé p8/05).
+
+Hợp đồng: `{status, corpus, qdrant, pg, model, version}`; **503** khi Qdrant hoặc PG
+không truy cập được (healthcheck của compose và `make smoke` dựa vào mã này). Không
+auth, không đọc gì nặng: `corpus` lấy từ bộ truy hồi đã dựng lúc khởi động, `qdrant`
+chỉ kiểm một lần gọi HTTP, `pg` chỉ `SELECT 1` trên connection đang mở.
+
+Qdrant/PG chết **không** làm app từ chối khởi động (chế độ hạn chế BM25, ADR-0008
+addendum) — vì vậy trạng thái đó phải quan sát được ở đây thay vì suy từ việc app sống.
+"""
+
+from __future__ import annotations
+
+import importlib.metadata
+import logging
+from typing import Any
+
+import httpx
+import psycopg
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+
+from traffic_law_chatbot.db.dsn import dsn_from_env
+from traffic_law_chatbot.retrieval import startup
+
+__all__ = ["router"]
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api")
+
+_QDRANT_TIMEOUT_SECONDS = 3.0
+_PG_CONNECT_TIMEOUT_SECONDS = 3
+
+
+def _version() -> str:
+    try:
+        return importlib.metadata.version("traffic-law-chatbot")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
+
+
+async def _check_qdrant(url: str) -> bool:
+    try:
+        async with httpx.AsyncClient(timeout=_QDRANT_TIMEOUT_SECONDS) as client:
+            resp = await client.get(f"{url.rstrip('/')}/collections")
+        return resp.status_code < 400
+    except Exception as exc:  # noqa: BLE001 - mọi lỗi mạng/HTTP đều là "chết"
+        logger.warning("health: Qdrant %s không truy cập được: %s", url, exc)
+        return False
+
+
+def _pg_answers(conn: Any) -> bool:
+    try:
+        conn.execute("SELECT 1")
+    except Exception as exc:  # noqa: BLE001 - connection đã đóng/cũ cũng là "chết"
+        logger.warning("health: PostgreSQL không trả lời: %s", exc)
+        return False
+    return True
+
+
+def _fresh_pg() -> Any | None:
+    """Connection mới (tách hàm để test thay được). `None` khi không nối được."""
+    try:
+        return psycopg.connect(
+            dsn_from_env(),
+            connect_timeout=_PG_CONNECT_TIMEOUT_SECONDS,
+            autocommit=True,
+        )
+    except Exception as exc:  # noqa: BLE001 - mọi lỗi kết nối đều là "chết"
+        logger.warning("health: PostgreSQL không kết nối được: %s", exc)
+        return None
+
+
+def _check_pg(conn: Any) -> bool:
+    """Kiểm bằng một connection thật, không bằng connection giữ từ lúc khởi động.
+
+    Connection của app chết khi PG restart (container bị tạo lại), nên phải thử một
+    connection mới trước khi báo `down` — nếu không health 503 vĩnh viễn dù PG sống.
+    """
+    if conn is not None and _pg_answers(conn):
+        return True
+    fresh = _fresh_pg()
+    if fresh is None:
+        return False
+    try:
+        return _pg_answers(fresh)
+    finally:
+        try:
+            fresh.close()
+        except Exception:  # noqa: BLE001 - đóng lỗi không đổi kết luận
+            pass
+
+
+@router.get("/health")
+async def health(request: Request) -> JSONResponse:
+    state = request.app.state
+    qdrant_ok = await _check_qdrant(startup.qdrant_url())
+    pg_ok = _check_pg(getattr(state, "db_conn", None))
+    ok = qdrant_ok and pg_ok
+    body = {
+        "status": "ok" if ok else "degraded",
+        "corpus": getattr(getattr(state, "retriever", None), "corpus_code", None),
+        "qdrant": "ok" if qdrant_ok else "down",
+        "pg": "ok" if pg_ok else "down",
+        "model": getattr(state, "llm_model", None),
+        "version": _version(),
+    }
+    return JSONResponse(body, status_code=200 if ok else 503)
