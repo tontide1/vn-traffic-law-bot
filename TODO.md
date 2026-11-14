@@ -46,7 +46,8 @@ Vị trí: `docs/reports/tien-do-10-11/`.
 - [ ] **K0-5** **Video 5–6 phút**: dựng `video-tien-do-10-11/` (Remotion, bê cấu trúc `slide-video/` — composition
       `Report` 1280×720 + `scripts/tts.py`, **không sửa** thư mục đó), 5 mục theo §5, chữ trên cảnh ≤ 12 từ, cảnh ≤ 40 s,
       có cảnh đính chính P3-18 ≤ 25 s.
-      *10/11: chủ dự án hoãn tới khi xong project; 12/11 soát lại — vẫn chưa có `video-tien-do-10-11/`, `HANDOFF.md` xếp là **đường găng**.*
+      *10/11: chủ dự án hoãn tới khi xong project; 12/11 soát lại — vẫn chưa có `video-tien-do-10-11/`. **13/11: chủ dự án
+      chốt làm sau khi xong MVP** (`HANDOFF.md` §2.3) — không còn là đường găng.*
 - [x] **K0-6** Chốt **3 hình** (H1–H3), bỏ H4; sửa đặc tả tự mâu thuẫn + số lệch. **10/11, `8eadc47`** — kiểm lại 12/11:
       `AGENTS.md` không còn "Bốn hình"/`H4`; `:77` "3 hình PNG", `:181` "1.075 test … 15.047 dòng" (bản nộp 10/11 ghi
       1.073), `:149,183` "72/83" (mốc bản nộp), `:221` checklist "Đủ **3 hình** H1–H3".
@@ -86,7 +87,7 @@ không thì Liberation Sans) + **3 hình** đúng ngưỡng + video 5–6 phút 
 | **Báo cáo 10/11** (`main.tex`, 3 hình, `nguon-so.md`) | 09/11, `pdfinfo` 6 trang | `d0fb5ce` |
 | **Báo cáo 10/11 bản B**: bộ hình HTML+SVG, chốt 3 hình, chữ theo giọng chủ dự án, font có điều kiện | 10/11 | `045eac7`, `10fe068`, `309c880`, `8eadc47`, `481272f`, `c0f4ade` |
 
-## Khối 4 — Chương RQ1 / RQ2 / RQ4 (sau freeze, không thuộc định nghĩa xong RQ)
+## Khối 4 — Chương RQ1 / RQ2 / RQ4 (hoãn tới sau MVP, 13/11; không thuộc định nghĩa xong RQ)
 
 Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có, không chạy lại.
 
@@ -100,15 +101,18 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 
 ## Việc nhỏ đang treo
 
-- [ ] **`p4/17` chốt chuẩn đạt ô cuối** — chờ chủ dự án chọn “target trong top-10 + trích đúng” (tick, đóng vé) hay
-      “hạng 1” (mở việc sửa **thứ tự khối cấu trúc**: `promote_structural` luôn chèn đầu, `retriever.py:283-286`, nên S3a
-      đè S1; phải đăng ký + đo lại dev/gold vì đổi số RQ1). Vế “giấy phép liên vận” đã xác định là lỗi **S3a**, không phải S1.
-- [ ] **`p5/01`** (chặn cổng P5): 5 bước trong vé — đo 10 lượt/model, chốt `LLM_MODEL` + `LLM_FALLBACK_MODELS` (≥1 provider
+- [x] **`p4/17` chốt chuẩn đạt ô cuối** — **13/11: chuẩn đạt = “gold trong top-10 + câu trả lời trích đúng”**; đo lại
+      trên biến thể ship `rjs3a` (tầng `S1/*` của gold 95: R@10 1,0000, MRR 0,5250, 4/12 câu hạng 1 — y hét `b2s1s3a`
+      vì `rerank` chạy trước `s1`). Điều kiện “hạng 1” thành vé
+      `.scratch/p3-retrieval-seam/issues/19-structural-insert-order.md` (sau freeze; field `structural_insert` ⇒
+      `config_hash` mới + `code_rev` + test đỏ trước). Vế “giấy phép liên vận” đã bỏ khỏi trang chủ từ 31/10
+      (`Home.tsx:5-12`).
+- [x] **`p5/01`** (chặn cổng P5): 5 bước trong vé — đo 10 lượt/model, chốt `LLM_MODEL` + `LLM_FALLBACK_MODELS` (≥1 provider
       khác), `curl ifconfig.me` từ 2 máy ⇒ `GUEST_HOURLY_LIMIT` (150 lượt ⇒ **200**) và `DAILY_BUDGET_USD` (150 × $/lượt × 2–3),
       kiểm fallback bằng slug sai, diễn tập 150 lượt. **< $0,3**. Bẫy: mặc định `GUEST_HOURLY_LIMIT=20` ⇒ 429 từ lượt 21.
 - [ ] **Đóng `p6/01`** (5 phút): 5/5 ô `[x]`, nhánh `p6-01-span-aware` đã xoá, code ở `main` (`1bd0910`) ⇒ chỉ sửa
       `Status:` ở `01-…md:49` + bỏ câu “Còn lại của ticket 01” ở `PLAN.md:54`.
-- [ ] **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, `--max-usd` (~$0,1); chặn 1 hàng của bảng 8 nhóm.
+- [x] **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, `--max-usd` (~$0,1); chặn 1 hàng của bảng 8 nhóm.
 - [ ] **Nợ tài liệu (7 chỗ)** — danh sách + bằng chứng ở `HANDOFF.md` §4.2 (ADR-0020/0026, PLAN `:10,19,38,54`, ticket 15).
       Sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
 - [ ] **Prebuilt vs dev set** — câu “Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?” đang là **câu dev**
@@ -121,13 +125,15 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
       không tiền ngữ (dị tật dev set, không phải lỗi cổng). Tiêu chí đạt chốt **hậu nghiệm** 11/11 (4 tiêu chí, đều đạt);
       **không** trích "giảm chặn nhầm trên câu thật" — 179 câu ngoài `-llm`/`-llm-ref` có chặn thật 0 → 0. **11/11**
 - [x] **`slide/DESIGN.md`** — chủ dự án chốt **giữ**, đã track; gom deck vào `slide/` (`deck-html/` + `tien-do-14-11/`).
-- [x] **`p4/17` code + test + chạy thật** — S1 đảo “Điều → khoản → điểm” + nhận `NĐ`/`TT`; chạy 29/10 chỉ còn thiếu
-      quyết chuẩn đạt (xem mục treo đầu tiên).
+- [x] **`p4/17` code + test + chạy thật** — S1 đảo “Điều → khoản → điểm” + nhận `NĐ`/`TT`; chạy 29/10; chuẩn đạt chốt
+      13/11 = gold trong top-10 + trích đúng (điều kiện “bằng chứng đầu” chuyển sang vé `p3/19`).
 
 ## Đã chốt (mới nhất ở trên)
 
-**13/11/2026** — **deck** ít chữ/chữ to (32 / 18–20 / 13 pt, ≤ 4 bullet), thuật ngữ ML/IR **giữ tiếng Anh**; mốc ngày
-**14/11**; thư mục `slide/tien-do-14-11/`. **4 RQ đã đủ số**, chỉ còn 3 chương (RQ3 đã có). Nợ tài liệu 7 chỗ: `HANDOFF.md` §4.2.
+**13/11/2026** — **đóng `p4/17`** theo chuẩn “gold trong top-10 + trích đúng”; việc bỏ chèn đầu của khối cấu trúc thành
+vé `p3/19` (sau freeze, hash mới + `code_rev`). **deck** ít chữ/chữ to (32 / 18–20 / 13 pt, ≤ 4 bullet), thuật ngữ
+ML/IR **giữ tiếng Anh**; mốc ngày **14/11**; thư mục `slide/tien-do-14-11/`. **4 RQ đã đủ số**, chỉ còn 3 chương
+(RQ3 đã có). Nợ tài liệu 7 chỗ: `HANDOFF.md` §4.2.
 
 **10/11/2026** — **chốt 3 hình** (H1–H3), không dựng H4; PDF không phải nguồn sự thật, `main.tex` là nguồn sống.
 
