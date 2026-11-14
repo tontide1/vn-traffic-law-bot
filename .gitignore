@@ -8,10 +8,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Secrets
+# Secrets (`.env.tunnel` là env riêng của container tunnel, ví dụ mẫu được commit)
 .env
 .env.*
 !.env.example
+!.env.tunnel.example
 
 # Node
 node_modules/

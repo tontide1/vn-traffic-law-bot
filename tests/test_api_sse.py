@@ -505,6 +505,52 @@ def test_guest_rate_limit_va_cloudflare(monkeypatch):
     asyncio.run(_test())
 
 
+def test_guest_limit_theo_x_real_ip_khi_behind_proxy(monkeypatch):
+    """Sau nginx một origin (vé p8/05): bucket guest tính theo `X-Real-IP` của nginx.
+
+    Mutation để thấy test canh thật: bỏ `behind_proxy=config.is_behind_proxy()` ở
+    `api/app.py` thì mọi lượt rơi về cùng peer host ⇒ lượt của IP thứ hai cũng 429.
+    """
+
+    async def _test():
+        _setup_fake_llm(monkeypatch)
+        monkeypatch.delenv("BEHIND_CLOUDFLARE", raising=False)
+        monkeypatch.setenv("BEHIND_PROXY", "1")
+        monkeypatch.setenv("GUEST_HOURLY_LIMIT", "2")
+        rate_limiter = GuestRateLimiter()
+        app = create_app(
+            retriever=Retriever.build(sources={}),
+            rate_limiter=rate_limiter,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+
+        async with httpx.AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            ip = {"X-Real-IP": "10.60.0.1"}
+            for _ in range(2):
+                ok = await client.post(
+                    "/api/chat", json={"question": "hỏi"}, headers=ip
+                )
+                assert ok.status_code == 200
+
+            blocked = await client.post(
+                "/api/chat", json={"question": "hỏi"}, headers=ip
+            )
+            assert blocked.status_code == 429
+            assert blocked.json()["code"] == "vuot_han_muc"
+
+            other = await client.post(
+                "/api/chat",
+                json={"question": "hỏi"},
+                headers={"X-Real-IP": "10.60.0.2"},
+            )
+            assert other.status_code == 200
+
+    asyncio.run(_test())
+
+
 def test_qua_n_request_dong_thoi_tra_429(monkeypatch):
     """Test 7: Trả về 429 khi quá N request đồng thời.
 
