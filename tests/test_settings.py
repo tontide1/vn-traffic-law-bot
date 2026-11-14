@@ -16,8 +16,9 @@ import threading
 import uuid
 
 import httpx
-import psycopg
 import pytest
+from psycopg.pq import TransactionStatus
+from cryptography.fernet import Fernet
 from httpx import ASGITransport
 from llm_fake import llm_json
 
@@ -30,7 +31,6 @@ from traffic_law_chatbot.api import auth, settings
 from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.db import app as db_app
 from traffic_law_chatbot.db import migrate
-from traffic_law_chatbot.db.dsn import dsn_from_env
 from traffic_law_chatbot.retrieval.retriever import Retriever
 
 pytestmark = pytest.mark.pg
@@ -69,7 +69,7 @@ def conn_autocommit():
     Khác fixture `conn` ở trên (mở transaction ngoài để rollback cuối test): ở đây dữ
     liệu **commit thật**, nên test phải tự xoá dòng mình tạo.
     """
-    conn = psycopg.connect(dsn_from_env(), connect_timeout=3)
+    conn = _connect()
     conn.autocommit = True
     migrate(conn)
     settings.bind(conn)
@@ -82,9 +82,18 @@ def conn_autocommit():
 
 @pytest.fixture(autouse=True)
 def _khong_env(monkeypatch):
-    """Mặc định không có khoá trong env để test tự quyết định nguồn khoá."""
+    """Mặc định không có khoá OpenRouter trong env để test tự quyết định nguồn khoá."""
     monkeypatch.delenv(settings.ENV_KEY, raising=False)
     monkeypatch.delenv("RETRIEVAL_PROFILE", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _khoa_chu_sinh_tai_cho(monkeypatch):
+    """Sinh `SETTINGS_KEY` cho mỗi test: tệp này không phụ thuộc `.env` của shell.
+
+    Test nào cần nhánh "thiếu khoá chủ" thì tự `monkeypatch.delenv`.
+    """
+    monkeypatch.setenv(settings.SETTINGS_KEY_ENV, Fernet.generate_key().decode())
 
 
 def _email() -> str:
@@ -141,8 +150,12 @@ def _audit_rows(conn) -> list[tuple]:
 
 
 def _ghi_khoa(conn, key: str) -> None:
-    """Ghi khoá thẳng vào PG bằng seam, không qua HTTP."""
-    settings.set_openrouter_key(key, actor_id=None)
+    """Ghi khoá thẳng vào PG bằng seam, không qua HTTP.
+
+    Truyền `conn` để bản ghi nằm trong transaction/savepoint của test (rollback dọn
+    sạch); để trống thì seam mở connection riêng và dòng ở lại DB.
+    """
+    settings.set_openrouter_key(key, actor_id=None, conn=conn)
 
 
 def test_db_thang_env_va_xoa_db_thi_quay_lai_env(conn, monkeypatch):
@@ -189,8 +202,16 @@ def test_env_trong_khoa_trong_db_giu_bien_the_jev(conn, monkeypatch):
     assert turn.default_config().name == "rjs3a"
 
 
-def test_admin_get_chi_tra_ban_che_va_put_ghi_audit(conn, retriever, monkeypatch):
-    """GET chỉ bản che; PUT thiếu CSRF ⇒ 403, khoá ngắn ⇒ 422, hợp lệ ⇒ audit."""
+def test_admin_get_chi_tra_ban_che_va_put_ghi_audit(
+    conn_autocommit, retriever, monkeypatch
+):
+    """GET chỉ bản che; PUT thiếu CSRF ⇒ 403, khoá xấu ⇒ 422, hợp lệ ⇒ audit.
+
+    Dùng connection `autocommit` như production: đường ghi của seam mở connection
+    **riêng**, nên tài khoản admin phải đã commit mới thoả khoá ngoại
+    `app_settings.updated_by`.
+    """
+    conn = conn_autocommit
     email = _email()
     admin_id = _admin(conn, email)
     app = _app(conn, retriever)
@@ -232,6 +253,14 @@ def test_admin_get_chi_tra_ban_che_va_put_ghi_audit(conn, retriever, monkeypatch
                 headers=_headers(),
             )
             assert with_space.status_code == 422
+            # Ký tự ngoài ASCII bị httpx từ chối khi gắn header ⇒ phải chặn từ 422.
+            for bad in ("sk-or-v1-khoá" + "x" * 20, "sk-or-v1-a\x00b" + "x" * 20):
+                r = await admin.put(
+                    "/api/admin/settings/openrouter-key",
+                    json={"key": bad},
+                    headers=_headers(),
+                )
+                assert r.status_code == 422, bad
 
             saved = await admin.put(
                 "/api/admin/settings/openrouter-key",
@@ -268,12 +297,17 @@ def test_admin_get_chi_tra_ban_che_va_put_ghi_audit(conn, retriever, monkeypatch
             )
             assert again.json()["version"] == 2
 
-    asyncio.run(_go())
-
-    assert _audit_rows(conn) == [
-        (settings.SECRET, admin_id, "set", 1),
-        (settings.SECRET, admin_id, "set", 2),
-    ]
+    try:
+        asyncio.run(_go())
+        assert _audit_rows(conn) == [
+            (settings.SECRET, admin_id, "set", 1),
+            (settings.SECRET, admin_id, "set", 2),
+        ]
+    finally:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM settings_audit WHERE key = %s", (settings.SECRET,))
+            cur.execute("DELETE FROM app_settings WHERE key = %s", (settings.SECRET,))
+            cur.execute("DELETE FROM accounts WHERE email = %s", (email,))
 
 
 def test_thieu_settings_key_thi_put_503_va_get_bao_chua_cau_hinh(
@@ -301,6 +335,33 @@ def test_thieu_settings_key_thi_put_503_va_get_bao_chua_cau_hinh(
 
     asyncio.run(_go())
     assert _audit_rows(conn) == []
+
+
+def test_doi_settings_key_thi_bao_khong_giai_ma_duoc(conn, retriever, monkeypatch):
+    """Khoá chủ đổi sau khi đã lưu: PG vẫn có dòng nhưng không giải mã được.
+
+    Lý do phải riêng, không được báo "chưa cấu hình" (dễ khiến admin tưởng mất dữ
+    liệu), và không được dùng bản giải mã hỏng.
+    """
+    email = _email()
+    _admin(conn, email)
+    _ghi_khoa(conn, DB_KEY)
+    app = _app(conn, retriever)
+
+    monkeypatch.setenv(settings.SETTINGS_KEY_ENV, Fernet.generate_key().decode())
+
+    async def _go():
+        async with _client(app) as admin:
+            await _login(admin, email)
+            status = (await admin.get("/api/admin/settings/openrouter-key")).json()
+            assert status["configured"] is False
+            assert status["decrypt_failed"] is True
+            assert status["version"] == 1  # dòng vẫn còn, chỉ không mở được
+            assert "giải mã" in status["reason"]
+            assert settings.SETTINGS_KEY_ENV in status["reason"]
+
+    asyncio.run(_go())
+    assert settings.resolve_openrouter_key() is None
 
 
 def test_bump_version_thi_luot_sau_dung_lai_gate(conn, retriever, monkeypatch):
@@ -436,7 +497,7 @@ def test_doc_khoa_khong_mo_transaction_du_ghi_khoa_thi_co(conn_autocommit):
     proxy = _DemTransaction(conn_autocommit)
     try:
         settings.bind(proxy)
-        settings.set_openrouter_key(DB_KEY, actor_id=None)
+        settings.set_openrouter_key(DB_KEY, actor_id=None, conn=proxy)
         assert proxy.transactions == 1  # upsert + audit nguyên tử
 
         settings.resolve_openrouter_key()
@@ -451,6 +512,68 @@ def test_doc_khoa_khong_mo_transaction_du_ghi_khoa_thi_co(conn_autocommit):
             cur.execute("DELETE FROM app_settings WHERE key = %s", (settings.SECRET,))
 
 
+class _TheoDoiCursor:
+    """Cursor bọc: ghi lại trạng thái transaction **ngay sau** câu lệnh của seam đọc.
+
+    Đường đọc đúng thì connection (autocommit) trở về IDLE; nếu ai đó chèn
+    `conn.transaction()` vào `_row()` thì lúc này connection còn INTRANS ⇒ test đỏ,
+    không phụ thuộc may rủi của việc hai thread có chồng nhau đúng lúc hay không.
+    """
+
+    def __init__(self, inner, conn, states: list) -> None:
+        self._inner = inner
+        self._conn = conn
+        self._states = states
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._inner.__exit__(*exc)
+
+    def execute(self, query: str, params: object = None) -> None:
+        self._inner.execute(query, params)
+
+    def fetchone(self):
+        row = self._inner.fetchone()
+        self._states.append(self._conn.info.transaction_status)
+        return row
+
+
+class _TheoDoiTransaction:
+    def __init__(self, inner) -> None:
+        self._inner = inner
+        self.states: list = []
+
+    def cursor(self, **kwargs):
+        return _TheoDoiCursor(self._inner.cursor(**kwargs), self._inner, self.states)
+
+    def transaction(self):
+        # Chỉ để test đỏ đúng chỗ (INTRANS) khi ai đó chèn transaction vào đường đọc.
+        return self._inner.transaction()
+
+
+def test_doc_khoa_giu_connection_dung_chung_o_trang_thai_idle(conn_autocommit):
+    """Đọc khoá xong, connection dùng chung phải IDLE (không còn transaction mở).
+
+    Đây là điều kiện để event loop ghi trace ngay sau đó không bị cuốn vào
+    transaction của đường đọc (connection app là autocommit, `transaction()` phát
+    BEGIN).
+    """
+    conn = conn_autocommit
+    settings.set_openrouter_key(DB_KEY, actor_id=None, conn=conn)
+    proxy = _TheoDoiTransaction(conn)
+    try:
+        settings.bind(proxy)
+        assert settings.resolve_openrouter_key() == DB_KEY
+    finally:
+        settings.bind(None)
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM settings_audit WHERE key = %s", (settings.SECRET,))
+            cur.execute("DELETE FROM app_settings WHERE key = %s", (settings.SECRET,))
+    assert proxy.states == [TransactionStatus.IDLE]
+
+
 def test_doc_khoa_tu_nhieu_thread_trong_luc_ghi_trace_van_dung_khoa_db(
     conn_autocommit, monkeypatch
 ):
@@ -460,7 +583,7 @@ def test_doc_khoa_tu_nhieu_thread_trong_luc_ghi_trace_van_dung_khoa_db(
     giả).
     """
     conn = conn_autocommit
-    settings.set_openrouter_key(DB_KEY, actor_id=None)
+    settings.set_openrouter_key(DB_KEY, actor_id=None, conn=conn)
     errors: list[BaseException] = []
     reads: list[str | None] = []
     headers: list[str] = []
@@ -511,10 +634,16 @@ def test_doc_khoa_tu_nhieu_thread_trong_luc_ghi_trace_van_dung_khoa_db(
 
         assert errors == []
         assert headers == [f"Bearer {DB_KEY}", f"Bearer {DB_KEY}"]
-        assert reads and set(reads) == {DB_KEY}
+        assert len(reads) == 80
+        assert set(reads) == {DB_KEY}
+        # Đếm đúng 40 dòng **của thread ghi**: nếu trace bị cuốn vào transaction của
+        # lượt đọc rồi rollback thì count < 40 (`count(*) >= 40` bỏ lọt lỗi đó).
+        assert len(trace_ids) == 40
         with conn.cursor() as cur:
-            cur.execute("SELECT count(*) FROM traces")
-            assert cur.fetchone()[0] >= 40  # trace của thread ghi vẫn vào DB đủ
+            cur.execute(
+                "SELECT count(*) FROM traces WHERE id = ANY(%s)", (trace_ids,)
+            )
+            assert cur.fetchone()[0] == 40
     finally:
         settings.bind(None)
         with conn.cursor() as cur:

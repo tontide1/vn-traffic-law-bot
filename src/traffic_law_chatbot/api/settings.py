@@ -16,6 +16,10 @@ Ràng buộc đã chốt (spec P8 §1):
 Connection: `api/app.py` gọi `bind(conn)` lúc dựng app và trong lifespan, nên
 `answer/llm.py` + `answer/jev.py` resolve được mà không phải nhận `conn` xuyên qua mọi
 lời gọi. Lỗi đọc DB (chưa migrate, DB chết) được coi như "chưa có bí mật trong PG".
+
+Đường ghi **không** dùng connection chia sẻ đó: `set_openrouter_key()` mở một connection
+riêng ngắn hạn (đóng khi xong) khi caller không truyền `conn`, nên BEGIN…COMMIT của
+upsert + audit không bao giờ chen vào lượt ghi trace của event loop.
 """
 
 from __future__ import annotations
@@ -27,8 +31,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+import psycopg
 from cryptography.fernet import Fernet, InvalidToken
 from psycopg.rows import dict_row
+
+from traffic_law_chatbot.db.dsn import dsn_from_env
 
 __all__ = [
     "ENV_KEY",
@@ -57,15 +64,14 @@ MIN_KEY_LENGTH = 20
 
 _conn: Any | None = None
 _warned: set[str] = set()
-# Connection của app được chia cho **nhiều thread**: event loop ghi trace, worker thread
-# (`asyncio.to_thread` → `retriever.search` → `noul_config`) đọc khoá. Mọi truy cập vào
-# `app_settings` đi qua lock này để một lượt BEGIN…COMMIT của đường ghi không nuốt câu
-# lệnh của thread khác trên cùng connection.
+# Đường **đọc** chạy trên connection của app, mà connection đó chia cho nhiều thread
+# (event loop ghi trace + worker thread đọc khoá): lock để hai lượt đọc không chen nhau
+# và không chen vào lúc connection đang chạy câu lệnh khác.
 _db_lock = threading.Lock()
 
 
 class SettingsKeyMissing(RuntimeError):
-    """Thiếu `SETTINGS_KEY` (hoặc connection): không đọc/ghi được bí mật trong PG."""
+    """Thiếu `SETTINGS_KEY`, hoặc không kết nối được PG: không đọc/ghi được bí mật."""
 
 
 class InvalidKey(ValueError):
@@ -74,13 +80,18 @@ class InvalidKey(ValueError):
 
 @dataclass(frozen=True)
 class Secret:
-    """Khoá hiệu dụng + nguồn của nó; `version = 0` khi DB chưa có dòng nào."""
+    """Khoá hiệu dụng + nguồn của nó; `version = 0` khi DB chưa có dòng nào.
+
+    `decrypt_failed`: PG **có** dòng nhưng không giải mã được (thường là `SETTINGS_KEY`
+    đã bị đổi) — khác với "không có khoá nào", để admin biết phải làm gì.
+    """
 
     value: str | None = None
     source: str | None = None  # "db" | "env" | None
     version: int = 0
     updated_at: datetime | None = None
     updated_by: str | None = None
+    decrypt_failed: bool = False
 
 
 def bind(conn: Any | None) -> None:
@@ -174,7 +185,9 @@ def read(conn: Any | None = None) -> Secret:
             SETTINGS_KEY_ENV,
             ENV_KEY,
         )
-        return Secret(env_value, "env" if env_value else None, version)
+        return Secret(
+            env_value, "env" if env_value else None, version, decrypt_failed=True
+        )
     return Secret(
         value,
         "db",
@@ -211,6 +224,12 @@ def key_status() -> dict:
     reason: str | None = None
     if not ready:
         reason = f"chưa cấu hình {SETTINGS_KEY_ENV}"
+    elif secret.decrypt_failed:
+        # PG có dòng mà không giải mã được ⇒ khoá chủ đã đổi, khác "chưa cấu hình".
+        reason = (
+            "không giải mã được khoá đã lưu"
+            f" — {SETTINGS_KEY_ENV} đã đổi? Dán lại khoá để mã hoá lại"
+        )
     elif secret.value is None:
         reason = f"chưa cấu hình khoá OpenRouter (không có trong PG lẫn {ENV_KEY})"
     return {
@@ -222,8 +241,33 @@ def key_status() -> dict:
         "updated_by": secret.updated_by,
         "env_fallback": _env_value() is not None,
         "settings_ready": ready,
+        "decrypt_failed": secret.decrypt_failed,
         "reason": reason,
     }
+
+
+def _upsert(target: Any, token: bytes, actor_id: int | None) -> dict:
+    """Upsert khoá + một dòng audit trong **một** transaction của `target`."""
+    with target.transaction():
+        with target.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "INSERT INTO app_settings (key, value_enc, version, updated_at,"
+                " updated_by) VALUES (%s, %s, 1, now(), %s)"
+                " ON CONFLICT (key) DO UPDATE SET"
+                "   value_enc = EXCLUDED.value_enc,"
+                "   version = app_settings.version + 1,"
+                "   updated_at = now(),"
+                "   updated_by = EXCLUDED.updated_by"
+                " RETURNING version, updated_at",
+                (SECRET, token, actor_id),
+            )
+            row = cur.fetchone()
+            cur.execute(
+                "INSERT INTO settings_audit (key, actor_id, action, version)"
+                " VALUES (%s, %s, 'set', %s)",
+                (SECRET, actor_id, row["version"]),
+            )
+            return row
 
 
 def set_openrouter_key(
@@ -231,43 +275,40 @@ def set_openrouter_key(
 ) -> dict:
     """Mã hoá và ghi khoá vào PG, tăng `version`, ghi audit; trả bản che + version.
 
+    `conn` để trống thì mở **connection riêng** ngắn hạn: connection của app chia cho
+    event loop (ghi trace) và worker thread (đọc khoá), nên mở transaction trên đó sẽ
+    nuốt câu lệnh của thread khác. `conn` truyền vào (test) thì ghi trên đó nhưng vẫn
+    nguyên tử (transaction/savepoint).
+
     Ném `InvalidKey` khi khoá không dùng được, `SettingsKeyMissing` khi thiếu khoá chủ
-    hoặc connection (endpoint map thành 503).
+    hoặc không kết nối được PG (endpoint map thành 503).
     """
     value = key.strip()
-    if len(value) < MIN_KEY_LENGTH or any(c.isspace() for c in value):
+    if (
+        len(value) < MIN_KEY_LENGTH
+        or any(c.isspace() for c in value)
+        or not value.isascii()
+        or not value.isprintable()
+    ):
         raise InvalidKey(
-            f"khoá phải dài ít nhất {MIN_KEY_LENGTH} ký tự và không chứa khoảng trắng"
+            f"khoá phải dài ít nhất {MIN_KEY_LENGTH} ký tự ASCII in được, "
+            "không có khoảng trắng"
         )
     fernet = _fernet()
     if fernet is None:
         raise SettingsKeyMissing(f"thiếu {SETTINGS_KEY_ENV} để mã hoá khoá")
-    target = conn if conn is not None else _conn
-    if target is None:
-        raise SettingsKeyMissing("chưa có kết nối PostgreSQL")
     token = fernet.encrypt(value.encode("utf-8"))
-    # Đường **ghi** cần transaction thật (upsert + audit nguyên tử) nên phải giữ lock
-    # trong suốt BEGIN…COMMIT: không để lượt đọc của thread khác chen vào giữa.
     with _db_lock:
-        with target.transaction():
-            with target.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    "INSERT INTO app_settings (key, value_enc, version, updated_at,"
-                    " updated_by) VALUES (%s, %s, 1, now(), %s)"
-                    " ON CONFLICT (key) DO UPDATE SET"
-                    "   value_enc = EXCLUDED.value_enc,"
-                    "   version = app_settings.version + 1,"
-                    "   updated_at = now(),"
-                    "   updated_by = EXCLUDED.updated_by"
-                    " RETURNING version, updated_at",
-                    (SECRET, token, actor_id),
-                )
-                row = cur.fetchone()
-                cur.execute(
-                    "INSERT INTO settings_audit (key, actor_id, action, version)"
-                    " VALUES (%s, %s, 'set', %s)",
-                    (SECRET, actor_id, row["version"]),
-                )
+        if conn is not None:
+            row = _upsert(conn, token, actor_id)
+        else:
+            try:
+                with psycopg.connect(dsn_from_env(), connect_timeout=3) as own:
+                    row = _upsert(own, token, actor_id)
+            except psycopg.OperationalError as exc:
+                raise SettingsKeyMissing(
+                    f"không kết nối được PostgreSQL: {exc}"
+                ) from exc
     return {
         "configured": True,
         "masked": mask_key(value),
