@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import type { Account } from "../lib/account";
 import {
-  dailyCost, getKeyStatus, getTrace, listAccounts, listFeedback, listTraces, PAGE, saveKey, setLocked,
-  setTempPassword, type AdminAccount, type AdminFeedback, type AdminTrace, type AdminTraceDetail, type DailyCost,
+  dailyCost, deleteAccount, getKeyStatus, getTrace, listAccounts, listFeedback, listTraces, PAGE, saveKey,
+  setAdmin, setLocked, setTempPassword, usageByAccount,
+  type AdminAccount, type AdminFeedback, type AdminTrace, type AdminTraceDetail, type AdminUsage, type DailyCost,
 } from "../lib/admin";
 import { formatDate } from "../lib/format";
 import { ApiError } from "../lib/sse";
 
 const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[13.5px] text-ink outline-none focus:border-brand-400";
 const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed";
+const danger = `${btn} border-[#B42318] text-[#B42318]`;
 const th = "text-left font-semibold text-ink-faint px-3 py-2 whitespace-nowrap";
 const td = "px-3 py-2 align-top text-ink-soft";
 
@@ -55,9 +57,17 @@ function Pager({ offset, setOffset, count }: { offset: number; setOffset: (n: nu
   );
 }
 
+type Row = AdminAccount & { usage: AdminUsage | null };
+
 function AccountsTab({ me }: { me: Account }) {
-  const { data, error, reload } = useLoad(listAccounts, []);
+  const { data, error, reload } = useLoad<Row[]>(async () => {
+    const [accounts, usage] = await Promise.all([listAccounts(), usageByAccount()]);
+    const byId = new Map(usage.map((u) => [u.account_id, u]));
+    return accounts.map((a) => ({ ...a, usage: byId.get(a.id) ?? null }));
+  }, []);
   const [resetId, setResetId] = useState<number | null>(null);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [purge, setPurge] = useState(false);
   const [password, setPassword] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -76,6 +86,15 @@ function AccountsTab({ me }: { me: Account }) {
     setResetId(null);
     setPassword("");
   };
+  const remove = (a: AdminAccount) => {
+    const withPurge = purge;
+    setDeleteId(null);
+    setPurge(false);
+    act(
+      () => deleteAccount(a.id, withPurge),
+      withPurge ? `Đã xoá ${a.email} và câu hỏi thô của tài khoản này.` : `Đã xoá ${a.email}.`,
+    );
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -84,7 +103,7 @@ function AccountsTab({ me }: { me: Account }) {
       {data && data.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-[13px]">
-            <thead className="bg-surface-2"><tr><th className={th}>Email</th><th className={th}>Vai trò</th><th className={th}>Trạng thái</th><th className={th}>Tạo lúc</th><th className={th}>Thao tác</th></tr></thead>
+            <thead className="bg-surface-2"><tr><th className={th}>Email</th><th className={th}>Vai trò</th><th className={th}>Trạng thái</th><th className={th}>Lượt 30 ngày</th><th className={th}>Chi phí 30 ngày</th><th className={th}>Hoạt động cuối</th><th className={th}>Tạo lúc</th><th className={th}>Thao tác</th></tr></thead>
             <tbody>
               {data.map((a) => {
                 const self = a.email === me.email;
@@ -94,25 +113,57 @@ function AccountsTab({ me }: { me: Account }) {
                       <td className={td}>{a.email}</td>
                       <td className={td}>{a.is_admin ? "Admin" : "Thành viên"}</td>
                       <td className={td}>{a.locked ? <span className="text-[#B42318]">Đang khoá</span> : "Hoạt động"}</td>
+                      <td className={td}>{a.usage?.turns ?? 0}</td>
+                      <td className={td}>{usd(a.usage?.cost_usd ?? 0)}</td>
+                      <td className={td}>
+                        {a.usage?.last_active_at ? when(a.usage.last_active_at) : "—"}
+                        {a.usage?.last_status && <span className="text-ink-faint"> · {a.usage.last_status}</span>}
+                      </td>
                       <td className={td}>{when(a.created_at)}</td>
                       <td className={`${td} flex gap-2 whitespace-nowrap`}>
+                        <button type="button" className={btn} disabled={self}
+                          title={self ? "Không thể tự thu quyền admin của mình" : undefined}
+                          onClick={() => act(() => setAdmin(a.id, !a.is_admin), a.is_admin ? `Đã thu quyền admin của ${a.email}.` : `Đã cấp quyền admin cho ${a.email}.`)}>
+                          {a.is_admin ? "Thu quyền" : "Cấp quyền"}
+                        </button>
                         <button type="button" className={btn} disabled={self}
                           title={self ? "Không thể khoá tài khoản đang đăng nhập" : undefined}
                           onClick={() => act(() => setLocked(a.id, !a.locked), a.locked ? `Đã mở khoá ${a.email}.` : `Đã khoá ${a.email}.`)}>
                           {a.locked ? "Mở khoá" : "Khoá"}
                         </button>
                         <button type="button" className={btn} onClick={() => { setResetId(a.id); setPassword(""); }}>Đặt mật khẩu tạm</button>
+                        <button type="button" className={danger} disabled={self}
+                          title={self ? "Không thể xoá tài khoản đang đăng nhập" : undefined}
+                          onClick={() => { setDeleteId(a.id); setPurge(false); }}>Xoá</button>
                       </td>
                     </tr>
                     {resetId === a.id && (
                       <tr className="border-t border-line bg-surface-2">
-                        <td className={td} colSpan={5}>
+                        <td className={td} colSpan={8}>
                           <form onSubmit={(e) => reset(e, a)} className="flex flex-wrap items-center gap-2">
                             <input className={input} type="password" autoComplete="new-password" required minLength={8} maxLength={128}
                               placeholder="Mật khẩu tạm (ít nhất 8 ký tự)" value={password} onChange={(e) => setPassword(e.target.value)} />
                             <button type="submit" className={`${btn} bg-brand-400 text-white border-brand-400`}>Lưu</button>
                             <button type="button" className={btn} onClick={() => setResetId(null)}>Huỷ</button>
                           </form>
+                        </td>
+                      </tr>
+                    )}
+                    {deleteId === a.id && (
+                      <tr className="border-t border-line bg-surface-2">
+                        <td className={td} colSpan={8}>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-ink">
+                              Xoá vĩnh viễn <span className="font-semibold">{a.email}</span>? Hội thoại và tin nhắn mất hết;
+                              trace vẫn giữ nhưng không còn gắn với tài khoản.
+                            </p>
+                            <label className="flex items-center gap-2 text-ink-soft">
+                              <input type="checkbox" checked={purge} onChange={(e) => setPurge(e.target.checked)} />
+                              Xoá cả câu hỏi thô trong trace
+                            </label>
+                            <button type="button" className={danger} onClick={() => remove(a)}>Xoá tài khoản</button>
+                            <button type="button" className={btn} onClick={() => setDeleteId(null)}>Huỷ</button>
+                          </div>
                         </td>
                       </tr>
                     )}

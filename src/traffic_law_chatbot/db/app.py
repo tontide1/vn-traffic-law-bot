@@ -216,6 +216,110 @@ def set_locked(conn, account_id: int, locked: bool) -> None:
         )
 
 
+def set_admin(conn, account_id: int, is_admin: bool) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE accounts SET is_admin = %s WHERE id = %s", (is_admin, account_id)
+        )
+
+
+def admin_ids_for_update(conn) -> list[int]:
+    """Id các admin hiện có, khoá dòng bằng `FOR UPDATE`.
+
+    Chốt chặn "thu quyền admin cuối cùng" đếm rồi mới ghi; hai admin thu quyền nhau
+    cùng lúc mà không khoá thì cả hai cùng thấy count = 2 rồi hệ thống về 0 admin.
+    Phải gọi trong transaction.
+    """
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM accounts WHERE is_admin FOR UPDATE")
+        return [row[0] for row in cur.fetchall()]
+
+
+def add_admin_audit(
+    conn,
+    *,
+    actor_id: int | None,
+    action: str,
+    target_id: int,
+    detail: dict | None = None,
+) -> None:
+    """Ghi một dòng nhật ký thao tác quản trị (xem migration 005)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO admin_audit (actor_id, action, target_id, detail)"
+            " VALUES (%s, %s, %s, %s)",
+            (actor_id, action, target_id, Jsonb(detail or {})),
+        )
+
+
+def delete_account(
+    conn,
+    account_id: int,
+    *,
+    actor_id: int | None = None,
+    purge_questions: bool = False,
+) -> dict:
+    """Xoá tài khoản trong MỘT transaction, giữ lại trace đã ẩn danh.
+
+    Hội thoại xoá trước (messages CASCADE theo), rồi trace về `account_id = NULL`,
+    ghi audit, cuối cùng mới xoá account — audit ghi trước để `actor_id` còn thoả khoá
+    ngoại khi người thao tác cũng chính là tài khoản bị xoá.
+    `purge_questions` xoá thêm `cau_hoi_tho` trong `traces.detail` (phần còn lại của
+    detail giữ nguyên).
+    """
+    with conn.transaction(), conn.cursor() as cur:
+        if purge_questions:
+            cur.execute(
+                "UPDATE traces SET detail = detail - 'cau_hoi_tho'"
+                " WHERE account_id = %s",
+                (account_id,),
+            )
+        cur.execute("DELETE FROM conversations WHERE account_id = %s", (account_id,))
+        conversations = cur.rowcount
+        cur.execute(
+            "UPDATE traces SET account_id = NULL WHERE account_id = %s", (account_id,)
+        )
+        traces = cur.rowcount
+        add_admin_audit(
+            conn,
+            actor_id=actor_id,
+            action="delete_account",
+            target_id=account_id,
+            detail={
+                "conversations_deleted": conversations,
+                "traces_anonymised": traces,
+                "questions_purged": purge_questions,
+            },
+        )
+        cur.execute("DELETE FROM accounts WHERE id = %s", (account_id,))
+    return {
+        "conversations_deleted": conversations,
+        "traces_anonymised": traces,
+        "questions_purged": purge_questions,
+    }
+
+
+def usage_by_account(conn, *, days: int) -> list[dict]:
+    """Số lượt, tổng chi phí, trạng thái cuối, lần hoạt động cuối trong `days` ngày.
+
+    LEFT JOIN để tài khoản chưa hỏi lần nào vẫn có dòng 0/0 (bảng admin phải liệt kê
+    đủ tài khoản, không chỉ tài khoản có lượt).
+    """
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT a.id AS account_id, a.email, COUNT(t.id) AS turns,"
+            " COALESCE(SUM(t.cost_usd), 0)::float8 AS cost_usd,"
+            " MAX(t.created_at) AS last_active_at,"
+            " (array_agg(t.status ORDER BY t.created_at DESC, t.id DESC))[1]"
+            "   AS last_status"
+            " FROM accounts a LEFT JOIN traces t ON t.account_id = a.id"
+            "   AND t.created_at >= now() - make_interval(days => %s)"
+            " GROUP BY a.id, a.email ORDER BY a.id",
+            (days,),
+        )
+        return list(cur.fetchall())
+
+
 def list_traces(conn, *, status: str | None, limit: int, offset: int) -> list[dict]:
     """Trace mới nhất trước; `status` trống = mọi trạng thái. Không lấy `ip_hmac`."""
     with conn.cursor(row_factory=dict_row) as cur:
