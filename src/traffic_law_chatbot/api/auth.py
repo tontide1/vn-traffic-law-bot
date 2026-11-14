@@ -88,6 +88,7 @@ def _throttle(
         request.headers,
         request.client.host if request.client else None,
         behind_cloudflare=config.is_behind_cloudflare(),
+        behind_proxy=config.is_behind_proxy(),
     )
     if not cached[1].check_and_record(ip, limit=limit):
         raise HTTPException(

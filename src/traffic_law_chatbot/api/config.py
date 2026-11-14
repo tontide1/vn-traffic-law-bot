@@ -30,6 +30,7 @@ __all__ = [
     "get_max_question_length",
     "get_request_timeout",
     "is_behind_cloudflare",
+    "is_behind_proxy",
 ]
 
 logger = logging.getLogger(__name__)
@@ -105,6 +106,15 @@ def get_jwt_secret(explicit: bytes | None = None) -> bytes:
 
 def is_behind_cloudflare() -> bool:
     return os.environ.get("BEHIND_CLOUDFLARE", "").strip().lower() in _TRUE_VALUES
+
+
+def is_behind_proxy() -> bool:
+    """Sau reverse proxy một origin (nginx của compose, vé p8/05).
+
+    Khi bật, `get_client_ip` đọc `X-Real-IP`; nginx ghi đè header đó bằng `$remote_addr`
+    nên client không tự đặt được. Tắt cờ thì peer host (container nginx) là IP thật.
+    """
+    return os.environ.get("BEHIND_PROXY", "").strip().lower() in _TRUE_VALUES
 
 
 def get_daily_budget() -> float:

@@ -19,6 +19,7 @@ import httpx
 import psycopg
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from traffic_law_chatbot.db.dsn import dsn_from_env
 from traffic_law_chatbot.retrieval import startup
@@ -96,7 +97,9 @@ def _check_pg(conn: Any) -> bool:
 async def health(request: Request) -> JSONResponse:
     state = request.app.state
     qdrant_ok = await _check_qdrant(startup.qdrant_url())
-    pg_ok = _check_pg(getattr(state, "db_conn", None))
+    # `_check_pg` chặn (psycopg sync, connect_timeout 3 s): chạy trong threadpool để PG
+    # chết không giữ event loop 3 s mỗi 15 s (lượt chat khác cũng dùng loop đó).
+    pg_ok = await run_in_threadpool(_check_pg, getattr(state, "db_conn", None))
     ok = qdrant_ok and pg_ok
     body = {
         "status": "ok" if ok else "degraded",

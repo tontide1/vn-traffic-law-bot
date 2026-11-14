@@ -226,6 +226,37 @@ def test_gioi_han_dang_ky_theo_ip(conn, retriever, monkeypatch):
     _run(conn, retriever, scenario)
 
 
+def test_gioi_han_dang_ky_theo_x_real_ip_khi_behind_proxy(conn, retriever, monkeypatch):
+    """Sau nginx một origin (vé p8/05): bucket tính theo `X-Real-IP` nginx ghi, không
+    theo IP container nginx — nếu không cả phòng chung một bucket và một người dò
+    mật khẩu khoá đăng nhập của mọi người.
+    """
+    monkeypatch.delenv("BEHIND_CLOUDFLARE", raising=False)
+    monkeypatch.setenv("BEHIND_PROXY", "1")
+    monkeypatch.setenv("REGISTER_HOURLY_LIMIT", "2")
+
+    async def scenario(c: httpx.AsyncClient):
+        ip = {"X-Real-IP": "10.50.0.1"}
+        for _ in range(2):
+            r = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+            assert r.status_code == 201
+
+        blocked = await c.post(
+            "/api/auth/register", json=_creds(_email()), headers=ip
+        )
+        assert blocked.status_code == 429
+
+        # Người ở IP khác không bị bucket của IP trên chặn.
+        other = await c.post(
+            "/api/auth/register",
+            json=_creds(_email()),
+            headers={"X-Real-IP": "10.50.0.2"},
+        )
+        assert other.status_code == 201
+
+    _run(conn, retriever, scenario)
+
+
 def test_override_han_muc_dang_ky_tu_env(conn, retriever, monkeypatch):
     """`REGISTER_HOURLY_LIMIT` chặn đúng ở lượt thứ 3, không phải ở ngưỡng mặc định."""
     monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
