@@ -55,6 +55,8 @@ __all__ = [
     "decide",
     "endpoint",
     "from_env",
+    "khoa_api",
+    "model_hien_dung",
     "noul_config",
 ]
 
@@ -358,6 +360,17 @@ def khoa_api() -> str:
     from traffic_law_chatbot.api import settings
 
     return os.environ.get(API_KEY_ENV, "") or settings.resolve_openrouter_key() or ""
+
+
+def model_hien_dung() -> tuple[str, bool]:
+    """Model Jev hiệu dụng khi chỉ đọc env + đã ghim hay chưa.
+
+    `JEV_MODEL` trống ⇒ rơi về alias `jev-latest`, mà alias **trượt phiên bản**
+    (AGENTS.md): chưa chốt ngưỡng thì được, đã chốt thì phải ghim. Trả cờ để API admin
+    cảnh báo thay vì im lặng báo "đang bật".
+    """
+    pinned = os.environ.get(MODEL_ENV, "").strip()
+    return (pinned, True) if pinned else (_MODEL, False)
 
 
 def noul_config() -> NoulConfig:

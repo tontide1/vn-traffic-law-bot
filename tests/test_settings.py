@@ -2,7 +2,8 @@
 
 Hợp đồng đã chốt: DB thắng env; khoá đi qua tham số (không mutate `os.environ`);
 `JevGate` dựng lại khi `version` đổi; GET chỉ trả bản che; PUT đòi CSRF, thiếu
-`SETTINGS_KEY` thì 503; khoá không lọt vào trace/response.
+`SETTINGS_KEY` thì 503; khoá không lọt vào trace/response; đường **đọc** khoá không mở
+transaction trên connection dùng chung với event loop.
 
 Như test_admin: PG thật (marker `pg`), rollback cuối test để DB dev không giữ dữ liệu.
 """
@@ -11,9 +12,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 import uuid
 
 import httpx
+import psycopg
 import pytest
 from httpx import ASGITransport
 from llm_fake import llm_json
@@ -27,6 +30,7 @@ from traffic_law_chatbot.api import auth, settings
 from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.db import app as db_app
 from traffic_law_chatbot.db import migrate
+from traffic_law_chatbot.db.dsn import dsn_from_env
 from traffic_law_chatbot.retrieval.retriever import Retriever
 
 pytestmark = pytest.mark.pg
@@ -55,6 +59,24 @@ def conn():
     finally:
         settings.bind(None)
         conn.rollback()
+        conn.close()
+
+
+@pytest.fixture
+def conn_autocommit():
+    """Connection như app thật (`autocommit=True`): mỗi câu lệnh là một transaction.
+
+    Khác fixture `conn` ở trên (mở transaction ngoài để rollback cuối test): ở đây dữ
+    liệu **commit thật**, nên test phải tự xoá dòng mình tạo.
+    """
+    conn = psycopg.connect(dsn_from_env(), connect_timeout=3)
+    conn.autocommit = True
+    migrate(conn)
+    settings.bind(conn)
+    try:
+        yield conn
+    finally:
+        settings.bind(None)
         conn.close()
 
 
@@ -181,11 +203,17 @@ def test_admin_get_chi_tra_ban_che_va_put_ghi_audit(conn, retriever, monkeypatch
             assert empty["configured"] is False
             assert empty["masked"] is None
             # conftest tắt Jev: lý do phải nói đúng cờ, không phải "thiếu khoá".
-            assert empty["jev"] == {"enabled": False, "reason": "JEV_ENABLED đang tắt"}
+            jev_state = empty["jev"]
+            assert jev_state["enabled"] is False
+            assert jev_state["reason"] == "JEV_ENABLED đang tắt"
+            # Chưa ghim `JEV_MODEL` ⇒ phải cảnh báo alias trượt (AGENTS.md).
+            assert jev_state["model"] == "jev-latest"
+            assert jev_state["warning"] and "chưa ghim" in jev_state["warning"]
 
             monkeypatch.setenv("JEV_ENABLED", "true")
             bat = (await admin.get("/api/admin/settings/openrouter-key")).json()
-            assert bat["jev"] == {"enabled": False, "reason": "chưa có khoá OpenRouter"}
+            assert bat["jev"]["enabled"] is False
+            assert bat["jev"]["reason"] == "chưa có khoá OpenRouter"
 
             no_csrf = await admin.put(
                 "/api/admin/settings/openrouter-key", json={"key": NEW_KEY}
@@ -216,13 +244,20 @@ def test_admin_get_chi_tra_ban_che_va_put_ghi_audit(conn, retriever, monkeypatch
             assert body["version"] == 1
             assert body["masked"] == f"{NEW_KEY[:6]}…{NEW_KEY[-4:]}"
 
+            # Ghim model ⇒ hết cảnh báo alias trượt.
+            monkeypatch.setenv("JEV_MODEL", "typesafe/jev-1.14-20261014")
             status = (await admin.get("/api/admin/settings/openrouter-key")).json()
             assert status["configured"] is True
             assert status["source"] == "db"
             assert status["version"] == 1
             assert status["updated_by"] == email
             assert status["env_fallback"] is False
-            assert status["jev"] == {"enabled": True, "reason": "đang bật"}
+            assert status["jev"] == {
+                "enabled": True,
+                "reason": "đang bật",
+                "model": "typesafe/jev-1.14-20261014",
+                "warning": None,
+            }
             # Không response nào được chứa khoá đầy đủ.
             assert NEW_KEY not in saved.text and NEW_KEY not in str(status)
 
@@ -373,3 +408,117 @@ def test_khoa_khong_lot_vao_trace_hay_log(conn, retriever, monkeypatch, caplog):
     assert details
     assert all(DB_KEY not in d for d in details)
     assert DB_KEY not in caplog.text
+
+
+class _DemTransaction:
+    """Bọc connection để đếm số lần mở transaction (`conn.transaction()`).
+
+    Connection của app là autocommit và **dùng chung** cho event loop (ghi trace) lẫn
+    worker thread (`retriever.search` → `noul_config` → resolve khoá). Đường đọc chỉ
+    được phép chạy SELECT trần; mở `transaction()` ở đó sẽ phát BEGIN/COMMIT thật và
+    nuốt lệnh của thread kia.
+    """
+
+    def __init__(self, inner) -> None:
+        self._inner = inner
+        self.transactions = 0
+
+    def transaction(self):
+        self.transactions += 1
+        return self._inner.transaction()
+
+    def cursor(self, **kwargs):
+        return self._inner.cursor(**kwargs)
+
+
+def test_doc_khoa_khong_mo_transaction_du_ghi_khoa_thi_co(conn_autocommit):
+    """Đọc khoá = SELECT trần (không transaction); ghi khoá vẫn đúng một transaction."""
+    proxy = _DemTransaction(conn_autocommit)
+    try:
+        settings.bind(proxy)
+        settings.set_openrouter_key(DB_KEY, actor_id=None)
+        assert proxy.transactions == 1  # upsert + audit nguyên tử
+
+        settings.resolve_openrouter_key()
+        settings.key_status()
+        settings.current_version()
+        assert proxy.transactions == 1  # ba lần đọc không mở thêm transaction nào
+        assert settings.resolve_openrouter_key() == DB_KEY
+    finally:
+        settings.bind(None)
+        with conn_autocommit.cursor() as cur:
+            cur.execute("DELETE FROM settings_audit WHERE key = %s", (settings.SECRET,))
+            cur.execute("DELETE FROM app_settings WHERE key = %s", (settings.SECRET,))
+
+
+def test_doc_khoa_tu_nhieu_thread_trong_luc_ghi_trace_van_dung_khoa_db(
+    conn_autocommit, monkeypatch
+):
+    """2 thread đọc khoá chạy trong lúc 1 thread ghi trace: không lỗi transaction.
+
+    Đồng thời lượt gọi LLM vẫn nhận `Authorization: Bearer <khoá trong DB>` (transport
+    giả).
+    """
+    conn = conn_autocommit
+    settings.set_openrouter_key(DB_KEY, actor_id=None)
+    errors: list[BaseException] = []
+    reads: list[str | None] = []
+    headers: list[str] = []
+    trace_ids: list[int] = []
+
+    def reader() -> None:
+        try:
+            for _ in range(40):
+                reads.append(settings.resolve_openrouter_key())
+        except BaseException as exc:  # noqa: BLE001 - gom lỗi của thread để assert sau
+            errors.append(exc)
+
+    def writer() -> None:
+        try:
+            for i in range(40):
+                trace_ids.append(
+                    db_app.insert_trace(
+                        conn, status="answer", latency_ms=1, detail={"i": i}
+                    )
+                )
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        headers.append(request.headers["authorization"])
+        return httpx.Response(200, json=llm_json("ok", model="m"))
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+    )
+    payload = {"model": "m", "messages": [{"role": "user", "content": "x"}]}
+
+    threads = [
+        threading.Thread(target=reader),
+        threading.Thread(target=reader),
+        threading.Thread(target=writer),
+    ]
+    try:
+        for t in threads:
+            t.start()
+        asyncio.run(llm.chat_completion(**payload))
+        asyncio.run(llm.chat_completion(**payload))
+        for t in threads:
+            t.join(60)
+
+        assert errors == []
+        assert headers == [f"Bearer {DB_KEY}", f"Bearer {DB_KEY}"]
+        assert reads and set(reads) == {DB_KEY}
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM traces")
+            assert cur.fetchone()[0] >= 40  # trace của thread ghi vẫn vào DB đủ
+    finally:
+        settings.bind(None)
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM settings_audit WHERE key = %s", (settings.SECRET,))
+            cur.execute("DELETE FROM app_settings WHERE key = %s", (settings.SECRET,))
+            # `conn` autocommit ⇒ trace của thread ghi đã commit thật, phải xoá tay.
+            cur.execute("DELETE FROM traces WHERE id = ANY(%s)", (trace_ids,))

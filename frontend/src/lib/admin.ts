@@ -19,7 +19,8 @@ export interface DailyCost { day: string; turns: number; cost_usd: number }
 export interface KeyStatus {
   configured: boolean; masked: string | null; source: "db" | "env" | null; version: number;
   updated_at: string | null; updated_by: string | null; env_fallback: boolean;
-  settings_ready: boolean; reason: string | null; jev: { enabled: boolean; reason: string };
+  settings_ready: boolean; reason: string | null;
+  jev: { enabled: boolean; reason: string; model: string; warning: string | null };
 }
 export interface KeySaved { configured: boolean; masked: string; version: number; updated_at: string }
 

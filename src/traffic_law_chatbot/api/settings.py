@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -56,6 +57,11 @@ MIN_KEY_LENGTH = 20
 
 _conn: Any | None = None
 _warned: set[str] = set()
+# Connection của app được chia cho **nhiều thread**: event loop ghi trace, worker thread
+# (`asyncio.to_thread` → `retriever.search` → `noul_config`) đọc khoá. Mọi truy cập vào
+# `app_settings` đi qua lock này để một lượt BEGIN…COMMIT của đường ghi không nuốt câu
+# lệnh của thread khác trên cùng connection.
+_db_lock = threading.Lock()
 
 
 class SettingsKeyMissing(RuntimeError):
@@ -112,9 +118,12 @@ def _row(conn: Any | None = None) -> dict | None:
     if target is None:
         return None
     try:
-        # `transaction` (không phải cả connection) để lỗi SQL chỉ huỷ khối này, không
-        # làm hỏng transaction đang mở của caller/test.
-        with target.transaction():
+        # Đường **đọc** không mở transaction: connection của app là autocommit nên một
+        # SELECT trần đã là một transaction riêng, còn `transaction()` ở đây sẽ phát
+        # BEGIN/COMMIT thật trên connection **dùng chung** với event loop (đang ghi
+        # trace) — câu lệnh của thread kia bị nuốt vào transaction này. Lỗi SQL trên
+        # autocommit cũng không để connection ở trạng thái aborted.
+        with _db_lock:
             with target.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT s.value_enc, s.version, s.updated_at,"
@@ -124,7 +133,17 @@ def _row(conn: Any | None = None) -> dict | None:
                     " WHERE s.key = %s",
                     (SECRET,),
                 )
-                return cur.fetchone()
+                row = cur.fetchone()
+        if row is None:
+            return None
+        # Đọc + đổi kiểu trong cùng một khối "được thì dùng": hàng không đúng dạng nghĩa
+        # là nguồn không dùng được, rơi về env — không để lỗi hình dạng lọt ra ngoài.
+        return {
+            "value_enc": bytes(row["value_enc"]),
+            "version": int(row["version"]),
+            "updated_at": row["updated_at"],
+            "updated_by": row["updated_by"],
+        }
     except Exception as exc:
         _warn_once(
             "read", "Đọc app_settings thất bại (%s): dùng %s trong env", exc, ENV_KEY
@@ -142,12 +161,12 @@ def read(conn: Any | None = None) -> Secret:
     row = _row(conn)
     if row is None:
         return Secret(env_value, "env" if env_value else None)
-    version = int(row["version"])
+    version = row["version"]
     fernet = _fernet()
     if fernet is None:
         return Secret(env_value, "env" if env_value else None, version)
     try:
-        value = fernet.decrypt(bytes(row["value_enc"])).decode("utf-8")
+        value = fernet.decrypt(row["value_enc"]).decode("utf-8")
     except (InvalidToken, UnicodeDecodeError):
         _warn_once(
             "decrypt",
@@ -227,25 +246,28 @@ def set_openrouter_key(
     if target is None:
         raise SettingsKeyMissing("chưa có kết nối PostgreSQL")
     token = fernet.encrypt(value.encode("utf-8"))
-    with target.transaction():
-        with target.cursor(row_factory=dict_row) as cur:
-            cur.execute(
-                "INSERT INTO app_settings (key, value_enc, version, updated_at,"
-                " updated_by) VALUES (%s, %s, 1, now(), %s)"
-                " ON CONFLICT (key) DO UPDATE SET"
-                "   value_enc = EXCLUDED.value_enc,"
-                "   version = app_settings.version + 1,"
-                "   updated_at = now(),"
-                "   updated_by = EXCLUDED.updated_by"
-                " RETURNING version, updated_at",
-                (SECRET, token, actor_id),
-            )
-            row = cur.fetchone()
-            cur.execute(
-                "INSERT INTO settings_audit (key, actor_id, action, version)"
-                " VALUES (%s, %s, 'set', %s)",
-                (SECRET, actor_id, row["version"]),
-            )
+    # Đường **ghi** cần transaction thật (upsert + audit nguyên tử) nên phải giữ lock
+    # trong suốt BEGIN…COMMIT: không để lượt đọc của thread khác chen vào giữa.
+    with _db_lock:
+        with target.transaction():
+            with target.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "INSERT INTO app_settings (key, value_enc, version, updated_at,"
+                    " updated_by) VALUES (%s, %s, 1, now(), %s)"
+                    " ON CONFLICT (key) DO UPDATE SET"
+                    "   value_enc = EXCLUDED.value_enc,"
+                    "   version = app_settings.version + 1,"
+                    "   updated_at = now(),"
+                    "   updated_by = EXCLUDED.updated_by"
+                    " RETURNING version, updated_at",
+                    (SECRET, token, actor_id),
+                )
+                row = cur.fetchone()
+                cur.execute(
+                    "INSERT INTO settings_audit (key, actor_id, action, version)"
+                    " VALUES (%s, %s, 'set', %s)",
+                    (SECRET, actor_id, row["version"]),
+                )
     return {
         "configured": True,
         "masked": mask_key(value),
