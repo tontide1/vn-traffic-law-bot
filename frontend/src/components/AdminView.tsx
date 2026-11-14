@@ -275,8 +275,9 @@ function SettingsTab() {
             {data.env_fallback ? " · có OPENROUTER_API_KEY trong môi trường" : ""}
           </p>
           <p className="text-ink-faint">
-            Jev: {data.jev.enabled ? "đang bật" : "đang tắt"} — {data.jev.reason}
+            Jev: {data.jev.enabled ? "đang bật" : "đang tắt"} — {data.jev.reason} · model {data.jev.model}
           </p>
+          {data.jev.warning && <p role="alert" className="text-[#B42318]">{data.jev.warning}</p>}
           {data.updated_by && <p className="text-ink-faint">Người đặt gần nhất: {data.updated_by} · {data.updated_at ? when(data.updated_at) : "—"}</p>}
           {data.reason && <p role="alert" className="text-[#B42318]">{data.reason}</p>}
         </div>

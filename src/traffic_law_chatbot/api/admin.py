@@ -136,16 +136,39 @@ def cost_daily(
 
 
 def _jev_state() -> dict:
-    """Jev đang bật hay không + lý do, để admin biết khoá mới đã có hiệu lực chưa.
+    """Jev đang bật hay không + lý do + model hiệu dụng, để admin biết khoá mới đã có
+    hiệu lực chưa.
 
-    Chỉ đọc trạng thái: một khoá "có trong DB" mà thiếu `JEV_MODEL` vẫn bật được
-    (model mặc định trong code), nên chỉ cần cờ + khoá.
+    Chưa ghim `JEV_MODEL` thì vẫn bật được (alias `jev-latest`) nhưng phải **cảnh báo**:
+    alias trượt phiên bản, đã chốt ngưỡng thì phải ghim (AGENTS.md).
     """
+    model, pinned = jev.model_hien_dung()
+    warning: str | None = None
+    if not pinned:
+        warning = (
+            f"{jev.MODEL_ENV} chưa ghim: đang dùng alias {model}, "
+            "phiên bản có thể trượt"
+        )
     if os.environ.get(jev.ENABLED_ENV, "true").strip().lower() not in _TRUE:
-        return {"enabled": False, "reason": f"{jev.ENABLED_ENV} đang tắt"}
+        return {
+            "enabled": False,
+            "reason": f"{jev.ENABLED_ENV} đang tắt",
+            "model": model,
+            "warning": warning,
+        }
     if not jev.co_khoa():
-        return {"enabled": False, "reason": "chưa có khoá OpenRouter"}
-    return {"enabled": True, "reason": "đang bật"}
+        return {
+            "enabled": False,
+            "reason": "chưa có khoá OpenRouter",
+            "model": model,
+            "warning": warning,
+        }
+    return {
+        "enabled": True,
+        "reason": "đang bật" if pinned else "đang bật (chưa ghim model)",
+        "model": model,
+        "warning": warning,
+    }
 
 
 class OpenRouterKeyIn(BaseModel):
