@@ -6,8 +6,9 @@
 Mật khẩu lấy từ `ADMIN_PASSWORD` nếu có (chạy không tương tác), không thì hỏi hai lần.
 Tự chạy migration trước khi ghi.
 
-`--create-only`: tài khoản đã tồn tại thì **không** đụng vào (không đổi mật khẩu, không đổi
-quyền) — bootstrap compose dùng cờ này để mỗi `make up` không reset mật khẩu admin (vé p8/05).
+`--create-only`: tài khoản đã tồn tại thì **không** đụng vào (không đổi mật khẩu,
+không đổi quyền) — bootstrap compose dùng cờ này để mỗi `make up` không reset mật
+khẩu admin (vé p8/05).
 Muốn đặt lại mật khẩu có chủ đích thì chạy lại **không** kèm cờ (`make seed-admin`).
 """
 

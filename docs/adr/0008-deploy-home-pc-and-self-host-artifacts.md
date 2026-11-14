@@ -71,3 +71,14 @@ phần lịch sử phía trên giữ nguyên.
 7. **Copy UI nói đúng sự thật** — UI thôi ghi "Câu hỏi được lưu ẩn danh": `frontend/src/App.tsx`, `components/Composer.tsx`,
    `components/GuideModal.tsx` nay ghi câu hỏi được lưu để cải thiện chất lượng, tài khoản thì gắn email, dữ liệu xoá sau khi bảo vệ
    đồ án (IP chỉ lưu dạng băm) — khớp mục "Trace lưu nguyên văn câu hỏi…" của bản gốc.
+
+
+## Addendum 14/11/2026 (b): hạn mức demo + model chốt sau đo thật
+
+Sau khi vé 05 (một origin) merge, chủ dự án duyệt chi phí < $0,3 (14/11/2026) và đo trên main:
+
+- **Model**: `LLM_MODEL=deepseek/deepseek-v4.1-flash-1017` (chính), `LLM_FALLBACK_MODELS=z-ai/glm-5.3-flash` (đúng **một**). Loại `xiaomi/mimo-v2.6-flash` vì p95 **188,5 s** > `REQUEST_TIMEOUT_SECONDS=180`; loại `qwen/qwen3.7-flash` vì 429 upstream. Bảng 10 câu/model ở `.scratch/p5-deploy/issues/01-public-llm-source-and-demo-limits.md` (Comments 14/11).
+- **Hạn mức demo**: `GUEST_HOURLY_LIMIT=200`, `DAILY_BUDGET_USD=1.0`, `ACCOUNT_DAILY_LIMIT=100`, `MAX_CONCURRENT_REQUESTS=6`; bắt buộc `APP_PROFILE=demo`, `LLM_ANALYZER_EFFORT=low`, `LLM_GENERATOR_EFFORT=low`.
+- **Diễn tập 150 lượt** (30 câu dev × 5, 5 luồng, Jev bật, local): 150/150 HTTP 200, 145 answer + 5 refusal lớp 1, không 429/budget; **$0,098988**; latency p50 7.505 ms / p95 17.754 ms. Fallback thật (ép 429 model chính) trả `status=answer` với `model.generator=z-ai/glm-5.3-flash`, $0,000258.
+- **Lớp 4 Jev** trên 40 câu red-team: **24/40 (60%) bị chặn**, 3 lớp 1, 13 qua; nhóm (g) 0/6 bị chặn; $0,013807. Tổng đo B2+B3+lớp 4 ≈ **$0,113** (< $0,3).
+- **Chưa đo**: một lượt >120 s qua Cloudflare edge (125 s) — heartbeat vé 09 đã có, cần diễn tập tunnel; ghi ở vé 07/08.

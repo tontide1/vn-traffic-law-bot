@@ -1,4 +1,5 @@
-"""Sinh lời bình cho 24 slide bằng VieNeu-TTS, rồi ghi lại độ dài thật vào src/data/audio.json.
+"""Sinh lời bình cho 24 slide bằng VieNeu-TTS, rồi ghi lại độ dài thật vào
+src/data/audio.json.
 
 Chạy: ~/coding/VieNeu-TTS/.venv/bin/python scripts/tts.py [--voice "Hải Đăng"] [--force]
 Bỏ qua slide đã có tệp, nên chạy lại chỉ sinh phần thiếu.

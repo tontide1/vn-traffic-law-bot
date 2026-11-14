@@ -1,4 +1,4 @@
-# HANDOFF — 13/11/2026 — 4 RQ đã đủ số, còn 3 chương; deck đã dọn cho buổi 14/11
+# HANDOFF — 13/11/2026 — 4 RQ đã đủ số; video + 3 chương hoãn tới sau MVP; deck đã dọn cho buổi 14/11
 
 Phiên trước: `git show 00b8fb6:HANDOFF.md`. Đọc `AGENTS.md` trước, rồi `slide/DESIGN.md` (deck) và
 `docs/reports/AGENTS.md` (báo cáo + video). Máy hiện tại: **Arch (Omarchy)** ⇒ chạy được workload nặng.
@@ -22,22 +22,28 @@ Phiên trước: `git show 00b8fb6:HANDOFF.md`. Đọc `AGENTS.md` trước, r�
 | Deck: mốc **14/11** + đổi tên thư mục | `slide/tien-do-10-11/` → `slide/tien-do-14-11/`, `package name`, README, DESIGN §3, TODO K0-8 | `8decf07` |
 | Gom deck vào `slide/` | `slide/{DESIGN.md,README.md,deck-html/,tien-do-14-11/}`; `slide/DESIGN.md` đã track | `084eb84` |
 | Kiểm 4 RQ + 7 vé mở (2 scout + tự kiểm) | cả 4 RQ đạt định nghĩa "có số + bảng"; chi tiết §2, §3 | — (không sửa code) |
+| Đóng `p4/17` theo chuẩn "gold trong top-10 + trích đúng"; mở `p3/19` | đo lại trên biến thể ship `rjs3a`: tầng `S1/*` 4/12 hạng 1, R@10 1,0000, MRR 0,5250; việc bỏ chèn đầu hoãn sau freeze (`PLAN.md` "Để sau v1", ADR-0020 addendum 13/11) | chưa commit |
 
 ## 2. Việc tiếp, theo thứ tự
 
+**Chủ dự án chốt 13/11: MVP hoàn chỉnh trước, video + 3 chương RQ sau.** Hai việc đó **không còn là đường găng**; nội
+dung giữ nguyên trong `TODO.md` (K0-5, Khối 4) và `docs/reports/DESIGN.md`, chỉ đổi thứ tự.
+
 1. **Buổi 14/11**: dựng lại deck trên máy mới (`§6`), xem **toàn bộ 14 ảnh** trước khi in. Wire lại 3 hình nếu
    `render-hinh.sh` chạy trên máy khác (cần `chromium`, `magick`).
-2. **K0-5 video 5–6 phút: CHƯA có thư mục, hạn 10/11 đã trượt** — vẫn là đường găng. Bê cấu trúc `slide-video/`
-   (đọc, **không sửa**), đặc tả `docs/reports/DESIGN.md` + `AGENTS.md` §5.
-3. **Ba chương RQ1/RQ2/RQ4** (`TODO.md` Khối 4, khuôn `docs/research/chuong-rq3.md`) — chỉ dùng số đã có.
-   RQ2 phải nói 3 lỗ hổng số (§3) và **Q2 đã bật 0,90**; RQ3 nói rõ metric chính là macro 28 câu, không phải micro.
-4. **Chờ chủ dự án quyết** (§10): chuẩn đạt của `p4/17` (top-3 hay fix thứ tự khối cấu trúc), số cho `p5/01`,
-   câu "nón bảo hiểm", prebuilt vs dev set cho câu "xe máy vượt đèn đỏ", xoá `reference/`, video.
-5. **Đóng `p6/01`** (5 phút, agent): 5/5 ô `[x]`, nhánh `p6-01-span-aware` **đã xoá**, code ở `main` (`1bd0910`);
-   chỉ sửa `Status:` ở `01-…md:49` và bỏ câu "Còn lại của ticket 01" ở `PLAN.md:54`.
-6. **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, có `--max-usd`, ~$0,1; chặn 1 hàng
-   của bảng 8 nhóm (`p6/09:33`).
-7. **Nợ tài liệu** (§4.2) — sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
+2. **Đường găng mới — đưa sản phẩm tới MVP** (mốc feature: freeze 20/11, không mở lại việc đã cắt):
+   a. **`p5/01`** — **xong 14/11/2026**, chủ dự án duyệt < $0,3: B1 chốt model, B2 fallback GLM thật, B3 150 lượt (150 HTTP 200, 145 answer + 5 refusal lớp 1, không 429/budget, $0,098988, p50 7.505 / p95 17.754 ms); egress máy thứ 2 chưa đo, giữ `GUEST_HOURLY_LIMIT=200`. Số ở `.scratch/p5-deploy/issues/01-…md`.
+   b. **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, có `--max-usd`, ~$0,1; chặn 1 hàng của
+      bảng 8 nhóm (`p6/09:33`).
+   c. **Đóng `p6/01`** (5 phút, agent): 5/5 ô `[x]`, nhánh `p6-01-span-aware` **đã xoá**, code ở `main` (`1bd0910`);
+      chỉ sửa `Status:` ở `01-…md:49` và bỏ câu "Còn lại của ticket 01" ở `PLAN.md:54`.
+   d. **Nợ tài liệu** (`§4.2`) — sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
+   e. **Trước khi public repo**: xoá `reference/` (257 MB, 397 tệp đang track) — chủ dự án.
+3. **Hoãn tới khi xong MVP** (chủ dự án chốt 13/11): **K0-5 video 5–6 phút** (vẫn chưa có thư mục, hạn 10/11 đã trượt)
+   và **3 chương RQ1/RQ2/RQ4** (`TODO.md` Khối 4). Mở lại ngay khi danh sách ở mục 2 xong; khi viết vẫn chỉ dùng số đã
+   có, RQ2 phải nói 3 lỗ hổng số (`§3`) và **Q2 đã bật 0,90**, RQ3 nói rõ metric chính là macro 28 câu.
+4. **Chờ chủ dự án quyết** (`§10`): số cho `p5/01`, câu "nón bảo hiểm", prebuilt vs dev set cho câu "xe máy vượt đèn
+   đỏ". (`p4/17` đã chốt 13/11 — chuẩn top-10 + trích đúng; thứ tự khối cấu trúc thành vé `p3/19`, sau freeze.)
 
 ## 3. Số chốt (đã kiểm 13/11, đừng đo lại)
 
@@ -55,7 +61,7 @@ Phiên trước: `git show 00b8fb6:HANDOFF.md`. Đọc `AGENTS.md` trước, r�
 | ngưỡng cổng | Q1 **1,01** (tắt) · Q2 **0,90** · Q4 **0,7** · sàn khớp **0,6** | `src/traffic_law_chatbot/answer/jev.py:105-109` |
 | corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/*.jsonl` |
 | sản phẩm | **1.075 test** · 55 tệp `.py` / 15.047 dòng | `uv run --extra dev pytest --collect-only -q`; `find src` |
-| vé | **84** = 74 `done` + 3 `wontfix` (77 đóng) + **7 mở** (5 agent, 2 human) | `.scratch/*/issues/*.md` |
+| vé | **85** = 75 `done` + 3 `wontfix` (78 đóng) + **7 mở** (6 agent, 1 human) | `.scratch/*/issues/*.md` |
 | báo cáo đã nộp | `docs/reports/tien-do-10-11/báo-cáo-đồ-án-chatbot-luật-2026-11-10.pdf`: **6 trang A4**, LiberationSans* nhúng; `main.pdf` **không còn** (đã đổi tên) | `pdfinfo`, `pdffonts` |
 
 ## 4. Chẩn đoán + bẫy
@@ -100,7 +106,7 @@ Phiên trước: `git show 00b8fb6:HANDOFF.md`. Đọc `AGENTS.md` trước, r�
 - `docs/adr/0030-…` (Jev mặc định), `0031-…` (phạm vi analyzer = corpus).
 - `.scratch/p3-retrieval-seam/issues/18-…` (RQ1), `p6-measurement/issues/{04,05,07,09}-…` (RQ4, RQ2, 8 nhóm),
   `p4-answer-product/gold-100/RESULTS.md` (RQ3).
-- `docs/research/chuong-rq3.md` — khuôn viết 3 chương còn lại.
+- `docs/research/chuong-rq3.md` — khuôn viết 3 chương RQ1/RQ2/RQ4 (hoãn tới sau MVP, §2.3).
 
 ## 6. Vận hành
 
@@ -137,12 +143,14 @@ $0,0084 ⇒ **≈$1,02**. Chưa gồm: diễn tập demo `p5/01` (~$0,3) và l�
 | 4 | 10/11 | Chốt **3 hình** H1–H3, không dựng H4 |
 | 5 | 11/11 | Phạm vi analyzer = **corpus 50 văn bản** (ADR-0031); tiêu chí đạt chốt hậu nghiệm |
 | 6 | 13/11 | Deck: ít chữ, chữ to (32/18–20/13), ≤ 4 bullet; mốc **14/11**; thư mục `slide/tien-do-14-11/` |
+| 7 | 13/11 | **MVP hoàn chỉnh trước; video K0-5 + 3 chương RQ1/RQ2/RQ4 hoãn tới sau MVP** — điều kiện mở lại = danh sách ở §2.2 |
 
 ## 10. Còn chờ chủ dự án
 
-- **`p4/17`**: chuẩn đạt của ô cuối — "target trong top-10 + trích đúng" (tick, đóng vé) **hay** "hạng 1" (mở việc sửa
-  thứ tự khối cấu trúc, phải đo lại RQ1 và nên làm sau freeze). Xác nhận câu gợi ý "giấy phép liên vận" đã bỏ khỏi
-  trang chủ; quyết câu 21–22 `devset-v1-colloquial.jsonl` (viết lại hay để).
+- ~~**`p4/17`** chuẩn đạt của ô cuối~~ — **chốt 13/11**: chuẩn đạt = "gold trong top-10 + trích đúng" (tầng `S1/*`
+  gold: R@10 1,0000 ở cả ba biến thể, 4/12 câu hạng 1 trên `rjs3a` = `b2s1s3a`); điều kiện "bằng chứng đầu" thành vé
+  `.scratch/p3-retrieval-seam/issues/19-…` (sau freeze, kèm `config_hash` mới + `code_rev` + test đỏ trước). Còn chờ:
+  câu 21–22 `devset-v1-colloquial.jsonl` (viết lại hay để).
 - **`p5/01`** (chặn cổng P5): đo 10 lượt/model → chốt `LLM_MODEL` + `LLM_FALLBACK_MODELS` (≥1 provider khác) →
   `curl ifconfig.me` từ 2 máy → đặt `GUEST_HOURLY_LIMIT` (150 lượt ⇒ 200) và `DAILY_BUDGET_USD` (≈ 150 × $/lượt × 2–3) →
   kiểm fallback bằng slug sai → diễn tập 150 lượt. Tổng < $0,3.
@@ -150,4 +158,4 @@ $0,0084 ⇒ **≈$1,02**. Chưa gồm: diễn tập demo `p5/01` (~$0,3) và l�
   `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`, `devset-v1-bo-sung.jsonl`) — không được vừa đo vừa làm câu dựng sẵn (ADR-0009).
 - Câu **"nón bảo hiểm"** vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
 - Xoá `reference/` (257 MB, 397 tệp đang track) trước khi public repo.
-- **K0-5 video** và hạn nộp.
+- ~~**K0-5 video** và hạn nộp~~ — **hoãn 13/11** tới khi xong MVP (§2.3); hạn nộp cuối do chủ dự án chốt.
