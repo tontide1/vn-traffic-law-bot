@@ -32,7 +32,7 @@ import psycopg
 
 from traffic_law_chatbot.answer import jev
 from traffic_law_chatbot.answer.turn import SAMPLE_LOI, TurnResult, answer_turn
-from traffic_law_chatbot.api import admin, auth, config, documents, settings
+from traffic_law_chatbot.api import admin, auth, config, documents, health, settings
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
 from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
@@ -56,6 +56,17 @@ THIEU_KHOA_OPENROUTER = (
 def _format_sse(event_name: str, payload: dict[str, Any]) -> str:
     """Format một sự kiện Server-Sent Events."""
     return f"event: {event_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+# Comment SSE: client bỏ qua (frontend/src/lib/sse.ts), nên không đổi hợp đồng event
+# và không lọt saved_events. Dùng làm keep-alive khi stream im (vé p8/09).
+SSE_PING = ": ping\n\n"
+
+_SSE_HEADERS = {
+    "Cache-Control": "no-cache",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no",
+}
 
 
 def create_app(
@@ -159,6 +170,7 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(admin.router)
     app.include_router(documents.router)
+    app.include_router(health.router)
 
     def _get_semaphore() -> asyncio.Semaphore:
         sem = getattr(app.state, "semaphore", None)
@@ -247,6 +259,37 @@ def create_app(
             and (t.get("payload") or {}).get("status") in _HISTORY_STATUSES
         ][-HISTORY_TURNS:]
 
+    def _sse_response(
+        sse_queue: asyncio.Queue[tuple[str, dict[str, Any]]],
+    ) -> StreamingResponse:
+        """Bọc queue sự kiện thành SSE, chèn comment `: ping` khi queue im quá ngưỡng.
+
+        Edge Cloudflare cắt stream khi origin im > 125 s, còn khoảng lặng dài nhất
+        của một lượt là độ trễ generator (tới `REQUEST_TIMEOUT_SECONDS`). Ngưỡng đọc
+        từ `SSE_HEARTBEAT_SECONDS`. Dùng chung cho mọi nhánh stream (lượt thường,
+        blocked, budget, thiếu khoá) để nhánh nào chậm cũng được giữ sống.
+        """
+        heartbeat = config.get_sse_heartbeat()
+
+        async def stream():
+            while True:
+                try:
+                    event_name, payload = await asyncio.wait_for(
+                        sse_queue.get(), timeout=heartbeat
+                    )
+                except asyncio.TimeoutError:
+                    yield SSE_PING
+                    continue
+                yield _format_sse(event_name, payload)
+                if event_name == "done":
+                    return
+
+        return StreamingResponse(
+            stream(),
+            media_type="text/event-stream",
+            headers=_SSE_HEADERS,
+        )
+
     def _json_error(code: int, detail: str, err_code: str | None = None) -> Response:
         body: dict[str, Any] = {"detail": detail}
         if err_code:
@@ -278,6 +321,7 @@ def create_app(
                 request.headers,
                 request.client.host if request.client else None,
                 behind_cloudflare=config.is_behind_cloudflare(),
+                behind_proxy=config.is_behind_proxy(),
             )
             question = chat_req.question.strip()
             account = auth.current_account(request)
@@ -365,15 +409,21 @@ def create_app(
                         },
                     )
 
-                return StreamingResponse(
-                    stream_blocked(),
-                    media_type="text/event-stream",
-                    headers={
-                        "Cache-Control": "no-cache",
-                        "Connection": "keep-alive",
-                        "X-Accel-Buffering": "no",
-                    },
+                blocked_events: asyncio.Queue[tuple[str, dict[str, Any]]] = (
+                    asyncio.Queue()
                 )
+                blocked_events.put_nowait(("refusal", refusal))
+                blocked_events.put_nowait(
+                    (
+                        "done",
+                        {
+                            "status": "refusal",
+                            "trace_id": trace_id,
+                            "conversation_id": conversation_id,
+                        },
+                    )
+                )
+                return _sse_response(blocked_events)
 
             # 4. Kiểm tra trần ngân sách toàn cục theo ngày ($1/ngày)
             if app.state.budget_manager.is_exceeded(config.get_daily_budget()):
@@ -403,9 +453,12 @@ def create_app(
                     [("refusal", refusal)],
                 )
 
-                async def stream_budget_exceeded():
-                    yield _format_sse("refusal", refusal)
-                    yield _format_sse(
+                budget_events: asyncio.Queue[tuple[str, dict[str, Any]]] = (
+                    asyncio.Queue()
+                )
+                budget_events.put_nowait(("refusal", refusal))
+                budget_events.put_nowait(
+                    (
                         "done",
                         {
                             "status": "budget",
@@ -413,16 +466,8 @@ def create_app(
                             "conversation_id": conversation_id,
                         },
                     )
-
-                return StreamingResponse(
-                    stream_budget_exceeded(),
-                    media_type="text/event-stream",
-                    headers={
-                        "Cache-Control": "no-cache",
-                        "Connection": "keep-alive",
-                        "X-Accel-Buffering": "no",
-                    },
                 )
+                return _sse_response(budget_events)
 
             # Không có khoá OpenRouter ở đâu: báo lỗi cấu hình rõ cho UI, đừng để
             # lượt chết ở tầng LLM với thông báo chung (spec P8 §1).
@@ -448,9 +493,12 @@ def create_app(
                     conversation_id, question, "error", trace_id, [("error", err)]
                 )
 
-                async def stream_missing_key():
-                    yield _format_sse("error", err)
-                    yield _format_sse(
+                missing_key_events: asyncio.Queue[tuple[str, dict[str, Any]]] = (
+                    asyncio.Queue()
+                )
+                missing_key_events.put_nowait(("error", err))
+                missing_key_events.put_nowait(
+                    (
                         "done",
                         {
                             "status": "error",
@@ -458,16 +506,8 @@ def create_app(
                             "conversation_id": conversation_id,
                         },
                     )
-
-                return StreamingResponse(
-                    stream_missing_key(),
-                    media_type="text/event-stream",
-                    headers={
-                        "Cache-Control": "no-cache",
-                        "Connection": "keep-alive",
-                        "X-Accel-Buffering": "no",
-                    },
                 )
+                return _sse_response(missing_key_events)
 
             parsed_history: list[tuple[str, str]] = []
             if conversation_id is not None and chat_req.conversation_id is not None:
@@ -594,22 +634,7 @@ def create_app(
             turn_task.add_done_callback(app.state.background_tasks.discard)
             acquired = False
 
-            async def sse_event_stream():
-                while True:
-                    event_name, payload = await queue.get()
-                    yield _format_sse(event_name, payload)
-                    if event_name == "done":
-                        break
-
-            return StreamingResponse(
-                sse_event_stream(),
-                media_type="text/event-stream",
-                headers={
-                    "Cache-Control": "no-cache",
-                    "Connection": "keep-alive",
-                    "X-Accel-Buffering": "no",
-                },
-            )
+            return _sse_response(queue)
         except Exception:
             if acquired:
                 sem.release()

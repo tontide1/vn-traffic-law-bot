@@ -6,6 +6,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, field_validator
 
 __all__ = [
+    "AdminFlag",
     "ChatRequest",
     "Credentials",
     "FeedbackRequest",
@@ -68,6 +69,12 @@ class PasswordChange(BaseModel):
 
 class LockRequest(BaseModel):
     locked: bool
+
+
+class AdminFlag(BaseModel):
+    """Cấp (`true`) hoặc thu (`false`) quyền admin của một tài khoản."""
+
+    is_admin: bool
 
 
 class TempPassword(BaseModel):

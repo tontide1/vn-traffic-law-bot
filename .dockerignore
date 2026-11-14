@@ -1,0 +1,52 @@
+# Build context của image API (vé p8/05). Nguyên tắc: chỉ code chạy thật + artifact runtime.
+# `.env*` và `reference/` KHÔNG BAO GIỜ được vào context: `COPY . .` không có tệp này sẽ mang
+# khoá OpenRouter/JWT vào image và mang 91 MB repo chỉ-để-đọc vào builder.
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Git + công cụ (image không cần lịch sử; `.git` ở worktree là tệp trỏ gitdir)
+.git
+.gitignore
+.github
+.vscode
+.opencode
+.claude
+.agents
+.scratch
+.worktrees
+
+# Python/Node cài sẵn trên máy (image tự cài lại)
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+node_modules
+frontend/dist
+tests
+
+# Tài liệu, slide, ảnh: không có đường chạy nào đọc (trừ `docs/corpus/` bên dưới)
+reference
+slide
+slide-video
+img
+docs/adr
+docs/agents
+docs/gold
+docs/guide
+docs/mockup
+docs/note
+docs/reports
+docs/research
+docs/screenshot_frontend
+docs/corpus/sources
+docs/corpus/extracted
+
+# Dữ liệu build cục bộ; chỉ giữ bộ câu dựng sẵn (app đọc lúc chạy để đi tắt Jev)
+artifacts
+data/*
+!data/prebuilt
+
+*.log

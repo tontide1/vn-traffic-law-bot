@@ -25,6 +25,8 @@ from traffic_law_chatbot.retrieval.retriever import Retriever
 pytestmark = pytest.mark.pg
 
 PASSWORD = "mat-khau-1"
+# Mọi lệnh ghi của trang admin phải kèm header này (vé p8/04).
+CSRF = {"X-Requested-With": "XMLHttpRequest"}
 ADMIN_ROUTES = [
     ("GET", "/api/admin/accounts", None),
     ("POST", "/api/admin/accounts/1/lock", {"locked": True}),
@@ -118,24 +120,26 @@ def test_khoa_va_mat_khau_tam_co_hieu_luc_ngay(conn, retriever):
             lock_url = f"/api/admin/accounts/{user_id}/lock"
 
             self_lock = await admin.post(
-                f"/api/admin/accounts/{admin_id}/lock", json={"locked": True}
+                f"/api/admin/accounts/{admin_id}/lock",
+                json={"locked": True},
+                headers=CSRF,
             )
             assert self_lock.status_code == 400
 
-            lock = await admin.post(lock_url, json={"locked": True})
+            lock = await admin.post(lock_url, json={"locked": True}, headers=CSRF)
             assert lock.status_code == 200
             assert (await user.get("/api/auth/me")).status_code == 401
             locked_login = await user.post("/api/auth/login", json=_creds(user_email))
             assert locked_login.status_code == 403
 
-            unlock = await admin.post(lock_url, json={"locked": False})
+            unlock = await admin.post(lock_url, json={"locked": False}, headers=CSRF)
             assert unlock.status_code == 200
             relogin = await user.post("/api/auth/login", json=_creds(user_email))
             assert relogin.status_code == 200
 
             temp = "tam-12345"
             reset_url = f"/api/admin/accounts/{user_id}/password"
-            reset = await admin.post(reset_url, json={"password": temp})
+            reset = await admin.post(reset_url, json={"password": temp}, headers=CSRF)
             assert reset.status_code == 200
             old = await user.post("/api/auth/login", json=_creds(user_email))
             assert old.status_code == 401
@@ -203,3 +207,210 @@ def test_feedback_va_chi_phi_theo_ngay(conn, retriever):
             assert row["cost_usd"] >= 0.25
 
     asyncio.run(_go())
+
+
+def test_cap_va_thu_quyen_admin(conn, retriever):
+    """Cấp quyền ⇒ vào được `/api/admin`; thu ⇒ 403; không tự thu, không thu admin cuối.
+
+    Đầu test hạ mọi admin có sẵn: test dùng connection autocommit (test_settings) để
+    lại dữ liệu thật, đếm "admin cuối cùng" phải tất định.
+    """
+    conn.execute("UPDATE accounts SET is_admin = FALSE WHERE is_admin")
+    app = _app(conn, retriever)
+    admin_email, user_email = _email(), _email()
+    _admin(conn, admin_email)
+
+    async def _go():
+        async with _client(app) as admin, _client(app) as user:
+            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await user.post("/api/auth/register", json=_creds(user_email))
+            accounts = (await admin.get("/api/admin/accounts")).json()
+            ids = {a["email"]: a["id"] for a in accounts}
+            admin_id, user_id = ids[admin_email], ids[user_email]
+            my_flag = f"/api/admin/accounts/{admin_id}/admin"
+            grant_url = f"/api/admin/accounts/{user_id}/admin"
+
+            assert (await user.get("/api/admin/accounts")).status_code == 403
+            grant = await admin.post(grant_url, json={"is_admin": True}, headers=CSRF)
+            assert grant.status_code == 200 and grant.json()["is_admin"] is True
+            assert (await user.get("/api/admin/accounts")).status_code == 200
+
+            revoke = await admin.post(grant_url, json={"is_admin": False}, headers=CSRF)
+            assert revoke.status_code == 200 and revoke.json()["is_admin"] is False
+            assert (await user.get("/api/admin/accounts")).status_code == 403
+
+            # Chỉ còn một admin và đó là chính mình: chặn vì "admin cuối cùng".
+            last = await admin.post(my_flag, json={"is_admin": False}, headers=CSRF)
+            assert last.status_code == 400, last.text
+            assert "cuối cùng" in last.json()["detail"]
+
+            # Có admin thứ hai: vẫn 400, nhưng vì lý do tự thu quyền.
+            db_app.set_admin(conn, user_id, True)
+            mine = await admin.post(my_flag, json={"is_admin": False}, headers=CSRF)
+            assert mine.status_code == 400, mine.text
+            assert "tự thu" in mine.json()["detail"]
+
+    asyncio.run(_go())
+
+
+def test_xoa_tai_khoan_mot_transaction(conn, retriever):
+    """Xoá account: trace giữ + ẩn danh, hội thoại/tin nhắn mất, audit có dòng.
+
+    `?purge_questions=true` xoá thêm câu hỏi thô trong trace của account đó.
+    """
+    app = _app(conn, retriever)
+    admin_email = _email()
+    _admin(conn, admin_email)
+    user_email = _email()
+    user_id = db_app.create_account(conn, user_email, auth.hash_password(PASSWORD))
+    conversation = db_app.create_conversation(conn, user_id, "Phạt nguội")
+    kept_trace = db_app.insert_trace(
+        conn,
+        status="answer",
+        latency_ms=1,
+        account_id=user_id,
+        detail={"cau_hoi_tho": "Vượt đèn đỏ phạt bao nhiêu?", "chan_boi": 0},
+    )
+    db_app.add_turn(
+        conn,
+        conversation,
+        "Vượt đèn đỏ phạt bao nhiêu?",
+        "Phạt 4-6 triệu [1].",
+        trace_id=kept_trace,
+        payload={"events": []},
+    )
+    purge_id = db_app.create_account(conn, _email(), auth.hash_password(PASSWORD))
+    purged_trace = db_app.insert_trace(
+        conn,
+        status="refusal",
+        latency_ms=1,
+        account_id=purge_id,
+        detail={"cau_hoi_tho": "câu riêng tư", "chan_boi": 1},
+    )
+
+    async def _go():
+        async with _client(app) as admin:
+            await admin.post("/api/auth/login", json=_creds(admin_email))
+            accounts = (await admin.get("/api/admin/accounts")).json()
+            admin_id = next(a["id"] for a in accounts if a["email"] == admin_email)
+
+            # Thiếu CSRF: 403 và chưa xoá gì.
+            blocked = await admin.delete(f"/api/admin/accounts/{user_id}")
+            assert blocked.status_code == 403
+            assert db_app.account_by_id(conn, user_id) is not None
+
+            self_delete = await admin.delete(
+                f"/api/admin/accounts/{admin_id}", headers=CSRF
+            )
+            assert self_delete.status_code == 400
+
+            gone = await admin.delete(f"/api/admin/accounts/{user_id}", headers=CSRF)
+            assert gone.status_code == 200, gone.text
+            assert gone.json()["conversations_deleted"] == 1
+            assert gone.json()["traces_anonymised"] == 1
+
+            purged = await admin.delete(
+                f"/api/admin/accounts/{purge_id}",
+                params={"purge_questions": "true"},
+                headers=CSRF,
+            )
+            assert purged.status_code == 200, purged.text
+
+    asyncio.run(_go())
+
+    kept = db_app.trace_by_id(conn, kept_trace)
+    assert kept is not None and kept["account_id"] is None
+    # Không purge: trace giữ nguyên câu hỏi thô.
+    assert kept["detail"]["cau_hoi_tho"] == "Vượt đèn đỏ phạt bao nhiêu?"
+    assert db_app.account_by_id(conn, user_id) is None
+    left = conn.execute(
+        "SELECT (SELECT COUNT(*) FROM conversations WHERE account_id = %s),"
+        " (SELECT COUNT(*) FROM messages WHERE conversation_id = %s)",
+        (user_id, conversation),
+    ).fetchone()
+    assert left == (0, 0)
+
+    purged = db_app.trace_by_id(conn, purged_trace)
+    assert purged is not None and purged["account_id"] is None
+    assert "cau_hoi_tho" not in purged["detail"] and purged["detail"]["chan_boi"] == 1
+
+    audited = conn.execute(
+        "SELECT target_id FROM admin_audit WHERE action = 'delete_account'"
+        " AND target_id IN (%s, %s)",
+        (user_id, purge_id),
+    ).fetchall()
+    assert {row[0] for row in audited} == {user_id, purge_id}
+
+
+def test_usage_30_ngay_theo_tai_khoan(conn, retriever):
+    """Usage theo account: số lượt + tổng chi phí trong 30 ngày, trạng thái và lần
+    hoạt động cuối; account không có trace ⇒ 0/0."""
+    app = _app(conn, retriever)
+    admin_email = _email()
+    _admin(conn, admin_email)
+    used_id = db_app.create_account(conn, _email(), auth.hash_password(PASSWORD))
+    blank_id = db_app.create_account(conn, _email(), auth.hash_password(PASSWORD))
+    db_app.insert_trace(
+        conn, status="answer", latency_ms=1, account_id=used_id, cost_usd=0.25
+    )
+    db_app.insert_trace(
+        conn, status="refusal", latency_ms=1, account_id=used_id, cost_usd=0.5
+    )
+    stale = db_app.insert_trace(
+        conn, status="error", latency_ms=1, account_id=used_id, cost_usd=9.0
+    )
+    conn.execute(
+        "UPDATE traces SET created_at = now() - interval '31 days' WHERE id = %s",
+        (stale,),
+    )
+
+    async def _go():
+        async with _client(app) as admin:
+            await admin.post("/api/auth/login", json=_creds(admin_email))
+            rows = (await admin.get("/api/admin/usage")).json()
+            by_id = {r["account_id"]: r for r in rows}
+
+            used = by_id[used_id]
+            assert used["turns"] == 2  # trace 31 ngày trước nằm ngoài cửa sổ
+            assert isinstance(used["cost_usd"], float)
+            assert used["cost_usd"] == 0.75
+            assert used["last_status"] == "refusal"
+            assert used["last_active_at"] is not None
+
+            blank = by_id[blank_id]
+            assert (blank["turns"], blank["cost_usd"]) == (0, 0.0)
+            assert blank["last_active_at"] is None and blank["last_status"] is None
+
+    asyncio.run(_go())
+
+
+def test_moi_lenh_ghi_cua_admin_doi_header_csrf(conn, retriever):
+    """Khoá / mật khẩu tạm / cấp quyền / xoá: thiếu `X-Requested-With` ⇒ 403."""
+    app = _app(conn, retriever)
+    admin_email, user_email = _email(), _email()
+    _admin(conn, admin_email)
+    user_id = db_app.create_account(conn, user_email, auth.hash_password(PASSWORD))
+
+    async def _go():
+        async with _client(app) as admin:
+            await admin.post("/api/auth/login", json=_creds(admin_email))
+            base = f"/api/admin/accounts/{user_id}"
+
+            blocked = await admin.post(f"{base}/lock", json={"locked": True})
+            assert blocked.status_code == 403
+            assert db_app.account_by_id(conn, user_id)["locked"] is False
+
+            writes = [
+                ("POST", f"{base}/lock", {"locked": True}),
+                ("POST", f"{base}/password", {"password": "moi-12345"}),
+                ("POST", f"{base}/admin", {"is_admin": True}),
+                ("DELETE", base, None),
+            ]
+            for method, url, body in writes:
+                r = await admin.request(method, url, json=body)
+                assert r.status_code == 403, url
+                ok = await admin.request(method, url, json=body, headers=CSRF)
+                assert ok.status_code == 200, f"{url}: {ok.text}"
+
+    asyncio.run(_go())
+    assert db_app.account_by_id(conn, user_id) is None

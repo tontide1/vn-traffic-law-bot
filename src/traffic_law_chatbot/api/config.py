@@ -18,6 +18,7 @@ __all__ = [
     "MAX_QUESTION_LENGTH",
     "REQUEST_TIMEOUT_SECONDS",
     "RETRIEVAL_PROFILE",
+    "SSE_HEARTBEAT_SECONDS",
     "cookie_secure",
     "get_account_limit",
     "get_daily_budget",
@@ -29,7 +30,9 @@ __all__ = [
     "get_max_concurrent",
     "get_max_question_length",
     "get_request_timeout",
+    "get_sse_heartbeat",
     "is_behind_cloudflare",
+    "is_behind_proxy",
 ]
 
 logger = logging.getLogger(__name__)
@@ -39,6 +42,7 @@ _TRUE_VALUES = {"1", "true", "yes", "on"}
 MAX_CONCURRENT_REQUESTS = 6
 REQUEST_TIMEOUT_SECONDS = 180.0
 MAX_QUESTION_LENGTH = 500  # ADR-0025 lớp 1
+SSE_HEARTBEAT_SECONDS = 15.0  # edge Cloudflare cắt stream im lặng > 125 s
 GUEST_HOURLY_LIMIT = 20
 ACCOUNT_DAILY_LIMIT = 100
 DAILY_BUDGET_USD = 1.0
@@ -59,6 +63,19 @@ def get_request_timeout() -> float:
         return float(val) if val is not None else REQUEST_TIMEOUT_SECONDS
     except ValueError:
         return REQUEST_TIMEOUT_SECONDS
+
+
+def get_sse_heartbeat() -> float:
+    """Chu kỳ (giây) của comment keep-alive `: ping` trong stream `/api/chat`.
+
+    Giá trị hỏng hoặc <= 0 rơi về mặc định: `asyncio.wait_for(queue.get(), 0)` sẽ
+    timeout ngay và biến stream thành vòng lặp ping vô hạn.
+    """
+    try:
+        val = float(os.environ.get("SSE_HEARTBEAT_SECONDS", ""))
+    except ValueError:
+        return SSE_HEARTBEAT_SECONDS
+    return val if val > 0 else SSE_HEARTBEAT_SECONDS
 
 
 def get_max_question_length() -> int:
@@ -105,6 +122,15 @@ def get_jwt_secret(explicit: bytes | None = None) -> bytes:
 
 def is_behind_cloudflare() -> bool:
     return os.environ.get("BEHIND_CLOUDFLARE", "").strip().lower() in _TRUE_VALUES
+
+
+def is_behind_proxy() -> bool:
+    """Sau reverse proxy một origin (nginx của compose, vé p8/05).
+
+    Khi bật, `get_client_ip` đọc `X-Real-IP`; nginx ghi đè header đó bằng `$remote_addr`
+    nên client không tự đặt được. Tắt cờ thì peer host (container nginx) là IP thật.
+    """
+    return os.environ.get("BEHIND_PROXY", "").strip().lower() in _TRUE_VALUES
 
 
 def get_daily_budget() -> float:
