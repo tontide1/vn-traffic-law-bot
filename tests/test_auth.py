@@ -21,6 +21,7 @@ from test_api_sse import (
     _setup_fake_llm,
 )
 from test_db_corpus import _connect
+from traffic_law_chatbot.api import auth
 from traffic_law_chatbot.api.app import create_app
 from traffic_law_chatbot.db import migrate
 from traffic_law_chatbot.retrieval.retriever import Retriever
@@ -199,3 +200,67 @@ def test_seed_admin_tao_admin_dang_nhap_duoc(conn, retriever, monkeypatch):
         with conn.cursor() as cur:
             cur.execute("DELETE FROM accounts WHERE email = %s", (email,))
         conn.commit()
+
+
+def test_gioi_han_dang_ky_theo_ip(conn, retriever, monkeypatch):
+    """ADR-0008: 5 tài khoản/giờ/IP; IP khác vẫn đăng ký được."""
+    monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
+
+    async def scenario(c: httpx.AsyncClient):
+        ip = {"CF-Connecting-IP": "10.20.0.1"}
+        for _ in range(auth.REGISTER_LIMIT):
+            r = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+            assert r.status_code == 201
+
+        blocked = await c.post("/api/auth/register", json=_creds(_email()), headers=ip)
+        assert blocked.status_code == 429
+        assert "đăng ký" in blocked.json()["detail"]
+
+        other_ip = await c.post(
+            "/api/auth/register",
+            json=_creds(_email()),
+            headers={"CF-Connecting-IP": "10.20.0.2"},
+        )
+        assert other_ip.status_code == 201
+
+    _run(conn, retriever, scenario)
+
+
+def test_gioi_han_dang_nhap_theo_ip_khong_khoa_vinh_vien(conn, retriever, monkeypatch):
+    """ADR-0008: 10 lượt/phút/IP; hết cửa sổ thì mật khẩu đúng vào lại được."""
+    monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")
+    email = _email()
+    now = [1_000.0]
+    monkeypatch.setattr(auth, "_clock", lambda: now[0])
+    auth.reset_rate_limits()  # dựng bộ đếm bằng đồng hồ giả ở trên
+
+    async def scenario(c: httpx.AsyncClient):
+        ip = {"CF-Connecting-IP": "10.30.0.1"}
+        await c.post("/api/auth/register", json=_creds(email), headers=ip)
+        await c.post("/api/auth/logout")
+
+        for _ in range(auth.LOGIN_LIMIT):
+            wrong = await c.post(
+                "/api/auth/login",
+                json={"email": email, "password": "sai-mat-khau"},
+                headers=ip,
+            )
+            assert wrong.status_code == 401
+
+        # Trong cửa sổ: chặn cả lượt mật khẩu đúng (chặn theo IP, không theo tài khoản).
+        blocked = await c.post("/api/auth/login", json=_creds(email), headers=ip)
+        assert blocked.status_code == 429
+        assert "đăng nhập" in blocked.json()["detail"]
+
+        other_ip = await c.post(
+            "/api/auth/login",
+            json=_creds(email),
+            headers={"CF-Connecting-IP": "10.30.0.2"},
+        )
+        assert other_ip.status_code == 200
+
+        now[0] += auth.LOGIN_WINDOW_SECONDS + 1
+        again = await c.post("/api/auth/login", json=_creds(email), headers=ip)
+        assert again.status_code == 200
+
+    _run(conn, retriever, scenario)

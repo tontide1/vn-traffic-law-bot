@@ -2,11 +2,13 @@
 khẩu, lịch sử hội thoại lưu PG.
 
 Băm mật khẩu bằng `hashlib.scrypt` (stdlib) thay vì thêm dependency.
+Đăng ký và đăng nhập có bucket giới hạn riêng theo IP (ADR-0008, ticket p8/06).
 """
 
 from __future__ import annotations
 
 import base64
+from collections.abc import Callable
 import hashlib
 import hmac
 import secrets
@@ -18,6 +20,7 @@ import psycopg
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from traffic_law_chatbot.api import config
+from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip
 from traffic_law_chatbot.api.schemas import Credentials, PasswordChange
 from traffic_law_chatbot.db import app as db_app
 
@@ -25,6 +28,7 @@ __all__ = [
     "COOKIE_NAME",
     "current_account",
     "hash_password",
+    "reset_rate_limits",
     "router",
     "verify_password",
 ]
@@ -34,6 +38,66 @@ SESSION_SECONDS = 7 * 86_400
 # ~32 MB/lần băm; maxmem phải lớn hơn mặc định 32 MB của OpenSSL.
 _N, _R, _P = 2**15, 8, 1
 _MAXMEM = 64 * 1024 * 1024
+
+# ADR-0008: chặn spam tài khoản và dò mật khẩu. Hai bucket riêng, cửa sổ trượt nên
+# hết cửa sổ là dùng lại được — đây là chặn theo IP, không khoá tài khoản vĩnh viễn.
+REGISTER_LIMIT = 5  # tài khoản/giờ/IP
+REGISTER_WINDOW_SECONDS = 3600.0
+LOGIN_LIMIT = 10  # lượt/phút/IP
+LOGIN_WINDOW_SECONDS = 60.0
+
+# Một bộ đếm cho cả tiến trình, như `GuestRateLimiter` của guest (uvicorn 1 worker,
+# xem compose). Đồng hồ tách ra để kiểm thử tua thời gian thay vì `sleep`.
+_clock: Callable[[], float] = time.time
+_limiters: dict[str, tuple[float, GuestRateLimiter]] = {}
+
+
+def reset_rate_limits() -> None:
+    """Xoá bộ đếm giới hạn đăng ký/đăng nhập (kiểm thử)."""
+    _limiters.clear()
+
+
+def _throttle(
+    kind: str, request: Request, limit: int, window_seconds: float, message: str
+) -> None:
+    cached = _limiters.get(kind)
+    if cached is None or cached[0] != window_seconds:
+        # Cửa sổ chỉ đổi trong kiểm thử; đổi thật giữa các lượt là chuyện không có.
+        cached = _limiters[kind] = (
+            window_seconds,
+            GuestRateLimiter(window_seconds, clock=_clock),
+        )
+    ip = get_client_ip(
+        request.headers,
+        request.client.host if request.client else None,
+        behind_cloudflare=config.is_behind_cloudflare(),
+    )
+    if not cached[1].check_and_record(ip, limit=limit):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=message
+        )
+
+
+def _throttle_register(request: Request) -> None:
+    _throttle(
+        "register",
+        request,
+        REGISTER_LIMIT,
+        REGISTER_WINDOW_SECONDS,
+        "Quá nhiều lần đăng ký từ địa chỉ này, vui lòng thử lại sau",
+    )
+
+
+def _throttle_login(request: Request) -> None:
+    # Đếm mọi lượt trong cửa sổ (kể cả lượt đúng): trong 60 s bị chặn thì mật khẩu
+    # đúng cũng chưa vào được, hết cửa sổ là dùng lại bình thường.
+    _throttle(
+        "login",
+        request,
+        LOGIN_LIMIT,
+        LOGIN_WINDOW_SECONDS,
+        "Quá nhiều lần đăng nhập từ địa chỉ này, vui lòng thử lại sau 1 phút",
+    )
 
 
 def hash_password(password: str) -> str:
@@ -132,6 +196,7 @@ router = APIRouter(prefix="/api")
 
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED)
 def register(body: Credentials, request: Request, response: Response) -> dict:
+    _throttle_register(request)
     conn = _db(request)
     try:
         # savepoint: email trùng không làm hỏng transaction của kết nối dùng chung
@@ -149,6 +214,7 @@ def register(body: Credentials, request: Request, response: Response) -> dict:
 
 @router.post("/auth/login")
 def login(body: Credentials, request: Request, response: Response) -> dict:
+    _throttle_login(request)
     account = db_app.account_by_email(_db(request), body.email)
     stored = account["password_hash"] if account else _DUMMY_HASH
     if not verify_password(body.password, stored) or account is None:
