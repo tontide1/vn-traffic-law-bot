@@ -35,7 +35,12 @@ echo "-- số byte: $(wc -c < "$tmp/turn.sse"), thời gian: ${elapsed}s"
 
 for expected in analyzing done; do
     if ! grep -q "^event: $expected" "$tmp/turn.sse"; then
-        echo "FAIL: thiếu event '$expected' (stream bị buffer hoặc chặn ở nginx?)" >&2
+        if [ "$expected" = "analyzing" ] && grep -q "^event: error" "$tmp/turn.sse"; then
+            echo "FAIL: lượt không phát 'analyzing' — thiếu OPENROUTER_API_KEY ở đâu (vé p8/03 phát
+'error' + 'done' ngay khi không có khoá)? Cấu hình khoá rồi thử lại." >&2
+        else
+            echo "FAIL: thiếu event '$expected' (stream bị buffer hoặc chặn ở nginx?)" >&2
+        fi
         exit 1
     fi
 done

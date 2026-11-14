@@ -49,6 +49,10 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
       QDRANT_URL: http://qdrant:6333
+      # Mọi request đi qua nginx ⇒ peer host là IP container nginx: bật cờ để `get_client_ip`
+      # đọc `X-Real-IP` (nginx ghi đè bằng `$remote_addr`). Thiếu cờ này thì hạn mức guest /
+      # đăng ký / đăng nhập và `traces.ip_hmac` gộp cả phòng vào một IP.
+      BEHIND_PROXY: "1"
     depends_on:
       postgres:
         condition: service_healthy

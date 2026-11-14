@@ -14,6 +14,9 @@ check-env:
 	@test -f .env || { \
 		echo "thiếu .env: cp .env.example .env rồi điền (xem deploy/README.md)" >&2; \
 		exit 1; }
+	@if ! grep -qE '^SETTINGS_KEY=.+' .env; then \
+		echo "CẢNH BÁO: SETTINGS_KEY trống — tab Cấu hình của admin sẽ trả 503 khi Lưu." >&2; \
+	fi
 
 up: check-env ## build image + dựng postgres/qdrant → bootstrap → api/web
 	$(COMPOSE) build

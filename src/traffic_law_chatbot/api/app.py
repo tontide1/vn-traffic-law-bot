@@ -279,6 +279,7 @@ def create_app(
                 request.headers,
                 request.client.host if request.client else None,
                 behind_cloudflare=config.is_behind_cloudflare(),
+                behind_proxy=config.is_behind_proxy(),
             )
             question = chat_req.question.strip()
             account = auth.current_account(request)

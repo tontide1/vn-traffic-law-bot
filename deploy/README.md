@@ -24,6 +24,10 @@ make down                     # 5. tắt máy chủ (volume giữ nguyên dữ l
 `make logs` theo dõi log mọi service. Đổi cổng/stack song song bằng
 `COMPOSE_FILE=docker-compose.yml:override.yml COMPOSE_PROJECT_NAME=<khác> make up`.
 
+`make smoke` cần một khoá LLM có hiệu lực: từ vé p8/03, không có `OPENROUTER_API_KEY` ở đâu thì
+`POST /api/chat` phát `error` + `done` ngay (không qua analyzer), nên smoke báo thiếu event
+`analyzing` kèm gợi ý cấu hình khoá — đúng hợp đồng, không phải lỗi nginx.
+
 ## Kích thước và thời gian đo trên máy này (Arch, GTX 1660 SUPER, driver 615.78.08)
 
 | Phép đo | Số thật |
