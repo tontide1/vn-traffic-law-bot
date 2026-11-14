@@ -87,8 +87,8 @@ else
     exit 1
 fi
 
-pings=$(grep -c '^: ping' "$tmp/timeline" 2>/dev/null || true)
-pings=${pings:-0}
+# Đếm theo cột: timeline có dạng `<mốc ms>\t<nội dung dòng>` nên `^: ping` không bao giờ khớp.
+pings=$(awk -F'\t' '$2 ~ /^: ping/{ n++ } END { print n+0 }' "$tmp/timeline")
 echo "-- số ': ping': $pings"
 if [ "${SMOKE_REQUIRE_PING:-0}" = "1" ] && [ "$pings" -lt 1 ]; then
     echo "FAIL: SMOKE_REQUIRE_PING=1 nhưng không thấy ': ping' (vé 09 đã merge?)" >&2
