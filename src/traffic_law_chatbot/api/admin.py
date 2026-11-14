@@ -1,10 +1,14 @@
 """Trang admin (ticket P4-10): tài khoản, trace, feedback, chi phí theo ngày.
 
 Mọi endpoint đều đi qua `require_admin` ở cấp router: chưa đăng nhập hoặc tài khoản bị
-khoá → 401, đăng nhập nhưng không phải admin → 403.
+khoá → 401, đăng nhập nhưng không phải admin → 403. Mọi lệnh **ghi** còn phải qua
+`require_csrf` (vé p8/04).
+
+Phần **Tài khoản** (vé p8/04): cấp/thu `is_admin`, xoá tài khoản (trace giữ + ẩn danh),
+usage 30 ngày theo tài khoản.
 
 Phần **Cấu hình** (vé p8/03): khoá OpenRouter lưu mã hoá trong PG (`api/settings.py`).
-GET chỉ trả bản che; PUT đòi header `X-Requested-With` (chặn CSRF) và ghi audit.
+GET chỉ trả bản che; PUT đòi header `X-Requested-With` và ghi audit.
 """
 
 from __future__ import annotations
@@ -16,10 +20,10 @@ from pydantic import BaseModel, Field
 
 from traffic_law_chatbot.answer import jev
 from traffic_law_chatbot.api import auth, settings
-from traffic_law_chatbot.api.schemas import LockRequest, TempPassword
+from traffic_law_chatbot.api.schemas import AdminFlag, LockRequest, TempPassword
 from traffic_law_chatbot.db import app as db_app
 
-__all__ = ["require_admin", "router"]
+__all__ = ["require_admin", "require_csrf", "router"]
 
 # Ghi từ trang admin phải kèm header này: trình duyệt không tự thêm khi form bị
 # điều hướng chéo site, nên một POST/PUT lạ từ site khác không qua được.
@@ -27,6 +31,9 @@ CSRF_HEADER = "X-Requested-With"
 CSRF_VALUE = "XMLHttpRequest"
 
 _TRUE = {"1", "true", "yes", "on"}
+# Lệnh ghi của trang admin: form bị điều hướng chéo site, hay `fetch` từ site khác,
+# không tự thêm header này.
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def require_admin(request: Request) -> dict:
@@ -42,7 +49,23 @@ def require_admin(request: Request) -> dict:
     return account
 
 
-router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
+def require_csrf(request: Request) -> None:
+    """Chặn CSRF cho MỌI lệnh ghi của trang admin (vé p8/04).
+
+    `require_admin` chạy trước nên khách nhận 401/403 về quyền, không phải về header.
+    """
+    if request.method in _SAFE_METHODS:
+        return
+    if request.headers.get(CSRF_HEADER, "") != CSRF_VALUE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Thiếu header {CSRF_HEADER}: {CSRF_VALUE}",
+        )
+
+
+router = APIRouter(
+    prefix="/api/admin", dependencies=[Depends(require_admin), Depends(require_csrf)]
+)
 
 MAX_PAGE = 100
 
@@ -64,6 +87,80 @@ def _account_or_404(conn, account_id: int) -> dict:
 @router.get("/accounts")
 def list_accounts(request: Request) -> list[dict]:
     return db_app.list_accounts(_db(request))
+
+
+@router.get("/usage")
+def usage_by_account(
+    request: Request, days: int = Query(default=30, ge=1, le=365)
+) -> list[dict]:
+    """Số lượt + chi phí trong `days` ngày của **mọi** tài khoản (chưa hỏi ⇒ 0/0)."""
+    return db_app.usage_by_account(_db(request), days=days)
+
+
+@router.post("/accounts/{account_id}/admin")
+def set_admin_flag(
+    account_id: int,
+    body: AdminFlag,
+    request: Request,
+    admin: dict = Depends(require_admin),
+) -> dict:
+    """Cấp/thu `is_admin`. Không tự thu quyền mình, không thu quyền admin cuối cùng."""
+    conn = _db(request)
+    account = _account_or_404(conn, account_id)
+    if body.is_admin == account["is_admin"]:
+        return {"id": account_id, "is_admin": body.is_admin}
+    with conn.transaction():
+        if not body.is_admin:
+            # Khoá dòng admin trước khi đếm: hai admin thu quyền nhau cùng lúc không
+            # được cùng thấy count = 2 rồi để hệ thống về 0 admin.
+            admin_ids = db_app.admin_ids_for_update(conn)
+            if len(admin_ids) <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Không thể thu quyền admin cuối cùng",
+                )
+            if account_id == admin["id"]:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Không thể tự thu quyền admin của mình",
+                )
+        db_app.set_admin(conn, account_id, body.is_admin)
+        db_app.add_admin_audit(
+            conn,
+            actor_id=admin["id"],
+            action="grant_admin" if body.is_admin else "revoke_admin",
+            target_id=account_id,
+        )
+    return {"id": account_id, "is_admin": body.is_admin}
+
+
+@router.delete("/accounts/{account_id}")
+def delete_account(
+    account_id: int,
+    request: Request,
+    admin: dict = Depends(require_admin),
+    purge_questions: bool = Query(default=False),
+) -> dict:
+    """Xoá tài khoản: hội thoại mất, trace giữ lại đã ẩn danh, ghi audit.
+
+    `purge_questions=true` xoá thêm câu hỏi thô trong trace của tài khoản đó.
+    """
+    conn = _db(request)
+    if account_id == admin["id"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Không thể xoá tài khoản đang đăng nhập",
+        )
+    _account_or_404(conn, account_id)
+    return {
+        "id": account_id,
+        **db_app.delete_account(
+            conn,
+            account_id,
+            actor_id=admin["id"],
+            purge_questions=purge_questions,
+        ),
+    }
 
 
 @router.post("/accounts/{account_id}/lock")
@@ -190,11 +287,6 @@ def put_openrouter_key(
     admin: dict = Depends(require_admin),
 ) -> dict:
     """Lưu khoá mới (mã hoá Fernet) và tăng version để các tiến trình tự dựng lại."""
-    if request.headers.get(CSRF_HEADER, "") != CSRF_VALUE:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Thiếu header {CSRF_HEADER}: {CSRF_VALUE}",
-        )
     try:
         return settings.set_openrouter_key(body.key, actor_id=admin["id"])
     except settings.SettingsKeyMissing as exc:
