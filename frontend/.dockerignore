@@ -1,0 +1,5 @@
+# Image web build từ context `frontend/` (Dockerfile đặt trong đó); `deploy/` không nằm
+# trong context nên cấu hình nginx được mount từ compose.
+node_modules
+dist
+*.log
