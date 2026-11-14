@@ -39,9 +39,9 @@ Ship MVP trước freeze **20/11/2026**: API chạy trong **container CUDA**, we
 
 - UX tab **Cấu hình**: mức polish, luồng xác nhận khi thay key, hiển thị trạng thái Jev bật/tắt.
 - **Zone Cloudflare** `vntrafficlawbot.app`: **Active 15/11/2026** — NS `brenda.ns.cloudflare.com` + `curt.ns.cloudflare.com`, SOA do Cloudflare trả, apex **chưa có A** (đúng), TXT `_setup=pending` là placeholder. Tunnel `tlc-demo` **Healthy**, route apex → CNAME `a7168f2d-…cfargotunnel.com`; HTTPS trả **530** vì `web:80` chưa chạy. **Access `api/admin*` defer tới sau khi local xong** — trước khi mở cho người ngoài phải có Access hoặc rate limit đăng nhập (vé 06).
-- **Ngưỡng heartbeat** (15 s) cần đo thật qua edge; nếu 524 vẫn xảy ra thì giảm còn 10 s.
-- **Model whitelist** thực tế sau khi `p5/01` chốt (hiện mới có 2 model đo được).
-- Cách xử lý **key hết hiệu lực giữa chừng** (fallback model vs báo lỗi vs tự tắt Jev) — chờ số B2.
+- **Ngưỡng heartbeat** (15 s) cần đo thật qua edge; smoke thật 17 s chưa chạm ping (các khoảng lặng <15 s).
+- **`make up` từ volume sạch** lần cuối và **một lượt >120 s qua tunnel** chưa chạy lại sau khi ghép main (05 đã đo 841 s; không xoá volume dữ liệu).
+- Cách xử lý **key hết hiệu lực giữa chừng**: B2 đã chứng minh 429 chuyển fallback GLM; còn quyết định có tự tắt Jev hay không.
 - **Backup / monitoring / uptime**: chưa nằm trong đích, chỉ ghi nhãn chương 8.
 - **CI build image**: có thể cắt nếu 16/11 chưa xanh.
 

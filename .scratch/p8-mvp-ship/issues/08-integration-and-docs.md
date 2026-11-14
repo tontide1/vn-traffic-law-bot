@@ -1,6 +1,6 @@
 # 08: Tích hợp, verify toàn bộ, đóng tài liệu (integrator)
 
-**Type:** task · **Status:** resolved (14/11/2026, merge `p8/08-integration`) · **Blocked by:** 03, 04, 05, 06 · **Chạy trên:** Arch/main tree · **PR:** `p8/08-integration`
+**Type:** task · **Status:** resolved (14/11/2026, merge `e6789d9`) · **Blocked by:** 03, 04, 05, 06 · **Chạy trên:** Arch/main tree · **PR:** `p8/08-integration`
 
 ## What to build
 
