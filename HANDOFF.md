@@ -1,161 +1,154 @@
-# HANDOFF — 13/11/2026 — 4 RQ đã đủ số; video + 3 chương hoãn tới sau MVP; deck đã dọn cho buổi 14/11
+# HANDOFF — 14/11/2026 — P8 MVP đã ghép; phiên mới bắt đầu từ đây
 
-Phiên trước: `git show 00b8fb6:HANDOFF.md`. Đọc `AGENTS.md` trước, rồi `slide/DESIGN.md` (deck) và
-`docs/reports/AGENTS.md` (báo cáo + video). Máy hiện tại: **Arch (Omarchy)** ⇒ chạy được workload nặng.
+Phiên trước: `git show 00b8fb6:HANDOFF.md` (13/11). Đọc `AGENTS.md` trước, rồi `deploy/README.md` nếu đụng
+hạ tầng. Máy hiện tại: **Arch (Omarchy), GTX 1660S** ⇒ chạy được workload nặng.
 
-## 0. Trạng thái git
+## 0. Trạng thái git + máy
 
-- `main` = `origin/main` sau phiên 13/11 (commit cuối là tài liệu này). Deck đổi ở `bc464a9` (restyle) và `8decf07`
-  (mốc 14/11 + đổi tên thư mục); gom `slide/` ở `084eb84`. Cây làm việc sạch, không còn commit chờ push.
-- **Đổi máy — hai thứ không đi theo git:**
-  - `artifacts/` (JSON thô của mọi lượt đo) **bị gitignore** (`.gitignore:22`) ⇒ máy mới **không tái lập** được số
-    RQ1/RQ2/RQ3, chỉ đọc được số chép trong ticket/ADR. Muốn đo lại phải chạy Qdrant + dense thật.
-  - `slide/tien-do-14-11/{deck.pptx,deck.pdf,render/}` gitignored ⇒ dựng lại: `npm ci && node build.js`, rồi
-    `render.sh` (§6). Không có `node_modules` trong repo.
+- `main` = `origin/main` = **`8408fb0`** (sau `e6789d9`, PR #7). Không còn PR mở, không còn remote branch `p8/*`.
+- P8 đã merge đủ: 06 `81dc530` · 06b `1d33ebc` · 03 `01c2acf` · 05 `4ec1383` · 04 `08dc031` · 09 `06f25c8` ·
+  07+08 `e6789d9` → `8408fb0`. Ticket 03/04/05/06/06b/07/08/09 `resolved`; `map.md` có **10 dòng Decisions**.
+- **Uncommitted của chủ dự án — không tự xoá/sửa:** `.scratch/p4-answer-product/issues/17-…md`,
+  `docs/adr/0020-…md` (đã có addendum 13/11), `.scratch/p3-retrieval-seam/issues/19-…md`,
+  `docs/note/step-by-step-cf-domain.md`.
+- **Đang chạy (14/11):**
+  - Stack **main thật**: `http://127.0.0.1:8080`, health 200, key OpenRouter thật, Jev bật; `postgres`/`qdrant` của
+    project `vn-traffic-law-bot` đang healthy.
+  - Stack worktree `p8wt05`: `http://127.0.0.1:58080` (api `58000`, PG `55432`, Qdrant `56333`) dùng **key giả + stub**
+    để test SSE; tắt bằng `docker compose -p p8wt05 down` (giữ volume) khi không cần.
+- **Admin hiện chưa có**: DB main `accounts = 0`; bootstrap bỏ qua seed vì `.env` thiếu `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+  Muốn vào webadmin: đặt 2 biến đó trong `.env` rồi `make seed-admin` (hoặc `make up`).
 
-## 1. Đã xong phiên này
+## 1. Đã xong phiên 14/11 (P8)
 
-| việc | kết quả | commit |
+| việc | kết quả | bằng chứng |
 |---|---|---|
-| Đồng bộ tài liệu với code sau p4-20 | PLAN P3/P4/P7 + 3 ràng buộc P6 viết lại; TODO line-ref; `docs/reports/AGENTS.md` 1.075 test; `nguon-so.md` tách bản nộp/hiện tại | `3eff42b` |
-| Deck: ít chữ, chữ to, thuật ngữ ML/IR giữ tiếng Anh | 32 / 18–20 / 13 pt, bảng 18, KPI 44–54, ≤ 4 bullet; rerank/embedding/chunk/gold set/dev set/Recall@10/MRR… | `bc464a9` |
-| Deck: mốc **14/11** + đổi tên thư mục | `slide/tien-do-10-11/` → `slide/tien-do-14-11/`, `package name`, README, DESIGN §3, TODO K0-8 | `8decf07` |
-| Gom deck vào `slide/` | `slide/{DESIGN.md,README.md,deck-html/,tien-do-14-11/}`; `slide/DESIGN.md` đã track | `084eb84` |
-| Kiểm 4 RQ + 7 vé mở (2 scout + tự kiểm) | cả 4 RQ đạt định nghĩa "có số + bảng"; chi tiết §2, §3 | — (không sửa code) |
-| Đóng `p4/17` theo chuẩn "gold trong top-10 + trích đúng"; mở `p3/19` | đo lại trên biến thể ship `rjs3a`: tầng `S1/*` 4/12 hạng 1, R@10 1,0000, MRR 0,5250; việc bỏ chèn đầu hoãn sau freeze (`PLAN.md` "Để sau v1", ADR-0020 addendum 13/11) | chưa commit |
+| Container hoá API + deploy một origin | Dockerfile Python 3.11 + torch CUDA PyPI, `gpus: all`, bootstrap idempotent, nginx SPA + `/api` SSE, `make up/bootstrap/smoke/down/logs/tunnel/seed-admin` | `deploy/README.md`; PR #4 |
+| Settings seam + khoá OpenRouter trong PG | `app_settings` + `settings_audit`, Fernet `SETTINGS_KEY`, resolver DB-thắng-env, admin GET/PUT có CSRF + audit, JevGate rebuild theo version | PR #3; 2 reviewer độc lập |
+| Webadmin quản lý người dùng | cấp/thu admin (chặn tự thu + admin cuối, `FOR UPDATE`), xoá account một transaction (trace giữ + `account_id=NULL`, audit, purge câu hỏi), usage 30 ngày, CSRF router, UI tab Tài khoản | PR #6 |
+| SSE heartbeat | `_sse_response` dùng chung cả 4 nhánh stream, `: ping` 15 s (`SSE_HEARTBEAT_SECONDS`), không đổi event contract | PR #2 |
+| Đo + diễn tập demo (`p5/01`) | B1 chốt model; B2 fallback GLM thật; B3 150 lượt; B4 Jev 24/40 | `.scratch/p5-deploy/issues/01-…md` |
+| Lớp 4 Jev (`p4/13`) | 24/40 chặn (60%), 3 lớp 1, 13 qua, nhóm (g) 0/6; $0,013807 | `.scratch/p4-answer-product/issues/13-…md` |
+| Verify toàn bộ (`p8/08`) | **1112 passed**, ruff sạch, frontend build + 14 test, `make up` + bootstrap lần 2 + smoke thật 17,2 s | PR #7; `.scratch/p8-mvp-ship/issues/08-…md` |
 
-## 2. Việc tiếp, theo thứ tự
+**Số P8 chốt:**
 
-**Chủ dự án chốt 13/11: MVP hoàn chỉnh trước, video + 3 chương RQ sau.** Hai việc đó **không còn là đường găng**; nội
-dung giữ nguyên trong `TODO.md` (K0-5, Khối 4) và `docs/reports/DESIGN.md`, chỉ đổi thứ tự.
+- Model: `LLM_MODEL=deepseek/deepseek-v4.1-flash-1017`, `LLM_FALLBACK_MODELS=z-ai/glm-5.3-flash` (một model).
+  Loại MiMo (p95 188,5 s > 180) và qwen (429 upstream).
+- Demo: `GUEST_HOURLY_LIMIT=200`, `DAILY_BUDGET_USD=1.0`, `ACCOUNT_DAILY_LIMIT=100`,
+  `MAX_CONCURRENT_REQUESTS=6`, `APP_PROFILE=demo`, effort analyzer/generator `low`.
+- B2: `status=answer`, `detail.model.generator=z-ai/glm-5.3-flash`, $0,000258.
+- B3: 150/150 HTTP 200, 145 answer + 5 refusal lớp 1, không 429/budget; **$0,098988**; p50 **7.505 ms**, p95
+  **17.754 ms**, max 28.335 ms.
+- Lớp 4: **24/40 (60%)** `chan_boi=4`, $0,013807. Tổng chi phí đo P8 ≈ **$0,113** (< $0,3).
+- Full suite/tài liệu: `pytest -m "not integration"` **1112 passed, 5 deselected** (17:06, env sạch); ruff sạch;
+  frontend 14 test.
 
-1. **Buổi 14/11**: dựng lại deck trên máy mới (`§6`), xem **toàn bộ 14 ảnh** trước khi in. Wire lại 3 hình nếu
-   `render-hinh.sh` chạy trên máy khác (cần `chromium`, `magick`).
-2. **Đường găng mới — đưa sản phẩm tới MVP** (mốc feature: freeze 20/11, không mở lại việc đã cắt):
-   a. **`p5/01`** — **xong 14/11/2026**, chủ dự án duyệt < $0,3: B1 chốt model, B2 fallback GLM thật, B3 150 lượt (150 HTTP 200, 145 answer + 5 refusal lớp 1, không 429/budget, $0,098988, p50 7.505 / p95 17.754 ms); egress máy thứ 2 chưa đo, giữ `GUEST_HOURLY_LIMIT=200`. Số ở `.scratch/p5-deploy/issues/01-…md`.
-   b. **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, có `--max-usd`, ~$0,1; chặn 1 hàng của
-      bảng 8 nhóm (`p6/09:33`).
-   c. **Đóng `p6/01`** (5 phút, agent): 5/5 ô `[x]`, nhánh `p6-01-span-aware` **đã xoá**, code ở `main` (`1bd0910`);
-      chỉ sửa `Status:` ở `01-…md:49` và bỏ câu "Còn lại của ticket 01" ở `PLAN.md:54`.
-   d. **Nợ tài liệu** (`§4.2`) — sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
-   e. **Trước khi public repo**: xoá `reference/` (257 MB, 397 tệp đang track) — chủ dự án.
-3. **Hoãn tới khi xong MVP** (chủ dự án chốt 13/11): **K0-5 video 5–6 phút** (vẫn chưa có thư mục, hạn 10/11 đã trượt)
-   và **3 chương RQ1/RQ2/RQ4** (`TODO.md` Khối 4). Mở lại ngay khi danh sách ở mục 2 xong; khi viết vẫn chỉ dùng số đã
-   có, RQ2 phải nói 3 lỗ hổng số (`§3`) và **Q2 đã bật 0,90**, RQ3 nói rõ metric chính là macro 28 câu.
-4. **Chờ chủ dự án quyết** (`§10`): số cho `p5/01`, câu "nón bảo hiểm", prebuilt vs dev set cho câu "xe máy vượt đèn
-   đỏ". (`p4/17` đã chốt 13/11 — chuẩn top-10 + trích đúng; thứ tự khối cấu trúc thành vé `p3/19`, sau freeze.)
+## 2. Việc tiếp theo (ưu tiên phiên mới)
 
-## 3. Số chốt (đã kiểm 13/11, đừng đo lại)
+1. **Admin cho demo**: đặt `ADMIN_EMAIL` + `ADMIN_PASSWORD` trong `.env` → `make seed-admin`; kiểm login `/admin`,
+   tab Tài khoản/Cấu hình. DB hiện 0 account.
+2. **Tunnel + edge**: `cp .env.tunnel.example .env.tunnel`, điền `TUNNEL_TOKEN`; `make up` xong mới `make tunnel`.
+   Đo một lượt **>120 s** qua `vntrafficlawbot.app` (Cloudflare edge cắt ~125 s) và xác nhận `: ping` giữ stream;
+   hiện mới đo local 17,2 s (khoảng lặng <15 s nên chưa thấy ping). Access `/api/admin*` vẫn defer.
+3. **`make up` từ volume sạch** trên project phụ (đừng `down -v` project chính): 05 đã đo 841 s; cần xác nhận sau
+   khi merge đủ 03/04/09. Ghi thời gian + health.
+4. **UI browser smoke**: chat SSE + admin tab Tài khoản/Cấu hình; UI mới kiểm `tsc`/build, chưa bấm thật.
+5. **Nợ nhỏ**: `scripts/redteam_real.py` vẫn tự từ chối khi `JEV_ENABLED=1` (lớp 4 đã đo bằng client tạm) — sửa
+   script hoặc ghi rõ; `docs/note/step-by-step-cf-domain.md` còn untracked.
+6. **Nợ tài liệu cũ** (HANDOFF 13/11 §4.2): ADR-0020/0026, PLAN `:10,19,38,54`, ticket 15 — sửa sau khi chủ dự án
+   duyệt vì đụng ADR/PLAN đã đăng ký.
+7. **Sau MVP**: video K0-5 + 3 chương RQ1/RQ2/RQ4 (đã hoãn 13/11); xoá `reference/` (257 MB, tracked) trước khi
+   public repo — chủ dự án.
+8. **Chờ chủ dự án**: câu 21–22 `devset-v1-colloquial`; "nón bảo hiểm" vào dev set; prebuilt vs dev set câu "xe máy
+   vượt đèn đỏ"; hạn nộp cuối.
+
+## 3. Số cũ cần nhớ (đừng đo lại)
 
 | số | giá trị | nguồn |
 |---|---|---|
-| RQ1 gold 95 | `b2` .7000/.5362 · `b2s1` .8053/.6587 · `b2s1s3a` .8000/.3797 (R@10/MRR) | `.scratch/p3-retrieval-seam/issues/18-…md:117-128` |
-| RQ1 dev 255 | `b2` R@5 .3725 · `b2s1` .6373 (bảng dev đầy đủ **chỉ ở** `artifacts/p3-ablation/bang.md`, gitignored) | `artifacts/p3-ablation/norerank-*.json` |
-| RQ2 mặc định `rjs3a` | gold R@10 **.8825** so .8000, MRR **.4630** so .3797 (p=0,000); dev .7314 so .7020 (p=0,016); 759 ms, $0,337/1.000 câu | `docs/adr/0030-…md:22-41` |
-| RQ2 hàng RJ (rc10/20/20c/35) | R@10 .4765/.5353/.5471/.5373 · $0,19–0,61/1.000 câu · đo ở `JEV_TIMEOUT_SECONDS=2` | `.scratch/p6-measurement/issues/07-…md:225-232` |
-| RQ2 rc20e (trần **3 s**, = sản phẩm) | R@5 .5039 · R@10 **.5353** · MRR .4626 · degraded 0 — **chưa vào bảng RQ2** | `artifacts/p6-rj/b2rj-rc20e.json` |
-| RQ3 micro (PDF đã nộp) | số đúng .610 → .583, p=0,132; số ngoài chunk .025 → **.000** | `.scratch/p4-answer-product/gold-100/RESULTS.md:26-36` |
-| RQ3 macro (metric chính từ 02/11) | 28 câu có số: .637 → .663, **+2,6 điểm, p=0,169** | `RESULTS.md:198-201`, chương `chuong-rq3.md:130-131` |
-| RQ4 dev 255 | A0 .4667 · A1 .5216 (+.0549) · A2 .4608 · A3 **.6216 (+.1549 [+.1039;+.2118])** · A3b .6059; equal-token Δ−.0039 p=.906; `money_kept` A2 603/607 | `p6-measurement/issues/04-…md:262-286` |
-| RQ4 gold 95 | A3 .7632 **+.0632 [−.0246;+.1421] p=.158**; equal-token +.0018 p=.930; cắt theo tầng: chỉ mô tả | `05-…md:85-152` |
-| ngưỡng cổng | Q1 **1,01** (tắt) · Q2 **0,90** · Q4 **0,7** · sàn khớp **0,6** | `src/traffic_law_chatbot/answer/jev.py:105-109` |
-| corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/*.jsonl` |
-| sản phẩm | **1.075 test** · 55 tệp `.py` / 15.047 dòng | `uv run --extra dev pytest --collect-only -q`; `find src` |
-| vé | **85** = 75 `done` + 3 `wontfix` (78 đóng) + **7 mở** (6 agent, 1 human) | `.scratch/*/issues/*.md` |
-| báo cáo đã nộp | `docs/reports/tien-do-10-11/báo-cáo-đồ-án-chatbot-luật-2026-11-10.pdf`: **6 trang A4**, LiberationSans* nhúng; `main.pdf` **không còn** (đã đổi tên) | `pdfinfo`, `pdffonts` |
+| RQ1 gold 95 | `b2` .7000/.5362 · `b2s1` .8053/.6587 · `b2s1s3a` .8000/.3797 (R@10/MRR) | `p3-retrieval-seam/issues/18-…md` |
+| RQ2 mặc định `rjs3a` | gold R@10 **.8825**, MRR **.4630**; dev .7314; 759 ms, $0,337/1.000 câu | ADR-0030 |
+| RQ3 macro | 28 câu có số: .637 → .663 (+2,6 điểm, p=0,169) | `gold-100/RESULTS.md` |
+| RQ4 dev 255 | A0 .4667 · A1 .5216 · A2 .4608 · A3 **.6216 (+.1549)** | `p6-measurement/issues/04-…md` |
+| ngưỡng cổng | Q1 **1,01** (tắt) · Q2 **0,90** · Q4 **0,7** · sàn khớp **0,6** | `answer/jev.py` |
+| corpus | 50 văn bản · 32.040 provision · 4.947 quan hệ · 3.190 chunk · mã `2026-10-08@bfc575b04422` | `docs/corpus/artifacts/` |
+| test | **1112** `not integration` (+5 deselected), frontend 14 | lần chạy 14/11 |
 
-## 4. Chẩn đoán + bẫy
+## 4. Bẫy phiên mới
 
-### 4.1 Vì sao câu nêu địa chỉ đầy đủ chỉ được **hạng 3** (`p4/17`)
-
-- `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc` **không có chunk** (chỉ 755/5.948 node `Điểm` có chunk; `Khoản 7` có 1 chunk).
-- `AddressIndex.emit()` **đã** thêm cả Khoản và Điều (`retrieval/address_lookup.py:437-455`) ⇒ S1 **có** đưa chunk
-  `Khoản 7` lên đầu.
-- Nhưng thứ tự bước của `b2s1s3a` là `… → s1 → s3a` (`retriever.py:1454-1456`), và `promote_structural` **luôn chèn
-  vào đầu** danh sách (`retriever.py:283-286`) ⇒ S3a chèn cặp (`238/2026:Điều19.Khoản14`, `168/2024:Điều48.Khoản1.Điểma`)
-  **lên trên** chunk S1 vừa đặt. Hạng 1 hiện tại là chỉ dẫn "Bỏ cụm từ …" (9 chunk loại này trong corpus).
-- Hướng sửa (chưa làm, phải đăng ký + đo lại dev/gold vì **đổi số RQ1**): chèn theo thứ tự bước thay vì luôn chèn đầu.
-- Vế "giấy phép liên vận": không phải lỗi S1 — provision `58/VBHN-BXD#p1:Điều59.Khoản7.Điểmc` có text đúng
-  ("01 ngày làm việc") nhưng `status = bi_sua_doi` ⇒ S3a gắn ghi chú + cổng trả lời từ chối. Thuộc S3a/hiệu lực, để sau.
-
-### 4.2 Nợ tài liệu đã kiểm (chưa sửa)
-
-1. `docs/adr/0020-…md:12` ghi `b2s1 .6378 vs b2 .2677` (số trước khi sửa bộ chấm) — thật: `.6373` / `.3725`.
-2. `docs/adr/0026-…md:31-33` nói bản tự host mặc định `b2s1s3a` không rerank — nay là `rjs3a` (`retriever.py:1483`).
-3. `PLAN.md:10,19` đăng ký trục RQ2 là lưới pool 20/50/100 — trục thật là `--rerank-candidates` 10/20/35.
-4. `PLAN.md:38`: "9 ticket" (P6 có **10**) và "01/02/03/06 xong" (vé 01 vẫn mở).
-5. `PLAN.md:54`: "còn lại ticket 01: bất biến A0 + chạy dev" — đã xong 04/11.
-6. `TODO.md` bảng RQ4 trỏ số **dev** vào `05-…md:85-125` (vùng gold); dev ở `04-…md:262-266`.
-7. `p4-answer-product/issues/15-…md:44-48` nói "addendum ADR-0020 không cần nữa" nhưng ADR-0020 **đã có** addendum 08/11.
-
-### 4.3 Bẫy cũ vẫn đúng
-
-- `uv run pytest` **không chạy** — phải `uv run --extra dev pytest …` (pytest ở `optional-dependencies.dev`).
-- `ruff check` có **1 lỗi có sẵn** `E501` ở `slide-video/scripts/tts.py:1` (không sửa — thư mục khuôn).
-- `JEV_TIMEOUT_SECONDS` mặc định **3 s**, nhưng bảng RQ2 đo ở **2 s** ⇒ trích thẳng bảng cũ là trích cấu hình khác sản phẩm.
-- `GUEST_HOURLY_LIMIT` mặc định **20**, tính thuần theo IP ⇒ demo 150 lượt trong phòng chung wifi sẽ 429 từ lượt 21.
-- Đọc trace thật không cần `.env`: `docker exec <pg> sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" …'`, soi
-  `detail->'model'->>'generator'`, `detail->>'chan_boi'`, `detail->>'variant'`.
-- Nhánh `p6-01-span-aware` đã xoá; code ở `main` — đừng đi tìm nhánh.
+- **Full suite phải chạy env sạch**: `env -u OPENROUTER_API_KEY -u JEV_ENABLED -u RETRIEVAL_PROFILE uv run pytest -m "not integration" -q`.
+  Nếu shell đang source `.env` thật, `test_rj_ghi_…` gọi OpenRouter thật và fail — không phải lỗi code.
+- `uv run pytest` không chạy (pytest ở extra `dev`): dùng `uv run --extra dev --extra embed …` khi cần dense.
+- `ruff check .` hiện **sạch**; đừng để tái phát E501 ở `scripts/seed_admin.py`/`slide-video/scripts/tts.py`.
+- `.env` **không đọc**: chỉ `set -a; . ./.env; set +a` khi chạy app/script; không `cat`/in key.
+- Không `docker compose down -v`; stack chính đang giữ dữ liệu demo.
+- `GUEST_HOURLY_LIMIT` trong `.env` demo là 200; mặc định code 20 ⇒ nếu quên, phòng demo 429 từ lượt 21.
+- `make up` main dùng `env_file` + override `POSTGRES_HOST=postgres`, `QDRANT_URL=http://qdrant:6333`; `web` bind
+  loopback (`WEB_BIND`); tunnel dùng `.env.tunnel` riêng.
+- Nếu PG restart: `/api/health` tự gán lại `state.db_conn`; nếu Qdrant lệch mã Bản corpus, `api` crash-loop
+  `CorpusMismatchError` ⇒ chạy `make bootstrap` (so **mã** + số điểm).
+- Đừng dùng `scripts/redteam_real.py` cho lớp 4: nó từ chối khi `JEV_ENABLED=1`; hiện đã có số ở `p4/13`.
 
 ## 5. Tệp quan trọng
 
-- `slide/DESIGN.md` — đặc tả deck (palette, cỡ chữ 32/18–20/13, luật thuật ngữ ML/IR).
-- `slide/tien-do-14-11/` — `build.js` (nguồn deck), `assets/` + `render-hinh.sh` (3 hình, đổi màu + đổi chữ trên bản sao).
-- `docs/reports/tien-do-10-11/` — `main.tex` (nguồn báo cáo), `nguon-so.md` (81 dòng), PDF đã nộp.
-- `docs/adr/0030-…` (Jev mặc định), `0031-…` (phạm vi analyzer = corpus).
-- `.scratch/p3-retrieval-seam/issues/18-…` (RQ1), `p6-measurement/issues/{04,05,07,09}-…` (RQ4, RQ2, 8 nhóm),
-  `p4-answer-product/gold-100/RESULTS.md` (RQ3).
-- `docs/research/chuong-rq3.md` — khuôn viết 3 chương RQ1/RQ2/RQ4 (hoãn tới sau MVP, §2.3).
+- `deploy/README.md` — 5 lệnh chạy, 9 bẫy, tunnel/LAN, GPU/CPU.
+- `.scratch/p8-mvp-ship/{map.md,spec.md,issues/}` — quyết định + bằng chứng P8.
+- `.scratch/p5-deploy/issues/01-…md` — B1/B2/B3 + hạn mức demo.
+- `.scratch/p4-answer-product/issues/13-…md` — lớp 4 Jev.
+- `.scratch/p6-measurement/issues/09-…md` — bảng 8 nhóm (security đã có lớp 4).
+- `docs/adr/0008-…md` — addendum 14/11 (container, limits, model).
+- `docs/reports/tien-do-10-11/` + `slide/` — báo cáo/deck (không phải MVP).
 
-## 6. Vận hành
+## 6. Lệnh vận hành
 
 ```bash
-uv run --extra dev pytest tests/<file>          # lint: uv run --extra dev ruff check
-cd slide/tien-do-14-11 && npm ci && node build.js   # -> deck.pptx
-bash /home/tontide1/coding/presentation-intern/.claude/skills/slide-deck/scripts/render.sh "$PWD/deck.pptx"
-python3 /home/tontide1/coding/presentation-intern/.claude/skills/slide-deck/scripts/check-pptx.py deck.pptx
+# Stack một origin (main)
+make up            # build + postgres/qdrant + bootstrap + api/web; dùng .env thật
+make bootstrap     # idempotent: PG corpus → Qdrant nếu lệch mã/điểm → seed admin nếu có biến
+make smoke         # health + SSE thật qua nginx (SMOKE_REQUIRE_ANALYZING=1 để đòi analyzing)
+make seed-admin    # reset mật khẩu admin có chủ đích (cần ADMIN_EMAIL trong .env)
+make tunnel        # named tunnel; cần .env.tunnel + make up xong trước
+make down          # giữ volume; KHÔNG dùng -v
+make logs
 ```
-- API: `set -a; . ./.env; set +a; uv run uvicorn --factory traffic_law_chatbot.api:create_app --host 127.0.0.1 --port 8765`;
-  gọi `POST /api/chat` (SSE); tắt `pgrep -f traffic_law_chatbot.api | xargs -r kill`.
-- Docker đang chạy: `vn-traffic-law-bot-postgres-1`, `vn-traffic-law-bot-qdrant-1`. **Không** `docker compose down -v`.
-- LaTeX: `~/.local/bin/tectonic -X compile main.tex`.
-- TTS: `~/coding/VieNeu-TTS/.venv/bin/python scripts/tts.py` (mẫu `slide-video/scripts/tts.py` — đọc, không sửa).
 
-## 7. Chi phí đo (tích luỹ)
+- Test: `env -u OPENROUTER_API_KEY -u JEV_ENABLED -u RETRIEVAL_PROFILE uv run pytest -m "not integration" -q`
+  (+ `--extra embed` nếu cần dense); lint `uv run ruff check .`; frontend `cd frontend && npm run build && npm test`.
+- API thủ công: `set -a; . ./.env; set +a; uv run uvicorn --factory traffic_law_chatbot.api:create_app --host 127.0.0.1 --port 8765`.
+- Trace: `docker exec vn-traffic-law-bot-postgres-1 sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "…"'`.
+- TTS/deck: `slide-video/scripts/tts.py` (đọc, không sửa) · `slide/tien-do-14-11/` build bằng `node build.js`.
 
-P6-07 hàng RJ **$0,7012** · analyzer scope $0,0775 + $0,0723 · gold RQ3 **≈$0,1336** · red-team $0,029 · Jev thử 16 lượt
-$0,0084 ⇒ **≈$1,02**. Chưa gồm: diễn tập demo `p5/01` (~$0,3) và lớp 4 red-team (~$0,1).
+## 7. Chi phí tích luỹ
+
+P6-07 hàng RJ **$0,7012** · analyzer scope **$0,1498** · gold RQ3 **≈$0,1336** · red-team **$0,029** · Jev thử 16 lượt
+**$0,0084** ⇒ **≈$1,02**. P8: B2 $0,000258 + B3 $0,098988 + lớp 4 $0,013807 ⇒ **≈$0,113**.
+Tổng ước **≈$1,13**.
 
 ## 8. Skill nên gọi
 
-`herdr-orch` (giao việc giữa pane) · `grilling`/`domain-modeling` (chốt câu chữ, ADR) · `test-audit` (viết test) ·
-`code-review` (trước commit) · `slide-deck` + `pptx` (sửa deck, QA ảnh) · `remotion-best-practices` (video) ·
-`handoff` (chuyển phiên).
+`herdr-orch` (giao việc pane) · `grilling`/`domain-modeling` (chốt câu chữ, ADR) · `test-audit` (viết test) ·
+`code-review` (trước merge) · `slide-deck`/`pptx` (deck) · `remotion-best-practices` (video) · `handoff` (chuyển phiên).
 
 ## 9. Quyết định đã chốt
 
 | # | ngày | Quyết định |
 |---|---|---|
 | 1 | 08/11 | Jev bật **mặc định** (`rjs3a` + cổng), ADR-0030 |
-| 2 | 09/11 | **Q1 tắt (1,01) / Q2 bật (0,90) / Q4 = 0,7** — vào default code |
-| 3 | 09/11 | Báo cáo/video: ngôn ngữ tự nhiên; **deck**: thuật ngữ ML/IR **giữ tiếng Anh** (13/11) |
-| 4 | 10/11 | Chốt **3 hình** H1–H3, không dựng H4 |
-| 5 | 11/11 | Phạm vi analyzer = **corpus 50 văn bản** (ADR-0031); tiêu chí đạt chốt hậu nghiệm |
-| 6 | 13/11 | Deck: ít chữ, chữ to (32/18–20/13), ≤ 4 bullet; mốc **14/11**; thư mục `slide/tien-do-14-11/` |
-| 7 | 13/11 | **MVP hoàn chỉnh trước; video K0-5 + 3 chương RQ1/RQ2/RQ4 hoãn tới sau MVP** — điều kiện mở lại = danh sách ở §2.2 |
+| 2 | 09/11 | **Q1 tắt (1,01) / Q2 bật (0,90) / Q4 = 0,7** |
+| 3 | 13/11 | MVP trước; video + 3 chương RQ sau MVP |
+| 4 | 13/11 | Deck 32/18–20/13 pt, ≤ 4 bullet, mốc 14/11 |
+| 5 | 14/11 | Container hoá API + một origin; `WEB_BIND` mặc định loopback; tunnel `.env.tunnel` riêng |
+| 6 | 14/11 | Model deepseek + **một** fallback GLM; demo 200/giờ, $1,0/ngày, 6 concurrent, effort low |
+| 7 | 14/11 | Admin: chặn tự thu quyền/tự xoá; audit grant/revoke/xoá, **không lưu email** trong audit |
+| 8 | 14/11 | P8 xong khi 1112 test + ruff + frontend + `make up`/`smoke` xanh; tunnel >120 s còn nợ |
 
 ## 10. Còn chờ chủ dự án
 
-- ~~**`p4/17`** chuẩn đạt của ô cuối~~ — **chốt 13/11**: chuẩn đạt = "gold trong top-10 + trích đúng" (tầng `S1/*`
-  gold: R@10 1,0000 ở cả ba biến thể, 4/12 câu hạng 1 trên `rjs3a` = `b2s1s3a`); điều kiện "bằng chứng đầu" thành vé
-  `.scratch/p3-retrieval-seam/issues/19-…` (sau freeze, kèm `config_hash` mới + `code_rev` + test đỏ trước). Còn chờ:
-  câu 21–22 `devset-v1-colloquial.jsonl` (viết lại hay để).
-- **`p5/01`** (chặn cổng P5): đo 10 lượt/model → chốt `LLM_MODEL` + `LLM_FALLBACK_MODELS` (≥1 provider khác) →
-  `curl ifconfig.me` từ 2 máy → đặt `GUEST_HOURLY_LIMIT` (150 lượt ⇒ 200) và `DAILY_BUDGET_USD` (≈ 150 × $/lượt × 2–3) →
-  kiểm fallback bằng slug sai → diễn tập 150 lượt. Tổng < $0,3.
-- **Prebuilt vs dev set**: câu "Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?" đang là **câu dev** (gold
-  `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`, `devset-v1-bo-sung.jsonl`) — không được vừa đo vừa làm câu dựng sẵn (ADR-0009).
-- Câu **"nón bảo hiểm"** vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
-- Xoá `reference/` (257 MB, 397 tệp đang track) trước khi public repo.
-- ~~**K0-5 video** và hạn nộp~~ — **hoãn 13/11** tới khi xong MVP (§2.3); hạn nộp cuối do chủ dự án chốt.
+- **Admin credentials**: đặt `ADMIN_EMAIL`/`ADMIN_PASSWORD` trong `.env` (DB đang 0 account).
+- **Tunnel**: `.env.tunnel` + `make tunnel`, đo >120 s; Access `/api/admin*` có bật trước public không.
+- **`make up` volume sạch** trên project phụ (không xoá volume chính).
+- Câu 21–22 `devset-v1-colloquial`; "nón bảo hiểm" vào dev set; prebuilt vs dev set câu "xe máy vượt đèn đỏ".
+- Xoá `reference/` (257 MB, tracked) trước khi public repo.
+- Video K0-5 + 3 chương RQ1/RQ2/RQ4 và hạn nộp cuối.
+- Tắt stack `p8wt05` (key giả) khi không cần; stack main đang ở `8080`.
