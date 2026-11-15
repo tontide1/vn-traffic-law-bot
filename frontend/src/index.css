@@ -53,6 +53,8 @@ body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-se
   .home-suggest .qrow:disabled { opacity: .6; cursor: not-allowed; }
   .home-suggest .qtext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .home-suggest .qhint { margin-left: auto; color: var(--brand-500); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  /* Tên sản phẩm ở sidebar: một dòng, ellipsis khi thiếu chỗ (bản cũ xuống hai dòng bằng <br>). */
+  .sidebar-brand { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-family: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em; }
   /* Hàng "Cuộc trò chuyện mới" + icon search (stub, chưa có backend) chung một khối; search vẫn disabled +
      tooltip "(SẮP CÓ)" nên không phản hồi hover. */
   .new-chat-row { display: flex; align-items: stretch; width: 100%; height: 40px; border-radius: 12px; background: var(--brand-400); overflow: hidden; }
