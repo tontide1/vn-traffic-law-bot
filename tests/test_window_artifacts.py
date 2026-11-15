@@ -202,3 +202,113 @@ def test_a5_a6_theo_dung_luat_cat_da_dang_ky():
         count_tokens(multiline[start:end]) <= WINDOWS.WINDOW_TOKENS
         for start, end in recursive
     )
+
+
+def _oversized_leaf_corpus():
+    """Một Điều có đúng một lá (Điểm) vượt 768 token **khi tính header**.
+
+    Thân của lá một mình vẫn dưới trần, nên fixture canh đúng chỗ dễ sai: trần của con
+    A8 tính **cả header** (ADR-0033 addendum B3).
+    """
+    sentence = (
+        "Người điều khiển xe phải chấp hành hiệu lệnh của người điều khiển giao thông. "
+    )
+    rows = [
+        _row(
+            "C/2024/NĐ-CP",
+            "article",
+            0,
+            "Điều 1. Phạm vi điều chỉnh",
+            provision_id="C/2024/NĐ-CP:Điều1",
+        ),
+        _row(
+            "C/2024/NĐ-CP",
+            "clause",
+            1,
+            "1. " + sentence * 30,
+            provision_id="C/2024/NĐ-CP:Điều1.Khoản1",
+            parent="C/2024/NĐ-CP:Điều1",
+        ),
+        _row(
+            "C/2024/NĐ-CP",
+            "item",
+            2,
+            "a) " + sentence * 24,
+            provision_id="C/2024/NĐ-CP:Điều1.Khoản1.Điểma",
+            parent="C/2024/NĐ-CP:Điều1.Khoản1",
+        ),
+    ]
+    documents = {
+        "C/2024/NĐ-CP": {"doc_id": "C/2024/NĐ-CP", "label": "Văn bản C", "index": True}
+    }
+    return WINDOWS.build_corpus(rows, documents)
+
+
+def test_a8_la_qua_co_bi_tach_va_giu_lien_ket():
+    """Con > 768 token (cả header) tách theo luật chunker; mọi mảnh giữ liên kết và
+    không mất chữ (so sau khi bỏ khoảng trắng, như bất biến ADR-0016)."""
+    from traffic_law_chatbot.corpus.embed_tokenizer import count_tokens
+
+    prepared = _oversized_leaf_corpus()
+    chunks = WINDOWS.build_arm(prepared, WINDOWS.ARMS["A8"])
+    assert len(chunks) > 1, "trần 768 phải tính cả header, không chỉ thân"
+    assert {chunk["part"] for chunk in chunks} == {"split"}
+    leaf = "C/2024/NĐ-CP:Điều1.Khoản1.Điểma"
+    assert {chunk["provision_id"] for chunk in chunks} == {leaf}
+    assert {chunk["parent_id"] for chunk in chunks} == {"C/2024/NĐ-CP:Điều1.Khoản1"}
+    assert {chunk["root_id"] for chunk in chunks} == {"C/2024/NĐ-CP:Điều1"}
+    assert all(chunk["n_tokens"] <= WINDOWS.LEAF_TOKENS for chunk in chunks)
+    assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks)
+    # Thân một mình vẫn vừa trần ⇒ cái làm lá quá cỡ là header, không phải thân.
+    assert sum(count_tokens(chunk["body"]) for chunk in chunks) < WINDOWS.LEAF_TOKENS
+    body = "".join(chunk["body"] for chunk in chunks)
+    source = prepared.streams["C/2024/NĐ-CP"].text
+    assert "".join(body.split()) in "".join(source.split())
+
+
+def test_a8_moi_chunk_co_parent_root_va_tran_768(real):
+    """A8 (ADR-0033 B3): mọi con có `parent_id` (Khoản) + `root_id` (Điều) hợp lệ,
+    ≤ 768 token **tính cả header**, `chunk_id` tất định, và con là **lá** provision."""
+    prepared, rows = real
+    kind_of = {row["id"]: row["kind"] for row in rows if row.get("id")}
+    parent_of = {row["id"]: row.get("parent") for row in rows if row.get("id")}
+    structural_children = {
+        row["parent"]
+        for row in rows
+        if row.get("parent") and row["kind"] in ("clause", "item")
+    }
+    chunks = WINDOWS.build_arm(prepared, WINDOWS.ARMS["A8"])
+    assert chunks
+    assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks)
+    for chunk in chunks:
+        assert chunk["parent_id"] and chunk["root_id"]
+        assert kind_of[chunk["root_id"]] == "article"
+        assert kind_of[chunk["parent_id"]] in ("clause", "article")
+        leaf = chunk["provision_id"]
+        assert kind_of[leaf] in ("item", "clause", "article")
+        chain = []
+        current = leaf
+        while current:
+            chain.append(current)
+            current = parent_of.get(current)
+        # parent = Khoản **gần nhất** (chính lá nếu nó là Khoản), không phải Điều.
+        nearest_clause = next(
+            (pid for pid in chain if kind_of[pid] == "clause"), chain[-1]
+        )
+        assert chunk["parent_id"] == nearest_clause
+        assert chunk["root_id"] == chain[-1]
+        assert chunk["n_tokens"] <= WINDOWS.LEAF_TOKENS
+        assert chunk["provision_spans"]
+        # Lá thật: Điểm/Khoản/Điều không còn con cấu trúc nào (trừ đoạn kết của cha).
+        if chunk["part"] is None:
+            assert leaf not in structural_children
+
+
+def test_arm_cat_cu_khong_doi_so_chunk(real):
+    """Artifact arm cũ không đổi byte: số chunk A4/A5/A6 khớp ADR-0033 addendum B12."""
+    prepared, _rows = real
+    counts = {
+        name: len(WINDOWS.build_arm(prepared, WINDOWS.ARMS[name]))
+        for name in ("A4", "A5", "A6")
+    }
+    assert counts == {"A4": 943, "A5": 1068, "A6": 1156}

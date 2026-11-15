@@ -35,6 +35,12 @@ output (và tệp `--out`) y hệt trước — số đã công bố không đ�
 Cờ `--drop-gold <qid> <provision_id>` (lặp được, mỗi lần hai tham số) bỏ thêm gold
 đăng ký trước **sau** luật trên để ép mẫu số chung giữa các arm — **chỉ** cho bảng
 RQ4 (ADR-0013 addendum 04/11/2026), cấm dùng cho RQ1/RQ2/RQ3.
+
+Cờ `--depth N` (mặc định `max(k)`) tách **độ sâu truy hồi** khỏi **ngân sách đo**:
+A8 truy hồi 40 chunk rồi mới khử trùng parent và cắt metric ở 10 parent (ADR-0033
+addendum B2). Cờ `--rank-by parent` đổi **đơn vị xếp hạng** sang parent (Khoản): parent
+lấy hạng của chunk con tốt nhất, các con còn lại chỉ cộng dồn độ phủ; k đếm parent.
+Không có cờ nào thì output y hệt trước (k = `max(k)`, đơn vị chunk).
 """
 
 from __future__ import annotations
@@ -43,7 +49,7 @@ import argparse
 import json
 import os
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import replace
 from pathlib import Path
 
@@ -177,6 +183,30 @@ def _ranked_item(chunk, spans_by_chunk: dict[str, list[list]]) -> E.RankedItem:
     return tuple(covers)
 
 
+def _parent_map(artifacts: Path) -> dict[str, str]:
+    """`chunk_id → parent_id` của artifact xếp hạng theo cha (A8); arm khác trả rỗng."""
+    chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
+    return {
+        chunk["chunk_id"]: chunk["parent_id"]
+        for chunk in chunks
+        if chunk.get("parent_id")
+    }
+
+
+def _parent_summary(rankings: dict[str, list[E.RankedItem]]) -> dict:
+    """Phân bố **số parent thực có** sau khử trùng ở từng câu (ADR-0033 addendum B2)."""
+    counts = [len(items) for items in rankings.values()]
+    return {
+        "questions": len(counts),
+        "min": min(counts, default=0),
+        "p50": round(_pct(counts, 0.5), 1) if counts else 0.0,
+        "p90": round(_pct(counts, 0.9), 1) if counts else 0.0,
+        "max": max(counts, default=0),
+        "with_10": sum(1 for count in counts if count >= 10),
+        "histogram": dict(sorted(Counter(counts).items())),
+    }
+
+
 def _pct(values: list[float], q: float) -> float:
     """Phân vị (nội suy tuyến tính), cùng công thức `artifacts/p6-*/phan-tich.py`."""
     values = sorted(values)
@@ -266,6 +296,8 @@ def via_retriever(
     pool: int = 0,
     jev_out: dict | None = None,
     top10_out: dict | None = None,
+    rank_by: str = "chunk",
+    parent_out: dict | None = None,
 ) -> tuple[dict[str, list[str]], str, dict[str, float]]:
     """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13, P3-18).
 
@@ -284,6 +316,9 @@ def via_retriever(
 
     `jev_out`/`top10_out` là out-param **additive** cho tệp `--out` của lưới RQ2
     (ticket P6-07): chỉ điền khi biến thể chạy Jev, nên lượt không RJ vẫn y hệt cũ.
+    `rank_by='parent'` đổi **đơn vị xếp hạng** sang parent (A8, ADR-0033 addendum B2):
+    `budget` lúc này là **độ sâu chunk** (`--depth`), sau đó mới khử trùng parent; k của
+    metric đếm parent. `parent_out` là out-param additive (phân bố parent thực có).
     """
     retriever = Retriever.build(
         artifacts, dense_url=dense_url, dense_collection=dense_collection
@@ -323,10 +358,28 @@ def via_retriever(
             }
     # Nạp một lần: arm cửa sổ mang độ phủ trong `chunks.jsonl`; A0/A1 không có.
     spans_by_chunk = _span_map(artifacts)
-    rankings = {
-        qid: [_ranked_item(chunk, spans_by_chunk) for chunk in evidence.chunks]
-        for qid, evidence in evidences.items()
-    }
+    parent_of_chunk = _parent_map(artifacts) if rank_by == "parent" else {}
+    rankings: dict[str, list[E.RankedItem]] = {}
+    for qid, evidence in evidences.items():
+        items = [_ranked_item(chunk, spans_by_chunk) for chunk in evidence.chunks]
+        if rank_by == "parent":
+            parents = [parent_of_chunk.get(chunk.chunk_id) for chunk in evidence.chunks]
+            items = E.group_by_parent(items, parents)
+        rankings[qid] = items
+    if rank_by == "parent":
+        summary = _parent_summary(rankings)
+        print(
+            f"  parent thực có sau khử trùng: n={summary['questions']} "
+            f"min={summary['min']} p50={summary['p50']} p90={summary['p90']} "
+            f"max={summary['max']} | đủ 10 parent: {summary['with_10']}/"
+            f"{summary['questions']}"
+        )
+        print(f"  phân bố số parent: {summary['histogram']}")
+        if parent_out is not None:
+            parent_out[variant] = {
+                "summary": summary,
+                "per_question": {qid: len(rows) for qid, rows in rankings.items()},
+            }
     # Độ trễ từng câu = tổng `ms` các bước trong vết (không tính lúc dựng bộ truy hồi).
     latency = {
         qid: round(
@@ -347,27 +400,43 @@ def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
     return rows, code
 
 
-def indexed_provisions(artifacts: Path) -> set[str]:
+def indexed_provisions(artifacts: Path, *, rank_by: str = "chunk") -> set[str]:
     """Provision có chunk **trong index**: đọc tệp chunk đã áp trạng thái.
 
     Arm cửa sổ (có `provision_spans`): hợp mọi provision được phủ ≥
     `INDEXED_COVERAGE` — guard mẫu số đã chốt ở ADR-0029 addendum 03/11/2026.
     A0/A1 (không có trường): giữ nguyên `provision_id` của chunk.
+
+    `rank_by='parent'` (A8) đo độ phủ **sau khi hợp các con của cùng parent**, đúng đơn
+    vị xếp hạng của lượt đo: một lá bị tách thành nhiều mảnh vẫn phủ đủ provision của
+    nó khi cộng các mảnh lại, nên không bị guard 0,5 đẩy ra khỏi mẫu số. Parent và
+    root của mỗi con cũng vào tập này vì chữ của chúng nằm **trong header** của con —
+    nhờ vậy mẫu số của A8 trùng mẫu số các arm khác (ADR-0033 addendum B1).
     """
     chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
     indexed: set[str] = set()
+    merged: dict[str, float] = defaultdict(float)
     for chunk in chunks:
         spans = chunk.get("provision_spans")
         if not spans:
             indexed.add(chunk["provision_id"])
             continue
         start, end = _chunk_span(chunk["chunk_id"])
-        indexed.update(
-            pid
-            for pid, extent_start, extent_end in spans
-            if _coverage(start, end, extent_start, extent_end)
-            >= INDEXED_COVERAGE - 1e-9
-        )
+        if rank_by == "parent":
+            indexed.update(
+                key for key in (chunk.get("parent_id"), chunk.get("root_id")) if key
+            )
+        for pid, extent_start, extent_end in spans:
+            coverage = _coverage(start, end, extent_start, extent_end)
+            if rank_by == "parent":
+                merged[pid] = min(1.0, merged[pid] + coverage)
+            elif coverage >= INDEXED_COVERAGE - 1e-9:
+                indexed.add(pid)
+    indexed.update(
+        pid
+        for pid, coverage in merged.items()
+        if coverage >= INDEXED_COVERAGE - 1e-9
+    )
     return indexed
 
 
@@ -622,6 +691,19 @@ def main(argv: list[str] | None = None) -> int:
         "không thể trúng (lặp được) — ép mẫu số chung giữa các arm, CHỈ cho bảng "
         "RQ4 (ADR-0013 addendum 04/11/2026)",
     )
+    parser.add_argument(
+        "--depth",
+        type=int,
+        default=0,
+        help="độ sâu truy hồi tính bằng chunk (mặc định max(k)); A8 chạy --depth 40 "
+        "rồi mới khử trùng parent (ADR-0033 addendum B2)",
+    )
+    parser.add_argument(
+        "--rank-by",
+        choices=("chunk", "parent"),
+        default="chunk",
+        help="đơn vị xếp hạng: chunk (mặc định) hoặc parent (A8 — k đếm parent)",
+    )
     parser.add_argument("--out", type=Path, default=None, help="ghi JSON kết quả")
     parser.add_argument(
         "--group",
@@ -643,7 +725,13 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     ks = [int(x) for x in args.k.split(",")]
-    depth = max(ks)
+    # `--depth` mặc định `max(k)`: không có cờ thì mọi thứ như trước (ADR-0033 B2).
+    depth = args.depth if args.depth > 0 else max(ks)
+    if args.rank_by == "parent" and not _parent_map(args.artifacts):
+        raise SystemExit(
+            "--rank-by parent cần `chunks.jsonl` có `parent_id` (artifact A8); "
+            f"{args.artifacts} không có"
+        )
     questions = E.load_gold(args.gold)
     if args.tier:
         questions = [q for q in questions if args.tier.lower() in q.tier.lower()]
@@ -673,7 +761,7 @@ def main(argv: list[str] | None = None) -> int:
     rows, code = corpus_meta(args.artifacts)
     parent_of = {row["id"]: row.get("parent") for row in rows if row.get("id")}
     missing = unretrievable_golds(
-        questions, indexed_provisions(args.artifacts), parent_of
+        questions, indexed_provisions(args.artifacts, rank_by=args.rank_by), parent_of
     )
     golds = scored_golds(questions, missing)
     if args.drop_gold:
@@ -704,6 +792,12 @@ def main(argv: list[str] | None = None) -> int:
         f"biến thể: {args.variant} | k={ks} | baseline={args.baseline}"
         f" | rrf-k={args.rrf_k}"
     )
+    if args.depth or args.rank_by != "chunk":
+        print(
+            f"độ sâu truy hồi: depth={depth} (mặc định depth = max(k)) | "
+            f"đơn vị xếp hạng: {args.rank_by}"
+            + (" (k đếm parent sau khử trùng)" if args.rank_by == "parent" else "")
+        )
     if args.drop_gold:
         gold_tuples = sum(len(v) for v in golds.values())
         unique_golds = len({g for v in golds.values() for g in v})
@@ -722,6 +816,7 @@ def main(argv: list[str] | None = None) -> int:
     latencies: dict[str, dict[str, float]] = {}
     jev_by_variant: dict[str, dict] = {}
     top10_by_variant: dict[str, dict[str, list[str]]] = {}
+    parent_by_variant: dict[str, dict] = {}
     for name in [v.strip() for v in args.variant.split(",") if v.strip()]:
         # Mọi biến thể đi qua **bộ truy hồi dùng chung** ở cùng đơn vị (k chunk đầu
         # → provision khử trùng); không còn đường ghép thứ hai (ticket P3-13).
@@ -748,6 +843,8 @@ def main(argv: list[str] | None = None) -> int:
             pool=args.pool,
             jev_out=jev_by_variant,
             top10_out=top10_by_variant,
+            rank_by=args.rank_by,
+            parent_out=parent_by_variant,
             **overrides,
         )
         results[name] = E.evaluate(
@@ -766,7 +863,8 @@ def main(argv: list[str] | None = None) -> int:
         sample = list(missing.items())[:3]
         print(f"  ví dụ: {sample}")
 
-    print("== mức provision, đơn vị k chunk đầu → khử trùng (mọi biến thể) ==")
+    unit = "parent" if args.rank_by == "parent" else "chunk"
+    print(f"== mức provision, đơn vị k {unit} đầu → khử trùng (mọi biến thể) ==")
     for name, result in results.items():
         _print_metrics(
             name,
@@ -813,6 +911,12 @@ def main(argv: list[str] | None = None) -> int:
                 "gold_tuples": gold_tuples,
                 "unique_gold_provisions": unique_golds,
             }
+        # A8: đơn vị xếp hạng là parent, độ sâu truy hồi tách khỏi k (ADR-0033 B2).
+        # Khoá **additive** — lượt không dùng cờ nào vẫn ghi tệp y hệt cũ.
+        if args.rank_by != "chunk" or args.depth:
+            payload |= {"rank_by": args.rank_by, "depth": depth}
+        if parent_by_variant:
+            payload["parents"] = parent_by_variant
         args.out.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
