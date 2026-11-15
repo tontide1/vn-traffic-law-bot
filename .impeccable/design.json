@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-15T18:00:00Z",
+  "title": "Design System: Trợ lý luật giao thông",
+  "extensions": {
+    "colorMeta": {
+      "signal-sky": {
+        "role": "primary",
+        "displayName": "Signal Sky",
+        "canonical": "#60A5FA",
+        "tonalRamp": ["#1C2F4A", "#26406A", "#3B7DD8", "#4D94F2", "#60A5FA", "#DCE8FA", "#E7F0FC", "#F2F7FE"]
+      },
+      "signal-sky-deep": {
+        "role": "primary",
+        "displayName": "Signal Sky Deep",
+        "canonical": "#3B7DD8",
+        "tonalRamp": ["#12243A", "#103D74", "#0655B7", "#076EED", "#3B7DD8", "#6BABFA", "#B3CEEF", "#E9EFF6"]
+      },
+      "signal-sky-soft": { "role": "primary", "displayName": "Signal Sky Soft", "canonical": "#E7F0FC" },
+      "signal-sky-wash": { "role": "primary", "displayName": "Signal Sky Wash", "canonical": "#F2F7FE" },
+      "case-file-navy": {
+        "role": "neutral",
+        "displayName": "Case-file Navy",
+        "canonical": "#2E3E58",
+        "tonalRamp": ["#0F1520", "#161D2A", "#2E3E58", "#4A5A72", "#68788E", "#8296A9", "#AEBDCC", "#E6ECF5"]
+      },
+      "ink-body": { "role": "neutral", "displayName": "Ink Body", "canonical": "#34445E" },
+      "ink-soft": { "role": "neutral", "displayName": "Ink Soft", "canonical": "#4A5A72" },
+      "ink-mute": {
+        "role": "neutral",
+        "displayName": "Ink Mute",
+        "canonical": "#68788E",
+        "tonalRamp": ["#20252D", "#323E53", "#41577C", "#5471A1", "#68788E", "#9BADCA", "#C7CFDB", "#EEEFF2"]
+      },
+      "ink-faint": { "role": "neutral", "displayName": "Ink Faint", "canonical": "#8296A9" },
+      "ink-ghost": { "role": "neutral", "displayName": "Ink Ghost", "canonical": "#AEBDCC" },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Dossier Paper",
+        "canonical": "#FAFCFE",
+        "tonalRamp": ["#0F1520", "#161D2A", "#1B2331", "#33405A", "#8296A9", "#D5E3F5", "#F5F9FD", "#FAFCFE"]
+      },
+      "surface": { "role": "neutral", "displayName": "Sheet Surface", "canonical": "#FFFFFF" },
+      "surface-2": { "role": "neutral", "displayName": "Recessed Surface", "canonical": "#F5F9FD" },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "#EDF3FB" },
+      "line-2": { "role": "neutral", "displayName": "Control Line", "canonical": "#E3EBF6" },
+      "line-3": { "role": "neutral", "displayName": "Emphasis Line", "canonical": "#D5E3F5" },
+      "cite-wash": { "role": "tertiary", "displayName": "Citation Wash", "canonical": "#EAF2FE" },
+      "cite-line": { "role": "tertiary", "displayName": "Citation Line", "canonical": "#D3E4FB" },
+      "cite-ink": { "role": "tertiary", "displayName": "Citation Ink", "canonical": "#3B7DD8" },
+      "warn-wash": { "role": "secondary", "displayName": "Unverified Wash", "canonical": "#FFFBEB" },
+      "warn-line": {
+        "role": "secondary",
+        "displayName": "Unverified Line",
+        "canonical": "#FDE68A",
+        "tonalRamp": ["#2A2312", "#5C4A17", "#92400E", "#A16207", "#D97706", "#FDE68A", "#FEF3C7", "#FFFBEB"]
+      },
+      "warn-ink": { "role": "secondary", "displayName": "Unverified Ink", "canonical": "#92400E" },
+      "warn-body": { "role": "secondary", "displayName": "Unverified Body", "canonical": "#A16207" },
+      "success": { "role": "secondary", "displayName": "Pipeline Done", "canonical": "#15803D" },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Refusal Red",
+        "canonical": "#DC2626",
+        "tonalRamp": ["#7F1D1D", "#991B1B", "#B42318", "#DC2626", "#EF4444", "#F87171", "#FCA5A5", "#FEF2F2"]
+      },
+      "scrim": { "role": "neutral", "displayName": "Overlay Scrim", "canonical": "rgba(46,62,88,0.30)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Chỉ tiêu đề trang chủ; 26px tới sm, 32px từ sm." },
+      "headline": { "displayName": "Headline", "purpose": "Tiêu đề dialog, tên view, địa chỉ pháp lý trong panel." },
+      "title": { "displayName": "Title", "purpose": "Nhãn nút, tên cuộc trò chuyện, tiêu đề khối." },
+      "body": { "displayName": "Body", "purpose": "Thân câu trả lời 15px/1.8, tối đa 70ch." },
+      "ui": { "displayName": "UI", "purpose": "Chữ mặc định cho điều khiển, bảng, danh sách, metadata." },
+      "label": { "displayName": "Label", "purpose": "Nhãn nhóm in hoa 11px, tracking 0.05em." },
+      "code": { "displayName": "Code", "purpose": "Số hiệu văn bản pháp lý, giá trị cần đối chiếu từng ký tự." }
+    },
+    "shadows": [
+      {
+        "name": "overlay-sheet",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Duy nhất cho panel nguyên văn ở mobile (sheet 78vh nổi trên trang); tắt từ lg bằng shadow-none."
+      }
+    ],
+    "motion": [
+      { "name": "pulse-soft", "value": "pulse-soft 1.6s ease-in-out infinite", "purpose": "Skeleton đang tải: opacity 1 → 0.55 → 1." },
+      { "name": "spin", "value": "spin 1s linear infinite", "purpose": "Spinner ở bước tiến trình đang chạy." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Hành động chính trong một khối: tạo phiên mới, xác nhận trong dialog.",
+      "html": "<button class=\"ds-btn-primary\">Cuộc trò chuyện mới</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--brand-400); color: #fff; font-family: 'Be Vietnam Pro', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { background: var(--brand-500); } .ds-btn-primary:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--line-2); color: var(--ink-ghost); cursor: not-allowed; }"
+    },
+    {
+      "name": "Send Button",
+      "kind": "button",
+      "refersTo": "button-send",
+      "description": "Nút gửi tròn ở Composer; đổi thành nút Dừng khi đang trả lời.",
+      "html": "<button class=\"ds-btn-send\" aria-label=\"Gửi câu hỏi\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 19V5M5 12l7-7 7 7\"/></svg></button>",
+      "css": ".ds-btn-send { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: var(--brand-400); color: #fff; cursor: pointer; } .ds-btn-send:hover { background: var(--brand-500); } .ds-btn-send:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; } .ds-btn-send:disabled { background: var(--line-2); color: var(--ink-ghost); cursor: not-allowed; }"
+    },
+    {
+      "name": "Ghost Toolbar Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Nút phụ trên Topbar: văn bản pháp luật, hướng dẫn, đổi giao diện.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg><span>Văn bản pháp luật</span></button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--ink-mute); font-family: 'Be Vietnam Pro', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; } .ds-btn-ghost svg { color: var(--ink-faint); } .ds-btn-ghost:hover { border-color: var(--line-3); color: var(--ink-soft); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--brand-400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Recessed Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Ô nhập trong form tài khoản: nền lùi, viền mảnh, focus đổi viền.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Email\" aria-label=\"Email\" />",
+      "css": ".ds-input { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: 'Be Vietnam Pro', sans-serif; font-size: 14px; outline: none; } .ds-input::placeholder { color: var(--ink-ghost); } .ds-input:focus { border-color: var(--brand-400); } .ds-input:disabled { color: var(--ink-ghost); cursor: not-allowed; }"
+    },
+    {
+      "name": "Citation Chip",
+      "kind": "chip",
+      "refersTo": "chip-cite",
+      "description": "Chip [n] trong câu trả lời và panel; bấm để mở nguyên văn, đảo màu khi đang mở.",
+      "html": "<span class=\"ds-cite\"><span class=\"ds-cite-n\">1</span></span> <span class=\"ds-cite is-active\"><span class=\"ds-cite-n\">2</span></span>",
+      "css": ".ds-cite { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border: 1px solid var(--cite-line); border-radius: 4px; background: var(--cite-bg); color: var(--cite-text); font-family: 'Be Vietnam Pro', sans-serif; font-size: 11px; font-weight: 600; line-height: 1; vertical-align: 2px; cursor: pointer; } .ds-cite-n { font-weight: 800; } .ds-cite:hover { border-color: var(--brand-400); } .ds-cite.is-active { background: var(--brand-400); border-color: var(--brand-400); color: #fff; }"
+    },
+    {
+      "name": "Evidence Card",
+      "kind": "card",
+      "refersTo": "card-evidence",
+      "description": "Khối liệt kê điều khoản đã tìm thấy trong một lượt trả lời.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-title\">Đã tìm thấy 3 điều khoản liên quan</div><ul class=\"ds-card-list\"><li><span class=\"ds-cite\"><span class=\"ds-cite-n\">1</span></span> Điều 7 Nghị định 168/2024/NĐ-CP</li><li><span class=\"ds-cite\"><span class=\"ds-cite-n\">2</span></span> Điều 6 Nghị định 168/2024/NĐ-CP</li></ul></section>",
+      "css": ".ds-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink-soft); font-family: 'Be Vietnam Pro', sans-serif; font-size: 13.5px; } .ds-card-title { color: var(--ink); font-size: 13px; font-weight: 700; } .ds-card-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; } .ds-card-list li { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .ds-card:hover { border-color: var(--line-2); }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Mục lịch sử hội thoại; mục đang mở dùng nền nhạt + viền Signal Sky.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#\">Vượt đèn đỏ bị phạt bao nhiêu?</a><a class=\"ds-nav-item is-active\" href=\"#\">Không đội mũ bảo hiểm</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 260px; font-family: 'Be Vietnam Pro', sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: 12px; color: var(--ink-mute); font-size: 13.5px; text-decoration: none; } .ds-nav-item:hover { background: var(--surface-2); color: var(--ink-soft); } .ds-nav-item.is-active { background: var(--brand-50); border-color: var(--brand-200); color: var(--ink); font-weight: 600; }"
+    },
+    {
+      "name": "Warning Callout",
+      "kind": "custom",
+      "refersTo": "callout-warning",
+      "description": "Cảnh báo về con số chưa đối chiếu hoặc câu trả lời không đạt kiểm tra trích dẫn.",
+      "html": "<div class=\"ds-callout\" role=\"alert\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4M12 17h.01\"/></svg><div><p class=\"ds-callout-title\">Một số con số chưa đối chiếu được với văn bản trích dẫn</p><p class=\"ds-callout-body\">Hãy kiểm tra nguyên văn ở panel bên phải.</p></div></div>",
+      "css": ".ds-callout { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: 12px; background: var(--warn-bg); color: var(--warn-text); font-family: 'Be Vietnam Pro', sans-serif; font-size: 13.5px; line-height: 1.55; } .ds-callout svg { flex: none; margin-top: 1px; color: var(--warn-title); } .ds-callout-title { margin: 0; color: var(--warn-title); font-weight: 600; } .ds-callout-body { margin: 2px 0 0; color: var(--warn-text); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Open Case File",
+    "overview": "Hệ thống này là một hồ sơ được mở, không phải một câu trả lời tự tin. Mỗi khẳng định pháp lý đều có dấu vết về nguồn: chip trích dẫn nằm ngay trong câu, panel nguyên văn là phụ lục mở được, và con số chưa đối chiếu được thì bị đánh dấu thay vì bị ẩn. Bề mặt giữ giọng điềm tĩnh và đáng tin: nền sáng hơi lạnh, viền mảnh, không đồ hoạ trang trí, để văn bản pháp lý là nhân vật chính.\n\nMật độ thuộc kiểu công cụ (Operate): chữ UI 13,5px, nhãn nhỏ in hoa, icon 16–20px, điều khiển cao 40px. Mọi thứ nằm trên một lưới nền chấm mờ 22px, gợi giấy kẻ ô của hồ sơ giấy, nhưng không bao giờ tranh chỗ với chữ.\n\nChiều sâu đến từ phân tầng bề mặt, không từ đổ bóng: --paper → --surface → --surface-2, tách nhau bằng viền 1px --line. Bóng chỉ xuất hiện khi một lớp thực sự nổi trên trang.",
+    "keyCharacteristics": [
+      "Nền chấm mờ 22px, bề mặt phẳng, viền 1px thay cho đổ bóng.",
+      "Một màu nhấn duy nhất (Signal Sky) dùng cho hành động, lựa chọn và trích dẫn.",
+      "Chữ là nội dung: câu trả lời 15px/1.8, tối đa 70ch; UI 13,5px; nhãn 11px in hoa.",
+      "Trạng thái luôn nói thật: thiếu backend thì hiện \"Sắp có\", thiếu căn cứ thì tô vàng, không đạt kiểm tra thì không hiển thị câu trả lời.",
+      "Sáng/tối là hai bộ giá trị của cùng một bảng biến, không phải hai giao diện."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Signal Sky xuất hiện trên ≤10% diện tích một màn hình. Sự hiếm của nó là điểm nhấn; nếu một khối cần \"nổi bật\" mà không phải hành động hay trích dẫn, hãy dùng bề mặt hoặc viền, không dùng xanh.", "section": "colors" },
+      { "name": "The Citation Palette Rule", "body": "Xanh nhạt của trích dẫn (cite-*) chỉ dành cho nội dung pháp lý có nguồn. Không dùng nó cho badge, thông báo hay nhãn trang trí.", "section": "colors" },
+      { "name": "The 70ch Rule", "body": "Thân câu trả lời không bao giờ rộng quá 70ch kể cả trên màn hình lớn; cột chat giữ 720px để dòng không vượt ngưỡng đó.", "section": "typography" },
+      { "name": "The Tabular Numbers Rule", "body": "Mọi con số hiển thị trên UI (mức phạt, ngày hiệu lực, số trang, chi phí) phải dùng tabular-nums; không tắt ở bất kỳ component nào.", "section": "typography" },
+      { "name": "The Surface-Not-Shadow Rule", "body": "Khối ở trạng thái nghỉ không có bóng. Muốn tách khối, đổi bậc nền hoặc đổi bậc viền; muốn báo \"đang nổi trên trang\", mới dùng shadow-xl.", "section": "elevation" },
+      { "name": "The Flat Scrim Rule", "body": "Lớp phủ dùng scrim phẳng rgba(46,62,88,0.30) — không blur, không gradient, không vignette.", "section": "elevation" },
+      { "name": "The No-Side-Stripe Rule", "body": "Không khối nào được đánh dấu bằng thanh màu một cạnh (border-left: 3px solid …). Màu nhấn theo chiều dọc chỉ tồn tại dưới dạng gạch chân 2px của tab đang mở; mọi phân biệt khác dùng nền nhạt + viền 1px.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do lấy mọi màu từ biến CSS trong frontend/src/index.css và thêm cặp sáng/tối cùng lúc; không viết hex trực tiếp trong component.",
+      "Do dùng Signal Sky cho đúng một vai trò mỗi khối: hành động chính, mục đang chọn, hoặc trích dẫn đang mở.",
+      "Do tách khối bằng bậc nền và viền (--surface-2, --line-2, --line-3) trước khi nghĩ tới bóng.",
+      "Do giữ thân câu trả lời ở 15px/1.8, tối đa 70ch, và bật tabular-nums cho mọi con số.",
+      "Do nói thật về giới hạn: chức năng thiếu backend dùng SoonButton + \"Sắp có\"; câu trả lời không đạt kiểm tra trích dẫn thì không hiển thị, kèm lý do.",
+      "Do viết mọi nhãn, aria-label, thông báo lỗi bằng tiếng Việt, giọng trung tính."
+    ],
+    "donts": [
+      "Don't dùng gradient, glow hay shimmer trên chữ, nền, viền hay nút.",
+      "Don't dùng backdrop-filter, kính mờ hay ảnh nền mờ sau chữ.",
+      "Don't dùng tím \"AI\", orb, sao lấp lánh, robot hay bất kỳ biểu tượng \"chatbot thông minh\" nào.",
+      "Don't dùng pastel nhạt cho trạng thái cảnh báo hay lỗi.",
+      "Don't thêm bóng cho card ở trạng thái nghỉ, và không dùng viền dày hơn 1px (ngoại lệ: gạch chân tab 2px).",
+      "Don't đánh dấu khối bằng thanh màu một cạnh (border-left: 3px solid …): đó là tell của UI do máy sinh. Dùng nền nhạt + viền 1px, hoặc để tiêu đề dữ liệu có sẵn nói.",
+      "Don't thêm breakpoint md/xl hay bậc thang mới khi sm/lg đã đủ; đừng đổi bán kính 12px của điều khiển."
+    ]
+  }
+}

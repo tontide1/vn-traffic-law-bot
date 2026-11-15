@@ -37,3 +37,8 @@ dist/
 
 # Impeccable: engine binary (launcher tự tải lại vào ~/.impeccable/bin khi thiếu)
 /.agents/skills/impeccable/scripts/bin/
+
+# Impeccable: state runtime (config hook, cache, screenshot) do `hooks on` / `live` sinh ra
+# Chỉ local mới ignore; `config.json`, `surfaces/`, `design.json`, `live/config.json` phải commit (xem GUIDE_IMPECCABLE)
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json

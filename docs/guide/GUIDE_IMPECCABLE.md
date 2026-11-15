@@ -1,6 +1,6 @@
 # GUIDE_IMPECCABLE — design skill dùng chung cho mọi agent
 
-[Impeccable](https://impeccable.style/docs) 4.8.0 (Apache-2.0): từ vựng thiết kế cho coding agent
+[Impeccable](https://impeccable.style/docs) 4.9 (CLI 4.9.1, nội dung skill 4.9.0, engine 0.1.23; Apache-2.0): từ vựng thiết kế cho coding agent
 (`polish`, `bolder`, `quieter`…), review (`critique`, `audit`) và detector chống "AI slop" —
 62 rule tất định, không gọi LLM, không cần API key.
 
@@ -13,9 +13,10 @@ Backend `src/traffic_law_chatbot/`, eval, corpus: không liên quan.
 |---|---|
 | `.agents/skills/impeccable/` | Bản cài **duy nhất**; OpenCode, pi, omp, agy đều đọc skill từ `.agents/skills/` |
 | `.opencode/commands/impeccable.md` | Slash command `/impeccable` (OpenCode) |
+| `.pi/extensions/impeccable-hook.ts` | Hook tự động cho **pi**: sau mỗi `edit`/`write` lên file UI trong repo thì chạy detector và chèn finding vào kết quả tool (xem mục Hook tự động) |
 | `.agents/skills/impeccable/scripts/bin/` | Binary engine ~21MB — **gitignore**, launcher tự tải lại vào `~/.impeccable/bin` khi thiếu |
 | `PRODUCT.md`, `DESIGN.md` | Context dự án do `init` / `document` sinh ra — **commit vào repo** |
-| `.impeccable/` | State runtime (config, screenshot, critique), chỉ xuất hiện sau lần dùng đầu |
+| `.impeccable/` | State runtime: `config.json`, `surfaces/`, `design.json`, `live/config.json`, `critique/ignore.md` **commit**; `config.local.json`, `hook.cache.json`, `questions/ mocks/ review/` là local, đã ignore |
 
 ## Setup một lần cho project
 
@@ -72,12 +73,41 @@ Tắt một rule cho một file: `<!-- impeccable-disable <rule-id>: <lý do> --
 
 ## Cập nhật
 
-`update` tạo lại thư mục riêng cho từng harness, phải dồn về `.agents/` sau mỗi lần:
+Từ 4.9, `update` tự nhận diện thư mục cài (ở đây là `.agents/`) và cập nhật tại chỗ — không còn `--providers`
+của bản 4.8, không phải `mv` từ `.agent/` sang `.agents/` nữa:
 
 ```bash
-npx impeccable update --providers=opencode,pi,omp,antigravity --scope=project
-rm -rf .agents/skills/impeccable
-mv .agent/skills/impeccable .agents/skills/impeccable
-rm -rf .opencode/skills .pi .omp .agent
-npx impeccable doctor            # soi drift giữa artifact và version đang cài
+npx impeccable@latest update --scope=project   # cập nhật skill + engine, in luôn kết quả doctor
+npx impeccable@latest doctor                   # soi drift giữa artifact và version đang cài
 ```
+
+`update` tự ghi hook manifest cho harness có mặt trên máy (đã thấy nó sinh `.codex/hooks.json`) — thêm `--no-hooks`,
+hoặc xoá manifest thừa nếu harness đó không dùng. Sau mỗi lần cập nhật, đọc `git status` để xem file skill nào mới
+và commit kèm.
+
+## Hook tự động
+
+`npx impeccable hooks on` chỉ wire được manifest cho `.claude`, `.codex`, `.cursor`, `.github`, `.grok`, `.gemini`
+(xem `scripts/impeccable hooks status`), **không có pi hay OpenCode**. Repo này dùng pi nên hook được bridge bằng
+`.pi/extensions/impeccable-hook.ts`: bắt event `tool_result` của pi, lọc file UI trong repo, chạy
+`scripts/impeccable detect --json <file>` rồi append finding vào chính kết quả tool mà model đọc.
+
+- Chỉ chạy khi tool là `edit`/`write`, file nằm **trong** repo và có đuôi UI
+  (`.css/.scss/.sass/.less/.html/.htm/.tsx/.jsx/.vue/.svelte/.astro/.mdx`).
+- Đo trên `frontend/src/index.css`: ~30ms/lần sửa; timeout 5s; mọi lỗi (thiếu launcher, JSON hỏng) đều bỏ qua im lặng.
+- Dedupe theo phiên (`file|rule|line`), tối đa 5 finding mỗi lần báo; sửa dòng làm finding báo lại.
+- Extension project-local chỉ load sau khi project được pi trust. Muốn tắt: xoá file, hoặc chạy pi với `-ne`.
+
+Kiểm tra lại sau khi sửa extension — tạo một file CSS trong `frontend/src/` có đủ `border-left` + `border-radius` + `padding`
+(pattern rule `side-tab`), cho một phiên pi thật sửa file đó, rồi soi stream:
+
+```bash
+printf '.hl { border-left: 3px solid #60A5FA; border-radius: 8px; padding: 8px; }\n' > frontend/src/_hook-check.css
+pi --no-session --mode json -t edit,read \
+   -p "Use the edit tool once: add '/* checked */' at the top of frontend/src/_hook-check.css" --model <model> \
+   | grep impeccable
+rm frontend/src/_hook-check.css
+```
+
+Kỳ vọng: finding `[impeccable]` xuất hiện trong kết quả tool; sửa lại cùng file lần hai thì không xuất hiện lại (dedupe),
+file Python hay file ngoài repo thì không chạy.

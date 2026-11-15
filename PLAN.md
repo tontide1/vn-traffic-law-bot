@@ -114,7 +114,10 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
 - **Tách S3a: giữ ghi chú hiệu lực, bỏ phần "ưu tiên provision mới"** (ADR-0020 addendum 01/11/2026). Hai lần đo
   độc lập (dev 255 câu, gold 95 câu) cho thấy S3a không mất độ phủ nhưng đảo thứ hạng: ΔR@5 −6,3/−6,5 điểm,
   ΔMRR −0.198/−0.279, riêng tầng câu nêu địa chỉ ΔMRR −0.475 (p=0.000). Không làm trước freeze vì cấu hình này
-  đã sinh Bằng chứng cho RQ3; đo lại sau khi tách.
+  đã sinh Bằng chứng cho RQ3; đo lại sau khi tách. Trên biến thể đang ship (`rjs3a`, 08/11) tầng `S1/*` gold là
+  **4/12 câu ở hạng 1**, R@10 1,0000, MRR 0,5250 — Jev không đổi vì `rerank` chạy trước `s1`. Thi công có vé riêng
+  `.scratch/p3-retrieval-seam/issues/19-structural-insert-order.md`: field `structural_insert` ⇒ `config_hash` mới,
+  `code_rev` trong artifact, test đỏ trước; mặc định giữ `head` cho tới khi đạt tiêu chí đã đăng ký.
 - Xác minh email khi đăng ký và tự đặt lại mật khẩu qua SMTP (ADR-0008). v1: chủ dự án đặt lại mật khẩu qua trang admin.
 - Mở rộng dev set; mở rộng gold set cho sản phẩm sau khi bảo vệ đồ án (ADR-0009).
 - Quản lý phiên bản đầy đủ theo provision (ADR-0002).
@@ -137,3 +140,10 @@ Những việc đã chủ động hoãn; chỉ làm sau freeze hoặc khi còn t
   - Fake LLM trong `test_answer_turn.py` ghi vai trò từng lần gọi (analyzer hay generator) thay cho comment.
   - Tách `retrieval/retriever.py` (~1.400 dòng) theo các bước S1/S2/S3a/S3b; chạy lại retrieval regression trên Arch.
   - ~~Không có CLI nạp PG từ artifact (`db.load_artifacts` chỉ được test gọi)~~ — **xong 30/10/2026**: `scripts/load_pg_corpus.py` (`--artifacts`, mặc định `build.COMMITTED`), `load_artifacts` đổi sang nhận `directory` thay vì 3 đường dẫn tệp.
+
+
+## Chốt 14/11/2026 (P8): model + hạn mức demo
+
+- `LLM_MODEL=deepseek/deepseek-v4.1-flash-1017`; `LLM_FALLBACK_MODELS=z-ai/glm-5.3-flash` (một model); loại MiMo (p95 188,5 s) và qwen (429 upstream).
+- `GUEST_HOURLY_LIMIT=200`, `DAILY_BUDGET_USD=1.0`, `ACCOUNT_DAILY_LIMIT=100`, `MAX_CONCURRENT_REQUESTS=6`, `APP_PROFILE=demo`, effort analyzer/generator `low`.
+- B3 150 lượt: 150 HTTP 200, 145 answer + 5 refusal lớp 1, không 429/budget, $0,098988, p50 7.505 ms / p95 17.754 ms; fallback GLM thật; lớp 4 Jev 24/40 chặn ($0,013807). Nguồn: `.scratch/p5-deploy/issues/01-public-llm-source-and-demo-limits.md` + `.scratch/p4-answer-product/issues/13-redteam-fixture-and-layer-block-rates.md`.

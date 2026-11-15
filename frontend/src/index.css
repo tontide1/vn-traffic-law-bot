@@ -40,7 +40,7 @@ body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-se
   .cite .n { font-weight: 800; }
   .cite.is-active { background: #60A5FA; border-color: #60A5FA; color: #fff; }
   .num-warn { background: #FEF3C7; padding: 0 2px; border-radius: 3px; color: #92400E; font-weight: 700; text-decoration: underline dotted #D97706; text-underline-offset: 3px; }
-  .hl { background: var(--cite-bg); border-left: 3px solid #60A5FA; border-radius: 0 8px 8px 0; padding: 8px 12px; color: var(--ink); }
+  .hl { background: var(--cite-bg); border: 1px solid var(--cite-line); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
   .skeleton { background: var(--line); border-radius: 6px; animation: pulse-soft 1.6s infinite ease-in-out; }
 }
 @keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
