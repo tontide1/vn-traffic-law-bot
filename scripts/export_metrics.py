@@ -99,6 +99,7 @@ _P5_01 = ".scratch/p5-deploy/issues/01-public-llm-source-and-demo-limits.md"
 _P10_03 = ".scratch/p10-evaluation/issues/03-a8-parent-child-arm.md"
 _P10_10A = ".scratch/p10-evaluation/issues/10a-twelve-group-table.md"
 _ADR_0032 = "docs/adr/0032-evaluation-framing-rq-as-sections.md"
+_TRACE_MIGRATION = "src/traffic_law_chatbot/db/migrations/002_app.sql"
 
 # Tên và thứ tự đúng ADR-0032 §4 — `validate()` từ chối mọi lệch (đây là đăng ký trước).
 CANONICAL_NAMES = (
@@ -426,7 +427,12 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "Legal Validity",
                 NOT_MEASURABLE,
-                (_src(_ADR_0032, "| 08 | Citation & Legal Accuracy |"),),
+                (
+                    _src(
+                        _P6_09,
+                        "| citation | `đã đo` |",
+                    ),
+                ),
                 NOT_MEASURABLE_PREFIX
                 + " khung có liệt kê ô này nhưng chưa có phép đo tính hợp lệ "
                 "của trích dẫn (văn bản còn hiệu lực) ở mức câu trả lời, và P10 "
@@ -538,7 +544,7 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "RAM",
                 NOT_MEASURABLE,
-                (_src(_ADR_0032, "| 11 | Cost & Resources |"),),
+                (_src(_TRACE_MIGRATION, "    latency_ms INTEGER NOT NULL,"),),
                 NOT_MEASURABLE_PREFIX
                 + " trace chỉ ghi chi phí và độ trễ, không ghi RAM tiến trình; "
                 "chưa có phép đo nào bị đăng ký cho ô này",
@@ -557,7 +563,7 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "CPU/GPU utilization",
                 NOT_MEASURABLE,
-                (_src(_ADR_0032, "| 11 | Cost & Resources |"),),
+                (_src(_TRACE_MIGRATION, "    latency_ms INTEGER NOT NULL,"),),
                 NOT_MEASURABLE_PREFIX
                 + " chưa có instrumentation đo utilization; số duy nhất đã đo là "
                 "peak VRAM",
