@@ -27,6 +27,9 @@ make down                     # 5. tắt máy chủ (volume giữ nguyên dữ l
 `make logs` theo dõi log mọi service. Đổi cổng/stack song song bằng
 `COMPOSE_FILE=docker-compose.yml:override.yml COMPOSE_PROJECT_NAME=<khác> make up`.
 
+**Nâng cấp từ bản trước P9:** phiên có claim `typ`, nên **mọi** cookie phát hành trước bản này (chat lẫn quản trị)
+bị từ chối ⇒ người dùng và admin phải đăng nhập lại một lần sau khi deploy (không cần xoá cookie tay).
+
 Biến môi trường dùng khi dựng (tất cả có mặc định trong `docker-compose.yml`/`.env.example`):
 
 | Biến | Mặc định | Ý nghĩa |
