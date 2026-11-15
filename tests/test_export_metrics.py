@@ -257,3 +257,23 @@ def test_bang_trong_p6_09_sinh_tu_registry(module):
     legacy_row = r"^\| (?:retrieval|generation|citation|robustness|performance"
     legacy_row += r"|security|ops|cost) \| `"
     assert not re.search(legacy_row, ticket, re.M)
+
+
+def test_tep_registry_da_commit_khop_output_cua_generator(module):
+    """`docs/research/metrics.md` đã commit == output generator cùng ngày sinh.
+
+    Test idempotent ở trên chỉ so hai lượt chạy trong tmp, nên một tệp commit lệch
+    nguồn vẫn xanh — đúng ca A11 chèn 2 dòng vào ADR-0032 làm hai con trỏ `:49` trỏ
+    sang nhóm khác mà 1.159 test không bắt được. Ở đây dựng lại từ chính ngày sinh ghi
+    trong tệp: sửa tay bất kỳ con trỏ/dòng nào là đỏ. Chạy lại bằng lệnh trong tệp:
+
+        uv run python scripts/export_metrics.py --date <ngày sinh>
+    """
+    committed = (REPO / "docs" / "research" / "metrics.md").read_text(encoding="utf-8")
+    match = re.search(r"^\| Ngày sinh \| (\d{4}-\d{2}-\d{2}) \|$", committed, re.M)
+    assert match, "registry mất dòng `| Ngày sinh | … |`"
+    document, _table = module.build(module.Date.fromisoformat(match.group(1)), REPO)
+    assert document == committed, (
+        "docs/research/metrics.md lệch output của generator — chạy lại: "
+        f"uv run python scripts/export_metrics.py --date {match.group(1)}"
+    )

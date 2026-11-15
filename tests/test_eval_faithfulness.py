@@ -152,3 +152,38 @@ def test_tep_cham_tay_an_nhan_judge(ef, tmp_path):
     # Cùng danh sách câu ở hai tệp ⇒ 07b so được mà người chấm vẫn mù nhãn.
     for qid in picked:
         assert qid in blind
+
+
+def test_resume_khong_tai_khoan_thi_dung_khong_chay_guest(ef, tmp_path, monkeypatch):
+    """Resume mà không có `--account`/`--register` ⇒ dừng, không lặng lẽ thành guest.
+
+    Guest không lưu hội thoại (mất `evidence`) và chỉ 20 câu/giờ, nên lượt resume sẽ
+    đứt giữa đường với `tai_khoan = None` (ticket 07a §4). Guard phải cắn **trước**
+    `clients_for`/DB: `psycopg.connect` bị chặn để test không chạm mạng mà vẫn thấy
+    đường đi khi guard biến mất.
+    """
+
+    def _khong_cham_db(*_args, **_kwargs):
+        raise AssertionError("guard phải cắn trước khi mở DB")
+
+    monkeypatch.setattr(ef.psycopg, "connect", _khong_cham_db)
+
+    out = tmp_path / "p10-07a"
+    out.mkdir()
+    ef.write_jsonl(out / ef.ANSWERS_NAME, [_row("a:1", "answer", "du_can_cu")])
+    args = SimpleNamespace(
+        account=[],
+        register=0,
+        base_url="http://127.0.0.1:9",
+        no_resume=False,
+        only=None,
+        limit=0,
+        max_usd=0.15,
+    )
+    qids = [{"qid": "a:1"}, {"qid": "a:2"}]
+    with pytest.raises(SystemExit) as excinfo:
+        ef.generate(args, qids, out)
+    message = str(excinfo.value)
+    assert "resume cần --account" in message and "--register" in message
+    # Không câu nào được chạy: tệp `answers.jsonl` giữ nguyên một dòng.
+    assert len(ef.read_jsonl(out / ef.ANSWERS_NAME)) == 1
