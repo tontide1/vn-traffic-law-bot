@@ -262,8 +262,8 @@ artifact dựng lại **từ cache**: mọi insert A9 phải ghi câu "không t�
 dòng mang `model` thật của nhà cung cấp, `cost`, ngày — nên đổi prompt là miss toàn bộ, không trộn kết quả cũ với mới.
 
 **Sau lượt chạy toàn bộ (16/11/2026).** Trần 2 048 làm đúng việc của nó nhưng không dư: 3.190 lượt, `finish_reason = length`
-**86 lượt (2,70 %)**, trong đó **63 lượt rỗng hoàn toàn** (`ctx_failed`, 1,97 %) và **23 lượt vẫn có bồi cảnh nhưng cắt giữa
-câu** (giữ nguyên, không sửa tay). `reasoning_tokens` cả lượt: min **1** / p50 **573** / p95 **1 575** / max **2 048** — p95
+**86 lượt (2,70 %)**, trong đó **63 dòng `ctx_failed` (1,97 %)** — **62 do `finish_reason = length`** trả rỗng hoàn toàn, **1 do
+model trả rỗng với `stop`** — và **24 lượt `length` vẫn có bồi cảnh nhưng cắt giữa câu** (giữ nguyên, không sửa tay). `reasoning_tokens` cả lượt: min **1** / p50 **573** / p95 **1 575** / max **2 048** — p95
 trên thực tế cao hơn probe (1 087), nên trần 1 024 sẽ mất ~10 % chunk chứ không phải 1 %. Tổng chi phí thật của arm
 (probe + toàn bộ): **$0,348374** (ngân sách B7: $0,64), tức **cao hơn ngoại suy 13,9 %** ($0,3060) — 100 chunk đầu là hai
 văn bản đầu tệp, không phải mẫu ngẫu nhiên, nên đây đúng là lý do cổng B7 có 20 % dự phòng chứ không phải một dự toán chặt.
