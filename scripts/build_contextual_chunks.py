@@ -454,6 +454,12 @@ def materialize(
     (out_dir / PROMPT_COPY_NAME).write_text(prompt, encoding="utf-8")
 
     good = [row for row in cache.values() if row.get("ok")]
+    # Mọi dòng cache của **đúng prompt này**, kể cả `ctx_failed`: dòng bị cắt trần vẫn
+    # bị tính tiền và vẫn tốn token, nên `cost_usd`/`usage` phải cộng cả chúng — nếu chỉ
+    # cộng dòng `ok` thì chia tiền cho token ra đơn giá lệch ~2–5 % (p10-fix F5/N4).
+    spent = [
+        row for row in cache.values() if row.get("prompt_hash") == digest
+    ]
     tokens = [row["n_tokens"] for row in rows]
     contexts = [row["context"] for row in rows if row["context"]]
     report = {
@@ -487,20 +493,15 @@ def materialize(
         "cache": str(cache_path),
         "cache_rows_ok": len(good),
         "cache_dates": sorted({row.get("date") for row in good if row.get("date")}),
-        # Dòng `ctx_failed` **vẫn bị tính tiền** (thinking ăn hết `max_tokens` vẫn
-        # bill), nên `cost_usd` cộng mọi dòng của đúng prompt này; `cost_usd_ok` chỉ
-        # cộng dòng dùng được. Hai field cùng tên cũ nhưng khác nghĩa là chỗ đọc nhầm
-        # 4,8 % chi phí arm A9 (p10-fix F5).
-        "cost_usd": round(
-            sum(
-                row.get("cost") or 0.0
-                for row in cache.values()
-                if row.get("prompt_hash") == digest
-            ),
-            6,
-        ),
+        # Hai field cùng tên cũ nhưng khác nghĩa là chỗ đọc nhầm 4,8 % chi phí arm A9
+        # (p10-fix F5): `cost_usd` = tổng thật, `cost_usd_ok` = chỉ dòng dùng được.
+        "cost_usd": round(sum(row.get("cost") or 0.0 for row in spent), 6),
         "cost_usd_ok": round(sum(row.get("cost") or 0.0 for row in good), 6),
         "usage": {
+            key: sum((row.get("usage") or {}).get(key) or 0 for row in spent)
+            for key in ("prompt_tokens", "completion_tokens", "reasoning_tokens")
+        },
+        "usage_ok": {
             key: sum((row.get("usage") or {}).get(key) or 0 for row in good)
             for key in ("prompt_tokens", "completion_tokens", "reasoning_tokens")
         },

@@ -41,8 +41,9 @@ Hạn mức: app giới hạn guest 20 câu/giờ/IP và tài khoản 100 câu/n
 đi đường guest được. `--register N` tạo N tài khoản qua `POST /api/auth/register` (20
 tài khoản/giờ/IP) và giữ chúng **trong bộ nhớ của lượt chạy** — mật khẩu **không** được
 ghi ra đĩa (chỉ email được in ra để đối chiếu); muốn chạy tiếp một lượt đã dừng thì
-truyền lại `--account email:mật-khẩu`. Khi một tài khoản hết hạn mức (`vuot_han_muc`)
-script chuyển sang tài khoản kế tiếp và hỏi lại đúng câu đó.
+truyền lại `--account email:mật-khẩu` — resume mà không có tài khoản thì script **dừng**
+thay vì lặng lẽ chạy guest (guest không lưu hội thoại). Khi một tài khoản hết hạn mức
+(`vuot_han_muc`) script chuyển sang tài khoản kế tiếp và hỏi lại đúng câu đó.
 """
 
 from __future__ import annotations
@@ -505,6 +506,15 @@ def generate(args, qids: Sequence[dict], out_dir: Path, *, spent: float = 0.0) -
         todo = [meta for meta in todo if meta["qid"] in wanted]
     if args.limit:
         todo = todo[: args.limit]
+    # Resume mà không có tài khoản: guest không lưu hội thoại (mất `evidence` trong DB)
+    # và chỉ 20 câu/giờ ⇒ lượt chạy đứt giữa đường với `tai_khoan = None`, đúng lỗi đã
+    # đo ở ticket 07a §4. Chặn **trước** khi mở client/DB; lượt đầu (chưa có dòng nào)
+    # vẫn được chạy guest.
+    if rows and todo and not accounts:
+        raise SystemExit(
+            "resume cần --account email:mật-khẩu hoặc --register N (không chạy guest"
+            " để khỏi mất hội thoại)"
+        )
     ngay = date.today().isoformat()
     stopped = False
     try:
