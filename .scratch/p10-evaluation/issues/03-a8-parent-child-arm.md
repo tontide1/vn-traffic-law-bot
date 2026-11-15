@@ -20,8 +20,6 @@ parent thực có** sau khử trùng. A8 không so ở ngân sách 10 chunk. Tic
 
 ## Comments
 
-## Comments
-
 **Dev run 16/11/2026** (Arch, GTX 1660 SUPER 6 GB; một job nhúng tại một thời điểm). Artifact
 `artifacts/p10-strategy/A8` (gitignored), Qdrant `a8` (7.129 điểm), corpus `2026-10-08@bfc575b04422`,
 sha256 `provisions.jsonl` = `ce1e0f43…d494`; lệnh: `artifacts/p10-strategy/chay.sh`, log
