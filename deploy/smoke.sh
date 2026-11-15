@@ -95,4 +95,42 @@ if [ "${SMOKE_REQUIRE_PING:-0}" = "1" ] && [ "$pings" -lt 1 ]; then
     exit 1
 fi
 
-echo "OK: health 200 + SSE qua nginx không bị buffer (event đầu +${first_ms} ms / ${total_ms} ms)"
+# Định tuyến ứng dụng quản trị (vé p9/06) là hợp đồng của nginx ngoài, không có test mã nguồn nào
+# canh được: `/admin` phải 301, `/admin/` phải là index của app quản trị **chứ không** phải chat,
+# và asset quản trị phải tới được web-admin (nginx bỏ tiền tố `/admin/`).
+echo "== admin: $ORIGIN/admin"
+admin_head=$(curl -sS --max-time "$HEALTH_TIMEOUT" -I "$ORIGIN/admin" || true)
+admin_code=$(printf '%s' "$admin_head" | sed -n '1s/^HTTP\/[0-9.]* \([0-9]*\).*/\1/p')
+admin_loc=$(printf '%s' "$admin_head" | tr -d '\r' | sed -n 's/^[Ll]ocation: *//p')
+if [ "$admin_code" != "301" ] || [ "$admin_loc" != "/admin/" ]; then
+    echo "FAIL: $ORIGIN/admin trả '$admin_code' Location '$admin_loc' (muốn 301 → /admin/)" >&2
+    exit 1
+fi
+
+admin_body=$(curl -sS --max-time "$HEALTH_TIMEOUT" "$ORIGIN/admin/" || true)
+if ! printf '%s' "$admin_body" | grep -q '<title>Quản trị'; then
+    echo "FAIL: $ORIGIN/admin/ không phải index của app quản trị (fallback chat nuốt mất?)" \
+        "— tiêu đề nhận được: $(printf '%s' "$admin_body" | grep -o '<title>[^<]*</title>' | head -1)" >&2
+    exit 1
+fi
+admin_asset=$(printf '%s' "$admin_body" | grep -o '/admin/assets/[^"]*\.js' | head -1)
+if [ -z "$admin_asset" ]; then
+    echo "FAIL: index quản trị không tham chiếu asset dưới /admin/assets/" >&2
+    exit 1
+fi
+asset_code=$(curl -sS --max-time "$HEALTH_TIMEOUT" -o /dev/null -w '%{http_code}' "$ORIGIN$admin_asset")
+if [ "$asset_code" != "200" ]; then
+    echo "FAIL: asset quản trị $admin_asset trả $asset_code (thiếu bỏ tiền tố /admin/ ở nginx?)" >&2
+    exit 1
+fi
+
+# Asset quản trị không tồn tại phải 404, không được rơi vào fallback SPA của chat (200 index chat).
+missing_code=$(curl -sS --max-time "$HEALTH_TIMEOUT" -o /dev/null -w '%{http_code}' \
+    "$ORIGIN/admin/assets/khong-ton-tai.js")
+if [ "$missing_code" != "404" ]; then
+    echo "FAIL: /admin/assets/khong-ton-tai.js trả $missing_code (muốn 404, không bị fallback nuốt)" >&2
+    exit 1
+fi
+echo "-- admin: 301 /admin → /admin/, index quản trị, asset $admin_asset 200, asset thiếu 404"
+
+echo "OK: health 200 + SSE qua nginx không bị buffer (event đầu +${first_ms} ms / ${total_ms} ms) + /admin/ đúng tuyến"

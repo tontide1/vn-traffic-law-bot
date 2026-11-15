@@ -23,12 +23,12 @@ check-env:
 		echo "CẢNH BÁO: SETTINGS_KEY trống — tab Cấu hình của admin sẽ trả 503 khi Lưu." >&2; \
 	fi
 
-up: check-env ## build image + dựng postgres/qdrant → bootstrap → api/web
+up: check-env ## build image + dựng postgres/qdrant → bootstrap → api/web/web-admin
 	$(COMPOSE) build
 	$(COMPOSE) up -d --wait postgres qdrant
 	$(COMPOSE) run --rm bootstrap
-	$(COMPOSE) up -d --wait api web
-	@echo "web: $(ORIGIN)  ·  health: $(ORIGIN)/api/health"
+	$(COMPOSE) up -d --wait api web web-admin
+	@echo "web: $(ORIGIN)  ·  admin: $(ORIGIN)/admin/  ·  health: $(ORIGIN)/api/health"
 
 bootstrap: check-env ## migrate → corpus PG → Qdrant (chỉ khi lệch mã/điểm) → seed admin
 	$(COMPOSE) run --rm bootstrap
