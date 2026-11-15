@@ -34,11 +34,13 @@ __all__ = [
     "branch_hit",
     "dedupe_provisions",
     "evaluate",
+    "group_by_parent",
     "hits_of",
     "load_gold",
     "ndcg_at_k",
     "paired_bootstrap",
     "parse_gold_cell",
+    "percentile",
     "recall_at_k",
     "reciprocal_rank",
     "rrf_fuse",
@@ -247,6 +249,33 @@ def dedupe_provisions(ranked: Sequence["RankedItem"]) -> list["RankedItem"]:
     return out
 
 
+def group_by_parent(
+    items: Sequence["RankedItem"],
+    parents: Sequence[str | None],
+) -> list["RankedItem"]:
+    """Gộp các mục hạng của **cùng một** parent (Khoản) thành một mục, giữ thứ tự.
+
+    A8 xếp hạng theo đơn vị cha (ADR-0033 addendum B2/B3): parent lấy hạng của chunk
+    con tốt nhất, các con còn lại của cùng parent chỉ **cộng dồn độ phủ** để mục hạng
+    đại diện cho cả parent. Span của các con trong một parent rời nhau nên cộng độ phủ
+    (kẹp 1,0) là hợp chính xác, không phải xấp xỉ. Gold vẫn ở mức provision.
+
+    `parents[i]` là parent của `items[i]`; `None` (chunk không mang `parent_id`, ví dụ
+    arm không phải A8) ⇒ mỗi chunk là một đơn vị riêng, không gộp bừa.
+    """
+    order: list[str] = []
+    merged: dict[str, dict[str, float]] = {}
+    for index, (item, parent) in enumerate(zip(items, parents)):
+        key = parent if parent is not None else f"#chunk{index}"
+        if key not in merged:
+            order.append(key)
+            merged[key] = {}
+        bucket = merged[key]
+        for provision_id, coverage in item:
+            bucket[provision_id] = min(1.0, bucket.get(provision_id, 0.0) + coverage)
+    return [tuple(merged[key].items()) for key in order]
+
+
 def recall_at_k(
     ranked: Sequence["RankedItem"],
     golds: Sequence[str],
@@ -255,7 +284,10 @@ def recall_at_k(
     *,
     min_coverage: float = 1.0,
 ) -> float:
-    """Recall@k trên **k chunk đầu** rồi hợp provision được phủ (đơn vị P3-09)."""
+    """Recall@k trên **k mục hạng đầu** rồi hợp provision được phủ (đơn vị P3-09).
+
+    Với A8, mỗi mục hạng là một parent nên `k` đếm **parent**, không đếm chunk.
+    """
     if not golds:
         return 0.0
     window = dedupe_provisions(ranked[:k])
@@ -331,6 +363,20 @@ def _ideal_dcg(
 
 # Mức phủ báo cáo: `1,0` là metric chính (ADR-0029), `0,5` là metric phụ.
 COVERAGES: tuple[float, ...] = (1.0, 0.5)
+
+
+def percentile(values: list[float], q: float) -> float:
+    """Phân vị **nội suy tuyến tính** (cùng công thức `artifacts/p6-*/phan-tich.py`).
+
+    Một định nghĩa cho mọi chỗ cần phân vị liên tục: harness đo (`eval_retrieval._pct`)
+    và ngưỡng cắt Q90 của arm semantic A7 (`build_window_artifacts`), để ngưỡng đăng
+    ký trước ở ADR-0033 addendum B9 không lệch theo bản sao công thức.
+    """
+    ordered = sorted(values)
+    pos = q * (len(ordered) - 1)
+    lo = int(pos)
+    hi = min(lo + 1, len(ordered) - 1)
+    return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
 
 
 def _mean(rows: dict[str, dict[str, float]]) -> dict[str, float]:

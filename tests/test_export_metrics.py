@@ -220,3 +220,60 @@ def test_neo_go_sai_bi_tu_choi_thay_vi_ha_nhan_am_tham(tmp_path, module):
     cache: dict[Path, list[str] | None] = {}
     with pytest.raises(module.RegistryError, match="con trỏ treo"):
         module.locate(module.Source("nguon.md", "neo không tồn tại"), tmp_path, cache)
+
+
+def test_bang_trong_p6_09_sinh_tu_registry(module):
+    """Bảng ở P6-09 là bảng sinh từ registry, không phải bản chép tay.
+
+    Giữ đúng một bảng trạng thái (ADR-0032 §4): 12 nhóm + nhãn khớp registry,
+    ánh xạ 8 → 12, alias khai rõ, và không còn dòng của bảng 8 nhóm cũ. Ngày
+    sinh đọc từ chính ticket nên chạy lại registry với ngày mới không đỏ oan.
+    """
+    path = REPO / ".scratch/p6-measurement/issues/09-eight-group-status-table.md"
+    ticket = path.read_text(encoding="utf-8")
+    stamp = re.search(r"sinh từ registry ngày (\d{4}-\d{2}-\d{2})", ticket)
+    assert stamp, "ticket P6-09 phải có dòng 'sinh từ registry ngày ...'"
+    generated = module.build(module.Date.fromisoformat(stamp.group(1)), REPO)[1]
+
+    def labels(text: str) -> dict[str, str]:
+        rows: dict[str, str] = {}
+        for line in text.splitlines():
+            if not re.match(r"^\| \d{2} ", line):
+                continue
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            rows[cells[0]] = cells[1]
+        return rows
+
+    from_registry = labels(generated)
+    assert len(from_registry) == 12
+    assert labels(ticket) == from_registry, "bảng P6-09 lệch — chạy lại --table"
+
+    for old, new in module.LEGACY_MAP:
+        assert f"| {old} | {new} |" in ticket, f"thiếu ánh xạ 8 → 12 cho {old}"
+    assert "không đếm hai lần" in ticket
+    for name, _, _ in module.ALIASES:
+        assert name.split(" (")[0] in ticket, f"thiếu alias {name}"
+    # Bảng 8 nhóm cũ không được để lại dưới dạng dòng trạng thái.
+    legacy_row = r"^\| (?:retrieval|generation|citation|robustness|performance"
+    legacy_row += r"|security|ops|cost) \| `"
+    assert not re.search(legacy_row, ticket, re.M)
+
+
+def test_tep_registry_da_commit_khop_output_cua_generator(module):
+    """`docs/research/metrics.md` đã commit == output generator cùng ngày sinh.
+
+    Test idempotent ở trên chỉ so hai lượt chạy trong tmp, nên một tệp commit lệch
+    nguồn vẫn xanh — đúng ca A11 chèn 2 dòng vào ADR-0032 làm hai con trỏ `:49` trỏ
+    sang nhóm khác mà 1.159 test không bắt được. Ở đây dựng lại từ chính ngày sinh ghi
+    trong tệp: sửa tay bất kỳ con trỏ/dòng nào là đỏ. Chạy lại bằng lệnh trong tệp:
+
+        uv run python scripts/export_metrics.py --date <ngày sinh>
+    """
+    committed = (REPO / "docs" / "research" / "metrics.md").read_text(encoding="utf-8")
+    match = re.search(r"^\| Ngày sinh \| (\d{4}-\d{2}-\d{2}) \|$", committed, re.M)
+    assert match, "registry mất dòng `| Ngày sinh | … |`"
+    document, _table = module.build(module.Date.fromisoformat(match.group(1)), REPO)
+    assert document == committed, (
+        "docs/research/metrics.md lệch output của generator — chạy lại: "
+        f"uv run python scripts/export_metrics.py --date {match.group(1)}"
+    )

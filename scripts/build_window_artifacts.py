@@ -1,21 +1,38 @@
-"""Dựng artifact cửa sổ trượt A2/A3/A3b từ `provisions.jsonl` đã commit (P6-02).
+"""Dựng artifact cửa sổ trượt A2/A3/A3b + chunk theo chiến lược A4/A5/A6/A8 từ
+`provisions.jsonl` đã commit (P6-02).
 
 Đặc tả đăng ký trước: ADR-0029 + addendum 01/11/2026 (tập dòng cắt) + addendum
-03/11/2026 (khử trùng theo vệt phủ). Script **không parse lại nguồn HTML/PDF**:
-mọi chữ lấy từ `docs/corpus/artifacts/provisions.jsonl` của Bản corpus đã commit,
-rồi ghi `chunks.jsonl` vào thư mục artifact đã gitignore (`/artifacts/`).
+03/11/2026 (khử trùng theo vệt phủ) + ADR-0033 (lưới chunking, addendum B2–B4/B9/B12).
+Script **không parse lại nguồn HTML/PDF**: mọi chữ lấy từ
+`docs/corpus/artifacts/provisions.jsonl` của Bản corpus đã commit, rồi ghi
+`chunks.jsonl` vào thư mục artifact đã gitignore (`/artifacts/`).
 
     uv run python scripts/build_window_artifacts.py
     uv run python scripts/build_window_artifacts.py --out /tmp/p6-window
-    uv run python scripts/build_window_artifacts.py --arm A3b
+    uv run python scripts/build_window_artifacts.py --arm A3b --arm A8
+    uv run python scripts/build_window_artifacts.py --arm A7 \
+        --semantic artifacts/p10-strategy/A7/sentences.jsonl
 
-Ba arm:
+Các arm:
 
 - **A2** — cửa sổ 512 token, chồng 50, không header.
 - **A3** — như A2, header = nhãn văn bản + tiêu đề Điều + lời dẫn Khoản, **ngoài**
   trần 512.
 - **A3b** — như A3 nhưng header tính **trong** 512: thân bị cắt đuôi cho vừa
   ngân sách, bước nhảy co theo thân còn lại để không mất chữ.
+- **A4** — cửa sổ 512 token, chồng **0**, không header.
+- **A5** — tách đệ quy theo `SEPARATORS` rồi gom tới 512.
+- **A6** — tách câu theo `chunker.sentence_pieces` rồi gom tới 512.
+- **A8** — parent-child: mỗi **lá** provision (Điểm nếu có, không thì Khoản) là một
+  con ≤ 768 token **tính cả header**, mang `parent_id` (Khoản) + `root_id` (Điều);
+  con quá cỡ tách theo luật chunker, mọi mảnh giữ liên kết. Đoạn kết của cha thành
+  con `part="tail"` để không mất chữ.
+- **A7** — semantic: nhúng từng câu (model corpus, không prefix, xem
+  `scripts/build_semantic_boundaries.py`), cắt khi `1 − cos(câu i, câu i+1) ≥ Q90`
+  của phân bố khoảng cách cặp câu liền kề **trong cùng `doc_id`**, gom giữa hai điểm
+  cắt tới 512, câu quá cỡ chia đôi, **không header** (ADR-0033 addendum B9). Ranh
+  giới câu + khoảng cách đọc từ `--semantic <sentences.jsonl>` nên bước dựng chunk
+  vẫn thuần CPU và tất định.
 
 Quyết định đã chốt (không mở lại):
 
@@ -37,8 +54,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -47,6 +65,7 @@ from traffic_law_chatbot.answer.citation_check import LegalNumber, extract_legal
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.corpus.chunker import (
     _NODE_KINDS,
+    _QUOTED_CLAUSE,
     _SENTENCE_BOUNDARY,
     _SENTENCE_OPENERS,
     chunk_stats,
@@ -64,15 +83,18 @@ from traffic_law_chatbot.retrieval.chunk_index import (
     apply_status,
     provision_status,
 )
+from traffic_law_chatbot.retrieval.eval import percentile
 
 __all__ = [
     "ARMS",
     "CORPUS_CODE",
     "PROVISIONS_SHA256",
+    "SEMANTIC_Q",
     "WindowBuildError",
     "build_arm",
     "build_corpus",
     "main",
+    "read_semantic",
     "verify_provisions",
 ]
 
@@ -81,7 +103,14 @@ CORPUS_CODE = "2026-10-08@bfc575b04422"
 PROVISIONS_SHA256 = "ce1e0f433f75c4700e9da480e786176f98dad7526f0c40fb3800756a7d31d494"
 
 WINDOW_TOKENS = 512
+# Trần của **con** ở arm parent-child A8, tính cả header (ADR-0033 addendum B3); bằng
+# `chunker.ChunkConfig.leaf_max_tokens` nên cùng luật với lá của A0.
+LEAF_TOKENS = 768
 OVERLAP_TOKENS = 50
+# Ngưỡng cắt đăng ký trước của arm semantic A7: `1 − cos ≥ Q90` của phân bố khoảng
+# cách cặp câu liền kề trong cùng văn bản (ADR-0033 addendum B9). Đổi ngưỡng là arm
+# khác, phải đăng ký mới — không có cờ CLI cho giá trị này.
+SEMANTIC_Q = 0.90
 # Trần cứng của embed/rerank (ADR-0016); A3 được vượt 512 nhưng không được vượt mức này.
 MAX_LEN = 1024
 # `count_tokens` tính cả `<s>`/`</s>`; thân 510 token + 2 token đặc biệt = 512.
@@ -112,9 +141,10 @@ class Arm:
 
     `strategy` chọn cách sinh ranh giới cắt (ADR-0033): `window` (A2/A3/A3b, cửa sổ
     trượt có chồng), `fixed` (A4, cửa sổ không chồng), `recursive` (A5, tách đệ quy
-    theo dấu phân cách) và `sentence` (A6, gom câu theo `chunker.sentence_pieces`).
-    Ba chiến lược mới dùng chung `_chunk_record` nên vẫn mang bản đồ phủ và trạng
-    thái hiệu lực như arm cửa sổ.
+    theo dấu phân cách), `sentence` (A6, gom câu theo `chunker.sentence_pieces`),
+    `leaf` (A8, một con cho mỗi lá provision, mang `parent_id`/`root_id`) và
+    `semantic` (A7, cắt tại ngưỡng Q90 của khoảng cách câu). Năm chiến lược mới dùng
+    chung `_chunk_record` nên vẫn mang bản đồ phủ và trạng thái hiệu lực như arm cửa sổ.
     """
 
     name: str
@@ -130,6 +160,8 @@ ARMS = {
     "A4": Arm("A4", header=False, header_in_budget=False, strategy="fixed"),
     "A5": Arm("A5", header=False, header_in_budget=False, strategy="recursive"),
     "A6": Arm("A6", header=False, header_in_budget=False, strategy="sentence"),
+    "A7": Arm("A7", header=False, header_in_budget=False, strategy="semantic"),
+    "A8": Arm("A8", header=True, header_in_budget=True, strategy="leaf"),
 }
 
 # Thứ tự thử tách của A5 (recursive character splitting), từ thô tới mịn.
@@ -171,6 +203,8 @@ class PreparedCorpus:
     repealed: set[str]
     all_rows: list[dict]
     a0_chunks: list[dict]
+    # Ranh giới câu + khoảng cách cặp câu liền kề của A7, đọc từ `--semantic`.
+    semantic: dict[str, dict] | None = None
 
 
 def sha256_file(path: Path) -> str:
@@ -372,11 +406,11 @@ def _lead_ins(
     by_id: dict[str, dict],
     table: dict[str, tuple[str, tuple[str, ...]]],
 ) -> dict[str, str]:
-    """Lời dẫn của mỗi Khoản (ADR-0016): text + đoạn không đánh số trước con đầu."""
+    """Lời dẫn của mỗi Khoản/Điều (ADR-0016): text + đoạn không đánh số trước con."""
     out: dict[str, str] = {}
     for pid, group in children.items():
         row = by_id.get(pid)
-        if row is None or row["kind"] != "clause":
+        if row is None or row["kind"] not in ("clause", "article"):
             continue
         structural = [
             child["order"] for child in group if child["kind"] in ("clause", "item")
@@ -655,14 +689,18 @@ def _recursive_spans(body: str, budget: int) -> list[tuple[int, int]]:
     return pieces
 
 
-def _sentence_spans(body: str, budget: int) -> list[tuple[int, int]]:
-    """Ranh giới cắt của A6 — cùng luật câu với `chunker.sentence_pieces`."""
-    cache: dict[tuple[int, int], int] = {}
+def _semantic_sentences(text: str) -> list[tuple[int, int]]:
+    r"""Ranh giới **câu thô** của A7 — cùng luật câu với `chunker.sentence_pieces`.
+
+    Cùng luật với A6 (ADR-0033 addendum B4): cắt sau `[.;:]` **chỉ khi** có `\s+` theo
+    sau và ký tự kế tiếp là chữ hoa, chữ số, hoặc một trong `“‘"'(`. Không gom, không
+    chia đôi: A7 nhúng **từng câu** nên đây là đơn vị nhúng, không phải đơn vị chunk.
+    """
     sentences: list[tuple[int, int]] = []
     start = 0
-    for match in _SENTENCE_BOUNDARY.finditer(body):
+    for match in _SENTENCE_BOUNDARY.finditer(text):
         end = match.end()
-        following = body[end : end + 1]
+        following = text[end : end + 1]
         if following and (
             following.isupper()
             or following.isdigit()
@@ -670,15 +708,39 @@ def _sentence_spans(body: str, budget: int) -> list[tuple[int, int]]:
         ):
             sentences.append((start, end))
             start = end
-    if start < len(body):
-        sentences.append((start, len(body)))
-    spans: list[tuple[int, int]] = []
-    for start, end in sentences:
-        if _count_cached(body, start, end, cache) <= budget:
-            spans.append((start, end))
-        else:
-            _halve(body, start, end, budget, cache, spans)
-    return spans
+    if start < len(text):
+        sentences.append((start, len(text)))
+    return sentences
+
+
+def _fit_pieces(
+    text: str,
+    spans: list[tuple[int, int]],
+    budget: int,
+    cache: dict[tuple[int, int], int],
+    halved: list[tuple[tuple[int, int], list[tuple[int, int]]]] | None = None,
+) -> list[tuple[int, int]]:
+    """Mảnh vừa trần: giữ nguyên mảnh vừa, mảnh quá cỡ đi qua `_halve`.
+
+    `halved` (tuỳ chọn) nhận lại đúng những mảnh bị chia đôi — chỉ để **báo cáo**
+    tỷ lệ cắt giữa từ, không đổi ranh giới cắt.
+    """
+    pieces: list[tuple[int, int]] = []
+    for start, end in spans:
+        if _count_cached(text, start, end, cache) <= budget:
+            pieces.append((start, end))
+            continue
+        before = len(pieces)
+        _halve(text, start, end, budget, cache, pieces)
+        if halved is not None:
+            halved.append(((start, end), pieces[before:]))
+    return pieces
+
+
+def _sentence_spans(body: str, budget: int) -> list[tuple[int, int]]:
+    """Ranh giới cắt của A6 — cùng luật câu với `chunker.sentence_pieces`."""
+    cache: dict[tuple[int, int], int] = {}
+    return _fit_pieces(body, _semantic_sentences(body), budget, cache)
 
 
 def _pack(
@@ -704,7 +766,296 @@ def _pack(
     return packed
 
 
-def _strategy_spans(stream: DocStream, arm: Arm) -> list[tuple[int, int]]:
+@dataclass(frozen=True)
+class LeafUnit:
+    """Một con của A8: lá provision, hoặc đoạn kết của cha (`part="tail"`).
+
+    `owner` là provision mà con **thuộc về** (lá, hoặc cha của đoạn kết); `start`/`end`
+    là span ký tự của nó trong text nối của văn bản nên `provision_spans` và `chunk_id`
+    vẫn dựng được bằng đường của arm cửa sổ (ADR-0033 addendum B2).
+    """
+
+    owner: dict
+    start: int
+    end: int
+    part: str | None
+
+
+def _leaf_units(stream: DocStream, prepared: PreparedCorpus) -> list[LeafUnit]:
+    """Các con của A8 theo thứ tự tài liệu: lá (Điểm/Khoản/Điều) + đoạn kết của cha.
+
+    Con = lá provision (Điểm nếu có, không thì Khoản; Điều khi Điều không có Khoản/Điểm
+    con). Đoạn `content`/`table` nằm **sau** con cấu trúc cuối không thuộc lá nào nên
+    thành con riêng `part="tail"` — cùng cách A0 sinh `#tail`, để không mất chữ.
+    """
+    children: dict[str, list[dict]] = defaultdict(list)
+    for span in stream.spans:
+        parent = span.row.get("parent")
+        if parent:
+            children[parent].append(span.row)
+    for group in children.values():
+        group.sort(key=lambda row: row["order"])
+    span_of = {(span.row["doc_id"], span.row["order"]): span for span in stream.spans}
+    live = {span.row["id"] for span in stream.spans if span.row.get("id")}
+    units: list[LeafUnit] = []
+
+    def walk(row: dict) -> None:
+        group = children.get(row["id"] or "", [])
+        structural = [child for child in group if child["kind"] in ("clause", "item")]
+        if structural:
+            for child in structural:
+                walk(child)
+            last = max(child["order"] for child in structural)
+            tail = [
+                child
+                for child in group
+                if child["kind"] in ("content", "table") and child["order"] > last
+            ]
+            if tail:
+                units.append(
+                    LeafUnit(
+                        row,
+                        span_of[(row["doc_id"], tail[0]["order"])].start,
+                        span_of[(row["doc_id"], tail[-1]["order"])].end,
+                        "tail",
+                    )
+                )
+            return
+        start, end = stream.extents[row["id"]]
+        units.append(LeafUnit(row, start, end, None))
+
+    for span in stream.spans:
+        row = span.row
+        if row["kind"] not in ("article", "clause", "item"):
+            continue
+        if row.get("parent") in live:
+            continue
+        walk(row)
+    return units
+
+
+def _lead_rest(node_id: str, text: str, lead_ins: dict[str, str]) -> str:
+    """Phần Lời dẫn của `node_id` **sau** text của chính nó (đoạn không đánh số)."""
+    lead = lead_ins.get(node_id, text)
+    if not lead.startswith(text):
+        return ""
+    return lead[len(text) :].strip("\n")
+
+
+def _leaf_header(stream: DocStream, unit: LeafUnit, prepared: PreparedCorpus) -> str:
+    """Header của một con A8 — cùng luật header của A0 (ADR-0016, addendum B3).
+
+    Nhãn văn bản + tiêu đề Điều + đoạn không đánh số trước Khoản đầu + lời dẫn Khoản.
+    Text của **chính** provision gốc không vào header khi nó là phần thân (lá), nhưng
+    vào header khi thân là đoạn kết (`part="tail"`), nhờ vậy không lặp và không mất chữ.
+    """
+    row = unit.owner
+    by_id = prepared.rows_by_id
+    parts = [stream.label]
+    article = row if row["kind"] == "article" else _ancestor(row, "article", by_id)
+    if article is not None and article is not row:
+        parts.append(article["text"])
+        rest = _lead_rest(article["id"], article["text"], prepared.lead_ins)
+        if rest:
+            parts.append(rest)
+    if row["kind"] == "clause" and unit.part == "tail":
+        parts.append(prepared.lead_ins.get(row["id"], row["text"]))
+    if row["kind"] == "item":
+        clause = _ancestor(row, "clause", by_id)
+        if clause is not None:
+            parts.append(prepared.lead_ins.get(clause["id"], clause["text"]))
+    return "\n".join(part for part in parts if part)
+
+
+def _leaf_links(row: dict, by_id: dict[str, dict]) -> tuple[str | None, str | None]:
+    """`(parent_id, root_id)`: Khoản gần nhất (chính lá nếu nó là Khoản) và Điều."""
+    article = row if row["kind"] == "article" else _ancestor(row, "article", by_id)
+    clause = row if row["kind"] == "clause" else _ancestor(row, "clause", by_id)
+    root_id = article["id"] if article is not None else None
+    parent_id = clause["id"] if clause is not None else root_id
+    return parent_id, root_id
+
+
+# Dòng mở đầu một khoản **được trích dẫn** bên trong một lá ("1. …"), cùng regex của
+# `chunker._QUOTED_CLAUSE` nhưng tìm theo dòng trong một đoạn văn bản dài.
+_QUOTED_CLAUSE_LINE = re.compile(_QUOTED_CLAUSE.pattern, re.MULTILINE)
+_WORD = re.compile(r"\S+")
+
+
+def _clause_units(text: str, start: int, end: int) -> list[tuple[int, int]]:
+    """Đơn vị tách đầu tiên của lá quá cỡ: ranh giới khoản được trích dẫn (như A0)."""
+    units: list[tuple[int, int]] = []
+    cursor = start
+    for match in _QUOTED_CLAUSE_LINE.finditer(text, start, end):
+        if match.start() > cursor:
+            units.append((cursor, match.start()))
+            cursor = match.start()
+    units.append((cursor, end))
+    return units
+
+
+def _word_spans(text: str, start: int, end: int, fits) -> list[tuple[int, int]]:
+    """Cắt theo từ khi một câu vẫn quá trần (cùng luật `chunker._word_pieces`)."""
+    spans: list[tuple[int, int]] = []
+    current: tuple[int, int] | None = None
+    for match in _WORD.finditer(text, start, end):
+        word = (start + match.start(), start + match.end())
+        if current is None:
+            current = word
+            continue
+        if fits(current[0], word[1]):
+            current = (current[0], word[1])
+            continue
+        spans.append(current)
+        current = word
+    if current is not None:
+        spans.append(current)
+    return spans
+
+
+def _split_span(
+    text: str, start: int, end: int, header: str, budget: int
+) -> list[tuple[int, int]]:
+    """Tách một con quá trần theo đúng luật `chunker.split_oversized`: khoản → câu → từ.
+
+    `fits` đo **cả header** (trần 768 của A8) nên không phụ thuộc phép cộng token gần
+    đúng: mọi mảnh trả về đều thoả `count_tokens(header + "\\n" + mảnh) <= budget`.
+    """
+    if count_tokens(header) >= budget:
+        raise WindowBuildError(
+            f"header {count_tokens(header)} token không còn chỗ cho thân "
+            f"trong {budget} token"
+        )
+    cache: dict[tuple[int, int], int] = {}
+
+    def fits(first: int, last: int) -> bool:
+        key = (first, last)
+        if key not in cache:
+            cache[key] = count_tokens(
+                "\n".join(part for part in (header, text[first:last]) if part)
+            )
+        return cache[key] <= budget
+
+    pieces: list[tuple[int, int]] = []
+    for unit_start, unit_end in _clause_units(text, start, end):
+        if fits(unit_start, unit_end):
+            pieces.append((unit_start, unit_end))
+            continue
+        cursor = unit_start
+        for match in _SENTENCE_BOUNDARY.finditer(text, unit_start, unit_end):
+            stop = match.end()
+            following = text[stop : stop + 1]
+            if not following or not (
+                following.isupper()
+                or following.isdigit()
+                or following in _SENTENCE_OPENERS
+            ):
+                continue
+            pieces.extend(
+                [(cursor, stop)]
+                if fits(cursor, stop)
+                else _word_spans(text, cursor, stop, fits)
+            )
+            cursor = stop
+        if cursor < unit_end:
+            pieces.extend(
+                [(cursor, unit_end)]
+                if fits(cursor, unit_end)
+                else _word_spans(text, cursor, unit_end, fits)
+            )
+    spans: list[tuple[int, int]] = []
+    current: tuple[int, int] | None = None
+    for piece_start, piece_end in pieces:
+        if current is not None and fits(current[0], piece_end):
+            current = (current[0], piece_end)
+            continue
+        if current is not None:
+            spans.append(current)
+        current = (piece_start, piece_end)
+    if current is not None:
+        spans.append(current)
+    return spans
+
+
+def read_semantic(path: Path) -> dict[str, dict]:
+    """Đọc `sentences.jsonl` của A7: ranh giới câu + khoảng cách cặp câu liền kề.
+
+    Mỗi dòng = một văn bản, `distances[i]` là `1 − cos(câu i, câu i+1)`. Số khoảng
+    cách phải bằng **số câu − 1** ⇒ không có cặp nào vắt qua ranh giới `doc_id`
+    (ADR-0033 addendum B9); lệch là abort chứ không cắt bừa.
+    """
+    semantic: dict[str, dict] = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        doc_id = record["doc_id"]
+        spans = [(int(start), int(end)) for start, end in record["spans"]]
+        distances = [float(value) for value in record["distances"]]
+        if len(distances) != len(spans) - 1:
+            raise WindowBuildError(
+                f"A7 {doc_id} (dòng {number}): {len(distances)} khoảng cách cho "
+                f"{len(spans)} câu, phải bằng số câu − 1 (chỉ cặp trong cùng văn bản)"
+            )
+        semantic[doc_id] = {"spans": spans, "distances": distances}
+    if not semantic:
+        raise WindowBuildError(f"A7: {path} không có văn bản nào")
+    return semantic
+
+
+def _semantic_flags(
+    semantic: dict[str, dict], q: float = SEMANTIC_Q
+) -> tuple[dict[str, list[bool]], float]:
+    """Cắt sau câu i khi `1 − cos(câu i, câu i+1) ≥ Q90` (ADR-0033 addendum B9).
+
+    Q90 = `percentile` nội suy tuyến tính trên **toàn bộ** khoảng cách cặp câu liền kề
+    trong cùng `doc_id` của cả corpus (một ngưỡng chung, không phải Q90 riêng từng
+    văn bản). Trả về cờ cắt theo từng văn bản + ngưỡng đã dùng để ghi vào report.
+    """
+    distances = [value for doc in semantic.values() for value in doc["distances"]]
+    if not distances:
+        raise WindowBuildError("A7: không có khoảng cách cặp câu nào để lấy Q90")
+    threshold = percentile(distances, q)
+    flags = {
+        doc_id: [value >= threshold for value in doc["distances"]]
+        for doc_id, doc in semantic.items()
+    }
+    return flags, threshold
+
+
+def _semantic_spans(
+    stream: DocStream,
+    doc_semantic: dict,
+    flags: list[bool],
+    budget: int = WINDOW_TOKENS,
+) -> list[tuple[int, int]]:
+    """Gom các câu **giữa hai điểm cắt** tới `budget` token; câu quá cỡ chia đôi.
+
+    Cắt ở cuối câu i khi `flags[i]`, và luôn cắt ở cuối câu cuối cùng ⇒ mọi câu vào
+    đúng một đoạn. Mỗi đoạn được gom **riêng**: gom chung cả văn bản rồi mới cắt thì
+    điểm cắt của Q90 thành vô nghĩa (kết quả sẽ trùng A6). Không vắt qua `doc_id` vì
+    `stream` chỉ chứa text của một văn bản.
+    """
+    text = stream.text
+    spans = [(int(start), int(end)) for start, end in doc_semantic["spans"]]
+    if len(flags) != len(spans) - 1:
+        raise WindowBuildError(
+            f"A7 {stream.doc_id}: {len(flags)} cờ cắt cho {len(spans)} câu"
+        )
+    cache: dict[tuple[int, int], int] = {}
+    out: list[tuple[int, int]] = []
+    segment: list[tuple[int, int]] = []
+    for index, span in enumerate(spans):
+        segment.append(span)
+        if index == len(spans) - 1 or flags[index]:
+            out.extend(_pack(text, _fit_pieces(text, segment, budget, cache), budget))
+            segment = []
+    return out
+
+
+def _strategy_spans(
+    stream: DocStream, arm: Arm, prepared: PreparedCorpus
+) -> list[tuple[int, int]]:
     """Cặp offset ký tự của từng chunk theo chiến lược của arm (ADR-0033)."""
     offsets = stream.tokens.offsets
     total = len(offsets)
@@ -724,6 +1075,19 @@ def _strategy_spans(stream: DocStream, arm: Arm) -> list[tuple[int, int]]:
         return _pack(
             stream.text, _sentence_spans(stream.text, WINDOW_TOKENS), WINDOW_TOKENS
         )
+    if arm.strategy == "semantic":
+        if not prepared.semantic:
+            raise WindowBuildError(
+                f"{arm.name}: thiếu --semantic <sentences.jsonl> "
+                "(dựng bằng scripts/build_semantic_boundaries.py)"
+            )
+        doc_semantic = prepared.semantic.get(stream.doc_id)
+        if doc_semantic is None:
+            raise WindowBuildError(
+                f"{arm.name} {stream.doc_id}: không có ranh giới câu trong --semantic"
+            )
+        flags, _threshold = _semantic_flags(prepared.semantic)
+        return _semantic_spans(stream, doc_semantic, flags[stream.doc_id])
     raise WindowBuildError(f"{arm.name}: chiến lược cắt {arm.strategy!r} chưa hỗ trợ")
 
 
@@ -734,7 +1098,7 @@ def _cut_by_spans(
 ) -> list[dict]:
     """Cắt theo ranh giới của chiến lược, tái dùng `_chunk_record` của arm cửa sổ."""
     chunks: list[dict] = []
-    for start, end in _strategy_spans(stream, arm):
+    for start, end in _strategy_spans(stream, arm, prepared):
         pid = _first_owner(stream, start)
         if pid is None:
             raise WindowBuildError(
@@ -762,10 +1126,59 @@ def _cut_by_spans(
     return chunks
 
 
+def _cut_leaves(
+    stream: DocStream,
+    arm: Arm,
+    prepared: PreparedCorpus,
+) -> list[dict]:
+    """Một chunk cho mỗi con A8; con quá 768 token (cả header) tách theo luật chunker.
+
+    Mọi chunk mang `parent_id` (Khoản) + `root_id` (Điều) của lá gốc, kể cả các mảnh
+    của một lá bị tách (ADR-0033 addendum B3) ⇒ khử trùng theo parent ở tầng đo vẫn
+    gom đúng về một đơn vị.
+    """
+    chunks: list[dict] = []
+    for unit in _leaf_units(stream, prepared):
+        owner = unit.owner
+        pid = owner["id"]
+        header = _leaf_header(stream, unit, prepared)
+        body = stream.text[unit.start : unit.end]
+        full = "\n".join(part for part in (header, body) if part)
+        spans = (
+            [(unit.start, unit.end)]
+            if count_tokens(full) <= LEAF_TOKENS
+            else _split_span(stream.text, unit.start, unit.end, header, LEAF_TOKENS)
+        )
+        parent_id, root_id = _leaf_links(owner, prepared.rows_by_id)
+        part = unit.part if len(spans) == 1 else "split"
+        for start, end in spans:
+            record = _chunk_record(
+                stream,
+                arm,
+                start,
+                end,
+                header,
+                pid,
+                owner,
+                prepared.rows_by_id,
+                prepared.status,
+            )
+            record["part"] = part
+            record["parent_id"] = parent_id
+            record["root_id"] = root_id
+            chunks.append(record)
+    return chunks
+
+
 def build_arm(prepared: PreparedCorpus, arm: Arm) -> list[dict]:
     """Dựng toàn bộ chunk của một arm từ các stream đã chuẩn bị."""
     chunks: list[dict] = []
-    cut = _cut_stream if arm.strategy == "window" else _cut_by_spans
+    if arm.strategy == "leaf":
+        cut = _cut_leaves
+    elif arm.strategy == "window":
+        cut = _cut_stream
+    else:
+        cut = _cut_by_spans
     for doc_id in sorted(prepared.streams):
         chunks.extend(cut(prepared.streams[doc_id], arm, prepared))
     if not chunks:
@@ -963,6 +1376,106 @@ def _diagnose_windows(chunks: list[dict], prepared: PreparedCorpus) -> dict:
     }
 
 
+def _quantile(values: list[int], fraction: float) -> int:
+    """Phân vị theo index (cùng công thức `chunk_stats`) cho các bộ đếm nhỏ."""
+    ordered = sorted(values)
+    if not ordered:
+        return 0
+    return ordered[min(len(ordered) - 1, int(round(fraction * (len(ordered) - 1))))]
+
+
+def _diagnose_leaves(chunks: list[dict], prepared: PreparedCorpus) -> dict:
+    """Parent-Child Coverage của ADR-0033 §4: lá có parent/root hợp lệ + lá mỗi parent.
+
+    Đo **trên artifact** (không phải trên lượt truy hồi): phần "% parent có ≥ 1 lá được
+    truy hồi" đọc ở tầng đo nên in trong báo cáo đo, không lặp ở đây.
+    """
+    parents = Counter(
+        chunk["parent_id"] for chunk in chunks if chunk.get("parent_id")
+    )
+    per_parent = list(parents.values())
+    return {
+        "parent_coverage": _ratio(
+            sum(1 for chunk in chunks if chunk.get("parent_id") in prepared.rows_by_id),
+            len(chunks),
+        ),
+        "root_coverage": _ratio(
+            sum(1 for chunk in chunks if chunk.get("root_id") in prepared.rows_by_id),
+            len(chunks),
+        ),
+        "parents": len(parents),
+        "leaves_per_parent": {
+            "median": _quantile(per_parent, 0.5),
+            "p90": _quantile(per_parent, 0.9),
+            "max": max(per_parent, default=0),
+        },
+        "split_parts": sum(1 for chunk in chunks if chunk.get("part") == "split"),
+        "tails": sum(1 for chunk in chunks if chunk.get("part") == "tail"),
+    }
+
+
+def _diagnose_semantic(chunks: list[dict], prepared: PreparedCorpus) -> dict:
+    """A7: ngưỡng Q90 đã dùng + số mảnh phải chia đôi và tỷ lệ cắt **giữa từ**.
+
+    "Cắt giữa từ" là hệ quả **được đăng ký** của `_halve` (ADR-0033 addendum B4),
+    nhưng chương trích cần con số: đếm ranh giới của các mảnh chia đôi mà hai bên
+    đều không phải khoảng trắng. Đo trên đúng những câu đã đi qua `_fit_pieces`,
+    không suy từ chunk cuối (mảnh chia đôi bị gom chung với câu bên cạnh).
+    """
+    if not prepared.semantic:
+        raise WindowBuildError("A7: thiếu --semantic để chẩn đoán")
+    _flags, threshold = _semantic_flags(prepared.semantic)
+    halved: list[tuple[tuple[int, int], list[tuple[int, int]]]] = []
+    per_doc: list[tuple[str, list[tuple[tuple[int, int], list[tuple[int, int]]]]]] = []
+    sentences = 0
+    for doc_id in sorted(prepared.semantic):
+        stream = prepared.streams.get(doc_id)
+        if stream is None:
+            continue
+        spans = [
+            (int(start), int(end))
+            for start, end in prepared.semantic[doc_id]["spans"]
+        ]
+        sentences += len(spans)
+        cache: dict[tuple[int, int], int] = {}
+        doc_halved: list[tuple[tuple[int, int], list[tuple[int, int]]]] = []
+        _fit_pieces(stream.text, spans, WINDOW_TOKENS, cache, doc_halved)
+        per_doc.append((doc_id, doc_halved))
+        halved.extend(doc_halved)
+    mid_word = 0
+    boundaries = 0
+    halved_parts = 0
+    for doc_id, doc_halved in per_doc:
+        text = prepared.streams[doc_id].text
+        for _sentence, pieces in doc_halved:
+            halved_parts += len(pieces)
+            for position in (end for _start, end in pieces[:-1]):
+                boundaries += 1
+                before = text[position - 1 : position]
+                after = text[position : position + 1]
+                if before and after and not before.isspace() and not after.isspace():
+                    mid_word += 1
+    return {
+        "semantic_q": SEMANTIC_Q,
+        "semantic_threshold": round(threshold, 6),
+        "sentences": sentences,
+        "halved_sentences": len(halved),
+        "halved_parts": halved_parts,
+        "mid_word_cuts": mid_word,
+        "mid_word_ratio": _ratio(mid_word, boundaries),
+    }
+
+
+def _diagnostics_of(name: str, chunks: list[dict], prepared: PreparedCorpus) -> dict:
+    """Chẩn đoán biên của một arm; A8 báo thêm Parent-Child Coverage, A7 ngưỡng Q90."""
+    diagnostics = _diagnose_windows(chunks, prepared)
+    if ARMS[name].strategy == "leaf":
+        diagnostics |= _diagnose_leaves(chunks, prepared)
+    if ARMS[name].strategy == "semantic":
+        diagnostics |= _diagnose_semantic(chunks, prepared)
+    return diagnostics
+
+
 def _ratio(numerator: int, denominator: int) -> float:
     return round(numerator / denominator, 6) if denominator else 0.0
 
@@ -1098,7 +1611,13 @@ def main(argv: list[str] | None = None) -> int:
         "--arm",
         action="append",
         choices=sorted(ARMS),
-        help="chỉ dựng arm này (mặc định: cả ba)",
+        help="chỉ dựng arm này (mặc định: tất cả)",
+    )
+    parser.add_argument(
+        "--semantic",
+        type=Path,
+        default=None,
+        help="ranh giới câu + khoảng cách của A7 (sentences.jsonl)",
     )
     parser.add_argument("--built-at", default=date.today().isoformat())
     args = parser.parse_args(argv)
@@ -1138,6 +1657,16 @@ def main(argv: list[str] | None = None) -> int:
     prepared.a0_chunks = a0_chunks
 
     names = args.arm or list(ARMS)
+    if "A7" in names:
+        if args.semantic is None:
+            raise SystemExit(
+                "ABORT: --arm A7 cần --semantic <sentences.jsonl> "
+                "(dựng bằng scripts/build_semantic_boundaries.py)"
+            )
+        try:
+            prepared.semantic = read_semantic(args.semantic)
+        except WindowBuildError as exc:
+            raise SystemExit(f"ABORT: {exc}") from exc
     arms: dict[str, list[dict]] = {}
     for name in names:
         arms[name] = build_arm(prepared, ARMS[name])
@@ -1162,7 +1691,7 @@ def main(argv: list[str] | None = None) -> int:
             },
             **{
                 name: _arm_report(
-                    ARMS[name], chunks, _diagnose_windows(chunks, prepared)
+                    ARMS[name], chunks, _diagnostics_of(name, chunks, prepared)
                 )
                 for name, chunks in arms.items()
             },
@@ -1191,6 +1720,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{name}: {len(chunks)} chunk -> {directory / CHUNKS_FILENAME}")
     _write_meta(args.out / REPORT_NAME, report)
     _print_table(report)
+    for name, row in report["arms"].items():
+        if "parents" in row:
+            print(
+                f"{name} parent-child: {row['parents']} parent, lá/parent p50="
+                f"{row['leaves_per_parent']['median']} "
+                f"max={row['leaves_per_parent']['max']}, "
+                f"parent hợp lệ={row['parent_coverage']:.4f}, "
+                f"root hợp lệ={row['root_coverage']:.4f}, "
+                f"mảnh tách={row['split_parts']}, đuôi={row['tails']}"
+            )
+        if "halved_sentences" in row:
+            print(
+                f"{name} semantic: Q{row['semantic_q']:.2f}="
+                f"{row['semantic_threshold']:.6f}, {row['sentences']} câu, "
+                f"chia đôi {row['halved_sentences']} câu → {row['halved_parts']} mảnh, "
+                f"cắt giữa từ {row['mid_word_cuts']} "
+                f"({row['mid_word_ratio']:.4f} ranh giới chia đôi)"
+            )
     print(f"report -> {args.out / REPORT_NAME}")
     return 0
 

@@ -28,7 +28,9 @@ dự án; **mã** vẫn là RQ1–RQ4.
 
 **3. Luật đọc số đăng ký trước (áp cho cả 4 phần):**
 
-- Δ chất lượng **ngoài nhiễu** (CI95 không chứa 0 **sau hiệu chỉnh bội**) ⇒ phán quyết theo chất lượng.
+- Δ chất lượng **ngoài nhiễu** (CI95 không chứa 0 **sau hiệu chỉnh bội**) ⇒ phán quyết theo chất lượng. **Đọc lại theo
+  addendum A11**: luật đọc số thật là **p sau Holm < 0,05**; CI95 chỉ báo **thô** (thô, không hiệu chỉnh) — câu "CI95 không
+  chứa 0 sau hiệu chỉnh bội" ở đây là cách viết cũ, **không** phải một phép kiểm thứ hai.
 - Δ chất lượng **trong nhiễu** ⇒ phán quyết theo thứ tự: độ trễ → tiền → rủi ro vận hành (VRAM, phụ thuộc provider,
   hạ cấp) → năng lực riêng (ví dụ lớp chống injection). Ghi rõ "chất lượng không phân biệt được ở n = 255", **không**
   viết "A bằng B".
@@ -155,3 +157,74 @@ Cặp này là **hậu định** (không đăng ký trước); ΔR@10 nằm tron
 `eval.paired_bootstrap` lấy `draws[int(0,025×999)] = draws[24]` và `draws[974]` — hai chỉ số không đối xứng, nên đảo chiều cặp
 (`a−b` ↔ `b−a`) dịch cận tới ~2×10⁻³. Quy ước: mọi cặp báo **chiều `a−b` cụ thể**, không dùng chênh lệch ở cận làm luận cứ khi
 khoảng cách tới ngưỡng nhỏ hơn mức đó.
+
+## Addendum A11 (16/11/2026) — Luật đọc số là **p Holm**, không phải "CI95 sau hiệu chỉnh"
+
+Review độc lập PR #9 (finding F1) chỉ ra §3 ở bản trên định nghĩa "Δ ngoài nhiễu = CI95 không chứa 0 **sau hiệu chỉnh
+bội**", trong khi ADR-0033 B5 và `scripts/pairwise_matrix.py` dùng **p sau Holm < 0,05** và **cấm** gọi CI là "CI sau hiệu
+chỉnh". Hai phát biểu không cùng một phép kiểm, và khoảng cách giữa chúng đo được — nên phải chốt một luật trước khi
+`08b`/`09b` điền phán quyết. Addendum này **không** đổi ngưỡng nào (`ALPHA = 0,05`, seed 20261008, 1 000 mẫu, họ Holm
+riêng từng metric × từng ngân sách), chỉ sửa **câu chữ đọc số**.
+
+**A11.1 Luật duy nhất: p sau Holm < 0,05.** Một cặp chỉ được nhãn `hơn`/`kém` khi **p hiệu chỉnh Holm < 0,05** *và* Δ ≠ 0.
+CI95 của `paired_bootstrap` báo **thô** — Holm hiệu chỉnh p, **không** hiệu chỉnh khoảng tin cậy. Vì vậy:
+
+- **Cấm** viết "CI95 sau hiệu chỉnh", "CI đã hiệu chỉnh bội" hay dùng cận CI để kết luận tách được/không tách được.
+- Cặp có p Holm ≥ 0,05 mang nhãn `không tách được ở n = 255`, **kể cả khi CI thô loại trừ 0**.
+- Quy ước cũ ở A10 vẫn giữ: mọi cặp báo **chiều `a−b` cụ thể**, không dùng chênh lệch ở cận làm luận cứ khi khoảng cách
+  tới ngưỡng nhỏ hơn ~2×10⁻³ (bất đối xứng `draws[24]`/`draws[974]`).
+
+**A11.2 Vì sao phải chốt: hai cách đọc cho ra hai tập cặp khác nhau.** Đếm trên hai ma trận đã công bố (ADR-0033 B5,
+`artifacts/p10-08a/`):
+
+| ngân sách | tệp | cặp | họ | CI thô loại trừ 0 **nhưng** p Holm ≥ 0,05 ⇒ nhãn `không tách được` | nhãn tách được **mà** CI thô chứa 0 |
+|---|---|---:|---:|---:|---:|
+| `N = 10` chunk | `n10.json` | 275 | 5 | **68** | 0 |
+| equal-token | `equal-token-5fam.json` | 330 | 5 | **74** | 0 |
+
+Ai đọc §3 theo chữ cũ sẽ "chọn" thêm 68 + 74 = 142 cặp mà ma trận nói **không tách được** ở n = 255 — đúng những cặp
+ticket `08b`/`09b` sắp điền phán quyết. Chiều ngược lại bằng **0** ở cả hai ma trận, tức không có cặp nào được tuyên bố
+tách được nhờ CI: p Holm là điều kiện **chặt hơn** CI thô.
+
+Tái lập (thuần đọc artifact, không chạy lại lượt đo nào):
+
+```bash
+uv run python - <<'PY'
+import json
+for f in ("artifacts/p10-08a/n10.json", "artifacts/p10-08a/equal-token-5fam.json"):
+    d = json.load(open(f))
+    pairs = [p for fam in d["families"] for p in fam["pairs"]]
+    loai = sum(1 for p in pairs if (p["lo"] > 0 or p["hi"] < 0)
+               and p["label"] == "không tách được ở n = 255")
+    nguoc = sum(1 for p in pairs if p["label"] != "không tách được ở n = 255"
+                and p["lo"] <= 0 <= p["hi"])
+    print(f, len(pairs), "cặp |", loai, "CI thô loại trừ 0 mà không tách được |", nguoc, "ngược lại")
+PY
+```
+
+Số ở bản ma trận equal-token **4 họ** trước khi đo bổ sung họ `recall@5` (p10-fix F2) là 56/264 — cùng luật, cùng chiều.
+
+**A11.3 §3 đọc lại.** Hai gạch đầu dòng của §3 áp cho **cả 4 phần đánh giá** nay đọc là:
+
+- Δ chất lượng **ngoài nhiễu** ⇔ **p Holm < 0,05** ⇒ phán quyết theo chất lượng.
+- Δ chất lượng **trong nhiễu** ⇔ **p Holm ≥ 0,05** (CI thô có thể đã loại trừ 0 — không dùng CI làm luận cứ) ⇒ phán quyết
+  theo thứ tự: độ trễ → tiền → rủi ro vận hành → năng lực riêng. Ghi đúng câu "không tách được ở n = 255", **không** viết
+  "A bằng B", **không** viết "CI cho thấy khác biệt nhưng chưa hiệu chỉnh".
+
+**A11.4 Hệ quả bắt buộc cho hai bảng quyết định `08b` / `09b` (chưa làm).**
+
+- Cột `chất lượng (Δ + CI95 + p)` in **cả ba**: Δ, CI95 **thô**, và **p Holm** — tên cột phải nói rõ CI là thô.
+- Cột `phán quyết` chỉ được nhận `chọn` / `không chọn` / `hoà — quyết định bởi trục khác` theo **p Holm**, không theo CI,
+  và ba giá trị này **không** được dùng cho cặp trong nhiễu khi câu "không tách được ở n = 255" chưa được viết ra.
+- Bảng nào trích cặp từ ma trận phải trích **nhãn** của ma trận, không tự suy lại từ CI.
+- **Cặp không thuộc họ Holm nào đã đăng ký** (RQ1–RQ3: so sánh **hậu định**, ví dụ `b2rj` vs `b2r1`/`b2r2`; xem
+  `docs/research/bang-quyet-dinh-rq.md` — chính tệp đó ghi "họ này chưa đăng ký") ⇒ in **p thô** + nhãn `so sánh hậu định`,
+  **không** được coi là phán quyết đăng ký trước; muốn có p Holm thì phải đăng ký họ **trước** khi tính. Cột chất lượng của
+  ba bảng RQ1–RQ3 vì vậy ghi `p thô` (kèm chữ "thô" cho CI), không bịa cột p Holm.
+- Ô "hoà" **không** đồng nghĩa "bằng nhau": chất lượng không phân biệt được ở n = 255, và phán quyết chuyển sang trục
+  độ trễ/tiền/rủi ro đúng như §3.
+
+**A11.5 Không đổi gì ở tầng số.** Ngưỡng `ALPHA`, seed, số mẫu, cách chia họ Holm, `--drop-gold`, mẫu số 255/334/237 và
+nhãn trong hai ma trận **giữ nguyên**; `sha256(scripts/pairwise_matrix.py)` vẫn là
+`a5296954961681b64d45690444dadc0ea5605ccf964bc9115779b141bc0e3159`. Đây là addendum về **cách đọc**, không phải lần đo
+mới — nên nó không mở lại đăng ký trước, và cũng không được dùng để đổi nhãn của bất kỳ cặp nào đã công bố.
