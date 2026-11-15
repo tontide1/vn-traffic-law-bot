@@ -1,6 +1,7 @@
-// Trang admin (P4-10): mọi lệnh gọi đi qua /api/admin; backend trả 401/403 cho khách và thành viên thường.
-import { call } from "./account";
-import { ApiError } from "./sse";
+// Endpoint nghiệp vụ của ứng dụng quản trị (ticket p9-03). Đây là client **duy nhất** của
+// quản trị: mọi call đi qua `call` của `./api`, nên lệnh ghi tự mang `X-Requested-With`
+// (backend coi đó là dấu hiệu CSRF, thiếu ⇒ 403) và 401 tự đưa người dùng về màn đăng nhập.
+import { call } from "./api";
 
 export const PAGE = 50;
 
@@ -32,26 +33,13 @@ export interface KeySaved { configured: boolean; masked: string; version: number
 const page = (offset: number, extra: Record<string, string> = {}) =>
   new URLSearchParams({ limit: String(PAGE), offset: String(offset), ...extra }).toString();
 
-// Ghi từ trang admin phải kèm header X-Requested-With: backend coi đó là dấu hiệu CSRF
-// (thiếu header ⇒ 403 cho mọi lệnh ghi của /api/admin).
-const write = async <T>(method: string, url: string, body?: unknown): Promise<T> => {
-  const res = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, typeof j.detail === "string" ? j.detail : "", null);
-  return j as T;
-};
-
 export const listAccounts = () => call<AdminAccount[]>("GET", "/api/admin/accounts");
 export const usageByAccount = () => call<AdminUsage[]>("GET", "/api/admin/usage");
-export const setLocked = (id: number, locked: boolean) => write<unknown>("POST", `/api/admin/accounts/${id}/lock`, { locked });
-export const setTempPassword = (id: number, password: string) => write<unknown>("POST", `/api/admin/accounts/${id}/password`, { password });
-export const setAdmin = (id: number, is_admin: boolean) => write<unknown>("POST", `/api/admin/accounts/${id}/admin`, { is_admin });
+export const setLocked = (id: number, locked: boolean) => call<unknown>("POST", `/api/admin/accounts/${id}/lock`, { locked });
+export const setTempPassword = (id: number, password: string) => call<unknown>("POST", `/api/admin/accounts/${id}/password`, { password });
+export const setAdmin = (id: number, is_admin: boolean) => call<unknown>("POST", `/api/admin/accounts/${id}/admin`, { is_admin });
 export const deleteAccount = (id: number, purge_questions: boolean) =>
-  write<unknown>("DELETE", `/api/admin/accounts/${id}${purge_questions ? "?purge_questions=true" : ""}`);
+  call<unknown>("DELETE", `/api/admin/accounts/${id}${purge_questions ? "?purge_questions=true" : ""}`);
 export const listTraces = (status: string, offset: number) =>
   call<AdminTrace[]>("GET", `/api/admin/traces?${page(offset, status ? { status } : {})}`);
 export const getTrace = (id: number) => call<AdminTraceDetail>("GET", `/api/admin/traces/${id}`);
@@ -59,5 +47,4 @@ export const listFeedback = (offset: number) => call<AdminFeedback[]>("GET", `/a
 export const dailyCost = () => call<DailyCost[]>("GET", "/api/admin/cost/daily");
 
 export const getKeyStatus = () => call<KeyStatus>("GET", "/api/admin/settings/openrouter-key");
-export const saveKey = (key: string) =>
-  write<KeySaved>("PUT", "/api/admin/settings/openrouter-key", { key });
+export const saveKey = (key: string) => call<KeySaved>("PUT", "/api/admin/settings/openrouter-key", { key });

@@ -1,12 +1,11 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
-import type { Account } from "../lib/account";
 import {
   dailyCost, deleteAccount, getKeyStatus, getTrace, listAccounts, listFeedback, listTraces, PAGE, saveKey,
   setAdmin, setLocked, setTempPassword, usageByAccount,
   type AdminAccount, type AdminFeedback, type AdminTrace, type AdminTraceDetail, type AdminUsage, type DailyCost,
 } from "../lib/admin";
-import { formatDate } from "../lib/format";
-import { ApiError } from "../lib/sse";
+import { ApiError } from "../lib/api";
+import type { AdminTab } from "./AdminShell";
 
 const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[13.5px] text-ink outline-none focus:border-brand-400";
 const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed";
@@ -17,13 +16,14 @@ const td = "px-3 py-2 align-top text-ink-soft";
 const message = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "Không tải được dữ liệu, hãy thử lại.");
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 const usd = (n: number) => `$${n.toFixed(4)}`;
+// "2025-01-01" → "01/01/2025", không qua Date để khỏi lệch múi giờ (chat có bản riêng: hai app
+// không import chéo).
+const day = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+};
 
 const STATUSES = ["answer", "answer_warning", "refusal", "xa_giao", "error", "budget"];
-const TABS = [
-  ["accounts", "Tài khoản"], ["traces", "Trace"], ["feedback", "Feedback"],
-  ["cost", "Chi phí"], ["settings", "Cấu hình"],
-] as const;
-type Tab = (typeof TABS)[number][0];
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
@@ -35,7 +35,7 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
     setError(null);
     load().then((d) => live && setData(d)).catch((e) => live && setError(message(e)));
     return () => { live = false; };
-    // deps là danh sách phụ thuộc của từng tab; load luôn đọc đúng các giá trị đó.
+    // `deps` là danh sách phụ thuộc của từng tab; `load` luôn đọc đúng các giá trị đó.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
   return { data, error, reload: () => setTick((t) => t + 1) };
@@ -59,7 +59,7 @@ function Pager({ offset, setOffset, count }: { offset: number; setOffset: (n: nu
 
 type Row = AdminAccount & { usage: AdminUsage | null };
 
-function AccountsTab({ me }: { me: Account }) {
+function AccountsTab({ me }: { me: string }) {
   const { data, error, reload } = useLoad<Row[]>(async () => {
     const [accounts, usage] = await Promise.all([listAccounts(), usageByAccount()]);
     const byId = new Map(usage.map((u) => [u.account_id, u]));
@@ -106,7 +106,7 @@ function AccountsTab({ me }: { me: Account }) {
             <thead className="bg-surface-2"><tr><th className={th}>Email</th><th className={th}>Vai trò</th><th className={th}>Trạng thái</th><th className={th}>Lượt 30 ngày</th><th className={th}>Chi phí 30 ngày</th><th className={th}>Hoạt động cuối</th><th className={th}>Tạo lúc</th><th className={th}>Thao tác</th></tr></thead>
             <tbody>
               {data.map((a) => {
-                const self = a.email === me.email;
+                const self = a.email === me;
                 return (
                   <Fragment key={a.id}>
                     <tr className="border-t border-line">
@@ -277,7 +277,7 @@ function CostTab() {
             <tbody>
               {data.map((d) => (
                 <tr key={d.day} className="border-t border-line">
-                  <td className={td}>{formatDate(d.day)}</td>
+                  <td className={td}>{day(d.day)}</td>
                   <td className={td}>{d.turns}</td>
                   <td className={td}>{usd(d.cost_usd)}</td>
                 </tr>
@@ -356,25 +356,11 @@ function SettingsTab() {
   );
 }
 
-export function AdminView({ me, onBack }: { me: Account; onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>("accounts");
-  return (
-    <div className="max-w-[960px] mx-auto w-full px-4 sm:px-6 pt-4 pb-8 flex flex-col gap-4 text-[13.5px]">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[18px] font-extrabold text-ink">Quản trị</h1>
-        <button type="button" onClick={onBack} className={btn}>Về trò chuyện</button>
-      </div>
-      <div role="tablist" className="flex gap-1 border-b border-line overflow-x-auto">
-        {TABS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`px-3 py-2 -mb-px border-b-2 font-semibold whitespace-nowrap ${tab === key ? "border-brand-400 text-ink" : "border-transparent text-ink-faint"}`}>{label}</button>
-        ))}
-      </div>
-      {tab === "accounts" && <AccountsTab me={me} />}
-      {tab === "traces" && <TracesTab />}
-      {tab === "feedback" && <FeedbackTab />}
-      {tab === "cost" && <CostTab />}
-      {tab === "settings" && <SettingsTab />}
-    </div>
-  );
+/** Nội dung của tab đang chọn; `me` là email của admin đang đăng nhập (lấy từ phiên quản trị). */
+export function AdminTabs({ tab, me }: { tab: AdminTab; me: string }) {
+  if (tab === "accounts") return <AccountsTab me={me} />;
+  if (tab === "traces") return <TracesTab />;
+  if (tab === "feedback") return <FeedbackTab />;
+  if (tab === "cost") return <CostTab />;
+  return <SettingsTab />;
 }

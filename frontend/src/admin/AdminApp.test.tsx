@@ -26,6 +26,15 @@ const stub = (handler: (method: string, url: string) => Response) => {
 };
 
 const ADMIN = { email: "admin@example.com", is_admin: true };
+const ACCOUNT_ROW = { id: 1, email: ADMIN.email, is_admin: true, locked: false, created_at: "2026-11-01T02:00:00Z" };
+
+/** Dữ liệu tối thiểu để tab Tài khoản (tab mặc định) render xong. */
+const emptyTabs = (method: string, url: string): Response | null => {
+  if (method === "GET" && url === "/api/admin/accounts") return reply(200, []);
+  if (method === "GET" && url === "/api/admin/usage") return reply(200, []);
+  return null;
+};
+
 const loginHeading = () => screen.findByRole("heading", { name: "Đăng nhập quản trị" });
 const nav = () => screen.findByRole("navigation", { name: "Mục quản trị" });
 
@@ -42,9 +51,10 @@ afterEach(() => {
 
 describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
   it("đăng nhập admin ⇒ vào khung quản trị, POST mang X-Requested-With", async () => {
-    const sent = stub((method, url) =>
-      method === "POST" && url === "/api/admin/session" ? reply(200, ADMIN) : reply(401, { detail: "Chưa đăng nhập" }),
-    );
+    const sent = stub((method, url) => {
+      if (url === "/api/admin/session") return method === "POST" ? reply(200, ADMIN) : reply(401, { detail: "Chưa đăng nhập" });
+      return emptyTabs(method, url) ?? reply(401);
+    });
     render(<AdminApp />);
     await loginHeading();
     fillAndSubmit();
@@ -52,7 +62,8 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     await nav();
     expect(screen.getByRole("main")).toBeTruthy();
     expect(screen.getByText(ADMIN.email)).toBeTruthy();
-    expect(screen.getByText("Chưa có nội dung.")).toBeTruthy();
+    // Tab mặc định (Tài khoản) đã nạp dữ liệu qua phiên quản trị.
+    expect(await screen.findByText("Chưa có dữ liệu.")).toBeTruthy();
 
     const post = sent.find((c) => c.method === "POST");
     expect(post?.url).toBe("/api/admin/session");
@@ -84,9 +95,10 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
   });
 
   it("đăng xuất gọi DELETE kèm X-Requested-With rồi về màn đăng nhập", async () => {
-    const sent = stub((method, url) =>
-      url !== "/api/admin/session" ? reply(401) : method === "DELETE" ? reply(204) : reply(200, ADMIN),
-    );
+    const sent = stub((method, url) => {
+      if (url !== "/api/admin/session") return emptyTabs(method, url) ?? reply(401);
+      return method === "DELETE" ? reply(204) : reply(200, ADMIN);
+    });
     render(<AdminApp />);
     await nav();
     fireEvent.click(screen.getByRole("button", { name: "Đăng xuất" }));
@@ -99,22 +111,46 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
   });
 
   it("401 ở call sau khi đã đăng nhập ⇒ tự về màn đăng nhập", async () => {
-    stub((method, url) => (url === "/api/admin/session" && method === "GET" ? reply(200, ADMIN) : reply(401)));
+    stub((method, url) => {
+      if (url === "/api/admin/session" && method === "GET") return reply(200, ADMIN);
+      return emptyTabs(method, url) ?? reply(401);
+    });
     render(<AdminApp />);
     await nav();
 
     await act(async () => {
-      await expect(call("GET", "/api/admin/accounts")).rejects.toBeInstanceOf(ApiError);
+      await expect(call("GET", "/api/admin/accounts/99")).rejects.toBeInstanceOf(ApiError);
     });
     expect(await loginHeading()).toBeTruthy();
   });
 
   it("phiên có sẵn (GET 200) ⇒ vào thẳng khung, không hiện màn đăng nhập", async () => {
-    stub(() => reply(200, ADMIN));
+    stub((method, url) => {
+      if (url === "/api/admin/accounts") return reply(200, [ACCOUNT_ROW]);
+      return emptyTabs(method, url) ?? reply(200, ADMIN);
+    });
     render(<AdminApp />);
 
     await nav();
     expect(screen.queryByRole("heading", { name: "Đăng nhập quản trị" })).toBeNull();
     expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeTruthy();
+    expect(await screen.findByText("Hoạt động")).toBeTruthy();
+    // Dòng của chính admin đang đăng nhập: không tự khoá mình được.
+    expect(screen.getByRole("button", { name: "Khoá" })).toHaveProperty("disabled", true);
+  });
+
+  it("chuyển tab không dựng lại ứng dụng (không đọc lại phiên)", async () => {
+    const sent = stub((method, url) => {
+      if (url === "/api/admin/accounts") return reply(200, [ACCOUNT_ROW]);
+      if (url === "/api/admin/cost/daily") return reply(200, [{ day: "2026-11-10", turns: 4, cost_usd: 0.0421 }]);
+      return emptyTabs(method, url) ?? reply(200, ADMIN);
+    });
+    render(<AdminApp />);
+    await nav();
+
+    fireEvent.click(screen.getByRole("button", { name: "Chi phí" }));
+
+    expect(await screen.findByText("10/11/2026")).toBeTruthy();
+    expect(sent.filter((c) => c.url === "/api/admin/session")).toHaveLength(1);
   });
 });
