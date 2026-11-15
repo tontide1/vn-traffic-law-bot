@@ -2,7 +2,7 @@ import { ChevronRight, MessageSquare, PanelLeftClose, Plus, Search, Settings, Sh
 import { groupByDay } from "../lib/history";
 import type { Account } from "../lib/account";
 import type { Conversation } from "../lib/types";
-import { Logo, SOON, SoonBadge } from "./ui";
+import { Logo, SOON } from "./ui";
 
 interface Props {
   list: Conversation[];
@@ -33,9 +33,9 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
         </button>
         <div className="relative flex items-center cursor-not-allowed" title={SOON} data-soon>
           <Search className="w-4 h-4 text-ink-ghost absolute left-3" />
-          <div className="w-full h-9 pl-9 pr-2 rounded-xl bg-surface-2 border border-line text-[13px] text-ink-ghost flex items-center justify-between">
-            <span className="truncate">Tìm trong cuộc trò chuyện…</span>
-            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-semibold bg-line text-ink-faint whitespace-nowrap">Ctrl K <SoonBadge /></span>
+          <div className="sidebar-search">
+            <span className="stext">Tìm cuộc trò chuyện</span>
+            <span className="skbd">Ctrl K</span>
           </div>
         </div>
         <nav className="mt-2 flex-1 overflow-y-auto pr-1 flex flex-col gap-4 text-[13.5px]" aria-label="Lịch sử hội thoại">
