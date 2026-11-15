@@ -81,7 +81,7 @@ Composer của chat mở rộng tới sáu dòng theo **nội dung** câu hỏi 
 - **Chỉ test hành vi ngoài.** Với backend là "HTTP client thấy gì"; với UI là "người dùng thấy gì"; không test hàm nội bộ.
 - **Seam 1 — HTTP của phiên quản trị** — dùng `httpx.AsyncClient` + `ASGITransport` như `tests/test_admin.py` (marker `pg`,
   CI đã có service postgres). Khẳng định: đăng nhập admin ⇒ 200 và `Set-Cookie` có `path=/api/admin`, `HttpOnly`, `Secure`,
-  `Max-Age=28800`; sai mật khẩu ⇒ 401; người dùng thường ⇒ 403; `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 401/403; có cookie
+  `Max-Age=28800`; sai mật khẩu ⇒ 401; người dùng thường ⇒ 403; `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 403 cả hai; có cookie
   quản trị gọi endpoint quản trị ⇒ 200; không cookie ⇒ 401; `DELETE` ⇒ lần sau 401; và **cách ly path**: sau khi đăng nhập quản
   trị, `GET /api/auth/me` vẫn 401 (cookie chat không đi ra ngoài `/api/admin`).
 - **Seam 2 — root ứng dụng quản trị** (jsdom + testing-library, `fetch` mock): đăng nhập thành công ⇒ khung quản trị; 401 ⇒ màn

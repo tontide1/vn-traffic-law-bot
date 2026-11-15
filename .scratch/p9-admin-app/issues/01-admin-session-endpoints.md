@@ -19,7 +19,7 @@ quản trị; **bỏ nhánh fallback** sang phiên chat. Cookie chat của một
 
 - [x] `POST` đúng mật khẩu admin ⇒ 200, `Set-Cookie` có `Path=/api/admin`, `HttpOnly`, `Secure`, `Max-Age=28800`; body có email + cờ admin.
 - [x] `POST` sai mật khẩu ⇒ 401; tài khoản thường đúng mật khẩu ⇒ 403; hai ca không tiết lộ tài khoản có tồn tại.
-- [x] `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 401/403 (đi qua `require_csrf`).
+- [x] `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 403 cả hai (đi qua `require_csrf`).
 - [x] `GET /api/admin/session` có cookie quản trị ⇒ 200; không cookie ⇒ 401; cookie chat thường ⇒ 401.
 - [x] **`GET /api/admin/accounts` với cookie chat của một admin ⇒ 401** (chứng minh fallback đã bị bỏ).
 - [x] `DELETE` xoá cookie; request kế tiếp với cookie cũ ⇒ 401.

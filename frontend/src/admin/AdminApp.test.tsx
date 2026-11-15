@@ -107,6 +107,26 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     expect(screen.queryByRole("navigation", { name: "Mục quản trị" })).toBeNull();
   });
 
+  it("bị thu quyền rồi gõ sai mật khẩu ⇒ chỉ còn một thông báo (lỗi đăng nhập)", async () => {
+    stub((method, url) =>
+      url === "/api/admin/session" && method === "GET"
+        ? reply(403, { detail: "Chỉ admin được truy cập" })
+        : reply(401, { detail: "Sai email hoặc mật khẩu" }),
+    );
+    render(<AdminApp />);
+    await loginHeading();
+    expect((await screen.findByRole("alert")).textContent).toContain("không có quyền quản trị");
+
+    fillAndSubmit();
+
+    // Lượt đăng nhập mới xoá notice cũ: hai role="alert" mâu thuẫn là lỗi a11y. Chờ lỗi đăng
+    // nhập xuất hiện rồi mới đếm — `findAllByRole` trả ngay khi có alert đầu tiên.
+    await screen.findByText("Email hoặc mật khẩu không đúng.");
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].textContent).toContain("Email hoặc mật khẩu không đúng.");
+  });
+
   it("đăng xuất gọi DELETE kèm X-Requested-With rồi về màn đăng nhập", async () => {
     const sent = stub((method, url) => {
       if (url !== "/api/admin/session") return emptyTabs(method, url) ?? reply(401);

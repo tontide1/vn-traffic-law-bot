@@ -17,13 +17,19 @@ const errorText = (e: unknown) => {
   return "Không kết nối được máy chủ, hãy thử lại.";
 };
 
-/** `notice`: lý do đã có sẵn trước khi người dùng gõ gì (vd. bị thu quyền giữa phiên). */
+/**
+ * `notice`: lý do đã có sẵn trước khi người dùng gõ gì (vd. bị thu quyền giữa phiên).
+ * `onAttempt`: lượt đăng nhập mới là một ý định mới ⇒ chủ ứng dụng xoá `notice`, nếu không
+ * form sẽ hiện đồng thời hai cảnh báo mâu thuẫn (notice cũ + lỗi vừa xảy ra).
+ */
 export function LoginScreen({
   onDone,
   notice,
+  onAttempt,
 }: {
   onDone: (s: AdminSession) => void;
   notice?: string | null;
+  onAttempt?: () => void;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,6 +40,7 @@ export function LoginScreen({
     e.preventDefault();
     setBusy(true);
     setError(null);
+    onAttempt?.();
     try {
       onDone(await startSession(email, password));
     } catch (err) {
