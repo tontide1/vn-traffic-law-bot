@@ -1,0 +1,459 @@
+# Ma trận RQ4 — 12 cấu hình × hai ngân sách (P10-08a)
+
+Số của lượt so **mọi cặp** giữa 12 cấu hình chunking của ADR-0033 (A0–A10 + biến thể A3b), hiệu chỉnh Holm riêng từng metric và từng ngân sách (ADR-0033 B5). Tệp này là **bản tổng hợp đã commit**; ma trận đầy đủ (539 hàng: 5 họ × 55 cặp + 4 họ × 66 cặp, kèm CI95 từng cặp) nằm ở `artifacts/p10-08a/{n10,equal-token}.json` (gitignored) và stdout ở `*.log` cùng thư mục. Bảng quyết định sáu cột là việc của ticket `08b`; tệp này chỉ ghi số + luật đọc.
+
+## 0. Lệnh, công cụ, mẫu số
+
+```bash
+# N = 10 chunk (11 cấu hình ⇒ C(11,2) = 55 cặp; A8 vắng — ADR-0033 B2)
+uv run python scripts/pairwise_matrix.py --budget n10 \
+  A0=artifacts/p6-rq4/a0-n10.json A1=artifacts/p6-rq4/a1-n10.json \
+  A2=artifacts/p6-rq4/a2-n10.json A3=artifacts/p6-rq4/a3-n10.json \
+  A3b=artifacts/p6-rq4/a3b-n10.json A4=artifacts/p6-strategy/A4-n10.json \
+  A5=artifacts/p6-strategy/A5-n10.json A6=artifacts/p6-strategy/A6-n10.json \
+  A7=artifacts/p10-strategy/A7/A7-n10.json A9=artifacts/p10-strategy/A9/A9-n10.json \
+  A10=artifacts/p10-strategy/A10/A10-n10.json --out artifacts/p10-08a/n10.json
+
+# equal-token ~2.000 (12 cấu hình ⇒ C(12,2) = 66 cặp)
+uv run python scripts/pairwise_matrix.py --budget equal-token \
+  A0=artifacts/p6-rq4/a0-eq.json A1=artifacts/p6-rq4/a1-eq.json \
+  A2=artifacts/p6-rq4/a2-eq.json A3=artifacts/p6-rq4/a3-eq.json \
+  A3b=artifacts/p6-rq4/a3b-eq.json A4=artifacts/p6-strategy/A4-eq.json \
+  A5=artifacts/p6-strategy/A5-eq.json A6=artifacts/p6-strategy/A6-eq.json \
+  A7=artifacts/p10-strategy/A7/A7-eq.json A8=artifacts/p10-strategy/A8-eq.json \
+  A9=artifacts/p10-strategy/A9/A9-eq.json A10=artifacts/p10-strategy/A10/A10-eq.json \
+  --out artifacts/p10-08a/equal-token.json
+```
+
+`sha256(scripts/pairwise_matrix.py)` = `a5296954961681b64d45690444dadc0ea5605ccf964bc9115779b141bc0e3159` (in ở dòng `công cụ:` và trong `tool.sha256` của JSON) — trùng hash đã ghi ở ticket `01`, tức công cụ không bị sửa sau khi có số. Seed 20261008, 1 000 mẫu bootstrap, resample **câu**; `--allow-subset` **không** dùng cho hai lượt này (`subset: false`, `missing: []`).
+
+Mẫu số chung của **cả 12** cấu hình, đọc từ chính tệp `--out` (ADR-0033 B1): **255 câu / 334 gold tuple / 237 provision gold duy nhất**, `drop_gold` = `151/2024/NĐ-CP:Điều25.Khoản1`. Công cụ abort nếu lệch.
+
+## 1. Trung bình mỗi metric, mỗi ngân sách
+
+### 1.1 `N = 10` chunk (11 cấu hình)
+
+| arm | k | recall@10 | recall@5 | mrr | ndcg@10 | recall@10@0.5 |
+|---|---:|---:|---:|---:|---:|---:|
+| A0 | [5, 10] | 0,4667 | 0,3725 | 0,3149 | 0,3402 | 0,4667 |
+| A1 | [5, 10] | 0,5216 | 0,4176 | 0,3427 | 0,3816 | 0,5216 |
+| A2 | [5, 10] | 0,4608 | 0,3529 | 0,2820 | 0,3218 | 0,4667 |
+| A3 | [5, 10] | 0,6216 | 0,4882 | 0,3773 | 0,4286 | 0,6314 |
+| A3b | [5, 10] | 0,6059 | 0,4569 | 0,3641 | 0,4136 | 0,6255 |
+| A4 | [5, 10] | 0,4608 | 0,3667 | 0,2800 | 0,3207 | 0,4686 |
+| A5 | [5, 10] | 0,4431 | 0,3529 | 0,3122 | 0,3395 | 0,4510 |
+| A6 | [5, 10] | 0,4431 | 0,3725 | 0,2836 | 0,3222 | 0,4510 |
+| A7 | [5, 10] | 0,4647 | 0,3588 | 0,3120 | 0,3417 | 0,4686 |
+| A9 | [5, 10] | 0,5275 | 0,4196 | 0,3557 | 0,3813 | 0,5275 |
+| A10 | [5, 10] | 0,4275 | 0,3137 | 0,2501 | 0,2848 | 0,4275 |
+
+### 1.2 equal-token ~2.000 (12 cấu hình)
+
+| arm | k | recall@k_arm | mrr | ndcg@10 | recall@k_arm@0.5 |
+|---|---:|---:|---:|---:|---:|
+| A0 | [12] | 0,4980 | 0,3178 | 0,3403 | 0,4980 |
+| A1 | [7] | 0,4745 | 0,3371 | 0,3668 | 0,4745 |
+| A2 | [5] | 0,3510 | 0,2657 | 0,2845 | 0,3549 |
+| A3 | [5] | 0,4941 | 0,3591 | 0,3852 | 0,5059 |
+| A3b | [5] | 0,4549 | 0,3416 | 0,3618 | 0,4667 |
+| A4 | [5] | 0,3686 | 0,2675 | 0,2902 | 0,3804 |
+| A5 | [5] | 0,3490 | 0,2986 | 0,3061 | 0,3490 |
+| A6 | [5] | 0,3706 | 0,2726 | 0,2975 | 0,3765 |
+| A7 | [6] | 0,3922 | 0,3026 | 0,3175 | 0,3941 |
+| A8 | [25] | 0,5647 | 0,3095 | 0,3210 | 0,5647 |
+| A9 | [7] | 0,4647 | 0,3478 | 0,3614 | 0,4647 |
+| A10 | [12] | 0,4588 | 0,2543 | 0,2869 | 0,4588 |
+
+`k_arm` của equal-token: A0=[12], A1=[7], A2=[5], A3=[5], A3b=[5], A4=[5], A5=[5], A6=[5], A7=[6], A8=[25], A9=[7], A10=[12] (khoá thật: recall@12, recall@25, recall@5, recall@6, recall@7)
+
+`A8` ở equal-token xếp hạng theo **parent** với `k = 25` parent (ADR-0033 B2/B3), nên hàng A8 của bảng 1.2 không cùng đơn vị với 11 hàng còn lại — đọc số phải kèm câu đó, không được trích như "A8 hơn A0".
+
+## 2. Ma trận `N = 10` chunk — `recall@10`, đủ 55 cặp
+
+Chép nguyên văn stdout của công cụ (dấu thập phân là dấu chấm, đúng như `pairwise_matrix.py` in ra). `family_size=55`.
+
+| cặp | Δ (a−b) | CI95 thô | p thô | p Holm | nhãn |
+|---|---:|---|---:|---:|---|
+| A0 − A1 | -0.0549 | [-0.0922, -0.0216] | 0.000 | 0.000 | kém |
+| A0 − A2 | +0.0059 | [-0.0392, +0.0529] | 0.792 | 1.000 | không tách được ở n = 255 |
+| A0 − A3 | -0.1549 | [-0.2118, -0.1039] | 0.000 | 0.000 | kém |
+| A0 − A3b | -0.1392 | [-0.1882, -0.0941] | 0.000 | 0.000 | kém |
+| A0 − A4 | +0.0059 | [-0.0392, +0.0490] | 0.792 | 1.000 | không tách được ở n = 255 |
+| A0 − A5 | +0.0235 | [-0.0176, +0.0647] | 0.286 | 1.000 | không tách được ở n = 255 |
+| A0 − A6 | +0.0235 | [-0.0196, +0.0706] | 0.358 | 1.000 | không tách được ở n = 255 |
+| A0 − A7 | +0.0020 | [-0.0451, +0.0471] | 0.978 | 1.000 | không tách được ở n = 255 |
+| A0 − A9 | -0.0608 | [-0.1020, -0.0216] | 0.002 | 0.074 | không tách được ở n = 255 |
+| A0 − A10 | +0.0392 | [+0.0059, +0.0725] | 0.022 | 0.572 | không tách được ở n = 255 |
+| A1 − A2 | +0.0608 | [+0.0118, +0.1118] | 0.020 | 0.540 | không tách được ở n = 255 |
+| A1 − A3 | -0.1000 | [-0.1451, -0.0549] | 0.000 | 0.000 | kém |
+| A1 − A3b | -0.0843 | [-0.1216, -0.0451] | 0.000 | 0.000 | kém |
+| A1 − A4 | +0.0608 | [+0.0137, +0.1078] | 0.008 | 0.232 | không tách được ở n = 255 |
+| A1 − A5 | +0.0784 | [+0.0314, +0.1255] | 0.002 | 0.074 | không tách được ở n = 255 |
+| A1 − A6 | +0.0784 | [+0.0314, +0.1255] | 0.002 | 0.074 | không tách được ở n = 255 |
+| A1 − A7 | +0.0569 | [+0.0118, +0.1020] | 0.016 | 0.448 | không tách được ở n = 255 |
+| A1 − A9 | -0.0059 | [-0.0510, +0.0471] | 0.856 | 1.000 | không tách được ở n = 255 |
+| A1 − A10 | +0.0941 | [+0.0569, +0.1333] | 0.000 | 0.000 | hơn |
+| A2 − A3 | -0.1608 | [-0.2118, -0.1157] | 0.000 | 0.000 | kém |
+| A2 − A3b | -0.1451 | [-0.1941, -0.1020] | 0.000 | 0.000 | kém |
+| A2 − A4 | +0.0000 | [-0.0353, +0.0333] | 1.000 | 1.000 | không tách được ở n = 255 |
+| A2 − A5 | +0.0176 | [-0.0157, +0.0510] | 0.340 | 1.000 | không tách được ở n = 255 |
+| A2 − A6 | +0.0176 | [-0.0176, +0.0510] | 0.396 | 1.000 | không tách được ở n = 255 |
+| A2 − A7 | -0.0039 | [-0.0373, +0.0255] | 0.752 | 1.000 | không tách được ở n = 255 |
+| A2 − A9 | -0.0667 | [-0.1275, -0.0059] | 0.022 | 0.572 | không tách được ở n = 255 |
+| A2 − A10 | +0.0333 | [-0.0216, +0.0882] | 0.260 | 1.000 | không tách được ở n = 255 |
+| A3 − A3b | +0.0157 | [-0.0235, +0.0569] | 0.454 | 1.000 | không tách được ở n = 255 |
+| A3 − A4 | +0.1608 | [+0.1059, +0.2157] | 0.000 | 0.000 | hơn |
+| A3 − A5 | +0.1784 | [+0.1255, +0.2373] | 0.000 | 0.000 | hơn |
+| A3 − A6 | +0.1784 | [+0.1196, +0.2373] | 0.000 | 0.000 | hơn |
+| A3 − A7 | +0.1569 | [+0.1020, +0.2118] | 0.000 | 0.000 | hơn |
+| A3 − A9 | +0.0941 | [+0.0392, +0.1490] | 0.002 | 0.074 | không tách được ở n = 255 |
+| A3 − A10 | +0.1941 | [+0.1431, +0.2490] | 0.000 | 0.000 | hơn |
+| A3b − A4 | +0.1451 | [+0.0961, +0.1941] | 0.000 | 0.000 | hơn |
+| A3b − A5 | +0.1627 | [+0.1118, +0.2157] | 0.000 | 0.000 | hơn |
+| A3b − A6 | +0.1627 | [+0.1157, +0.2118] | 0.000 | 0.000 | hơn |
+| A3b − A7 | +0.1412 | [+0.0980, +0.1882] | 0.000 | 0.000 | hơn |
+| A3b − A9 | +0.0784 | [+0.0333, +0.1294] | 0.004 | 0.124 | không tách được ở n = 255 |
+| A3b − A10 | +0.1784 | [+0.1275, +0.2275] | 0.000 | 0.000 | hơn |
+| A4 − A5 | +0.0176 | [-0.0196, +0.0569] | 0.370 | 1.000 | không tách được ở n = 255 |
+| A4 − A6 | +0.0176 | [-0.0196, +0.0569] | 0.384 | 1.000 | không tách được ở n = 255 |
+| A4 − A7 | -0.0039 | [-0.0373, +0.0294] | 0.822 | 1.000 | không tách được ở n = 255 |
+| A4 − A9 | -0.0667 | [-0.1196, -0.0098] | 0.022 | 0.572 | không tách được ở n = 255 |
+| A4 − A10 | +0.0333 | [-0.0157, +0.0824] | 0.214 | 1.000 | không tách được ở n = 255 |
+| A5 − A6 | +0.0000 | [-0.0314, +0.0333] | 0.960 | 1.000 | không tách được ở n = 255 |
+| A5 − A7 | -0.0216 | [-0.0569, +0.0078] | 0.198 | 1.000 | không tách được ở n = 255 |
+| A5 − A9 | -0.0843 | [-0.1373, -0.0314] | 0.002 | 0.074 | không tách được ở n = 255 |
+| A5 − A10 | +0.0157 | [-0.0314, +0.0647] | 0.568 | 1.000 | không tách được ở n = 255 |
+| A6 − A7 | -0.0216 | [-0.0529, +0.0078] | 0.148 | 1.000 | không tách được ở n = 255 |
+| A6 − A9 | -0.0843 | [-0.1392, -0.0275] | 0.004 | 0.124 | không tách được ở n = 255 |
+| A6 − A10 | +0.0157 | [-0.0294, +0.0627] | 0.536 | 1.000 | không tách được ở n = 255 |
+| A7 − A9 | -0.0627 | [-0.1176, -0.0039] | 0.032 | 0.736 | không tách được ở n = 255 |
+| A7 − A10 | +0.0373 | [-0.0098, +0.0863] | 0.128 | 1.000 | không tách được ở n = 255 |
+| A9 − A10 | +0.1000 | [+0.0510, +0.1471] | 0.002 | 0.074 | không tách được ở n = 255 |
+
+## 3. Ma trận equal-token — `recall@k_arm`, đủ 66 cặp
+
+`recall@k_arm` = `recall@<max(k)>` của **từng** tệp (A0/A10 `k=12`, A1/A9 `k=7`, A2/A3/A3b/A4/A5/A6 `k=5`, A7 `k=6`, A8 `k=25` parent); JSON ghi `key_a`/`key_b` từng cặp. `family_size=66`.
+
+| cặp | Δ (a−b) | CI95 thô | p thô | p Holm | nhãn |
+|---|---:|---|---:|---:|---|
+| A0 − A1 | +0.0235 | [-0.0098, +0.0549] | 0.192 | 1.000 | không tách được ở n = 255 |
+| A0 − A2 | +0.1471 | [+0.1000, +0.1980] | 0.000 | 0.000 | hơn |
+| A0 − A3 | +0.0039 | [-0.0471, +0.0549] | 0.906 | 1.000 | không tách được ở n = 255 |
+| A0 − A3b | +0.0431 | [-0.0020, +0.0980] | 0.074 | 1.000 | không tách được ở n = 255 |
+| A0 − A4 | +0.1294 | [+0.0784, +0.1784] | 0.000 | 0.000 | hơn |
+| A0 − A5 | +0.1490 | [+0.1039, +0.2020] | 0.000 | 0.000 | hơn |
+| A0 − A6 | +0.1275 | [+0.0824, +0.1765] | 0.000 | 0.000 | hơn |
+| A0 − A7 | +0.1059 | [+0.0608, +0.1490] | 0.000 | 0.000 | hơn |
+| A0 − A8 | -0.0667 | [-0.1078, -0.0275] | 0.002 | 0.066 | không tách được ở n = 255 |
+| A0 − A9 | +0.0333 | [-0.0176, +0.0843] | 0.184 | 1.000 | không tách được ở n = 255 |
+| A0 − A10 | +0.0392 | [+0.0098, +0.0706] | 0.012 | 0.312 | không tách được ở n = 255 |
+| A1 − A2 | +0.1235 | [+0.0804, +0.1745] | 0.000 | 0.000 | hơn |
+| A1 − A3 | -0.0196 | [-0.0647, +0.0275] | 0.408 | 1.000 | không tách được ở n = 255 |
+| A1 − A3b | +0.0196 | [-0.0275, +0.0725] | 0.418 | 1.000 | không tách được ở n = 255 |
+| A1 − A4 | +0.1059 | [+0.0588, +0.1549] | 0.000 | 0.000 | hơn |
+| A1 − A5 | +0.1255 | [+0.0784, +0.1745] | 0.000 | 0.000 | hơn |
+| A1 − A6 | +0.1039 | [+0.0588, +0.1549] | 0.000 | 0.000 | hơn |
+| A1 − A7 | +0.0824 | [+0.0353, +0.1314] | 0.000 | 0.000 | hơn |
+| A1 − A8 | -0.0902 | [-0.1333, -0.0451] | 0.000 | 0.000 | kém |
+| A1 − A9 | +0.0098 | [-0.0373, +0.0608] | 0.696 | 1.000 | không tách được ở n = 255 |
+| A1 − A10 | +0.0157 | [-0.0216, +0.0510] | 0.420 | 1.000 | không tách được ở n = 255 |
+| A2 − A3 | -0.1431 | [-0.1882, -0.1039] | 0.000 | 0.000 | kém |
+| A2 − A3b | -0.1039 | [-0.1529, -0.0588] | 0.000 | 0.000 | kém |
+| A2 − A4 | -0.0176 | [-0.0490, +0.0137] | 0.276 | 1.000 | không tách được ở n = 255 |
+| A2 − A5 | +0.0020 | [-0.0333, +0.0373] | 0.956 | 1.000 | không tách được ở n = 255 |
+| A2 − A6 | -0.0196 | [-0.0569, +0.0157] | 0.288 | 1.000 | không tách được ở n = 255 |
+| A2 − A7 | -0.0412 | [-0.0784, -0.0078] | 0.016 | 0.400 | không tách được ở n = 255 |
+| A2 − A8 | -0.2137 | [-0.2667, -0.1608] | 0.000 | 0.000 | kém |
+| A2 − A9 | -0.1137 | [-0.1686, -0.0627] | 0.000 | 0.000 | kém |
+| A2 − A10 | -0.1078 | [-0.1627, -0.0569] | 0.000 | 0.000 | kém |
+| A3 − A3b | +0.0392 | [-0.0039, +0.0882] | 0.090 | 1.000 | không tách được ở n = 255 |
+| A3 − A4 | +0.1255 | [+0.0784, +0.1765] | 0.000 | 0.000 | hơn |
+| A3 − A5 | +0.1451 | [+0.0980, +0.1980] | 0.000 | 0.000 | hơn |
+| A3 − A6 | +0.1235 | [+0.0784, +0.1706] | 0.000 | 0.000 | hơn |
+| A3 − A7 | +0.1020 | [+0.0510, +0.1510] | 0.000 | 0.000 | hơn |
+| A3 − A8 | -0.0706 | [-0.1275, -0.0176] | 0.008 | 0.216 | không tách được ở n = 255 |
+| A3 − A9 | +0.0294 | [-0.0294, +0.0843] | 0.314 | 1.000 | không tách được ở n = 255 |
+| A3 − A10 | +0.0353 | [-0.0176, +0.0863] | 0.200 | 1.000 | không tách được ở n = 255 |
+| A3b − A4 | +0.0863 | [+0.0333, +0.1373] | 0.000 | 0.000 | hơn |
+| A3b − A5 | +0.1059 | [+0.0588, +0.1588] | 0.000 | 0.000 | hơn |
+| A3b − A6 | +0.0843 | [+0.0373, +0.1373] | 0.002 | 0.066 | không tách được ở n = 255 |
+| A3b − A7 | +0.0627 | [+0.0157, +0.1157] | 0.016 | 0.400 | không tách được ở n = 255 |
+| A3b − A8 | -0.1098 | [-0.1627, -0.0588] | 0.000 | 0.000 | kém |
+| A3b − A9 | -0.0098 | [-0.0627, +0.0431] | 0.696 | 1.000 | không tách được ở n = 255 |
+| A3b − A10 | -0.0039 | [-0.0588, +0.0431] | 0.848 | 1.000 | không tách được ở n = 255 |
+| A4 − A5 | +0.0196 | [-0.0196, +0.0608] | 0.366 | 1.000 | không tách được ở n = 255 |
+| A4 − A6 | -0.0020 | [-0.0373, +0.0373] | 0.930 | 1.000 | không tách được ở n = 255 |
+| A4 − A7 | -0.0235 | [-0.0569, +0.0078] | 0.168 | 1.000 | không tách được ở n = 255 |
+| A4 − A8 | -0.1961 | [-0.2490, -0.1431] | 0.000 | 0.000 | kém |
+| A4 − A9 | -0.0961 | [-0.1549, -0.0412] | 0.000 | 0.000 | kém |
+| A4 − A10 | -0.0902 | [-0.1412, -0.0412] | 0.002 | 0.066 | không tách được ở n = 255 |
+| A5 − A6 | -0.0216 | [-0.0529, +0.0059] | 0.168 | 1.000 | không tách được ở n = 255 |
+| A5 − A7 | -0.0431 | [-0.0765, -0.0078] | 0.016 | 0.400 | không tách được ở n = 255 |
+| A5 − A8 | -0.2157 | [-0.2706, -0.1627] | 0.000 | 0.000 | kém |
+| A5 − A9 | -0.1157 | [-0.1706, -0.0627] | 0.000 | 0.000 | kém |
+| A5 − A10 | -0.1098 | [-0.1608, -0.0588] | 0.000 | 0.000 | kém |
+| A6 − A7 | -0.0216 | [-0.0510, +0.0039] | 0.114 | 1.000 | không tách được ở n = 255 |
+| A6 − A8 | -0.1941 | [-0.2471, -0.1431] | 0.000 | 0.000 | kém |
+| A6 − A9 | -0.0941 | [-0.1510, -0.0412] | 0.000 | 0.000 | kém |
+| A6 − A10 | -0.0882 | [-0.1412, -0.0373] | 0.002 | 0.066 | không tách được ở n = 255 |
+| A7 − A8 | -0.1725 | [-0.2255, -0.1216] | 0.000 | 0.000 | kém |
+| A7 − A9 | -0.0725 | [-0.1235, -0.0216] | 0.006 | 0.168 | không tách được ở n = 255 |
+| A7 − A10 | -0.0667 | [-0.1137, -0.0216] | 0.004 | 0.116 | không tách được ở n = 255 |
+| A8 − A9 | +0.1000 | [+0.0451, +0.1529] | 0.000 | 0.000 | hơn |
+| A8 − A10 | +0.1059 | [+0.0608, +0.1529] | 0.000 | 0.000 | hơn |
+| A9 − A10 | +0.0059 | [-0.0490, +0.0569] | 0.886 | 1.000 | không tách được ở n = 255 |
+
+## 4. Các họ metric còn lại — số cặp theo nhãn và các cặp có phán quyết
+
+Luật đọc số (ADR-0033 B5): nhãn `hơn`/`kém` **chỉ** khi p sau Holm < 0,05; CI95 báo **thô** (Holm hiệu chỉnh p, không hiệu chỉnh khoảng tin cậy — cấm gọi CI là "CI sau hiệu chỉnh"); cặp còn lại mang nhãn `không tách được ở n = 255`. Bảng dưới chỉ in các cặp **có** phán quyết; CI95 thô của chúng và toàn bộ cặp trong nhiễu ở `artifacts/p10-08a/*.json`.
+
+| ngân sách | họ metric | family_size | hơn | kém | không tách được ở n = 255 |
+|---|---|---:|---:|---:|---:|
+| n10 | recall@10 | 55 | 11 | 7 | 37 |
+| n10 | recall@5 | 55 | 12 | 3 | 40 |
+| n10 | mrr | 55 | 13 | 5 | 37 |
+| n10 | ndcg@10 | 55 | 16 | 5 | 34 |
+| n10 | recall@10@0.5 | 55 | 12 | 7 | 36 |
+| equal-token | recall@k_arm | 66 | 18 | 15 | 33 |
+| equal-token | mrr | 66 | 12 | 5 | 49 |
+| equal-token | ndcg@10 | 66 | 16 | 4 | 46 |
+| equal-token | recall@k_arm@0.5 | 66 | 19 | 15 | 32 |
+
+### 4.1 `N = 10` — các cặp có phán quyết ở bốn họ phụ
+
+**recall@5**
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A3 | kém | -0.1157 | 0.000 | 0.000 |
+| A1 − A2 | hơn | +0.0647 | 0.000 | 0.000 |
+| A1 − A10 | hơn | +0.1039 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.1353 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.1039 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.1216 | 0.000 | 0.000 |
+| A3 − A5 | hơn | +0.1353 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.1157 | 0.000 | 0.000 |
+| A3 − A7 | hơn | +0.1294 | 0.000 | 0.000 |
+| A3 − A10 | hơn | +0.1745 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.0902 | 0.000 | 0.000 |
+| A3b − A5 | hơn | +0.1039 | 0.000 | 0.000 |
+| A3b − A7 | hơn | +0.0980 | 0.000 | 0.000 |
+| A3b − A10 | hơn | +0.1431 | 0.000 | 0.000 |
+| A9 − A10 | hơn | +0.1059 | 0.000 | 0.000 |
+
+**mrr**
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A3 | kém | -0.0624 | 0.000 | 0.000 |
+| A0 − A10 | hơn | +0.0648 | 0.000 | 0.000 |
+| A1 − A2 | hơn | +0.0607 | 0.000 | 0.000 |
+| A1 − A4 | hơn | +0.0628 | 0.000 | 0.000 |
+| A1 − A6 | hơn | +0.0591 | 0.000 | 0.000 |
+| A1 − A10 | hơn | +0.0927 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.0953 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.0821 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.0973 | 0.000 | 0.000 |
+| A3 − A5 | hơn | +0.0651 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.0937 | 0.000 | 0.000 |
+| A3 − A10 | hơn | +0.1272 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.0841 | 0.000 | 0.000 |
+| A3b − A6 | hơn | +0.0805 | 0.000 | 0.000 |
+| A3b − A10 | hơn | +0.1140 | 0.000 | 0.000 |
+| A4 − A9 | kém | -0.0758 | 0.000 | 0.000 |
+| A6 − A9 | kém | -0.0721 | 0.000 | 0.000 |
+| A9 − A10 | hơn | +0.1057 | 0.000 | 0.000 |
+
+**ndcg@10**
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A1 | kém | -0.0414 | 0.000 | 0.000 |
+| A0 − A3 | kém | -0.0885 | 0.000 | 0.000 |
+| A0 − A3b | kém | -0.0734 | 0.000 | 0.000 |
+| A0 − A10 | hơn | +0.0553 | 0.000 | 0.000 |
+| A1 − A2 | hơn | +0.0598 | 0.000 | 0.000 |
+| A1 − A4 | hơn | +0.0609 | 0.000 | 0.000 |
+| A1 − A6 | hơn | +0.0594 | 0.000 | 0.000 |
+| A1 − A10 | hơn | +0.0968 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.1068 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.0917 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.1080 | 0.000 | 0.000 |
+| A3 − A5 | hơn | +0.0891 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.1065 | 0.000 | 0.000 |
+| A3 − A7 | hơn | +0.0869 | 0.000 | 0.000 |
+| A3 − A10 | hơn | +0.1438 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.0929 | 0.000 | 0.000 |
+| A3b − A5 | hơn | +0.0741 | 0.000 | 0.000 |
+| A3b − A6 | hơn | +0.0914 | 0.000 | 0.000 |
+| A3b − A7 | hơn | +0.0719 | 0.000 | 0.000 |
+| A3b − A10 | hơn | +0.1287 | 0.000 | 0.000 |
+| A9 − A10 | hơn | +0.0965 | 0.000 | 0.000 |
+
+**recall@10@0.5**
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A1 | kém | -0.0549 | 0.000 | 0.000 |
+| A0 − A3 | kém | -0.1647 | 0.000 | 0.000 |
+| A0 − A3b | kém | -0.1588 | 0.000 | 0.000 |
+| A1 − A3 | kém | -0.1098 | 0.000 | 0.000 |
+| A1 − A3b | kém | -0.1039 | 0.000 | 0.000 |
+| A1 − A10 | hơn | +0.0941 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.1647 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.1588 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.1627 | 0.000 | 0.000 |
+| A3 − A5 | hơn | +0.1804 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.1804 | 0.000 | 0.000 |
+| A3 − A7 | hơn | +0.1627 | 0.000 | 0.000 |
+| A3 − A9 | hơn | +0.1039 | 0.000 | 0.000 |
+| A3 − A10 | hơn | +0.2039 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.1569 | 0.000 | 0.000 |
+| A3b − A5 | hơn | +0.1745 | 0.000 | 0.000 |
+| A3b − A6 | hơn | +0.1745 | 0.000 | 0.000 |
+| A3b − A7 | hơn | +0.1569 | 0.000 | 0.000 |
+| A3b − A10 | hơn | +0.1980 | 0.000 | 0.000 |
+
+### 4.2 equal-token — các cặp có phán quyết ở ba họ phụ
+
+**mrr**
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A10 | hơn | +0.0635 | 0.000 | 0.000 |
+| A1 − A2 | hơn | +0.0714 | 0.000 | 0.000 |
+| A1 − A4 | hơn | +0.0696 | 0.000 | 0.000 |
+| A1 − A6 | hơn | +0.0645 | 0.000 | 0.000 |
+| A1 − A10 | hơn | +0.0828 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.0934 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.0759 | 0.000 | 0.000 |
+| A2 − A9 | kém | -0.0821 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.0916 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.0865 | 0.000 | 0.000 |
+| A3 − A10 | hơn | +0.1048 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.0741 | 0.000 | 0.000 |
+| A3b − A6 | hơn | +0.0690 | 0.000 | 0.000 |
+| A3b − A10 | hơn | +0.0873 | 0.000 | 0.000 |
+| A4 − A9 | kém | -0.0804 | 0.000 | 0.000 |
+| A6 − A9 | kém | -0.0752 | 0.000 | 0.000 |
+| A9 − A10 | hơn | +0.0935 | 0.000 | 0.000 |
+
+**ndcg@10**
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A10 | hơn | +0.0534 | 0.000 | 0.000 |
+| A1 − A2 | hơn | +0.0823 | 0.000 | 0.000 |
+| A1 − A4 | hơn | +0.0767 | 0.000 | 0.000 |
+| A1 − A5 | hơn | +0.0608 | 0.000 | 0.000 |
+| A1 − A6 | hơn | +0.0694 | 0.000 | 0.000 |
+| A1 − A10 | hơn | +0.0800 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.1006 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.0773 | 0.000 | 0.000 |
+| A2 − A9 | kém | -0.0769 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.0950 | 0.000 | 0.000 |
+| A3 − A5 | hơn | +0.0791 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.0877 | 0.000 | 0.000 |
+| A3 − A7 | hơn | +0.0676 | 0.000 | 0.000 |
+| A3 − A8 | hơn | +0.0641 | 0.000 | 0.000 |
+| A3 − A10 | hơn | +0.0983 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.0716 | 0.000 | 0.000 |
+| A3b − A6 | hơn | +0.0643 | 0.000 | 0.000 |
+| A3b − A10 | hơn | +0.0749 | 0.000 | 0.000 |
+| A4 − A9 | kém | -0.0713 | 0.000 | 0.000 |
+| A9 − A10 | hơn | +0.0745 | 0.000 | 0.000 |
+
+**recall@k_arm@0.5**
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A2 | hơn | +0.1431 | 0.000 | 0.000 |
+| A0 − A4 | hơn | +0.1176 | 0.000 | 0.000 |
+| A0 − A5 | hơn | +0.1490 | 0.000 | 0.000 |
+| A0 − A6 | hơn | +0.1216 | 0.000 | 0.000 |
+| A0 − A7 | hơn | +0.1039 | 0.000 | 0.000 |
+| A1 − A2 | hơn | +0.1196 | 0.000 | 0.000 |
+| A1 − A4 | hơn | +0.0941 | 0.000 | 0.000 |
+| A1 − A5 | hơn | +0.1255 | 0.000 | 0.000 |
+| A1 − A6 | hơn | +0.0980 | 0.000 | 0.000 |
+| A1 − A7 | hơn | +0.0804 | 0.000 | 0.000 |
+| A1 − A8 | kém | -0.0902 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.1510 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.1118 | 0.000 | 0.000 |
+| A2 − A8 | kém | -0.2098 | 0.000 | 0.000 |
+| A2 − A9 | kém | -0.1098 | 0.000 | 0.000 |
+| A2 − A10 | kém | -0.1039 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.1255 | 0.000 | 0.000 |
+| A3 − A5 | hơn | +0.1569 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.1294 | 0.000 | 0.000 |
+| A3 − A7 | hơn | +0.1118 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.0863 | 0.000 | 0.000 |
+| A3b − A5 | hơn | +0.1176 | 0.000 | 0.000 |
+| A3b − A6 | hơn | +0.0902 | 0.000 | 0.000 |
+| A3b − A8 | kém | -0.0980 | 0.000 | 0.000 |
+| A4 − A8 | kém | -0.1843 | 0.000 | 0.000 |
+| A4 − A9 | kém | -0.0843 | 0.000 | 0.000 |
+| A5 − A8 | kém | -0.2157 | 0.000 | 0.000 |
+| A5 − A9 | kém | -0.1157 | 0.000 | 0.000 |
+| A5 − A10 | kém | -0.1098 | 0.000 | 0.000 |
+| A6 − A8 | kém | -0.1882 | 0.000 | 0.000 |
+| A6 − A9 | kém | -0.0882 | 0.000 | 0.000 |
+| A7 − A8 | kém | -0.1706 | 0.000 | 0.000 |
+| A8 − A9 | hơn | +0.1000 | 0.000 | 0.000 |
+| A8 − A10 | hơn | +0.1059 | 0.000 | 0.000 |
+
+### 4.3 Họ `recall@5` ở equal-token — **không có** số
+
+`recall@5` ở equal-token **bị bỏ qua kèm lý do** (stdout: `A0 thiếu khoá 'recall@5', A1 …, A7 …, A8 …, A9 …, A10 …`): `eval_retrieval.py` chỉ tính `recall@k` cho `k` trong `--k` của lượt chạy, và sáu cấu hình có `k_arm ≠ 5` nên tệp của chúng không có khoá đó. Đây **không** phải cặp trong nhiễu và cũng **không** phải "bằng nhau": họ đó **chưa đo**. Muốn có số phải chạy lại sáu lượt truy hồi với `--k 5 <k_arm>` — một lượt đo mới, không làm trong ticket này (không tốn API, nhưng phải đăng ký trước). Hệ quả: ma trận equal-token có **4 họ × 66 cặp**, không phải 5.
+
+## 5. Bảng chẩn đoán biên 12 hàng
+
+Ba phép đếm của ADR-0029 §4 / ADR-0033 §4 (`cat_provision`, `missing_lead_in`, `money_kept`), đếm trên **artifact chunk** của từng cấu hình, không phải trên lượt truy hồi. Mốc so là `money_kept` của **A0 = 607/607** (ADR-0033 B6); con số **214/2.863 của ADR-0016 chỉ là tham chiếu** (mẫu số là *chunk* trong một phép mô phỏng 25 tệp HTML), không phải mốc, không được trừ hay chia với cột `money_kept`.
+
+| arm | chunk | cắt giữa provision | mất lời dẫn Khoản | `money_kept` | tỷ lệ | nguồn số |
+|---|---:|---:|---:|---:|---:|---|
+| A0 | 3.190 | 0,34 % | 0,00 % | 607/607 | 1,0000 | `artifacts/p6-window/report.json` · tính lại khớp |
+| A1 | 1.676 | 0,24 % | 0,00 % | 607/607 | 1,0000 | **tính lại** (report P6-01 không có hàng này) |
+| A2 | 1.051 | 99,43 % | 57,75 % | 603/607 | 0,9934 | `artifacts/p6-window/report.json` · tính lại khớp |
+| A3 | 1.051 | 99,43 % | 0,00 % | 607/607 | 1,0000 | `artifacts/p6-window/report.json` · tính lại khớp |
+| A3b | 1.290 | 99,69 % | 0,00 % | 607/607 | 1,0000 | `artifacts/p6-window/report.json` · tính lại khớp |
+| A4 | 943 | 99,68 % | 58,11 % | 568/607 | 0,9357 | `artifacts/p6-strategy/report.json` · tính lại khớp |
+| A5 | 1.068 | 20,79 % | 51,78 % | 547/607 | 0,9012 | `artifacts/p6-strategy/report.json` · tính lại khớp |
+| A6 | 1.156 | 99,39 % | 59,43 % | 351/607 | 0,5783 | `artifacts/p6-strategy/report.json` · tính lại khớp |
+| A7 | 1.721 | 93,26 % | 37,94 % | 368/607 | 0,6063 | `artifacts/p10-strategy/A7/report.json` · tính lại khớp |
+| A8 | 7.129 | 2,48 % | 0,00 % | 607/607 | 1,0000 | `artifacts/p10-strategy/report.json` · tính lại khớp |
+| A9 | 3.190 | 0,34 % | 0,00 % | 607/607 | 1,0000 | **tính lại**; chunk cùng bộ với A0 (xem §5.1) |
+| A10 | 3.190 | 0,34 % | 0,00 % | 607/607 | 1,0000 | **tính lại**; `chunks.jsonl` byte-identical A0 (xem §5.1) |
+
+### 5.1 Arm không có hàng chẩn đoán trong `report.json`: tính lại bằng đúng hàm đã đăng ký
+
+```bash
+uv run python scripts/chunk_diagnostics.py --artifacts docs/corpus/artifacts --arm A0
+uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p6-a1 --arm A1
+uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p10-strategy/A9 --arm A9
+uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p10-strategy/A10 --arm A10
+```
+
+`scripts/chunk_diagnostics.py` **không** cài phép đếm mới: nó nạp `scripts/build_window_artifacts.py` và gọi đúng `_diagnose_a0` / `_diagnose_windows` / `_diagnose_leaves` đã sinh ra `report.json`. Phép kiểm của công cụ: chạy lại trên **9 arm đã có hàng trong `report.json`** (A0, A2, A3, A3b, A4, A5, A6, A7, A8) ra **đúng từng số** của report — kể cả A0, tức `607/607` + `0,003448` trùng số đã công bố ở P6-02.
+
+- **A1**: `cat_provision` = 0,002387 (4/1.676 chunk `part="split"`), `missing_lead_in` = 0, `money_kept` 607/607. Lượt dựng A1 (`P6-03`) chỉ báo thống kê token, không có ba chẩn đoán biên; `P6-04` ghi nợ đúng hai cột đầu của A1 — nay đã có số.
+- **A9**: `chunks.jsonl` có **cùng** 3.190 `chunk_id` theo cùng thứ tự, cùng `provision_id`, cùng `part` với A0; chỉ `text` khác (bồi cảnh đứng trước, text A0 nằm trong text A9 ở **3.190/3.190** chunk). Vì ba phép đếm chỉ đọc ranh giới + sự có mặt của text, A9 thừa hưởng đúng số của A0 — và số tính lại trên `chunks.jsonl` của A9 ra đúng như vậy.
+- **A10**: `sha256(artifacts/p10-strategy/A10/chunks.jsonl)` = `612e86a1…bab4a06` = `sha256(docs/corpus/artifacts/chunks.jsonl)`, tức **đúng bộ chunk A0** (A10 chỉ đổi cách tạo vector, ADR-0033 B8). Ba phép đếm vì vậy bằng A0 từng số.
+- **A8** báo thêm Parent-Child Coverage: `parent_coverage` = 1,0, `root_coverage` = 1,0, 3.600 parent, lá/parent trung vị 1 / p90 4 / max 19 (`artifacts/p10-strategy/report.json`).
+- **A7** báo thêm ngưỡng đã dùng: Q90 = 0,892296 trên 9.795 câu; 35 câu phải chia đôi thành 76 mảnh, 25/41 ranh giới chia đôi rơi **giữa từ** (0,6098 — hệ quả đã đăng ký của `_halve`, ADR-0033 B4).
+
+## 6. Ghi chú tái dùng số (ADR-0033 B12) và những câu bắt buộc đọc kèm
+
+- **A0–A6 lấy lại từ lượt đã chạy**, không chạy lại: `artifacts/p6-rq4/{a0,a1,a2,a3,a3b}-{n10,eq}.json` (P6-04/P6-05) và `artifacts/p6-strategy/{A4,A5,A6}-{n10,eq}.json` (B12). Chỉ bốn cấu hình mới (A7, A8, A9, A10) có tệp riêng trong `artifacts/p10-strategy/`. Ticket này **không** chạy lại lượt đo nào và không tốn API: 12/12 cấu hình × 2 ngân sách đã có tệp trước khi chạy ma trận.
+- **A8 không có ngân sách `N = 10` chunk** (ADR-0033 B2: xếp hạng theo parent, không cùng đơn vị) ⇒ họ 55 cặp, không phải 66. Đừng so hàng A8 của bảng 1.2 với 11 hàng còn lại.
+- **Δ của A8 trộn hai hiệu ứng** (ranh giới cắt + đơn vị xếp hạng, ADR-0033 B3) — mọi câu về A8 phải nêu.
+- **Cặp trong nhiễu**: nhãn `không tách được ở n = 255`, **không** được viết thành "A bằng B". Số cặp trong nhiễu theo họ ở bảng §4 (37/55 và 40/55 ở `N = 10`; 33/66 … 49/66 ở equal-token) — hiệu chỉnh bội 55–66 phép so là mạnh, nên đây là kết quả, không phải lỗi (ADR-0033 §Considered Options).
+- **Đối chiếu với số đã công bố**: trung bình `recall@10` của A0 0,4667 · A2 0,4608 · A4 0,4608 · A5 0,4431 · A6 0,4431 trùng bảng B12 của ADR-0033; cặp A0 − A1 ra đúng Δ −0,0549 [−0,0922, −0,0216] như bảng chạy thật ở ticket `01` (cùng seed ⇒ cùng số).
+- **A10 là kết quả âm so mốc A0** và cách đọc phải đúng: trung bình `recall@10` của A10 0,4275 so A0 0,4667, nhưng **cặp A0 − A10 nằm trong nhiễu** (Δ +0,0392, CI thô [+0,0059, +0,0725], p thô 0,022 ⇒ p Holm **0,572**) nên chỉ được ghi `không tách được ở n = 255` — đây là ví dụ rõ nhất của việc hiệu chỉnh bội 55 phép so. Ở `mrr` thì A0 **hơn** A10 có ý nghĩa (Δ +0,0648, p Holm 0,000). Báo cáo nguyên, không diễn giải lại (ADR-0019).
+
+## 7. Chưa làm / còn nợ
+
+- Họ `recall@5` ở equal-token: **chưa đo** (§4.3) — cần một lượt truy hồi mới với `--k 5 <k_arm>`.
+- Ma trận A8 ở ngân sách "10 parent" (`artifacts/p10-strategy/A8-parent10.json`): nằm ngoài hai ngân sách đăng ký của họ Holm, chưa vào ma trận này.
+- Độ trễ / tiền của từng cấu hình (cột của bảng quyết định `08b`) không thuộc ticket này.
+
