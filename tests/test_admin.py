@@ -80,6 +80,12 @@ def _client(app) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=ASGITransport(app=app), base_url="https://test")
 
 
+async def _admin_login(client: httpx.AsyncClient, email: str) -> None:
+    """Đăng nhập phiên quản trị (vé p9/01); cookie chat không mở quyền quản trị."""
+    r = await client.post("/api/admin/session", json=_creds(email), headers=CSRF)
+    assert r.status_code == 200, r.text
+
+
 def _admin(conn, email: str) -> None:
     db_app.upsert_admin(conn, email, auth.hash_password(PASSWORD))
 
@@ -96,11 +102,19 @@ def test_khong_phai_admin_bi_chan_o_moi_endpoint(conn, retriever):
                 r = await guest.request(method, path, json=body)
                 assert r.status_code == 401, path
             await user.post("/api/auth/login", json=_creds(user_email))
+            # Cookie chat — của tài khoản thường lẫn của admin — không mở quyền
+            # quản trị (vé p9/01 bỏ fallback `tlc_session`).
             for method, path, body in ADMIN_ROUTES:
                 r = await user.request(method, path, json=body)
-                assert r.status_code == 403, path
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+                assert r.status_code == 401, path
+            await _admin_login(admin, admin_email)
+            accounts = (await admin.get("/api/admin/accounts")).json()
+            admin_id = next(a["id"] for a in accounts if a["email"] == admin_email)
             assert (await admin.get("/api/admin/accounts")).status_code == 200
+            # Bị thu quyền giữa phiên: còn cookie quản trị nhưng không còn quyền ⇒ 403.
+            db_app.set_admin(conn, admin_id, False)
+            revoked = await admin.get("/api/admin/accounts")
+            assert revoked.status_code == 403, revoked.text
 
     asyncio.run(_go())
 
@@ -112,7 +126,7 @@ def test_khoa_va_mat_khau_tam_co_hieu_luc_ngay(conn, retriever):
 
     async def _go():
         async with _client(app) as admin, _client(app) as user:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             await user.post("/api/auth/register", json=_creds(user_email))
             accounts = (await admin.get("/api/admin/accounts")).json()
             ids = {a["email"]: a["id"] for a in accounts}
@@ -161,7 +175,7 @@ def test_loc_trace_theo_trang_thai_va_chi_tiet_jsonb(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             rows = (
                 await admin.get(
                     "/api/admin/traces", params={"status": "refusal", "limit": 100}
@@ -193,7 +207,7 @@ def test_feedback_va_chi_phi_theo_ngay(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             feedback = (
                 await admin.get("/api/admin/feedback", params={"limit": 100})
             ).json()
@@ -222,7 +236,7 @@ def test_cap_va_thu_quyen_admin(conn, retriever):
 
     async def _go():
         async with _client(app) as admin, _client(app) as user:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             await user.post("/api/auth/register", json=_creds(user_email))
             accounts = (await admin.get("/api/admin/accounts")).json()
             ids = {a["email"]: a["id"] for a in accounts}
@@ -230,13 +244,21 @@ def test_cap_va_thu_quyen_admin(conn, retriever):
             my_flag = f"/api/admin/accounts/{admin_id}/admin"
             grant_url = f"/api/admin/accounts/{user_id}/admin"
 
-            assert (await user.get("/api/admin/accounts")).status_code == 403
+            # Chưa có quyền: phiên quản trị bị từ chối (cookie chat không tính).
+            denied = await user.post(
+                "/api/admin/session", json=_creds(user_email), headers=CSRF
+            )
+            assert denied.status_code == 403
+            assert (await user.get("/api/admin/accounts")).status_code == 401
+
             grant = await admin.post(grant_url, json={"is_admin": True}, headers=CSRF)
             assert grant.status_code == 200 and grant.json()["is_admin"] is True
+            await _admin_login(user, user_email)
             assert (await user.get("/api/admin/accounts")).status_code == 200
 
             revoke = await admin.post(grant_url, json={"is_admin": False}, headers=CSRF)
             assert revoke.status_code == 200 and revoke.json()["is_admin"] is False
+            # Còn cookie quản trị nhưng đã bị thu quyền ⇒ 403.
             assert (await user.get("/api/admin/accounts")).status_code == 403
 
             # Chỉ còn một admin và đó là chính mình: chặn vì "admin cuối cùng".
@@ -290,7 +312,7 @@ def test_xoa_tai_khoan_mot_transaction(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             accounts = (await admin.get("/api/admin/accounts")).json()
             admin_id = next(a["id"] for a in accounts if a["email"] == admin_email)
 
@@ -366,7 +388,7 @@ def test_usage_30_ngay_theo_tai_khoan(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             rows = (await admin.get("/api/admin/usage")).json()
             by_id = {r["account_id"]: r for r in rows}
 
@@ -393,7 +415,7 @@ def test_moi_lenh_ghi_cua_admin_doi_header_csrf(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             base = f"/api/admin/accounts/{user_id}"
 
             blocked = await admin.post(f"{base}/lock", json={"locked": True})

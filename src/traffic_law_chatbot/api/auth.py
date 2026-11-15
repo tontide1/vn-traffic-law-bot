@@ -26,17 +26,33 @@ from traffic_law_chatbot.api.schemas import Credentials, PasswordChange
 from traffic_law_chatbot.db import app as db_app
 
 __all__ = [
+    "ADMIN_COOKIE_NAME",
+    "ADMIN_LOGIN_LIMIT",
+    "ADMIN_SESSION_SECONDS",
     "COOKIE_NAME",
+    "admin_account",
+    "authenticate",
+    "clear_admin_session",
     "current_account",
     "hash_password",
+    "public_account",
     "register_limit",
     "reset_rate_limits",
     "router",
+    "set_admin_session",
+    "throttle_admin_login",
     "verify_password",
 ]
 
 COOKIE_NAME = "tlc_session"
 SESSION_SECONDS = 7 * 86_400
+
+# Phiên quản trị độc lập (vé p9/01): cookie riêng, chỉ gửi tới `/api/admin`, 8 giờ.
+# Chat 7 ngày nên không được dùng chung — nhận cookie chat ở đường quản trị là vô hiệu
+# hoá bảo đảm 8 giờ.
+ADMIN_COOKIE_NAME = "tlc_admin"
+ADMIN_SESSION_SECONDS = 8 * 3600
+ADMIN_COOKIE_PATH = "/api/admin"
 # ~32 MB/lần băm; maxmem phải lớn hơn mặc định 32 MB của OpenSSL.
 _N, _R, _P = 2**15, 8, 1
 _MAXMEM = 64 * 1024 * 1024
@@ -49,6 +65,10 @@ REGISTER_LIMIT = 20  # tài khoản/giờ/IP
 REGISTER_WINDOW_SECONDS = 3600.0
 LOGIN_LIMIT = 10  # lượt/phút/IP
 LOGIN_WINDOW_SECONDS = 60.0
+# Bucket riêng cho đăng nhập quản trị (vé p9/01): dùng chung bucket chat thì dò mật khẩu
+# ở `/api/admin/session` cũng mở khoá luôn đăng nhập của người hỏi luật.
+ADMIN_LOGIN_LIMIT = 10  # lượt/phút/IP
+ADMIN_LOGIN_WINDOW_SECONDS = 60.0
 
 # Một bộ đếm cho cả tiến trình, như `GuestRateLimiter` của guest (uvicorn 1 worker,
 # xem compose). Đồng hồ tách ra để kiểm thử tua thời gian thay vì `sleep`.
@@ -118,6 +138,17 @@ def _throttle_login(request: Request) -> None:
     )
 
 
+def throttle_admin_login(request: Request) -> None:
+    """Bucket `admin_login`, tách khỏi bucket đăng nhập chat (ADR-0008, vé p9/01)."""
+    _throttle(
+        "admin_login",
+        request,
+        ADMIN_LOGIN_LIMIT,
+        ADMIN_LOGIN_WINDOW_SECONDS,
+        "Quá nhiều lần đăng nhập quản trị từ địa chỉ này, vui lòng thử lại sau 1 phút",
+    )
+
+
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
     digest = hashlib.scrypt(
@@ -158,10 +189,8 @@ def _db(request: Request) -> Any:
     return conn
 
 
-def current_account(request: Request) -> dict | None:
-    """Tài khoản của cookie phiên; `None` = guest (thiếu/sai/hết hạn cookie, hoặc
-    tài khoản bị khoá)."""
-    token = request.cookies.get(COOKIE_NAME)
+def _account_of_cookie(request: Request, cookie_name: str) -> dict | None:
+    token = request.cookies.get(cookie_name)
     conn = request.app.state.db_conn
     if not token or conn is None:
         return None
@@ -180,6 +209,34 @@ def current_account(request: Request) -> dict | None:
     return account
 
 
+def current_account(request: Request) -> dict | None:
+    """Tài khoản của cookie phiên chat; `None` = guest (thiếu/sai/hết hạn cookie, hoặc
+    tài khoản bị khoá)."""
+    return _account_of_cookie(request, COOKIE_NAME)
+
+
+def admin_account(request: Request) -> dict | None:
+    """Tài khoản của cookie **quản trị**; `None` nếu thiếu cookie quản trị.
+
+    Không bao giờ đọc `COOKIE_NAME`: cookie chat sống 7 ngày nên nhận nó ở đường quản
+    trị là vô hiệu hoá bảo đảm phiên quản trị 8 giờ (vé p9/01).
+    """
+    return _account_of_cookie(request, ADMIN_COOKIE_NAME)
+
+
+def authenticate(request: Request, email: str, password: str) -> dict | None:
+    """Tài khoản khớp email + mật khẩu; `None` khi sai một trong hai.
+
+    Email không tồn tại vẫn tốn một lần băm, để thời gian phản hồi không lộ email nào
+    có tài khoản. Dùng chung cho đăng nhập chat và đăng nhập quản trị.
+    """
+    account = db_app.account_by_email(_db(request), email)
+    stored = account["password_hash"] if account else _DUMMY_HASH
+    if not verify_password(password, stored):
+        return None
+    return account
+
+
 def _require_account(request: Request) -> dict:
     account = current_account(request)
     if account is None:
@@ -189,20 +246,57 @@ def _require_account(request: Request) -> dict:
     return account
 
 
-def _public(account: dict) -> dict:
+def public_account(account: dict) -> dict:
     return {"email": account["email"], "is_admin": account["is_admin"]}
 
 
-def _set_session(request: Request, response: Response, account_id: int) -> None:
-    token = jwt.encode(
-        {"sub": str(account_id), "exp": int(time.time()) + SESSION_SECONDS},
+def _sign_session(request: Request, account_id: int, seconds: int) -> str:
+    return jwt.encode(
+        {"sub": str(account_id), "exp": int(time.time()) + seconds},
         request.app.state.jwt_secret,
         algorithm="HS256",
     )
+
+
+def _set_cookie(
+    response: Response, name: str, token: str, *, max_age: int, path: str
+) -> None:
     response.set_cookie(
-        COOKIE_NAME,
+        name,
         token,
+        max_age=max_age,
+        path=path,
+        httponly=True,
+        secure=config.cookie_secure(),
+        samesite="lax",
+    )
+
+
+def _set_session(request: Request, response: Response, account_id: int) -> None:
+    _set_cookie(
+        response,
+        COOKIE_NAME,
+        _sign_session(request, account_id, SESSION_SECONDS),
         max_age=SESSION_SECONDS,
+        path="/",
+    )
+
+
+def set_admin_session(request: Request, response: Response, account_id: int) -> None:
+    """Cookie quản trị: `path=/api/admin`, `Max-Age` 8 giờ khớp `exp` của JWT."""
+    _set_cookie(
+        response,
+        ADMIN_COOKIE_NAME,
+        _sign_session(request, account_id, ADMIN_SESSION_SECONDS),
+        max_age=ADMIN_SESSION_SECONDS,
+        path=ADMIN_COOKIE_PATH,
+    )
+
+
+def clear_admin_session(response: Response) -> None:
+    response.delete_cookie(
+        ADMIN_COOKIE_NAME,
+        path=ADMIN_COOKIE_PATH,
         httponly=True,
         secure=config.cookie_secure(),
         samesite="lax",
@@ -233,9 +327,8 @@ def register(body: Credentials, request: Request, response: Response) -> dict:
 @router.post("/auth/login")
 def login(body: Credentials, request: Request, response: Response) -> dict:
     _throttle_login(request)
-    account = db_app.account_by_email(_db(request), body.email)
-    stored = account["password_hash"] if account else _DUMMY_HASH
-    if not verify_password(body.password, stored) or account is None:
+    account = authenticate(request, body.email, body.password)
+    if account is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email hoặc mật khẩu không đúng",
@@ -245,7 +338,7 @@ def login(body: Credentials, request: Request, response: Response) -> dict:
             status_code=status.HTTP_403_FORBIDDEN, detail="Tài khoản đã bị khoá"
         )
     _set_session(request, response, account["id"])
-    return _public(account)
+    return public_account(account)
 
 
 @router.post("/auth/logout")
@@ -258,7 +351,7 @@ def logout(response: Response) -> dict:
 
 @router.get("/auth/me")
 def me(request: Request) -> dict:
-    return _public(_require_account(request))
+    return public_account(_require_account(request))
 
 
 @router.post("/auth/password")

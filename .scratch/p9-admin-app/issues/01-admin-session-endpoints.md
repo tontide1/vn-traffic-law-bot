@@ -1,6 +1,6 @@
 # 01: Phiên quản trị độc lập (`POST`/`GET`/`DELETE /api/admin/session`)
 
-**Status:** ready-for-agent
+**Status:** done (16/11/2026)
 **Blocked by:** None - can start immediately
 **Chạy trên:** không cần máy mạnh.
 
@@ -17,15 +17,36 @@ quản trị; **bỏ nhánh fallback** sang phiên chat. Cookie chat của một
 
 **Tiêu chí:**
 
-- [ ] `POST` đúng mật khẩu admin ⇒ 200, `Set-Cookie` có `Path=/api/admin`, `HttpOnly`, `Secure`, `Max-Age=28800`; body có email + cờ admin.
-- [ ] `POST` sai mật khẩu ⇒ 401; tài khoản thường đúng mật khẩu ⇒ 403; hai ca không tiết lộ tài khoản có tồn tại.
-- [ ] `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 401/403 (đi qua `require_csrf`).
-- [ ] `GET /api/admin/session` có cookie quản trị ⇒ 200; không cookie ⇒ 401; cookie chat thường ⇒ 401.
-- [ ] **`GET /api/admin/accounts` với cookie chat của một admin ⇒ 401** (chứng minh fallback đã bị bỏ).
-- [ ] `DELETE` xoá cookie; request kế tiếp với cookie cũ ⇒ 401.
-- [ ] Sau khi có cookie quản trị, `GET /api/auth/me` ⇒ 401 (cookie không đi ra ngoài `/api/admin`).
-- [ ] Bucket `admin_login` 10 lượt/phút/IP: lượt thứ 11 ⇒ 429, không ảnh hưởng bucket đăng nhập chat.
-- [ ] `tests/test_admin.py` chuyển sang đăng nhập bằng `POST /api/admin/session` (8 test `pg` hiện đăng nhập qua `/api/auth/login`); toàn bộ test `pg` xanh.
-- [ ] Test mới ở seam HTTP bằng `httpx.AsyncClient` + `ASGITransport`, marker `pg` như `tests/test_admin.py`.
+- [x] `POST` đúng mật khẩu admin ⇒ 200, `Set-Cookie` có `Path=/api/admin`, `HttpOnly`, `Secure`, `Max-Age=28800`; body có email + cờ admin.
+- [x] `POST` sai mật khẩu ⇒ 401; tài khoản thường đúng mật khẩu ⇒ 403; hai ca không tiết lộ tài khoản có tồn tại.
+- [x] `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 401/403 (đi qua `require_csrf`).
+- [x] `GET /api/admin/session` có cookie quản trị ⇒ 200; không cookie ⇒ 401; cookie chat thường ⇒ 401.
+- [x] **`GET /api/admin/accounts` với cookie chat của một admin ⇒ 401** (chứng minh fallback đã bị bỏ).
+- [x] `DELETE` xoá cookie; request kế tiếp với cookie cũ ⇒ 401.
+- [x] Sau khi có cookie quản trị, `GET /api/auth/me` ⇒ 401 (cookie không đi ra ngoài `/api/admin`).
+- [x] Bucket `admin_login` 10 lượt/phút/IP: lượt thứ 11 ⇒ 429, không ảnh hưởng bucket đăng nhập chat.
+- [x] `tests/test_admin.py` chuyển sang đăng nhập bằng `POST /api/admin/session` (8 test `pg` hiện đăng nhập qua `/api/auth/login`); toàn bộ test `pg` xanh.
+- [x] Test mới ở seam HTTP bằng `httpx.AsyncClient` + `ASGITransport`, marker `pg` như `tests/test_admin.py`.
 
 ## Comments
+
+## Comments
+
+16/11/2026 — xong ở nhánh `t/p9-01`.
+
+- Ba endpoint ở `src/traffic_law_chatbot/api/admin_session.py`, router chỉ mang `require_csrf` (không có `require_admin`), include
+  trước `admin.router`. Cookie `tlc_admin`, `Path=/api/admin`, `Max-Age=28800`, JWT `exp` 8 giờ; ký/đọc phiên dùng lại
+  `auth._sign_session` / `auth._account_of_cookie` (không chép logic JWT).
+- Fallback đã bỏ: `require_admin` đọc `auth.admin_account` (chỉ cookie quản trị). Hệ quả hợp đồng: cookie chat ⇒ **401** (trước là 403);
+  403 chỉ còn khi có cookie quản trị nhưng tài khoản đã bị thu quyền giữa phiên.
+- Bucket `admin_login` 10/phút/IP tách khỏi bucket `login`; thông điệp 429 nói rõ "đăng nhập quản trị".
+- `tests/test_admin.py`: 8 test `pg` đăng nhập qua `POST /api/admin/session` (helper `_admin_login`); hai test đổi kỳ vọng
+  401/403 theo hành vi mới (`test_khong_phai_admin_bi_chan_o_moi_endpoint`, `test_cap_va_thu_quyen_admin`).
+- `tests/test_settings.py`: helper `_login` cũng chuyển sang phiên quản trị (3 test `pg` đang gọi `/api/admin/settings/*` bằng cookie chat).
+- Test mới `tests/test_admin_session.py` (6 test, marker `pg`): cookie 8 giờ/path, 401/403 + không lộ tài khoản, CSRF cho `POST`/`DELETE`,
+  cookie chat không mở đường quản trị, `DELETE` xoá cookie + cách ly path (kiểm cả header `Cookie` gửi tới `/api/auth/me`),
+  bucket `admin_login` riêng.
+- Đã kiểm mutation: trả fallback `current_account` vào `require_admin` / đổi `ADMIN_COOKIE_PATH` thành `/` / dùng chung bucket `login` /
+  bỏ `throttle_admin_login` — mỗi ca làm test đỏ (12, 2, 1, 1 test).
+- Không đụng `frontend/`: app quản trị ở vé 02 là nơi gọi ba endpoint này.
+

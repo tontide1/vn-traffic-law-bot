@@ -122,10 +122,13 @@ def _admin(conn, email: str) -> int:
 
 
 async def _login(client, email: str) -> None:
+    """Đăng nhập phiên quản trị (vé p9/01): cookie chat không mở `/api/admin`."""
     r = await client.post(
-        "/api/auth/login", json={"email": email, "password": PASSWORD}
+        "/api/admin/session",
+        json={"email": email, "password": PASSWORD},
+        headers={"X-Requested-With": "XMLHttpRequest"},
     )
-    assert r.status_code == 200
+    assert r.status_code == 200, r.text
 
 
 async def _chat(client, question: str = QUESTION) -> str:
