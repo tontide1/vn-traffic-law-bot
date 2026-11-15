@@ -171,3 +171,34 @@ def test_a3b_khong_qua_512_tren_artifact_that(real):
         for pid, _start, _end in chunk["provision_spans"]:
             assert pid.split(":", 1)[0].startswith(chunk["doc_id"])
             assert kind_of[pid] in ("article", "clause", "item")
+
+
+def test_a5_a6_theo_dung_luat_cat_da_dang_ky():
+    """A6 dùng đúng luật câu của `chunker.sentence_pieces`; A5 tách ở chỗ xuống dòng.
+
+    Addendum 16/11/2026 (B4): `1.000.000` không bị cắt vì luật câu đòi `\\s+` sau
+    `[.;:]`; A5 thử `"\\n\\n"`/`"\\n"` trước `". "`; mảnh nào cũng ≤ 512 token.
+    """
+    from traffic_law_chatbot.corpus.chunker import sentence_pieces
+    from traffic_law_chatbot.corpus.embed_tokenizer import count_tokens
+
+    sentences = (
+        "Mức phạt là 1.000.000 đồng. Người điều khiển xe máy bị phạt tiền. "
+        "Số hiệu 168/2024/NĐ-CP có hiệu lực từ 01/01/2025."
+    )
+    spans = WINDOWS._sentence_spans(sentences, WINDOWS.WINDOW_TOKENS)
+    pieces = [sentences[start:end] for start, end in spans]
+    assert "".join(pieces) == sentences
+    assert any("1.000.000" in piece for piece in pieces)
+    assert all(count_tokens(piece) <= WINDOWS.WINDOW_TOKENS for piece in pieces)
+    assert [piece.strip() for piece in pieces] == sentence_pieces(sentences)
+
+    multiline = (
+        "Điều 1. Phạm vi\n1. Thông tư này quy định về kiểm tra.\n2. Đối tượng áp dụng."
+    )
+    recursive = WINDOWS._recursive_spans(multiline, WINDOWS.WINDOW_TOKENS)
+    assert "".join(multiline[start:end] for start, end in recursive) == multiline
+    assert all(
+        count_tokens(multiline[start:end]) <= WINDOWS.WINDOW_TOKENS
+        for start, end in recursive
+    )

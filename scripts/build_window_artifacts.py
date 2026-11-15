@@ -47,6 +47,8 @@ from traffic_law_chatbot.answer.citation_check import LegalNumber, extract_legal
 from traffic_law_chatbot.corpus import build
 from traffic_law_chatbot.corpus.chunker import (
     _NODE_KINDS,
+    _SENTENCE_BOUNDARY,
+    _SENTENCE_OPENERS,
     chunk_stats,
 )
 from traffic_law_chatbot.corpus.embed_tokenizer import count_tokens, load_tokenizer
@@ -106,18 +108,32 @@ class WindowBuildError(ValueError):
 
 @dataclass(frozen=True)
 class Arm:
-    """Một arm cửa sổ trượt; `header_in_budget` là biến thể A3b."""
+    """Một arm cắt chunk; `header_in_budget` là biến thể A3b.
+
+    `strategy` chọn cách sinh ranh giới cắt (ADR-0033): `window` (A2/A3/A3b, cửa sổ
+    trượt có chồng), `fixed` (A4, cửa sổ không chồng), `recursive` (A5, tách đệ quy
+    theo dấu phân cách) và `sentence` (A6, gom câu theo `chunker.sentence_pieces`).
+    Ba chiến lược mới dùng chung `_chunk_record` nên vẫn mang bản đồ phủ và trạng
+    thái hiệu lực như arm cửa sổ.
+    """
 
     name: str
     header: bool
     header_in_budget: bool
+    strategy: str = "window"
 
 
 ARMS = {
     "A2": Arm("A2", header=False, header_in_budget=False),
     "A3": Arm("A3", header=True, header_in_budget=False),
     "A3b": Arm("A3b", header=True, header_in_budget=True),
+    "A4": Arm("A4", header=False, header_in_budget=False, strategy="fixed"),
+    "A5": Arm("A5", header=False, header_in_budget=False, strategy="recursive"),
+    "A6": Arm("A6", header=False, header_in_budget=False, strategy="sentence"),
 }
+
+# Thứ tự thử tách của A5 (recursive character splitting), từ thô tới mịn.
+SEPARATORS = ("\n\n", "\n", ". ", "; ", ", ", " ")
 
 
 @dataclass(frozen=True)
@@ -580,11 +596,178 @@ def _cut_stream(
     return chunks
 
 
+def _count_cached(
+    text: str, start: int, end: int, cache: dict[tuple[int, int], int]
+) -> int:
+    key = (start, end)
+    if key not in cache:
+        cache[key] = count_tokens(text[start:end])
+    return cache[key]
+
+
+def _halve(
+    text: str,
+    start: int,
+    end: int,
+    budget: int,
+    cache: dict[tuple[int, int], int],
+    out: list[tuple[int, int]],
+) -> None:
+    """Chia đôi theo ký tự cho tới khi vừa trần (đường dự phòng cuối của A5/A6)."""
+    if _count_cached(text, start, end, cache) <= budget or end - start <= 1:
+        out.append((start, end))
+        return
+    mid = (start + end) // 2
+    _halve(text, start, mid, budget, cache, out)
+    _halve(text, mid, end, budget, cache, out)
+
+
+def _recursive_spans(body: str, budget: int) -> list[tuple[int, int]]:
+    """Ranh giới cắt của A5: tách đệ quy theo `SEPARATORS`, hết dấu thì chia đôi."""
+    cache: dict[tuple[int, int], int] = {}
+    pieces: list[tuple[int, int]] = []
+
+    def split(start: int, end: int, depth: int) -> None:
+        if _count_cached(body, start, end, cache) <= budget:
+            pieces.append((start, end))
+            return
+        if depth >= len(SEPARATORS):
+            _halve(body, start, end, budget, cache, pieces)
+            return
+        separator = SEPARATORS[depth]
+        cuts: list[tuple[int, int]] = []
+        cursor = start
+        while True:
+            index = body.find(separator, cursor, end)
+            if index < 0:
+                break
+            cuts.append((cursor, index + len(separator)))
+            cursor = index + len(separator)
+        if not cuts:
+            split(start, end, depth + 1)
+            return
+        if cursor < end:
+            cuts.append((cursor, end))
+        for piece_start, piece_end in cuts:
+            split(piece_start, piece_end, depth + 1)
+
+    split(0, len(body), 0)
+    return pieces
+
+
+def _sentence_spans(body: str, budget: int) -> list[tuple[int, int]]:
+    """Ranh giới cắt của A6 — cùng luật câu với `chunker.sentence_pieces`."""
+    cache: dict[tuple[int, int], int] = {}
+    sentences: list[tuple[int, int]] = []
+    start = 0
+    for match in _SENTENCE_BOUNDARY.finditer(body):
+        end = match.end()
+        following = body[end : end + 1]
+        if following and (
+            following.isupper()
+            or following.isdigit()
+            or following in _SENTENCE_OPENERS
+        ):
+            sentences.append((start, end))
+            start = end
+    if start < len(body):
+        sentences.append((start, len(body)))
+    spans: list[tuple[int, int]] = []
+    for start, end in sentences:
+        if _count_cached(body, start, end, cache) <= budget:
+            spans.append((start, end))
+        else:
+            _halve(body, start, end, budget, cache, spans)
+    return spans
+
+
+def _pack(
+    body: str, spans: list[tuple[int, int]], budget: int
+) -> list[tuple[int, int]]:
+    """Gom các mảnh liền kề tới `budget` token, không vượt trần."""
+    cache: dict[tuple[int, int], int] = {}
+    packed: list[tuple[int, int]] = []
+    current: tuple[int, int] | None = None
+    total = 0
+    for start, end in spans:
+        tokens = _count_cached(body, start, end, cache)
+        if current is not None and total + tokens <= budget:
+            current = (current[0], end)
+            total += tokens
+            continue
+        if current is not None:
+            packed.append(current)
+        current = (start, end)
+        total = tokens
+    if current is not None:
+        packed.append(current)
+    return packed
+
+
+def _strategy_spans(stream: DocStream, arm: Arm) -> list[tuple[int, int]]:
+    """Cặp offset ký tự của từng chunk theo chiến lược của arm (ADR-0033)."""
+    offsets = stream.tokens.offsets
+    total = len(offsets)
+    if total == 0:
+        return []
+    if arm.strategy == "fixed":
+        spans: list[tuple[int, int]] = []
+        for start_token in range(0, total, WINDOW_TOKENS):
+            last = min(start_token + WINDOW_TOKENS, total)
+            spans.append((offsets[start_token][0], offsets[last - 1][1]))
+        return spans
+    if arm.strategy == "recursive":
+        return _pack(
+            stream.text, _recursive_spans(stream.text, WINDOW_TOKENS), WINDOW_TOKENS
+        )
+    if arm.strategy == "sentence":
+        return _pack(
+            stream.text, _sentence_spans(stream.text, WINDOW_TOKENS), WINDOW_TOKENS
+        )
+    raise WindowBuildError(f"{arm.name}: chiến lược cắt {arm.strategy!r} chưa hỗ trợ")
+
+
+def _cut_by_spans(
+    stream: DocStream,
+    arm: Arm,
+    prepared: PreparedCorpus,
+) -> list[dict]:
+    """Cắt theo ranh giới của chiến lược, tái dùng `_chunk_record` của arm cửa sổ."""
+    chunks: list[dict] = []
+    for start, end in _strategy_spans(stream, arm):
+        pid = _first_owner(stream, start)
+        if pid is None:
+            raise WindowBuildError(
+                f"{stream.doc_id}:w{start}-{end}: không rõ provision chủ"
+            )
+        owner_row = prepared.rows_by_id[pid]
+        header = (
+            _header(stream, owner_row, prepared.rows_by_id, prepared.lead_ins)
+            if arm.header
+            else ""
+        )
+        chunks.append(
+            _chunk_record(
+                stream,
+                arm,
+                start,
+                end,
+                header,
+                pid,
+                owner_row,
+                prepared.rows_by_id,
+                prepared.status,
+            )
+        )
+    return chunks
+
+
 def build_arm(prepared: PreparedCorpus, arm: Arm) -> list[dict]:
     """Dựng toàn bộ chunk của một arm từ các stream đã chuẩn bị."""
     chunks: list[dict] = []
+    cut = _cut_stream if arm.strategy == "window" else _cut_by_spans
     for doc_id in sorted(prepared.streams):
-        chunks.extend(_cut_stream(prepared.streams[doc_id], arm, prepared))
+        chunks.extend(cut(prepared.streams[doc_id], arm, prepared))
     if not chunks:
         raise WindowBuildError(f"{arm.name}: không dựng được chunk nào")
     empty = [chunk["chunk_id"] for chunk in chunks if not chunk["provision_spans"]]
@@ -788,6 +971,7 @@ def _arm_report(arm: Arm, chunks: list[dict], diagnostics: dict) -> dict:
     stats = chunk_stats(chunks)
     return {
         "arm": arm.name,
+        "strategy": arm.strategy,
         "header": arm.header,
         "header_in_budget": arm.header_in_budget,
         "chunks": len(chunks),
