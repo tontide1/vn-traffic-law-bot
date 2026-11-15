@@ -17,7 +17,14 @@ const errorText = (e: unknown) => {
   return "Không kết nối được máy chủ, hãy thử lại.";
 };
 
-export function LoginScreen({ onDone }: { onDone: (s: AdminSession) => void }) {
+/** `notice`: lý do đã có sẵn trước khi người dùng gõ gì (vd. bị thu quyền giữa phiên). */
+export function LoginScreen({
+  onDone,
+  notice,
+}: {
+  onDone: (s: AdminSession) => void;
+  notice?: string | null;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +55,7 @@ export function LoginScreen({ onDone }: { onDone: (s: AdminSession) => void }) {
         </div>
         <form onSubmit={submit} aria-label="Đăng nhập quản trị" className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-3">
           <h1 className="text-[19px] font-extrabold text-ink">Đăng nhập quản trị</h1>
+          {notice && <p role="alert" className="text-[13px] text-[#B42318]">{notice}</p>}
           <p className="text-[13px] text-ink-soft">Phiên quản trị sống 8 giờ và tách khỏi phiên chat trong cùng trình duyệt.</p>
           <label className={label}>Email
             <input className={input} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />

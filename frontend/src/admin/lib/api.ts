@@ -40,5 +40,8 @@ export async function call<T>(method: string, url: string, body?: unknown): Prom
     if (res.status === 401) onExpired?.();
     throw new ApiError(res.status, detail);
   }
+  // 200 mà body rỗng/không parse được là lỗi máy chủ: trả `null` dưới kiểu `T` thì chỗ dùng
+  // (`session.email`) nổ ở xa nguồn lỗi. 204 không có body nên không phải lỗi.
+  if (payload === null && res.status !== 204) throw new ApiError(res.status, "");
   return payload as T;
 }

@@ -57,6 +57,8 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     });
     render(<AdminApp />);
     await loginHeading();
+    // 401 ở lần đọc phiên đầu = chưa đăng nhập, không phải lý do để báo lỗi.
+    expect(screen.queryByRole("alert")).toBeNull();
     fillAndSubmit();
 
     await nav();
@@ -92,6 +94,17 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("không có quyền quản trị");
     expect(screen.getByRole("heading", { name: "Đăng nhập quản trị" })).toBeTruthy();
+  });
+
+  it("403 ở lần đọc phiên đầu (bị thu quyền giữa phiên) ⇒ màn đăng nhập kèm lý do", async () => {
+    stub((method, url) =>
+      url === "/api/admin/session" && method === "GET" ? reply(403, { detail: "Chỉ admin được truy cập" }) : reply(401),
+    );
+    render(<AdminApp />);
+    await loginHeading();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("không có quyền quản trị");
+    expect(screen.queryByRole("navigation", { name: "Mục quản trị" })).toBeNull();
   });
 
   it("đăng xuất gọi DELETE kèm X-Requested-With rồi về màn đăng nhập", async () => {
