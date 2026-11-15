@@ -14,6 +14,7 @@ Backend `src/traffic_law_chatbot/`, eval, corpus: không liên quan.
 | `.agents/skills/impeccable/` | Bản cài **duy nhất**; OpenCode, pi, omp, agy đều đọc skill từ `.agents/skills/` |
 | `.opencode/commands/impeccable.md` | Slash command `/impeccable` (OpenCode) |
 | `.pi/extensions/impeccable-hook.ts` | Hook tự động cho **pi**: sau mỗi `edit`/`write` lên file UI trong repo thì chạy detector và chèn finding vào kết quả tool (xem mục Hook tự động) |
+| `frontend/.impeccable/live/config.json` | Cấu hình **live mode** (app root = `frontend/`): inject target `index.html`, `cspChecked: true` — **commit** |
 | `.agents/skills/impeccable/scripts/bin/` | Binary engine ~21MB — **gitignore**, launcher tự tải lại vào `~/.impeccable/bin` khi thiếu |
 | `PRODUCT.md`, `DESIGN.md` | Context dự án do `init` / `document` sinh ra — **commit vào repo** |
 | `.impeccable/` | State runtime: `config.json`, `surfaces/`, `design.json`, `live/config.json`, `critique/ignore.md` **commit**; `config.local.json`, `hook.cache.json`, `questions/ mocks/ review/` là local, đã ignore |
@@ -111,3 +112,29 @@ rm frontend/src/_hook-check.css
 
 Kỳ vọng: finding `[impeccable]` xuất hiện trong kết quả tool; sửa lại cùng file lần hai thì không xuất hiện lại (dedupe),
 file Python hay file ngoài repo thì không chạy.
+
+## Live mode
+
+Đã setup sẵn: `frontend/.impeccable/live/config.json` — `files: ["index.html"]`, `insertBefore: </body>`,
+`commentSyntax: html`, `cspChecked: true` (repo **không có CSP** ở cả Vite dev và `deploy/nginx.conf`, nên
+không phải sửa gì thêm). Live tự resolve app root là `frontend/` (có `vite.config.ts`) và vẫn đọc
+`PRODUCT.md` + `DESIGN.md` ở repo root.
+
+```bash
+B=.agents/skills/impeccable/scripts/impeccable
+cd frontend && npm run dev                     # dev server, mặc định http://localhost:5173
+cd .. && $B live --allow-missing-context --dev-url   # helper 8400 + inject tạm vào index.html
+$B live-poll                                  # vòng poll, mặc định timeout 600s
+$B live-server stop                           # xong: gỡ inject, dừng helper
+```
+
+Luồng cho người dùng: mở `http://localhost:5173` → bật **Pick** (crosshair ở thanh dưới) → bấm vào element →
+nói muốn đổi gì → **Go**. Bar ở đáy trang sáng là đang nối helper, mờ + chấm vàng là không có `live-poll` nào chạy.
+
+Lưu ý:
+
+- Khi live chạy, `frontend/index.html` bị chèn một block có marker `impeccable-live-start/end`; `live-server stop`
+  gỡ nó, nên đừng commit file này lúc đang chạy live.
+- File runtime (`roots.json`, `live/sessions/`, `live/previews/`, …) đã được engine tự ignore trong
+  `frontend/.gitignore`; chỉ `live/config.json` là commit.
+- Live chỉ dùng trên checkout local + dev server, không inject vào bản đã deploy.
