@@ -137,3 +137,12 @@ nghĩa: 758,6 ms bước vs 904,3 ms cả lượt); mỗi bảng phải ghi đan
 `b2` (lưới pool, `p6-06`) và của `b2r1`/`b2r2` (lưới curve, `p6-10`) đến từ **hai lưới khác nhau** — `p6-10` đã cảnh báo
 lệch 1,3 %; ghi chú này phải nằm dưới bảng. Tên metric dùng **một** dạng: `$/1.000 câu` (không viết "Cost/1K queries"
 như một thước đo khác).
+
+**A9. Đăng ký định nghĩa faithfulness trước khi chấm (bổ sung cho mục 7).** Nhóm 07 chỉ được ghi `đã đo` khi có cả ba thứ sau, và
+chúng phải có trong repo **trước** lượt chấm:
+
+- **Danh sách 100 câu cố định**: tệp qid commit trong repo, kèm luật chọn (seed + tiêu chí) để người khác lấy đúng tập con đó.
+- **Rubric ba mức**: `mọi mệnh đề pháp lý đều có trong Bằng chứng` / `có mệnh đề không có căn cứ trong Bằng chứng` /
+  `có mệnh đề trái với Bằng chứng`. Câu trả lời không có mệnh đề pháp lý nào (từ chối, xã giao) được ghi riêng, không tính vào ba mức.
+- **Judge và độ đồng thuận**: judge là model **khác** model sinh; 20 câu do chủ dự án chấm chéo để báo % đồng thuận (hoặc κ). Không có
+  số đồng thuận thì con số faithfulness chỉ được trình bày như "một model chấm một model", không được gọi là "đã đo faithfulness".
