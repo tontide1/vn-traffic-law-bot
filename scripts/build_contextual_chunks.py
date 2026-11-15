@@ -47,6 +47,8 @@ import json
 import os
 import shutil
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from typing import Callable, Sequence
@@ -243,6 +245,74 @@ def _pending(chunks: Sequence[dict], cache: dict[str, dict], digest: str) -> lis
     ]
 
 
+def _attempt(
+    chunk: dict,
+    labels: dict[str, str],
+    prompt: str,
+    digest: str,
+    day: str,
+    call: Callable[[dict], dict],
+) -> dict:
+    """Một chunk: gọi (một lần thử lại) rồi trả **dòng cache**; `StopRun` ném ra."""
+    label = labels.get(chunk["doc_id"], chunk["doc_id"])
+    row: dict = {
+        "key": cache_key(chunk["chunk_id"], digest),
+        "chunk_id": chunk["chunk_id"],
+        "prompt_hash": digest,
+        "date": day,
+        "requested_model": MODEL,
+        "effort": EFFORT,
+        "max_tokens": MAX_TOKENS,
+    }
+    try:
+        result = _call_with_retry(payload_for(chunk, label, prompt), call)
+    except StopRun:
+        raise
+    except Exception as exc:  # lỗi/timeout/rỗng ⇒ text trần, đếm ctx_failed
+        error = f"{type(exc).__name__}: {exc}"[:300]
+        return {**row, "ok": False, "context": "", "error": error}
+    context = result["text"]
+    return {
+        **row,
+        "ok": bool(context),
+        "context": context,
+        "model": result.get("model"),
+        "cost": result.get("cost"),
+        "usage": result.get("usage"),
+    }
+
+
+def _tally(
+    stats: dict, row: dict, cache: dict[str, dict], cache_path: Path
+) -> None:
+    """Ghi một dòng cache ngay (resume được) và cộng số đo."""
+    _append(cache_path, row)
+    cache[row["key"]] = row
+    stats["called"] += 1
+    stats["failed" if not row["ok"] else "ok"] += 1
+    stats["spent_usd"] += row.get("cost") or 0.0
+
+
+def _new_stats(cache: dict[str, dict]) -> dict:
+    spent = sum(row.get("cost") or 0.0 for row in cache.values())
+    return {
+        "called": 0,
+        "ok": 0,
+        "failed": 0,
+        "spent_usd": spent,
+        "stopped": None,
+    }
+
+
+def _over_cap(stats: dict) -> str | None:
+    if stats["spent_usd"] > COST_CAP_USD:
+        return (
+            f"tổng chi phí ${stats['spent_usd']:.4f} vượt trần "
+            f"${COST_CAP_USD:.2f} — dừng"
+        )
+    return None
+
+
 def run(
     chunks: Sequence[dict],
     labels: dict[str, str],
@@ -254,7 +324,7 @@ def run(
     limit: int | None = None,
     today: str | None = None,
 ) -> dict:
-    """Gọi LLM cho những chunk còn thiếu, ghi cache từng dòng; trả số đo lượt chạy.
+    """Gọi tuần tự những chunk còn thiếu, ghi cache từng dòng; trả số đo lượt chạy.
 
     `cache` được cập nhật tại chỗ. `limit` cắt số chunk **cần gọi** (probe 100 chunk
     đầu). Dừng ngay khi `StopRun` (401/402) hoặc khi tổng chi phí vượt `COST_CAP_USD`.
@@ -264,60 +334,66 @@ def run(
     if limit is not None:
         todo = todo[:limit]
     day = today or date.today().isoformat()
-    spent = sum(row.get("cost") or 0.0 for row in cache.values())
-    stats = {"called": 0, "ok": 0, "failed": 0, "spent_usd": 0.0, "stopped": None}
+    stats = _new_stats(cache)
     for chunk in todo:
-        label = labels.get(chunk["doc_id"], chunk["doc_id"])
-        payload = payload_for(chunk, label, prompt)
-        row: dict = {
-            "key": cache_key(chunk["chunk_id"], digest),
-            "chunk_id": chunk["chunk_id"],
-            "prompt_hash": digest,
-            "date": day,
-            "requested_model": MODEL,
-            "effort": EFFORT,
-            "max_tokens": MAX_TOKENS,
-        }
         try:
-            result = _call_with_retry(payload, call)
+            row = _attempt(chunk, labels, prompt, digest, day, call)
         except StopRun as exc:
             stats["stopped"] = exc.reason
-            _append(
-                cache_path,
-                {**row, "ok": False, "context": "", "error": exc.reason},
-            )
             break
-        except Exception as exc:  # lỗi/timeout/rỗng ⇒ text trần, đếm ctx_failed
-            error = f"{type(exc).__name__}: {exc}"[:300]
-            _append(
-                cache_path,
-                {**row, "ok": False, "context": "", "error": error},
-            )
-            stats["called"] += 1
-            stats["failed"] += 1
-            cache[row["key"]] = {"ok": False}
-            continue
-        context = result["text"]
-        row.update(
-            {
-                "ok": bool(context),
-                "context": context,
-                "model": result.get("model"),
-                "cost": result.get("cost"),
-                "usage": result.get("usage"),
-            }
-        )
-        _append(cache_path, row)
-        cache[row["key"]] = row
-        stats["called"] += 1
-        stats["failed" if not context else "ok"] += 1
-        spent += result.get("cost") or 0.0
-        stats["spent_usd"] = spent
-        if spent > COST_CAP_USD:
-            stats["stopped"] = (
-                f"tổng chi phí ${spent:.4f} vượt trần ${COST_CAP_USD:.2f} — dừng"
-            )
+        _tally(stats, row, cache, cache_path)
+        stopped = _over_cap(stats)
+        if stopped:
+            stats["stopped"] = stopped
             break
+    stats["remaining"] = len(todo) - stats["called"]
+    return stats
+
+
+def run_parallel(
+    chunks: Sequence[dict],
+    labels: dict[str, str],
+    *,
+    prompt: str,
+    cache: dict[str, dict],
+    cache_path: Path,
+    call: Callable[[dict], dict],
+    workers: int = 4,
+    today: str | None = None,
+) -> dict:
+    """Như `run` nhưng gọi song song `workers` chunk — cùng luật cache và cổng dừng.
+
+    Song song bằng **thread** vì `llm.chat_completion` là async tự mở client riêng: mỗi
+    lượt là một `asyncio.run` độc lập. 3.190 chunk tuần tự mất ~3,4 giờ, bốn luồng còn
+    ~1 giờ; thứ tự hoàn thành khác `run` nhưng nội dung cache thì không.
+    """
+    digest = prompt_hash(prompt)
+    todo = _pending(chunks, cache, digest)
+    day = today or date.today().isoformat()
+    stats = _new_stats(cache)
+    stop = threading.Event()
+
+    def work(chunk: dict) -> dict | None:
+        if stop.is_set():
+            return None
+        try:
+            return _attempt(chunk, labels, prompt, digest, day, call)
+        except StopRun as exc:
+            stop.set()
+            return {"key": "", "ok": False, "stopped": exc.reason}
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        for row in pool.map(work, todo):
+            if row is None:
+                continue
+            if "stopped" in row:
+                stats["stopped"] = row["stopped"]
+                continue
+            _tally(stats, row, cache, cache_path)
+            stopped = _over_cap(stats)
+            if stopped:
+                stop.set()
+                stats["stopped"] = stopped
     stats["remaining"] = len(todo) - stats["called"]
     return stats
 
@@ -503,16 +579,18 @@ def _cmd_run(args, *, probe: bool) -> int:
     cache_path = out / CACHE_NAME
     cache = load_cache(cache_path)
     chunks = _chunks(args.a0 or A0_DIR)
+    labels = _labels(args.a0 or A0_DIR)
     limit = args.limit if probe else None
-    stats = run(
-        chunks,
-        _labels(args.a0 or A0_DIR),
-        prompt=prompt,
-        cache=cache,
-        cache_path=cache_path,
-        call=http_call,
-        limit=limit,
-    )
+    kwargs = {
+        "prompt": prompt,
+        "cache": cache,
+        "cache_path": cache_path,
+        "call": http_call,
+    }
+    if probe:
+        stats = run(chunks, labels, limit=limit, **kwargs)
+    else:
+        stats = run_parallel(chunks, labels, workers=args.workers, **kwargs)
     print(
         f"đã gọi {stats['called']} chunk: ok {stats['ok']}, lỗi {stats['failed']}, "
         f"chi phí lượt này ${stats['spent_usd']:.6f}"
@@ -603,6 +681,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--limit", type=int, default=100, help="số chunk của probe (mặc định 100)"
+    )
+    parser.add_argument(
+        "--workers", type=int, default=4, help="số lượt gọi song song khi chạy toàn bộ"
     )
     args = parser.parse_args(argv)
     if args.command == "materialize":

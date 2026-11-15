@@ -254,3 +254,41 @@ def test_dung_lai_tu_cache_byte_identical(tmp_path):
     assert build() == build()
     for name in SHARED:
         assert (out / name).read_bytes() == (a0 / name).read_bytes()
+
+
+def test_chay_song_song_ghi_du_dong_cache(tmp_path):
+    """Đường chạy toàn bộ dùng thread: kết quả cache phải y như chạy tuần tự."""
+    chunks = [_chunk(f"A/2024/NĐ-CP:Điều{i}", f"nội dung {i}") for i in range(1, 9)]
+    cache_path = tmp_path / "context.jsonl"
+
+    def call(payload: dict) -> dict:
+        return {
+            "text": "bồi cảnh",
+            "model": A9.MODEL,
+            "cost": 0.00001,
+            "usage": {"finish_reason": "stop"},
+        }
+
+    stats = A9.run_parallel(
+        chunks,
+        {"A/2024/NĐ-CP": "Văn bản A"},
+        prompt="PROMPT",
+        cache=A9.load_cache(cache_path),
+        cache_path=cache_path,
+        call=call,
+        workers=4,
+        today="2026-11-16",
+    )
+    assert (stats["called"], stats["ok"], stats["failed"]) == (8, 8, 0)
+    rows = cache_path.read_text(encoding="utf-8").splitlines()
+    assert len(rows) == 8
+    again = A9.run_parallel(
+        chunks,
+        {"A/2024/NĐ-CP": "Văn bản A"},
+        prompt="PROMPT",
+        cache=A9.load_cache(cache_path),
+        cache_path=cache_path,
+        call=call,
+        workers=4,
+    )
+    assert again["called"] == 0
