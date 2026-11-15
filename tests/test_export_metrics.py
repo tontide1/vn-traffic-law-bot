@@ -220,3 +220,40 @@ def test_neo_go_sai_bi_tu_choi_thay_vi_ha_nhan_am_tham(tmp_path, module):
     cache: dict[Path, list[str] | None] = {}
     with pytest.raises(module.RegistryError, match="con trỏ treo"):
         module.locate(module.Source("nguon.md", "neo không tồn tại"), tmp_path, cache)
+
+
+def test_bang_trong_p6_09_sinh_tu_registry(module):
+    """Bảng ở P6-09 là bảng sinh từ registry, không phải bản chép tay.
+
+    Giữ đúng một bảng trạng thái (ADR-0032 §4): 12 nhóm + nhãn khớp registry,
+    ánh xạ 8 → 12, alias khai rõ, và không còn dòng của bảng 8 nhóm cũ. Ngày
+    sinh đọc từ chính ticket nên chạy lại registry với ngày mới không đỏ oan.
+    """
+    path = REPO / ".scratch/p6-measurement/issues/09-eight-group-status-table.md"
+    ticket = path.read_text(encoding="utf-8")
+    stamp = re.search(r"sinh từ registry ngày (\d{4}-\d{2}-\d{2})", ticket)
+    assert stamp, "ticket P6-09 phải có dòng 'sinh từ registry ngày ...'"
+    generated = module.build(module.Date.fromisoformat(stamp.group(1)), REPO)[1]
+
+    def labels(text: str) -> dict[str, str]:
+        rows: dict[str, str] = {}
+        for line in text.splitlines():
+            if not re.match(r"^\| \d{2} ", line):
+                continue
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            rows[cells[0]] = cells[1]
+        return rows
+
+    from_registry = labels(generated)
+    assert len(from_registry) == 12
+    assert labels(ticket) == from_registry, "bảng P6-09 lệch — chạy lại --table"
+
+    for old, new in module.LEGACY_MAP:
+        assert f"| {old} | {new} |" in ticket, f"thiếu ánh xạ 8 → 12 cho {old}"
+    assert "không đếm hai lần" in ticket
+    for name, _, _ in module.ALIASES:
+        assert name.split(" (")[0] in ticket, f"thiếu alias {name}"
+    # Bảng 8 nhóm cũ không được để lại dưới dạng dòng trạng thái.
+    legacy_row = r"^\| (?:retrieval|generation|citation|robustness|performance"
+    legacy_row += r"|security|ops|cost) \| `"
+    assert not re.search(legacy_row, ticket, re.M)
