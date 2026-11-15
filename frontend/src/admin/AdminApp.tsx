@@ -58,6 +58,7 @@ export function AdminApp() {
           setSession(s);
         }}
         notice={notice}
+        onAttempt={() => setNotice(null)}
       />
     );
   return (
