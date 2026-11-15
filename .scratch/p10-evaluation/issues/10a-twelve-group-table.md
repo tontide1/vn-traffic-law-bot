@@ -1,6 +1,6 @@
 # 10a: Sinh bảng 12 nhóm + điền các ô offline (AFK)
 
-**Status:** ready-for-agent
+**Status:** done (16/11/2026)
 **Blocked by:** 02, 07a
 **Chạy trên:** không cần GPU.
 
@@ -17,8 +17,6 @@ gitignored.
 - [x] Mỗi ô điền được có con trỏ nguồn **đã commit**; ô `không đo được` có lý do cụ thể.
 - [x] Nhóm 09 ghi rõ ô nào suy từ dữ liệu giả/LLM giả, ô nào từ model thật.
 - [x] Registry sinh lại sau khi bảng đổi (chạy lại `export_metrics`) và hai output khớp nhau.
-
-## Comments
 
 ## Comments
 

@@ -13,6 +13,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = "2026-10-08@bfc575b04422"
 SHARED = {
@@ -204,6 +206,10 @@ def test_ctx_failed_dem_dung_so_dong_text_tran(tmp_path):
     # Điều 2 (lỗi), Điều 3 (rỗng), Điều 4 (không có dòng cache) ⇒ text trần.
     assert report["ctx_failed"] == 3
     assert report["ctx_failed_ratio"] == 0.75
+    # `cost_usd` là tổng thật: dòng lỗi vẫn bị tính tiền (thinking cắt trần vẫn bill).
+    # `cost_usd_ok` chỉ cộng dòng dùng được, giữ để đối chiếu chứ không phải tổng chi.
+    assert report["cost_usd"] == pytest.approx(0.00006)
+    assert report["cost_usd_ok"] == pytest.approx(0.00004)
     assert rows[0]["text"] == "Bồi cảnh cho Điều 1\n\nVăn bản A\nĐiều1\nmột"
     assert [row["text"] for row in rows[1:]] == [
         chunk["text"] for chunk in chunks[1:]

@@ -39,9 +39,10 @@ ghi phần đã có, in tổng chi phí và thoát mã 2 — không tiêu thêm.
 
 Hạn mức: app giới hạn guest 20 câu/giờ/IP và tài khoản 100 câu/ngày, nên 100 câu không
 đi đường guest được. `--register N` tạo N tài khoản qua `POST /api/auth/register` (20
-tài khoản/giờ/IP) và ghi `accounts.json` (0600, trong thư mục artifact đã gitignore);
-khi một tài khoản hết hạn mức (`vuot_han_muc`) script chuyển sang tài khoản kế tiếp và
-hỏi lại đúng câu đó.
+tài khoản/giờ/IP) và giữ chúng **trong bộ nhớ của lượt chạy** — mật khẩu **không** được
+ghi ra đĩa (chỉ email được in ra để đối chiếu); muốn chạy tiếp một lượt đã dừng thì
+truyền lại `--account email:mật-khẩu`. Khi một tài khoản hết hạn mức (`vuot_han_muc`)
+script chuyển sang tài khoản kế tiếp và hỏi lại đúng câu đó.
 """
 
 from __future__ import annotations
@@ -87,7 +88,6 @@ N_SAMPLE = 20
 
 QIDS_NAME = "faith-100-qids.jsonl"
 ANSWERS_NAME = "answers.jsonl"
-ACCOUNTS_NAME = "accounts.json"
 SUMMARY_NAME = "summary.json"
 BLIND_NAME = "cham-tay-20.md"
 BLIND_LABELS_NAME = "cham-tay-20-nhan-judge.json"
@@ -306,21 +306,26 @@ def register_accounts(base_url: str, count: int) -> list[dict]:
     return accounts
 
 
-def load_accounts(args, out_dir: Path) -> list[dict]:
-    path = out_dir / ACCOUNTS_NAME
+def load_accounts(args) -> list[dict]:
+    """Tài khoản của lượt chạy: từ `--account`, hoặc đăng ký mới (chỉ trong bộ nhớ).
+
+    Không ghi mật khẩu ra đĩa: file `accounts.json` cũ để lại plaintext credential
+    của tài khoản demo trong thư mục artifact (p10-fix F12). Chạy tiếp một lượt đã dừng
+    thì `answers.jsonl` giữ tiến độ, còn tài khoản thì đăng ký lại hoặc truyền
+    `--account`.
+    """
     if args.account:
         return [
             {"email": email, "password": password}
             for email, _, password in (item.partition(":") for item in args.account)
         ]
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
     if not args.register:
         return []
     accounts = register_accounts(args.base_url, args.register)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(accounts, indent=1), encoding="utf-8")
-    path.chmod(0o600)
+    print(
+        "tài khoản đăng ký trong lượt này (mật khẩu không ghi ra đĩa): "
+        + ", ".join(account["email"] for account in accounts)
+    )
     return accounts
 
 
@@ -485,7 +490,7 @@ def generate(args, qids: Sequence[dict], out_dir: Path, *, spent: float = 0.0) -
     """Sinh 100 câu trả lời qua SSE; dừng ngay khi tổng chi phí vượt trần."""
     from datetime import date
 
-    accounts = load_accounts(args, out_dir)
+    accounts = load_accounts(args)
     clients = clients_for(accounts, args.base_url)
     answers_path = out_dir / ANSWERS_NAME
     rows = [] if args.no_resume else read_jsonl(answers_path)

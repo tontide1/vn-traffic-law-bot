@@ -1,6 +1,6 @@
 # Ma trận RQ4 — 12 cấu hình × hai ngân sách (P10-08a)
 
-Số của lượt so **mọi cặp** giữa 12 cấu hình chunking của ADR-0033 (A0–A10 + biến thể A3b), hiệu chỉnh Holm riêng từng metric và từng ngân sách (ADR-0033 B5). Tệp này là **bản tổng hợp đã commit**; ma trận đầy đủ (539 hàng: 5 họ × 55 cặp + 4 họ × 66 cặp, kèm CI95 từng cặp) nằm ở `artifacts/p10-08a/{n10,equal-token}.json` (gitignored) và stdout ở `*.log` cùng thư mục. Bảng quyết định sáu cột là việc của ticket `08b`; tệp này chỉ ghi số + luật đọc.
+Số của lượt so **mọi cặp** giữa 12 cấu hình chunking của ADR-0033 (A0–A10 + biến thể A3b), hiệu chỉnh Holm riêng từng metric và từng ngân sách (ADR-0033 B5). Tệp này là **bản tổng hợp đã commit**; ma trận đầy đủ (**605 hàng: 5 họ × 55 cặp + 5 họ × 66 cặp**, kèm CI95 từng cặp) nằm ở `artifacts/p10-08a/{n10,equal-token-5fam}.json` (gitignored) và stdout ở `*.log` cùng thư mục; `equal-token.json` là bản **4 họ** trước khi đo bổ sung `recall@5`, giữ để đối chiếu. Bảng quyết định sáu cột là việc của ticket `08b`; tệp này chỉ ghi số + luật đọc.
 
 ## 0. Lệnh, công cụ, mẫu số
 
@@ -15,14 +15,17 @@ uv run python scripts/pairwise_matrix.py --budget n10 \
   A10=artifacts/p10-strategy/A10/A10-n10.json --out artifacts/p10-08a/n10.json
 
 # equal-token ~2.000 (12 cấu hình ⇒ C(12,2) = 66 cặp)
+# A0/A1/A7/A8/A9/A10 đọc tệp đo bổ sung `eq-r5-*` (`--k 5,<k_arm>`): tệp gốc không có
+# khoá `recall@5` nên họ đó từng bị bỏ qua (p10-fix F2). Các khoá cũ trong tệp mới
+# **không đổi giá trị** — chỉ thêm `recall@5`.
 uv run python scripts/pairwise_matrix.py --budget equal-token \
-  A0=artifacts/p6-rq4/a0-eq.json A1=artifacts/p6-rq4/a1-eq.json \
+  A0=artifacts/p10-08a/eq-r5-A0.json A1=artifacts/p10-08a/eq-r5-A1.json \
   A2=artifacts/p6-rq4/a2-eq.json A3=artifacts/p6-rq4/a3-eq.json \
   A3b=artifacts/p6-rq4/a3b-eq.json A4=artifacts/p6-strategy/A4-eq.json \
   A5=artifacts/p6-strategy/A5-eq.json A6=artifacts/p6-strategy/A6-eq.json \
-  A7=artifacts/p10-strategy/A7/A7-eq.json A8=artifacts/p10-strategy/A8-eq.json \
-  A9=artifacts/p10-strategy/A9/A9-eq.json A10=artifacts/p10-strategy/A10/A10-eq.json \
-  --out artifacts/p10-08a/equal-token.json
+  A7=artifacts/p10-08a/eq-r5-A7.json A8=artifacts/p10-08a/eq-r5-A8.json \
+  A9=artifacts/p10-08a/eq-r5-A9.json A10=artifacts/p10-08a/eq-r5-A10.json \
+  --out artifacts/p10-08a/equal-token-5fam.json
 ```
 
 `sha256(scripts/pairwise_matrix.py)` = `a5296954961681b64d45690444dadc0ea5605ccf964bc9115779b141bc0e3159` (in ở dòng `công cụ:` và trong `tool.sha256` của JSON) — trùng hash đã ghi ở ticket `01`, tức công cụ không bị sửa sau khi có số. Seed 20261008, 1 000 mẫu bootstrap, resample **câu**; `--allow-subset` **không** dùng cho hai lượt này (`subset: false`, `missing: []`).
@@ -49,22 +52,24 @@ Mẫu số chung của **cả 12** cấu hình, đọc từ chính tệp `--out`
 
 ### 1.2 equal-token ~2.000 (12 cấu hình)
 
-| arm | k | recall@k_arm | mrr | ndcg@10 | recall@k_arm@0.5 |
-|---|---:|---:|---:|---:|---:|
-| A0 | [12] | 0,4980 | 0,3178 | 0,3403 | 0,4980 |
-| A1 | [7] | 0,4745 | 0,3371 | 0,3668 | 0,4745 |
-| A2 | [5] | 0,3510 | 0,2657 | 0,2845 | 0,3549 |
-| A3 | [5] | 0,4941 | 0,3591 | 0,3852 | 0,5059 |
-| A3b | [5] | 0,4549 | 0,3416 | 0,3618 | 0,4667 |
-| A4 | [5] | 0,3686 | 0,2675 | 0,2902 | 0,3804 |
-| A5 | [5] | 0,3490 | 0,2986 | 0,3061 | 0,3490 |
-| A6 | [5] | 0,3706 | 0,2726 | 0,2975 | 0,3765 |
-| A7 | [6] | 0,3922 | 0,3026 | 0,3175 | 0,3941 |
-| A8 | [25] | 0,5647 | 0,3095 | 0,3210 | 0,5647 |
-| A9 | [7] | 0,4647 | 0,3478 | 0,3614 | 0,4647 |
-| A10 | [12] | 0,4588 | 0,2543 | 0,2869 | 0,4588 |
+| arm | k | recall@k_arm | recall@5 | mrr | ndcg@10 | recall@k_arm@0.5 |
+|---|---:|---:|---:|---:|---:|---:|
+| A0 | [5, 12] | 0,4980 | 0,3725 | 0,3178 | 0,3403 | 0,4980 |
+| A1 | [5, 7] | 0,4745 | 0,4176 | 0,3371 | 0,3668 | 0,4745 |
+| A2 | [5] | 0,3510 | 0,3510 | 0,2657 | 0,2845 | 0,3549 |
+| A3 | [5] | 0,4941 | 0,4941 | 0,3591 | 0,3852 | 0,5059 |
+| A3b | [5] | 0,4549 | 0,4549 | 0,3416 | 0,3618 | 0,4667 |
+| A4 | [5] | 0,3686 | 0,3686 | 0,2675 | 0,2902 | 0,3804 |
+| A5 | [5] | 0,3490 | 0,3490 | 0,2986 | 0,3061 | 0,3490 |
+| A6 | [5] | 0,3706 | 0,3706 | 0,2726 | 0,2975 | 0,3765 |
+| A7 | [5, 6] | 0,3922 | 0,3549 | 0,3026 | 0,3175 | 0,3941 |
+| A8 | [5, 25] | 0,5647 | 0,3510 | 0,3095 | 0,3210 | 0,5647 |
+| A9 | [5, 7] | 0,4647 | 0,4235 | 0,3478 | 0,3614 | 0,4647 |
+| A10 | [5, 12] | 0,4588 | 0,3137 | 0,2543 | 0,2869 | 0,4588 |
 
-`k_arm` của equal-token: A0=[12], A1=[7], A2=[5], A3=[5], A3b=[5], A4=[5], A5=[5], A6=[5], A7=[6], A8=[25], A9=[7], A10=[12] (khoá thật: recall@12, recall@25, recall@5, recall@6, recall@7)
+`k_arm` của equal-token: A0=[12], A1=[7], A2=[5], A3=[5], A3b=[5], A4=[5], A5=[5], A6=[5], A7=[6], A8=[25], A9=[7], A10=[12] (khoá thật: recall@12, recall@25, recall@5, recall@6, recall@7). Sáu cấu hình `k_arm ≠ 5` được **đo bổ sung** bằng `--k 5,<k_arm>` (p10-fix F2) nên tệp của chúng có cả `recall@5`; các khoá cũ trong tệp mới trùng **từng giá trị** với tệp đã công bố (0 ô lệch), nên họ `recall@5` là **cùng một lượt truy hồi** chứ không phải lần đo khác cấu hình.
+
+Lưu ý đọc `recall@5` của A8: nó là 5 **parent** đầu, không phải 5 chunk — cùng cảnh báo với hàng A8 ở cột `recall@k_arm`.
 
 `A8` ở equal-token xếp hạng theo **parent** với `k = 25` parent (ADR-0033 B2/B3), nên hàng A8 của bảng 1.2 không cùng đơn vị với 11 hàng còn lại — đọc số phải kèm câu đó, không được trích như "A8 hơn A0".
 
@@ -215,6 +220,7 @@ Luật đọc số (ADR-0033 B5): nhãn `hơn`/`kém` **chỉ** khi p sau Holm <
 | n10 | ndcg@10 | 55 | 16 | 5 | 34 |
 | n10 | recall@10@0.5 | 55 | 12 | 7 | 36 |
 | equal-token | recall@k_arm | 66 | 18 | 15 | 33 |
+| equal-token | recall@5 | 66 | 13 | 4 | 49 |
 | equal-token | mrr | 66 | 12 | 5 | 49 |
 | equal-token | ndcg@10 | 66 | 16 | 4 | 46 |
 | equal-token | recall@k_arm@0.5 | 66 | 19 | 15 | 32 |
@@ -314,7 +320,29 @@ Luật đọc số (ADR-0033 B5): nhãn `hơn`/`kém` **chỉ** khi p sau Holm <
 | A3b − A7 | hơn | +0.1569 | 0.000 | 0.000 |
 | A3b − A10 | hơn | +0.1980 | 0.000 | 0.000 |
 
-### 4.2 equal-token — các cặp có phán quyết ở ba họ phụ
+### 4.2 equal-token — các cặp có phán quyết ở bốn họ phụ
+
+**recall@5** (đo bổ sung, p10-fix F2 — cùng lượt truy hồi, chỉ khác `--k` có thêm 5)
+
+| cặp | nhãn | Δ (a−b) | p thô | p Holm |
+|---|---|---:|---:|---:|
+| A0 − A3 | kém | -0.1216 | 0.000 | 0.000 |
+| A1 − A3 | kém | -0.0765 | 0.000 | 0.000 |
+| A1 − A10 | hơn | +0.1039 | 0.000 | 0.000 |
+| A2 − A3 | kém | -0.1431 | 0.000 | 0.000 |
+| A2 − A3b | kém | -0.1039 | 0.000 | 0.000 |
+| A3 − A4 | hơn | +0.1255 | 0.000 | 0.000 |
+| A3 − A5 | hơn | +0.1451 | 0.000 | 0.000 |
+| A3 − A6 | hơn | +0.1235 | 0.000 | 0.000 |
+| A3 − A7 | hơn | +0.1392 | 0.000 | 0.000 |
+| A3 − A8 | hơn | +0.1431 | 0.000 | 0.000 |
+| A3 − A10 | hơn | +0.1804 | 0.000 | 0.000 |
+| A3b − A4 | hơn | +0.0863 | 0.000 | 0.000 |
+| A3b − A5 | hơn | +0.1059 | 0.000 | 0.000 |
+| A3b − A7 | hơn | +0.1000 | 0.000 | 0.000 |
+| A3b − A8 | hơn | +0.1039 | 0.000 | 0.000 |
+| A3b − A10 | hơn | +0.1412 | 0.000 | 0.000 |
+| A9 − A10 | hơn | +0.1098 | 0.000 | 0.000 |
 
 **mrr**
 
@@ -402,9 +430,11 @@ Luật đọc số (ADR-0033 B5): nhãn `hơn`/`kém` **chỉ** khi p sau Holm <
 | A8 − A9 | hơn | +0.1000 | 0.000 | 0.000 |
 | A8 − A10 | hơn | +0.1059 | 0.000 | 0.000 |
 
-### 4.3 Họ `recall@5` ở equal-token — **không có** số
+### 4.3 Họ `recall@5` ở equal-token — **đã đo** (p10-fix F2)
 
-`recall@5` ở equal-token **bị bỏ qua kèm lý do** (stdout: `A0 thiếu khoá 'recall@5', A1 …, A7 …, A8 …, A9 …, A10 …`): `eval_retrieval.py` chỉ tính `recall@k` cho `k` trong `--k` của lượt chạy, và sáu cấu hình có `k_arm ≠ 5` nên tệp của chúng không có khoá đó. Đây **không** phải cặp trong nhiễu và cũng **không** phải "bằng nhau": họ đó **chưa đo**. Muốn có số phải chạy lại sáu lượt truy hồi với `--k 5 <k_arm>` — một lượt đo mới, không làm trong ticket này (không tốn API, nhưng phải đăng ký trước). Hệ quả: ma trận equal-token có **4 họ × 66 cặp**, không phải 5.
+Trước khi sửa, họ này **bị bỏ qua kèm lý do** (stdout `A0 thiếu khoá 'recall@5', A1 …, A7 …, A8 …, A9 …, A10 …`): `eval_retrieval.py` chỉ tính `recall@k` cho `k` trong `--k` của lượt chạy, và sáu cấu hình có `k_arm ≠ 5` nên tệp của chúng không có khoá đó. Đã chạy bổ sung **sáu lượt truy hồi** với `--k 5,<k_arm>` (thuần máy, **$0** API) trên đúng artifact + collection đã có, `--drop-gold` như cũ, ghi ra **tệp mới** `artifacts/p10-08a/eq-r5-*.json` (không ghi đè tệp đã công bố). Ma trận equal-token vì vậy có **5 họ × 66 cặp = 330 hàng**, không còn 4 họ.
+
+Ba phép kiểm chứng minh lượt đo bổ sung **không đổi phép so**: (1) `questions_scored`/`gold_tuples`/`unique_gold_provisions` = 255/334/237 ở cả 12 tệp; (2) mọi khoá **cũ** trong 6 tệp mới trùng **từng giá trị** với tệp đã công bố (0 ô lệch, so bằng `per_question`); (3) bốn họ còn lại của ma trận ra **y nguyên** từng cặp (diff/CI/p/p Holm/nhãn) so với bản 4 họ. Hệ quả: `p Holm` của bốn họ cũ **không** đổi (Holm hiệu chỉnh trong từng họ, không gộp giữa các họ).
 
 ## 5. Bảng chẩn đoán biên 12 hàng
 
@@ -444,7 +474,7 @@ uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p10-strategy/A1
 
 ## 6. Ghi chú tái dùng số (ADR-0033 B12) và những câu bắt buộc đọc kèm
 
-- **A0–A6 lấy lại từ lượt đã chạy**, không chạy lại: `artifacts/p6-rq4/{a0,a1,a2,a3,a3b}-{n10,eq}.json` (P6-04/P6-05) và `artifacts/p6-strategy/{A4,A5,A6}-{n10,eq}.json` (B12). Chỉ bốn cấu hình mới (A7, A8, A9, A10) có tệp riêng trong `artifacts/p10-strategy/`. Ticket này **không** chạy lại lượt đo nào và không tốn API: 12/12 cấu hình × 2 ngân sách đã có tệp trước khi chạy ma trận.
+- **A0–A6 lấy lại từ lượt đã chạy**, không chạy lại: `artifacts/p6-rq4/{a0,a1,a2,a3,a3b}-{n10,eq}.json` (P6-04/P6-05) và `artifacts/p6-strategy/{A4,A5,A6}-{n10,eq}.json` (B12); bốn cấu hình mới (A7, A8, A9, A10) có tệp riêng trong `artifacts/p10-strategy/`. Ticket `08a` **không** chạy lại lượt đo nào và không tốn API. Lượt đo **bổ sung** duy nhất là sáu lượt truy hồi `--k 5,<k_arm>` của p10-fix F2 (thuần máy, $0) — chúng chỉ thêm khoá `recall@5`, không đổi giá trị khoá cũ nào (§4.3).
 - **A8 không có ngân sách `N = 10` chunk** (ADR-0033 B2: xếp hạng theo parent, không cùng đơn vị) ⇒ họ 55 cặp, không phải 66. Đừng so hàng A8 của bảng 1.2 với 11 hàng còn lại.
 - **Δ của A8 trộn hai hiệu ứng** (ranh giới cắt + đơn vị xếp hạng, ADR-0033 B3) — mọi câu về A8 phải nêu.
 - **Cặp trong nhiễu**: nhãn `không tách được ở n = 255`, **không** được viết thành "A bằng B". Số cặp trong nhiễu theo họ ở bảng §4 (37/55 và 40/55 ở `N = 10`; 33/66 … 49/66 ở equal-token) — hiệu chỉnh bội 55–66 phép so là mạnh, nên đây là kết quả, không phải lỗi (ADR-0033 §Considered Options).
@@ -453,7 +483,7 @@ uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p10-strategy/A1
 
 ## 7. Chưa làm / còn nợ
 
-- Họ `recall@5` ở equal-token: **chưa đo** (§4.3) — cần một lượt truy hồi mới với `--k 5 <k_arm>`.
+- ~~Họ `recall@5` ở equal-token~~ — **đã đo** ở p10-fix F2 (§4.3).
 - Ma trận A8 ở ngân sách "10 parent" (`artifacts/p10-strategy/A8-parent10.json`): nằm ngoài hai ngân sách đăng ký của họ Holm, chưa vào ma trận này.
 - Độ trễ / tiền của từng cấu hình (cột của bảng quyết định `08b`) không thuộc ticket này.
 

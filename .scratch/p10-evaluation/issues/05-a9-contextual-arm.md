@@ -43,8 +43,8 @@ rỗng ở 100 % lượt vì OpenRouter tính token thinking vào trần.
 **Artifact A9** (`report.json`): **3.190 chunk**, `chunk_id`/`provision_id`/`header`/`body` **y nguyên A0** (arm chỉ đổi
 nội dung), 3.127 chunk có bồi cảnh, **`ctx_failed` 63 = 1,97 %** (dùng text trần), bồi cảnh dài min 32 / p50 311 / max 954
 ký tự; token text (bồi cảnh + text A0) median **257**, p90 457, p99 589, max **885**, tổng 905.554 token (A0: 628.228).
-Trong 86 lượt `finish_reason=length`: 63 lượt rỗng hoàn toàn (`ctx_failed`), **23 lượt vẫn có bồi cảnh nhưng cắt giữa câu**
-(giữ nguyên, không sửa tay). Mọi tệp khác của artifact **byte-identical với A0** (`cleaning_log`, `documents`,
+Trong 86 lượt `finish_reason=length`: **63 dòng `ctx_failed`** (62 do `length` trả rỗng hoàn toàn, 1 do model trả rỗng với
+`stop`) và **24 lượt `length` vẫn có bồi cảnh nhưng cắt giữa câu** (giữ nguyên, không sửa tay). Mọi tệp khác của artifact **byte-identical với A0** (`cleaning_log`, `documents`,
 `provisions`, `relations`, `sources.sha256` — so bằng `read_bytes()`); `apply_status` đọc lại artifact A9 cắt **0** dòng
 (`trimmed = 0`) nên `text` có bồi cảnh không bị dựng lại từ `header`+`body`.
 

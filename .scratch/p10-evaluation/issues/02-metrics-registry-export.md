@@ -1,6 +1,6 @@
 # 02: Registry 12 nhóm + script sinh idempotent (kèm `--table`)
 
-**Status:** ready-for-agent
+**Status:** done (16/11/2026)
 **Blocked by:** None - can start immediately
 **Chạy trên:** không cần GPU.
 
