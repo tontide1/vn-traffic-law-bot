@@ -126,7 +126,8 @@ chưa từng đo hai cột đầu, P6-04 ghi nợ). A9 cùng 3.190 `chunk_id`/`p
 - Họ `recall@5` ở **equal-token chưa đo**: `eval_retrieval.py` chỉ tính `recall@k` cho `k` trong `--k` của lượt chạy, sáu cấu hình có
   `k_arm ≠ 5` (A0/A10 12, A1/A9 7, A7 6, A8 25) nên tệp của chúng không có khoá đó ⇒ công cụ **bỏ qua họ kèm lý do**. Đây không phải
   "trong nhiễu" và không phải "bằng nhau". Muốn có phải chạy lại sáu lượt truy hồi với `--k 5 <k_arm>` — lượt đo mới, chưa làm.
-  Vì vậy ma trận equal-token có **4 họ × 66 cặp**, không phải 5.
+  Vì vậy ma trận equal-token có **4 họ × 66 cặp**, không phải 5. (Đã sửa ở `p10-fix`: đo bổ sung sáu lượt `--k 5,<k_arm>`
+  ⇒ **5 họ × 66 cặp = 330 hàng** — xem mục cuối tệp.)
 
 **Tệp:**
 
@@ -137,5 +138,49 @@ chưa từng đo hai cột đầu, P6-04 ghi nợ). A9 cùng 3.190 `chunk_id`/`p
   kiểu chunk lạ ⇒ abort, không in số. Mutation (trừ 1 vào `money_kept`; đổi sang `_diagnose_windows`) làm test đỏ, hoàn nguyên xanh.
 - `artifacts/p10-08a/{n10,equal-token}.{json,log}`, `artifacts/p10-08a/chunk-diagnostics.log` — gitignored, đủ 539 hàng + stdout.
 
-**Còn nợ:** họ `recall@5` ở equal-token (mục trên); ma trận A8 ở ngân sách "10 parent" (`A8-parent10.json`) nằm ngoài hai ngân sách
-đăng ký nên chưa vào họ Holm; cột độ trễ/tiền thuộc bảng quyết định `08b`.
+**Còn nợ:** ~~họ `recall@5` ở equal-token~~ (đã đo bổ sung ở `p10-fix`, xem mục dưới); ma trận A8 ở ngân sách "10 parent"
+(`A8-parent10.json`) nằm ngoài hai ngân sách đăng ký nên chưa vào họ Holm; cột độ trễ/tiền thuộc bảng quyết định `08b`.
+
+### 16/11/2026 — p10-fix: đo bổ sung họ `recall@5` ở equal-token (F2), ghi chú thứ tự commit (F7)
+
+**F2 — họ Holm thứ 10 đã có số.** Sáu cấu hình `k_arm ≠ 5` (`A0` 12 · `A1` 7 · `A7` 6 · `A8` 25 · `A9` 7 · `A10` 12) được chạy
+lại **sáu lượt truy hồi** với `--k 5,<k_arm>` (thêm `--depth 40 --rank-by parent` cho A8 theo B2/B3) trên **đúng artifact +
+collection đã có**, `--drop-gold` như cũ, thuần máy (**$0** API). Chi tiết cấu hình **không** đổi: A0 `docs/corpus/artifacts` +
+`traffic_law_chunks`, A1 `artifacts/p6-a1` + `a1`, A7/A8/A9/A10 `artifacts/p10-strategy/*` + `a7`/`a8`/`a9`/`a10`.
+
+```bash
+ART=/home/tontide1/coding/vn-traffic-law-bot/artifacts        # artifact ở repo gốc (gitignored)
+GOLD=docs/gold/devset-v1.jsonl,docs/gold/devset-v1-colloquial.jsonl,docs/gold/devset-v1-compound.jsonl,docs/gold/devset-v1-llm.jsonl,docs/gold/devset-v1-llm-addr.jsonl,docs/gold/devset-v1-llm-ref.jsonl
+DROP="--drop-gold devset-v1-llm-addr:4 151/2024/NĐ-CP:Điều25.Khoản1"
+uv run --extra embed python scripts/eval_retrieval.py --gold "$GOLD" --artifacts docs/corpus/artifacts \
+  --collection traffic_law_chunks --variant b2 --k 5,12 $DROP --out "$ART/p10-08a/eq-r5-A0.json"
+# … A1 --k 5,7 · A7 --k 5,6 · A9 --k 5,7 · A10 --k 5,12 (cùng dạng)
+uv run --extra embed python scripts/eval_retrieval.py --gold "$GOLD" --artifacts "$ART/p10-strategy/A8" \
+  --collection a8 --variant b2 --k 5,25 --depth 40 --rank-by parent $DROP --out "$ART/p10-08a/eq-r5-A8.json"
+
+uv run python scripts/pairwise_matrix.py --budget equal-token \
+  A0=artifacts/p10-08a/eq-r5-A0.json A1=artifacts/p10-08a/eq-r5-A1.json \
+  A2=artifacts/p6-rq4/a2-eq.json A3=artifacts/p6-rq4/a3-eq.json A3b=artifacts/p6-rq4/a3b-eq.json \
+  A4=artifacts/p6-strategy/A4-eq.json A5=artifacts/p6-strategy/A5-eq.json A6=artifacts/p6-strategy/A6-eq.json \
+  A7=artifacts/p10-08a/eq-r5-A7.json A8=artifacts/p10-08a/eq-r5-A8.json \
+  A9=artifacts/p10-08a/eq-r5-A9.json A10=artifacts/p10-08a/eq-r5-A10.json \
+  --out artifacts/p10-08a/equal-token-5fam.json
+```
+
+Tệp số của arm và ma trận đều ghi ra **tệp mới** (`eq-r5-*.json`, `equal-token-5fam.json`); tệp đã công bố
+(`a0-eq.json`, `A7/A7-eq.json`, …, `equal-token.json`) **không** bị ghi đè.
+
+**Kết quả:** ma trận equal-token **5 họ × 66 cặp = 330 hàng**, `family_size=66` ở cả 5 họ, `subset: false`, `missing: []`,
+`sha256(scripts/pairwise_matrix.py)` = `a5296954…e3159` (không đổi). Họ `recall@5` ở equal-token: **13 `hơn` / 4 `kém` / 49
+không tách được**; trung bình A3 0,4941 · A3b 0,4549 · A9 0,4235 · A1 0,4176 · A0 0,3725 · A6 0,3706 · A4 0,3686 · A7 0,3549 ·
+A2 0,3510 · A8 0,3510 · A5 0,3490 · A10 0,3137. Ba phép kiểm chứng minh **cùng một phép so**, không phải lần đo khác:
+(1) mẫu số 255/334/237 ở cả 12 tệp; (2) mọi khoá **cũ** trong 6 tệp mới trùng **từng giá trị** với tệp đã công bố (0 ô lệch);
+(3) bốn họ còn lại của ma trận ra **y nguyên** từng cặp (diff/CI thô/p/p Holm/nhãn) so với bản 4 họ — Holm hiệu chỉnh trong
+từng họ nên thêm một họ **không** đổi p Holm của họ khác.
+
+**F7 — thứ tự commit chứng minh *đăng ký* trước lượt đo, không chứng minh *code* trước artifact.** Với A7 (`bd7cf93` 02:05 so
+`chunks.jsonl` 01:27), A8 (`234bf51` 00:37 so 23:57), A10 (`c25ddb0` 04:58 so 04:24) và 07a (`03151c8` 01:36 so
+`answers.jsonl` 01:32), artifact sinh **trong cùng phiên** nên mốc thời gian **không** phải bằng chứng độc lập. Bằng chứng
+thay thế (mạnh hơn): dựng lại A7/A8/A2/A4/A5/A6 từ `provisions.jsonl` (+ `sentences.jsonl` cho A7) ra **byte-identical** với
+sha256 đã ghi, dựng lại A9 **từ cache** ra `ab323fee…8ca4`, và `verify` qid faithfulness trả `100/verified`. Kỷ luật "commit
+công cụ trước" (ticket 01 làm đúng) áp cho mọi ticket sau.
