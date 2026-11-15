@@ -1,6 +1,6 @@
 # GUIDE_IMPECCABLE — design skill dùng chung cho mọi agent
 
-[Impeccable](https://impeccable.style/docs) 4.8.0 (Apache-2.0): từ vựng thiết kế cho coding agent
+[Impeccable](https://impeccable.style/docs) 4.9 (CLI 4.9.1, nội dung skill 4.9.0, engine 0.1.23; Apache-2.0): từ vựng thiết kế cho coding agent
 (`polish`, `bolder`, `quieter`…), review (`critique`, `audit`) và detector chống "AI slop" —
 62 rule tất định, không gọi LLM, không cần API key.
 
@@ -72,12 +72,14 @@ Tắt một rule cho một file: `<!-- impeccable-disable <rule-id>: <lý do> --
 
 ## Cập nhật
 
-`update` tạo lại thư mục riêng cho từng harness, phải dồn về `.agents/` sau mỗi lần:
+Từ 4.9, `update` tự nhận diện thư mục cài (ở đây là `.agents/`) và cập nhật tại chỗ — không còn `--providers`
+của bản 4.8, không phải `mv` từ `.agent/` sang `.agents/` nữa:
 
 ```bash
-npx impeccable update --providers=opencode,pi,omp,antigravity --scope=project
-rm -rf .agents/skills/impeccable
-mv .agent/skills/impeccable .agents/skills/impeccable
-rm -rf .opencode/skills .pi .omp .agent
-npx impeccable doctor            # soi drift giữa artifact và version đang cài
+npx impeccable@latest update --scope=project   # cập nhật skill + engine, in luôn kết quả doctor
+npx impeccable@latest doctor                   # soi drift giữa artifact và version đang cài
 ```
+
+`update` tự ghi hook manifest cho harness có mặt trên máy (đã từng sinh `.codex/hooks.json` dù repo này
+không dùng Codex) — xoá file thừa hoặc thêm `--no-hooks` nếu không muốn hook tự chạy detector sau mỗi lần sửa file.
+Sau mỗi lần cập nhật, đọc `git status` để xem file skill nào mới và commit kèm.
