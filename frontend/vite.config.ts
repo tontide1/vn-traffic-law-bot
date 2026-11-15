@@ -7,8 +7,11 @@ import { resolve } from "node:path";
 // Đổi đích bằng API_TARGET (vd. trỏ vào dev/mock-sse.mjs).
 const target = process.env.API_TARGET ?? "http://127.0.0.1:8000";
 
-// Cổng dev của lượt P9 (8080 là web của compose chính, 58080 của lượt khác).
-const PORT = 58081;
+// Cổng dev riêng của **ứng dụng quản trị** (8080 là web của compose chính, 58080 của lượt khác).
+// Dev chat giữ mặc định của vite (5173 — docs/guide/GUIDE_IMPECCABLE.md, ADR-0008) để hai app
+// chạy song song được; ghim 58081 cho cả hai là chúng tranh nhau một cổng.
+const ADMIN_PORT = 58081;
+const apiProxy = { "/api": { target, changeOrigin: false } };
 
 /**
  * Ứng dụng quản trị được phục vụ ở gốc container quản trị (nginx ngoài bỏ tiền tố `/admin/`),
@@ -39,7 +42,7 @@ export default defineConfig(({ command, mode }) => {
     build: admin
       ? { outDir: "dist-admin", emptyOutDir: true, rollupOptions: { input: "admin.html" } }
       : {},
-    server: { port: PORT, strictPort: true, proxy: { "/api": { target, changeOrigin: false } } },
+    server: admin ? { port: ADMIN_PORT, strictPort: true, proxy: apiProxy } : { proxy: apiProxy },
     test: { environment: "node", include: ["src/**/*.test.{ts,tsx}"] },
   };
 });
