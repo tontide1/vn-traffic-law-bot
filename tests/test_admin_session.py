@@ -109,7 +109,8 @@ def test_sai_mat_khau_401_va_tai_khoan_thuong_403(conn, retriever):
 
 
 def test_ba_endpoint_phien_di_qua_csrf(conn, retriever):
-    """Thiếu `X-Requested-With`: đăng nhập bị chặn, không đặt cookie; đăng xuất 403."""
+    """Thiếu `X-Requested-With`: đăng nhập và đăng xuất đều 403, không đặt/xoá cookie.
+    """
     app = _app(conn, retriever)
     admin_email = _email()
     _admin(conn, admin_email)
@@ -117,7 +118,7 @@ def test_ba_endpoint_phien_di_qua_csrf(conn, retriever):
     async def _go():
         async with _client(app) as admin:
             blocked = await admin.post(SESSION_URL, json=_creds(admin_email))
-            assert blocked.status_code in (401, 403), blocked.text
+            assert blocked.status_code == 403, blocked.text
             assert not list(admin.cookies.jar)
 
             login = await admin.post(
@@ -131,6 +132,28 @@ def test_ba_endpoint_phien_di_qua_csrf(conn, retriever):
             # Lệnh đăng xuất bị chặn chưa xoá gì.
             assert (await admin.get(SESSION_URL)).status_code == 200
             assert (await admin.delete(SESSION_URL, headers=CSRF)).status_code == 200
+
+    asyncio.run(_go())
+
+
+def test_dang_xuat_khi_khong_co_phien_van_200(conn, retriever):
+    """Hành vi **có chủ đích**: `DELETE /api/admin/session` idempotent, không đòi phiên.
+
+    Phiên hết hạn (8 giờ) hoặc đã bị thu quyền thì `require_admin` sẽ 401, và cookie cũ
+    ở lại máy; đăng xuất vẫn phải xoá được. Rủi ro tối đa là logout CSRF
+    (`X-Requested-With` chặn cross-site trước), không lộ dữ liệu, không nâng quyền — xem
+    docstring endpoint.
+    """
+    app = _app(conn, retriever)
+
+    async def _go():
+        async with _client(app) as guest:
+            out = await guest.delete(SESSION_URL, headers=CSRF)
+            assert out.status_code == 200, out.text
+            assert out.json() == {"status": "ok"}
+            # Cookie bị xoá (Max-Age=0) chứ không phải đặt mới.
+            assert out.headers["set-cookie"].startswith(f"{auth.ADMIN_COOKIE_NAME}=")
+            assert "Max-Age=0" in out.headers["set-cookie"]
 
     asyncio.run(_go())
 

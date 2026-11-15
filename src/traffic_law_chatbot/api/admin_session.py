@@ -51,6 +51,14 @@ def read_session(account: dict = Depends(require_admin)) -> dict:
 
 @router.delete("/session")
 def delete_session(response: Response) -> dict:
-    """Xoá cookie quản trị; cookie phiên chat trong cùng trình duyệt giữ nguyên."""
+    """Xoá cookie quản trị; cookie phiên chat trong cùng trình duyệt giữ nguyên.
+
+    Có chủ đích **không** đòi phiên: đăng xuất phải chạy được cả khi phiên đã hết hạn
+    hay đã bị thu quyền (khi đó `require_admin` sẽ 401 và cookie cũ ở lại máy). Lệnh
+    ghi vẫn qua `require_csrf`, và `X-Requested-With` là header không đơn giản nên
+    form/fetch chéo site bị chặn trước cả CSRF; hậu quả tối đa nếu lọt là logout CSRF
+    (xoá cookie của nạn nhân, đăng nhập lại là xong) — không lộ dữ liệu, không nâng
+    quyền.
+    """
     auth.clear_admin_session(response)
     return {"status": "ok"}
