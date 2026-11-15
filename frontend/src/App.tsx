@@ -30,7 +30,7 @@ export function App() {
   const [dark, setDark] = useState(initialTheme);
   const [account, setAccount] = useState<Account | null>(null);
   const [accountModal, setAccountModal] = useState(false);
-  const [view, setView] = useState<"chat" | "admin" | "documents">("chat");
+  const [view, setView] = useState<"chat" | "documents">("chat");
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -107,8 +107,7 @@ export function App() {
     }
   };
   const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
-    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }}
-    onAdmin={() => { setView("admin"); setPanel(null); setMenu(false); }} />;
+    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex">
