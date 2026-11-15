@@ -68,6 +68,7 @@ Chưa quyết định (ghi lại, không tự chốt): mở corpus ra ngoài ph�
 - Ngôn ngữ duy nhất: tiếng Việt, kể cả nhãn nút và thông báo lỗi.
 - Giọng: trung tính, nói thẳng, không hù doạ, không hứa hẹn; mỗi khẳng định pháp lý kèm căn cứ. Ví dụ trong `TurnView.tsx`: "Câu trả lời chưa đạt kiểm tra trích dẫn nên mình không hiển thị."
 - Câu miễn trừ cố định: "Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý." (`README.md`).
+- Ghi chú dưới composer trang chủ nói thẳng giới hạn của công cụ: **"Chatbot là một AI và có thể mắc sai sót."** đứng trên, dưới là câu miễn trừ pháp lý (chủ dự án chọn trong live mode, 15/11/2026). Thông tin lưu dữ liệu/email/xoá sau bảo vệ đồ án vẫn hiện ở note của `Composer` trong màn chat và trong `GuideModal` — không lặp lại ở trang chủ.
 - Không có logo, bộ nhận diện, hay tài sản thương hiệu nào khác.
 
 ## Evidence on Hand

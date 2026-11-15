@@ -41,6 +41,10 @@ body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-se
   .cite.is-active { background: #60A5FA; border-color: #60A5FA; color: #fff; }
   .num-warn { background: #FEF3C7; padding: 0 2px; border-radius: 3px; color: #92400E; font-weight: 700; text-decoration: underline dotted #D97706; text-underline-offset: 3px; }
   .hl { background: var(--cite-bg); border: 1px solid var(--cite-line); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
+  /* Ghi chú dưới composer trang chủ: câu về AI đứng trên, phần pháp lý + dữ liệu xuống dưới. */
+  .home-note { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 24px; text-align: center; }
+  .home-note .claim { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+  .home-note .facts { max-width: 56ch; font-size: 12px; line-height: 1.55; color: var(--ink-soft); }
   .skeleton { background: var(--line); border-radius: 6px; animation: pulse-soft 1.6s infinite ease-in-out; }
 }
 @keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
