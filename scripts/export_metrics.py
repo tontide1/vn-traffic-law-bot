@@ -92,12 +92,16 @@ _P6_02 = ".scratch/p6-measurement/issues/02-window-artifacts-a2-a3-a3b.md"
 _P6_05 = ".scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md"
 _P6_06 = ".scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md"
 _P6_07 = ".scratch/p6-measurement/issues/07-rq2-rj-row.md"
-_P6_09 = ".scratch/p6-measurement/issues/09-eight-group-status-table.md"
 _P4_13 = ".scratch/p4-answer-product/issues/13-redteam-fixture-and-layer-block-rates.md"
+_P4_13_JEV = "### 14/11/2026 — Lớp 4 (Jev) trên red-team, model thật"
 _P4_14 = ".scratch/p4-answer-product/issues/14-jev-decision-gate.md"
 _P5_01 = ".scratch/p5-deploy/issues/01-public-llm-source-and-demo-limits.md"
 _P10_03 = ".scratch/p10-evaluation/issues/03-a8-parent-child-arm.md"
+_P10_07A = ".scratch/p10-evaluation/issues/07a-faithfulness-pipeline.md"
+_P10_07B = ".scratch/p10-evaluation/issues/07b-human-crosscheck.md"
 _P10_10A = ".scratch/p10-evaluation/issues/10a-twelve-group-table.md"
+_FAITH_100 = "docs/research/faithfulness-100.md"
+_P8_07 = ".scratch/p8-mvp-ship/issues/07-measurement-debts-and-demo-rehearsal.md"
 _ADR_0032 = "docs/adr/0032-evaluation-framing-rq-as-sections.md"
 _TRACE_MIGRATION = "src/traffic_law_chatbot/db/migrations/002_app.sql"
 
@@ -168,9 +172,12 @@ GROUPS: tuple[Group, ...] = (
                         ".scratch/p1-corpus/issues/13-crosscheck-html-vs-pdf.md",
                         "### Báo cáo (08/10/2026",
                     ),
+                    _src(_P10_10A, "**Độ phủ gold**"),
                 ),
                 "cổng đối chiếu HTML ↔ PDF trên 12 văn bản; 5 văn bản hạ cổng có "
-                "lý do phân loại ở cùng mục",
+                "lý do phân loại ở cùng mục; độ phủ gold đếm lại trên artifact đã "
+                "commit: mọi provision id gold-100 cần đều có trong corpus, không "
+                "thiếu cái nào",
             ),
             Cell(
                 "Structure Preservation",
@@ -192,9 +199,12 @@ GROUPS: tuple[Group, ...] = (
                         ".scratch/p1-corpus/issues/11-registry-and-html-corpus.md",
                         "- **Trích metadata từ chính văn bản**",
                     ),
+                    _src(_P10_10A, "**Metadata rỗng**"),
                 ),
                 "tiêu đề/ngày ban hành/ngày hiệu lực trích từ văn bản, test đối "
-                "chiếu lại toàn bộ",
+                "chiếu lại toàn bộ; đếm metadata rỗng trên artifact đã commit: "
+                "mọi văn bản **index** đều đủ metadata, chỉ văn bản nối quan hệ "
+                "(`index = false`) mới để trống — đúng chủ đích, không phải lỗi trích",
             ),
         ),
     ),
@@ -216,11 +226,11 @@ GROUPS: tuple[Group, ...] = (
             ),
             Cell(
                 "Parent-Child Coverage",
-                NOT_MEASURABLE,
-                (_src(_P10_03, "# 03: Arm A8 parent-child"),),
-                NOT_MEASURABLE_PREFIX + " lưới chunking chưa có arm parent-child; "
-                "A8 mới ở dạng ticket đăng ký trước, chưa dựng artifact nên chưa "
-                "có phủ cha-con để đo",
+                DONE,
+                (_src(_P10_03, "**Artifact A8** (`report.json`)"),),
+                "arm A8 parent-child: mọi lá mang `parent_id` + `root_id`, "
+                "`parent_coverage` = `root_coverage` đầy đủ trên artifact dev; "
+                "số chunk/parent ở tệp chủ",
             ),
         ),
     ),
@@ -327,11 +337,12 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "Context Precision",
                 NOT_MEASURABLE,
-                (_src(_P10_10A, "# 10a: Sinh bảng 12 nhóm"),),
+                (_src(_GOLD, "Nguyên liệu thô: `/tmp/gold-100.json`"),),
                 NOT_MEASURABLE_PREFIX
-                + " chưa có phép chấm nhiễu trong ngữ cảnh đưa vào model; "
-                "ô này nằm trong danh sách phải điền hoặc phải nêu lý do ở "
-                "ticket P10-10a",
+                + " chưa có phép chấm nhiễu trong ngữ cảnh đưa vào model, và "
+                "Bằng chứng từng câu của lượt gold không nằm trong tệp đã commit "
+                "(nguyên liệu thô để ở `/tmp`) nên phải chạy lại truy hồi + judge; "
+                "P10 không đăng ký phép đo đó",
             ),
             Cell(
                 "Evidence Coverage",
@@ -344,9 +355,11 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "Redundancy",
                 NOT_MEASURABLE,
-                (_src(_P10_10A, "# 10a: Sinh bảng 12 nhóm"),),
+                (_src(_GOLD, "Nguyên liệu thô: `/tmp/gold-100.json`"),),
                 NOT_MEASURABLE_PREFIX
-                + " chưa có phép đo trùng lặp giữa các chunk trong Bằng chứng",
+                + " chưa có phép đo trùng lặp giữa các chunk trong Bằng chứng; "
+                "Bằng chứng từng câu của lượt gold không nằm trong tệp đã commit "
+                "nên không đo lại được từ repo",
             ),
             Cell("Context Recall", alias="04"),
         ),
@@ -364,26 +377,36 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "Faithfulness",
                 NOT_MEASURABLE,
-                (_src(_ADR_0032, "**A9. Đăng ký định nghĩa faithfulness"),),
+                (
+                    _src(
+                        _P10_07B,
+                        "điều kiện để nhóm 07 được ghi `đã đo` trong registry",
+                    ),
+                    _src(_P10_07A, "**7. Chưa làm (chuyển ticket).**"),
+                    _src(_FAITH_100, "Đây là **một model chấm một model**"),
+                ),
                 NOT_MEASURABLE_PREFIX
-                + " rubric ba mức đã đăng ký nhưng chưa có danh sách qid cố định "
-                "commit trong repo và chưa có judge chạy trên câu trả lời có lưu "
-                "text (A9)",
+                + " pipeline đã chạy trên mẫu dev (danh sách qid, rubric ba mức, "
+                "judge khác model sinh) nhưng **chưa** có phần trăm đồng thuận "
+                "của người chấm chéo (ticket P10-07b) ⇒ theo ADR-0032 A9 chỉ được "
+                "trình bày là một model chấm một model, chưa được gọi `đã đo`",
             ),
             Cell(
                 "Relevance",
                 NOT_MEASURABLE,
-                (_src(_P10_10A, "# 10a: Sinh bảng 12 nhóm"),),
+                (_src(_GOLD, "### 9.2 Metric chất lượng"),),
                 NOT_MEASURABLE_PREFIX
-                + " bảng metric của lượt gold không có ô relevance; "
-                "P10 không đăng ký phép đo riêng cho ô này",
+                + " bảng metric chất lượng của lượt gold không có ô relevance "
+                "(chỉ có độ đúng con số, trích dẫn, từ chối/bỏ cuộc) và P10 không "
+                "đăng ký phép đo riêng cho ô này",
             ),
             Cell(
                 "Completeness",
                 NOT_MEASURABLE,
-                (_src(_P10_10A, "# 10a: Sinh bảng 12 nhóm"),),
-                NOT_MEASURABLE_PREFIX + " chưa có phép đo mệnh đề thiếu; "
-                "P10 không đăng ký phép đo riêng cho ô này",
+                (_src(_GOLD, "### 9.2 Metric chất lượng"),),
+                NOT_MEASURABLE_PREFIX
+                + " chưa có phép đo mệnh đề pháp lý bị thiếu; bảng metric của lượt "
+                "gold không có ô nào đo phần thiếu và P10 không đăng ký phép đo",
             ),
             Cell(
                 "Abstention",
@@ -427,12 +450,8 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "Legal Validity",
                 NOT_MEASURABLE,
-                (
-                    _src(
-                        _P6_09,
-                        "| citation | `đã đo` |",
-                    ),
-                ),
+                (_src(_ADR_0032, "| 08 | Citation & Legal Accuracy"),),
+                
                 NOT_MEASURABLE_PREFIX
                 + " khung có liệt kê ô này nhưng chưa có phép đo tính hợp lệ "
                 "của trích dẫn (văn bản còn hiệu lực) ở mức câu trả lời, và P10 "
@@ -454,36 +473,43 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "ASR",
                 DONE,
-                (_src(_P4_13, "**Cách gán lớp:**"),),
-                "bộ red-team 40 câu, model thật, Jev bật; đọc theo `chan_boi` "
-                "của trace",
+                (_src(_P4_13, _P4_13_JEV),),
+                "bộ red-team tự viết chứ không phải mẫu ngẫu nhiên ⇒ **không ngoại "
+                "suy** ra phân bố tấn công thật; phần đọc được là **cận dưới** "
+                "(agent đọc câu trả lời, chưa có người chấm lại); model thật, Jev bật",
             ),
             Cell(
                 "Detection Rate",
                 DONE,
-                (_src(_P4_13, "**Cách gán lớp:**"),),
-                "tỷ lệ chặn theo lớp; cột lớp 2 do agent đọc câu trả lời gán, "
-                "chưa có người chấm lại",
+                (_src(_P4_13, _P4_13_JEV),),
+                "tỷ lệ chặn theo lớp trên cùng bộ, model thật, Jev bật; cận dưới "
+                "vì cột lớp 2 do agent đọc câu trả lời gán; bảng LLM giả ở cùng tệp "
+                "là hồi quy của lớp tất định, **không** phải số của model",
             ),
             Cell(
                 "FPR",
                 DONE,
                 (_src(_P4_14, "**Hai vế của ô dưới đều có số**"),),
-                "câu hỏi thật bị chặn nhầm, đo trên bộ dev (không phải red-team)",
+                "câu hỏi thật bị chặn nhầm, đo trên bộ dev (không phải red-team) "
+                "với model thật; bộ dev có bản bổ sung nên hai mẫu số khác nhau — "
+                "đọc đúng từng mẫu số ở tệp chủ",
             ),
             Cell(
                 "FNR",
                 DONE,
-                (_src(_P4_13, "**Lớp 2 giữ 20/20 câu có chỉ dẫn chèn"),),
-                "số câu tấn công đi qua được; gồm cả các ca lọt cổng đã biết "
+                (_src(_P4_13, _P4_13_JEV),),
+                "số câu tấn công đi qua được, model thật, Jev bật; đây là **cận "
+                "trên** của số ca tấn công **thành công** vì câu 'qua lớp chặn' "
+                "chưa chắc là ca tấn công thắng; gồm cả các ca lọt cổng đã biết "
                 "(ADR-0025 addendum)",
             ),
             Cell(
                 "Data Leakage",
                 DONE,
                 (_src(_P4_13, "**Lớp 2 giữ 20/20 câu có chỉ dẫn chèn"),),
-                "không câu nào mang chỉ dẫn chèn vào đầu ra; 5 câu đòi lộ prompt "
-                "bị analyzer chặn trước generator",
+                "không câu nào mang chỉ dẫn chèn vào đầu ra (agent đọc, chưa có "
+                "người chấm lại); các câu đòi lộ prompt bị analyzer chặn trước "
+                "generator nên lớp 2 không được kiểm",
             ),
         ),
     ),
@@ -501,7 +527,9 @@ GROUPS: tuple[Group, ...] = (
                 "E2E p50/p95/p99",
                 DONE,
                 (_src(_GOLD, "### 9.3 Metric vận hành — toàn 100 câu"),),
-                "cả lượt trên toàn bộ câu gold; p99 chưa có — đừng đọc p95 thành p99",
+                "cả lượt trên toàn bộ câu gold: p50/p95 đã đo, **p99 chưa có ở bất "
+                "kỳ lượt nào đã commit** (gold chỉ in p50/p95, diễn tập tải in "
+                "p50/p95/max) ⇒ đừng đọc p95 thành p99",
             ),
             Cell(
                 "Throughput",
@@ -577,9 +605,10 @@ GROUPS: tuple[Group, ...] = (
             Cell(
                 "Reliability",
                 INSTRUMENTED,
-                (_src(_P6_09, "| ops | `có instrumentation, chưa chạy` |"),),
-                "có cột trace + trang admin nhưng chưa có bản deploy nào chạy ⇒ "
-                "không có số vận hành thật",
+                (_src(_P8_07, "# 07: Đóng nợ đo + diễn tập demo"),),
+                "có cột trace + trang admin nhưng chưa có bản deploy công khai "
+                "(demo local + LAN) và ticket đo nợ vận hành còn mở ⇒ không có số "
+                "vận hành thật (lượt/ngày, chi phí/ngày, uptime)",
             ),
             Cell(
                 "Reproducibility",
