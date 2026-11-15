@@ -28,15 +28,9 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
           </div>
           <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
         </div>
-        <button type="button" onClick={onNew} className="w-full h-10 px-4 rounded-xl bg-brand-400 text-white font-semibold text-[14px] flex items-center gap-2">
-          <Plus className="w-4 h-4 stroke-[2.5]" /><span>Cuộc trò chuyện mới</span>
-        </button>
-        <div className="relative flex items-center cursor-not-allowed" title={SOON} data-soon>
-          <Search className="w-4 h-4 text-ink-ghost absolute left-3" />
-          <div className="sidebar-search">
-            <span className="stext">Tìm cuộc trò chuyện</span>
-            <span className="skbd">Ctrl K</span>
-          </div>
+        <div className="new-chat-row">
+          <button type="button" onClick={onNew} className="new-chat-btn"><Plus className="w-4 h-4 stroke-[2.5]" /><span>Cuộc trò chuyện mới</span></button>
+          <span title={SOON} data-soon className="new-chat-search"><button type="button" disabled aria-label="Tìm kiếm (sắp có)" className="new-chat-search-btn"><Search className="w-4 h-4" /></button></span>
         </div>
         <nav className="mt-2 flex-1 overflow-y-auto pr-1 flex flex-col gap-4 text-[13.5px]" aria-label="Lịch sử hội thoại">
           {groupByDay(list).map(([label, items]) => (
