@@ -166,7 +166,7 @@ def test_ctx_failed_dem_dung_so_dong_text_tran(tmp_path):
         "date": "2026-11-16",
         "model": A9.MODEL,
         "cost": 0.00002,
-        "usage": {},
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "reasoning_tokens": 3},
         "ok": True,
         "context": "Bồi cảnh cho Điều 1",
     }
@@ -210,6 +210,10 @@ def test_ctx_failed_dem_dung_so_dong_text_tran(tmp_path):
     # `cost_usd_ok` chỉ cộng dòng dùng được, giữ để đối chiếu chứ không phải tổng chi.
     assert report["cost_usd"] == pytest.approx(0.00006)
     assert report["cost_usd_ok"] == pytest.approx(0.00004)
+    # `usage` cộng **cả** dòng lỗi (cắt trần vẫn tốn token) để chia tiền cho token ra
+    # đơn giá đúng; `usage_ok` chỉ cộng dòng dùng được (p10-fix N4).
+    assert report["usage"]["prompt_tokens"] == 30
+    assert report["usage_ok"]["prompt_tokens"] == 20
     assert rows[0]["text"] == "Bồi cảnh cho Điều 1\n\nVăn bản A\nĐiều1\nmột"
     assert [row["text"] for row in rows[1:]] == [
         chunk["text"] for chunk in chunks[1:]
