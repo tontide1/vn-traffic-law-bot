@@ -16,7 +16,7 @@ Backend `src/traffic_law_chatbot/`, eval, corpus: không liên quan.
 | `.pi/extensions/impeccable-hook.ts` | Hook tự động cho **pi**: sau mỗi `edit`/`write` lên file UI trong repo thì chạy detector và chèn finding vào kết quả tool (xem mục Hook tự động) |
 | `.agents/skills/impeccable/scripts/bin/` | Binary engine ~21MB — **gitignore**, launcher tự tải lại vào `~/.impeccable/bin` khi thiếu |
 | `PRODUCT.md`, `DESIGN.md` | Context dự án do `init` / `document` sinh ra — **commit vào repo** |
-| `.impeccable/` | State runtime (config, screenshot, critique), chỉ xuất hiện sau lần dùng đầu — **gitignore** |
+| `.impeccable/` | State runtime: `config.json`, `surfaces/`, `design.json`, `live/config.json`, `critique/ignore.md` **commit**; `config.local.json`, `hook.cache.json`, `questions/ mocks/ review/` là local, đã ignore |
 
 ## Setup một lần cho project
 

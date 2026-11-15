@@ -39,4 +39,6 @@ dist/
 /.agents/skills/impeccable/scripts/bin/
 
 # Impeccable: state runtime (config hook, cache, screenshot) do `hooks on` / `live` sinh ra
-/.impeccable/
+# Chỉ local mới ignore; `config.json`, `surfaces/`, `design.json`, `live/config.json` phải commit (xem GUIDE_IMPECCABLE)
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json
