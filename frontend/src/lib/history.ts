@@ -29,12 +29,12 @@ export function dayLabel(ts: number, now = Date.now()): string {
   if (diff <= 0) return "Hôm nay";
   if (diff === 1) return "Hôm qua";
   if (diff <= 7) return "7 ngày trước";
-  return "Cũ hơn";
+  return "Gần đây";
 }
 
-/** Nhóm theo ngày, mới nhất trước; giữ thứ tự nhóm Hôm nay → Hôm qua → 7 ngày trước → Cũ hơn. */
+/** Nhóm theo ngày, mới nhất trước; giữ thứ tự nhóm Hôm nay → Hôm qua → 7 ngày trước → Gần đây. */
 export function groupByDay(list: Conversation[], now = Date.now()): [string, Conversation[]][] {
-  const order = ["Hôm nay", "Hôm qua", "7 ngày trước", "Cũ hơn"];
+  const order = ["Hôm nay", "Hôm qua", "7 ngày trước", "Gần đây"];
   const map = new Map<string, Conversation[]>();
   for (const c of [...list].sort((a, b) => b.updatedAt - a.updatedAt)) {
     const k = dayLabel(c.updatedAt, now);

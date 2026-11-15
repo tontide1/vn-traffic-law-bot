@@ -24,7 +24,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
         <div className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-ink flex items-center justify-center"><Logo size={20} /></div>
-            <span className="font-bold text-[15px] text-ink tracking-tight leading-tight">Trợ lý luật<br />giao thông</span>
+            <span className="sidebar-brand">Trợ lý luật giao thông</span>
           </div>
           <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
         </div>

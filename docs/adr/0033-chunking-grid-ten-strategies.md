@@ -197,3 +197,23 @@ lược**; nếu chỉ so với A0 thì là **11** phép so. Ba nhãn của lư�
 không tách được` / `trong nhiễu` của `p6-07`/`p6-10`) — ghi rõ là thay, không trích như đang dùng chung một hệ. Bỏ câu
 "(1.015 dòng)" (bản `HEAD` thôi) và trích `PLAN.md` đúng chữ: "100 câu … **khoảng 5 điểm**". A7 nằm P2 vì phụ thuộc
 ngưỡng Q90 + thời gian nhúng câu (không phải vì thiếu GPU).
+
+## Addendum 16/11/2026 (B12) — A4/A5/A6 đã có artifact và số dev; câu "chưa có metric truy hồi nào" hết hiệu lực
+
+Sau addendum B1–B11, ba chiến lược rẻ nhất đã được dựng và đo trên máy Arch (1660 SUPER), **$0 tiền API**:
+
+| arm | chunks | cắt giữa provision | mất lời dẫn Khoản | money_kept | R@5 | R@10 | MRR | nDCG@10 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A0 (đã công bố) | 3.190 | 0,0034 | 0,0000 | 607/607 | 0,3725 | 0,4667 | 0,3149 | 0,3402 |
+| A4 fixed 512 chồng 0 | 943 | 0,9968 | 0,5811 | 568/607 | 0,3667 | 0,4608 | 0,2800 | 0,3207 |
+| A5 recursive char | 1.068 | 0,2079 | 0,5178 | 547/607 | 0,3529 | 0,4431 | 0,3122 | 0,3395 |
+| A6 sentence | 1.156 | 0,9939 | 0,5943 | 351/607 | 0,3725 | 0,4431 | 0,2836 | 0,3222 |
+
+Điều kiện chạy khớp đăng ký: biến thể `b2`, dev **255 câu / 334 gold tuple / 237 provision** (đã có `--drop-gold`), hai ngân sách
+(`N=10` và equal-token `k=5` vì `max(5, floor(2000/p50))`), artifact `artifacts/p6-strategy/{A4,A5,A6}` dựng từ
+`provisions.jsonl` bản `2026-10-08@bfc575b04422`. Bản `A2` dựng lại bằng code mới ra **cùng sha256** với artifact đã commit
+(`1d190c61…1858`) ⇒ đường cũ không đổi.
+
+Vì vậy câu ở §Addendum B1 ("chưa có metric truy hồi nào") chỉ còn đúng tại thời điểm viết; từ nay phần đăng ký **không đổi**, chỉ
+bổ sung dữ kiện. Hai điều **chưa** được phép làm trước khi B5 (họ Holm 66 cặp) có công cụ: so cặp giữa các arm, và tuyên bố arm nào
+"hơn" arm nào. A7/A8/A9/A10 vẫn ở trạng thái đăng ký, chưa có artifact.

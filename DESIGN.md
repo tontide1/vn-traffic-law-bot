@@ -282,7 +282,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 
 ### Navigation
 
-- **Sidebar:** nền `--surface`, divider phải 1px `--line`; nhãn nhóm ngày 12,5px semibold `--ink-faint`; mục 13,5px, cao ~36px, bo 12px; mục đang chọn nền `--brand-50`, viền `--brand-200`, chữ `--ink` semibold, icon `--brand-400`.
+- **Sidebar:** nền `--surface`, divider phải 1px `--line`; tên sản phẩm `.sidebar-brand` **một dòng** 13,5px/700 `--ink`, tracking −0,015em, `white-space: nowrap` + ellipsis (không dùng `<br>`); nhãn nhóm ngày 12,5px semibold `--ink-faint`; mục 13,5px, cao ~36px, bo 12px; mục đang chọn nền `--brand-50`, viền `--brand-200`, chữ `--ink` semibold, icon `--brand-400`.
 - **Topbar:** không nền, không viền dưới; chỉ tiêu đề + cụm nút ghost.
 - **Tabs (panel):** nhãn 13,5px semibold; tab đang mở chữ `--ink` + gạch chân 2px `--brand-400`; tab chưa có (Toàn văn) hiện mờ `--ink-ghost` kèm badge "Sắp có".
 

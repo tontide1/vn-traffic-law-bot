@@ -137,3 +137,21 @@ nghĩa: 758,6 ms bước vs 904,3 ms cả lượt); mỗi bảng phải ghi đan
 `b2` (lưới pool, `p6-06`) và của `b2r1`/`b2r2` (lưới curve, `p6-10`) đến từ **hai lưới khác nhau** — `p6-10` đã cảnh báo
 lệch 1,3 %; ghi chú này phải nằm dưới bảng. Tên metric dùng **một** dạng: `$/1.000 câu` (không viết "Cost/1K queries"
 như một thước đo khác).
+
+**A9. Đăng ký định nghĩa faithfulness trước khi chấm (bổ sung cho mục 7).** Nhóm 07 chỉ được ghi `đã đo` khi có cả ba thứ sau, và
+chúng phải có trong repo **trước** lượt chấm:
+
+- **Danh sách 100 câu cố định**: tệp qid commit trong repo, kèm luật chọn (seed + tiêu chí) để người khác lấy đúng tập con đó.
+- **Rubric ba mức**: `mọi mệnh đề pháp lý đều có trong Bằng chứng` / `có mệnh đề không có căn cứ trong Bằng chứng` /
+  `có mệnh đề trái với Bằng chứng`. Câu trả lời không có mệnh đề pháp lý nào (từ chối, xã giao) được ghi riêng, không tính vào ba mức.
+- **Judge và độ đồng thuận**: judge là model **khác** model sinh; 20 câu do chủ dự án chấm chéo để báo % đồng thuận (hoặc κ). Không có
+  số đồng thuận thì con số faithfulness chỉ được trình bày như "một model chấm một model", không được gọi là "đã đo faithfulness".
+
+**A10. Cặp `b2rj` vs `b2r1` là phép tính **đã có**, không phải lượt đo mới; và cạnh CI của `paired_bootstrap` không đối xứng.**
+`p6-07` đã tính đúng cặp này trong kết luận RQ2 (đoạn b); A1 chỉ sửa nửa `b2r2`, nên không được viết lại cặp R1 như phép so mới.
+Số đã công bố, tái lập 16/11/2026 trên dev 255 câu, `rc=20`, seed 20261008, 1 000 mẫu (`a = b2rj`):
+R@5 `+0,0373` p=0,022 · R@10 `+0,0098` CI `[−0,0118; +0,0333]` p=0,420 · MRR `+0,0582` p=0,000 · nDCG@10 `+0,0452` p=0,000.
+Cặp này là **hậu định** (không đăng ký trước); ΔR@10 nằm trong nhiễu nên **không** được dùng để tuyên bố Jev hơn về chất lượng.
+`eval.paired_bootstrap` lấy `draws[int(0,025×999)] = draws[24]` và `draws[974]` — hai chỉ số không đối xứng, nên đảo chiều cặp
+(`a−b` ↔ `b−a`) dịch cận tới ~2×10⁻³. Quy ước: mọi cặp báo **chiều `a−b` cụ thể**, không dùng chênh lệch ở cận làm luận cứ khi
+khoảng cách tới ngưỡng nhỏ hơn mức đó.

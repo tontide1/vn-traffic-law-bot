@@ -32,7 +32,7 @@ describe("lượt hỏi–đáp", () => {
     const c = (id: string, ago: number) => ({ id, title: id, updatedAt: now - ago * day, turns: [] });
     const g = groupByDay([c("a", 0), c("b", 1), c("c", 3), c("d", 30)], now);
     expect(g.map(([k, v]) => [k, v.map((x) => x.id)])).toEqual([
-      ["Hôm nay", ["a"]], ["Hôm qua", ["b"]], ["7 ngày trước", ["c"]], ["Cũ hơn", ["d"]],
+      ["Hôm nay", ["a"]], ["Hôm qua", ["b"]], ["7 ngày trước", ["c"]], ["Gần đây", ["d"]],
     ]);
   });
 });
