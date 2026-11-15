@@ -185,6 +185,41 @@ def test_dang_xuat_xoa_cookie_va_cach_ly_path(conn, retriever):
     asyncio.run(_go())
 
 
+def test_token_cua_phien_khac_loai_bi_tu_choi(conn, retriever):
+    """JWT chat và JWT quản trị dùng chung secret: claim `typ` chặn đổi tên cookie.
+
+    Không có `typ`, token chat 7 ngày đặt vào `tlc_admin` là mở được cả đường quản trị.
+    """
+    app = _app(conn, retriever)
+    admin_email = _email()
+    _admin(conn, admin_email)
+
+    async def _go():
+        async with _client(app) as c:
+            await c.post("/api/auth/login", json=_creds(admin_email))
+            await c.post(SESSION_URL, json=_creds(admin_email), headers=CSRF)
+            chat_token = c.cookies.get(auth.COOKIE_NAME)
+            admin_token = c.cookies.get(auth.ADMIN_COOKIE_NAME)
+            assert chat_token and admin_token and chat_token != admin_token
+
+            # Token chat đội lốt cookie quản trị ⇒ 401, không mở được endpoint nào.
+            c.cookies.set(auth.ADMIN_COOKIE_NAME, chat_token, path="/api/admin")
+            assert (await c.get(SESSION_URL)).status_code == 401
+            assert (await c.get("/api/admin/accounts")).status_code == 401
+
+            # Trả lại token quản trị thật: 200, chứng minh chỉ claim `typ` chặn.
+            c.cookies.set(auth.ADMIN_COOKIE_NAME, admin_token, path="/api/admin")
+            assert (await c.get("/api/admin/accounts")).status_code == 200
+
+        async with _client(app) as guest:
+            # Chiều ngược: token quản trị trong cookie chat ⇒ là guest.
+            guest.cookies.set(auth.COOKIE_NAME, admin_token, path="/")
+            assert (await guest.get("/api/auth/me")).status_code == 401
+            assert (await guest.get("/api/conversations")).status_code == 401
+
+    asyncio.run(_go())
+
+
 def test_bucket_dang_nhap_quan_tri_rieng(conn, retriever, monkeypatch):
     """10 lượt/phút/IP cho `/api/admin/session`; bucket chat không bị ảnh hưởng."""
     monkeypatch.setenv("BEHIND_CLOUDFLARE", "1")

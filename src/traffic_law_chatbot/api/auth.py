@@ -53,6 +53,12 @@ SESSION_SECONDS = 7 * 86_400
 ADMIN_COOKIE_NAME = "tlc_admin"
 ADMIN_SESSION_SECONDS = 8 * 3600
 ADMIN_COOKIE_PATH = "/api/admin"
+
+# Claim `typ` phân biệt loại phiên. Hai phiên dùng **cùng secret**, nên nếu chỉ có
+# `sub`/`exp` thì đổi tên cookie phiên chat 7 ngày thành `tlc_admin` là mở được đường
+# quản trị, và bảo đảm 8 giờ mất hiệu lực (vé p9/01 vòng 2).
+SESSION_KIND_CHAT = "chat"
+SESSION_KIND_ADMIN = "admin"
 # ~32 MB/lần băm; maxmem phải lớn hơn mặc định 32 MB của OpenSSL.
 _N, _R, _P = 2**15, 8, 1
 _MAXMEM = 64 * 1024 * 1024
@@ -189,7 +195,7 @@ def _db(request: Request) -> Any:
     return conn
 
 
-def _account_of_cookie(request: Request, cookie_name: str) -> dict | None:
+def _account_of_cookie(request: Request, cookie_name: str, kind: str) -> dict | None:
     token = request.cookies.get(cookie_name)
     conn = request.app.state.db_conn
     if not token or conn is None:
@@ -203,6 +209,10 @@ def _account_of_cookie(request: Request, cookie_name: str) -> dict | None:
         )
     except jwt.InvalidTokenError:
         return None
+    # Token sai loại phiên bị từ chối y như token hỏng: cookie quản trị và cookie chat
+    # khác hạn (8 giờ vs 7 ngày) và khác quyền.
+    if claims.get("typ") != kind:
+        return None
     account = db_app.account_by_id(conn, int(claims["sub"]))
     if account is None or account["locked"]:
         return None
@@ -212,16 +222,17 @@ def _account_of_cookie(request: Request, cookie_name: str) -> dict | None:
 def current_account(request: Request) -> dict | None:
     """Tài khoản của cookie phiên chat; `None` = guest (thiếu/sai/hết hạn cookie, hoặc
     tài khoản bị khoá)."""
-    return _account_of_cookie(request, COOKIE_NAME)
+    return _account_of_cookie(request, COOKIE_NAME, SESSION_KIND_CHAT)
 
 
 def admin_account(request: Request) -> dict | None:
     """Tài khoản của cookie **quản trị**; `None` nếu thiếu cookie quản trị.
 
-    Không bao giờ đọc `COOKIE_NAME`: cookie chat sống 7 ngày nên nhận nó ở đường quản
-    trị là vô hiệu hoá bảo đảm phiên quản trị 8 giờ (vé p9/01).
+    Không bao giờ đọc `COOKIE_NAME`, và chỉ nhận token mang `typ=admin`: cookie chat
+    sống 7 ngày nên nhận nó ở đường quản trị là vô hiệu hoá bảo đảm phiên quản trị 8 giờ
+    (vé p9/01).
     """
-    return _account_of_cookie(request, ADMIN_COOKIE_NAME)
+    return _account_of_cookie(request, ADMIN_COOKIE_NAME, SESSION_KIND_ADMIN)
 
 
 def authenticate(request: Request, email: str, password: str) -> dict | None:
@@ -250,9 +261,11 @@ def public_account(account: dict) -> dict:
     return {"email": account["email"], "is_admin": account["is_admin"]}
 
 
-def _sign_session(request: Request, account_id: int, seconds: int) -> str:
+def _sign_session(
+    request: Request, account_id: int, seconds: int, kind: str
+) -> str:
     return jwt.encode(
-        {"sub": str(account_id), "exp": int(time.time()) + seconds},
+        {"sub": str(account_id), "exp": int(time.time()) + seconds, "typ": kind},
         request.app.state.jwt_secret,
         algorithm="HS256",
     )
@@ -276,7 +289,7 @@ def _set_session(request: Request, response: Response, account_id: int) -> None:
     _set_cookie(
         response,
         COOKIE_NAME,
-        _sign_session(request, account_id, SESSION_SECONDS),
+        _sign_session(request, account_id, SESSION_SECONDS, SESSION_KIND_CHAT),
         max_age=SESSION_SECONDS,
         path="/",
     )
@@ -287,7 +300,9 @@ def set_admin_session(request: Request, response: Response, account_id: int) -> 
     _set_cookie(
         response,
         ADMIN_COOKIE_NAME,
-        _sign_session(request, account_id, ADMIN_SESSION_SECONDS),
+        _sign_session(
+            request, account_id, ADMIN_SESSION_SECONDS, SESSION_KIND_ADMIN
+        ),
         max_age=ADMIN_SESSION_SECONDS,
         path=ADMIN_COOKIE_PATH,
     )

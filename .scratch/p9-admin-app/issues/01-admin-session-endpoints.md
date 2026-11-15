@@ -50,3 +50,19 @@ quản trị; **bỏ nhánh fallback** sang phiên chat. Cookie chat của một
   bỏ `throttle_admin_login` — mỗi ca làm test đỏ (12, 2, 1, 1 test).
 - Không đụng `frontend/`: app quản trị ở vé 02 là nơi gọi ba endpoint này.
 
+
+### Vòng 2 (16/11/2026) — claim `typ` phân biệt loại phiên
+
+Probe của supervisor trong worktree: JWT chat và JWT quản trị dùng **cùng secret, cùng claims `{"sub","exp"}`**, nên đặt giá trị cookie
+`tlc_session` vào cookie `tlc_admin` (`path=/api/admin`) vẫn `GET /api/admin/accounts` ⇒ **200**. Đổi tên cookie là qua được, bảo đảm
+"phiên quản trị 8 giờ" vô hiệu với bất kỳ admin còn cookie chat 7 ngày.
+
+- `_sign_session` thêm claim `typ` (`chat` | `admin`); `_account_of_cookie` nhận loại phiên kỳ vọng và từ chối token sai loại (xử như
+  token hỏng). Vẫn đúng một hàm ký, một hàm đọc, không thêm đường mã hoá thứ hai.
+- Hệ quả đã chấp nhận: token phát hành trước bản này (cả chat lẫn quản trị) không có `typ` nên bị từ chối — người dùng và admin phải đăng
+  nhập lại một lần. Đợt P9 vốn đã buộc admin đăng nhập lại sau deploy.
+- `path=/api/admin`, `Max-Age=28800`, bucket `admin_login` giữ nguyên.
+- Test mới `test_token_cua_phien_khac_loai_bi_tu_choi`: chat token trong `tlc_admin` ⇒ 401 ở cả `GET /api/admin/session` và
+  `/api/admin/accounts`; token quản trị trong `tlc_session` ⇒ `/api/auth/me` và `/api/conversations` 401; trả lại token quản trị thật ⇒ 200
+  (chứng minh chỉ claim `typ` chặn).
+- Mutation: bỏ `if claims.get("typ") != kind` ⇒ test đỏ (200 thay vì 401), đã hoàn nguyên bản vá.
