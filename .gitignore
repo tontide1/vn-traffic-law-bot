@@ -17,6 +17,7 @@ __pycache__/
 # Node
 node_modules/
 dist/
+dist-admin/
 
 # Local data / artifacts (chỉ thư mục gốc; artifact corpus commit nằm ở
 # docs/corpus/artifacts/ nên không được khớp)

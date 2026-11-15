@@ -1,6 +1,6 @@
 /** Token màu = biến CSS trong src/index.css (khớp docs/mockup/src/shell.css) → dark mode chỉ đổi biến. */
 export default {
-  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  content: ["./index.html", "./admin.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       fontFamily: { sans: ['"Be Vietnam Pro"', "sans-serif"] },
