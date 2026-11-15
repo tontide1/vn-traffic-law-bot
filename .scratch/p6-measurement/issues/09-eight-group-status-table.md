@@ -45,7 +45,7 @@ deploy công khai) và bước chấm tay nhóm (g) 6 câu: chủ dự án đã 
 
 ## Comments
 
-### 07/11/2026 — Bản nháp bảng 8 nhóm (chủ dự án **duyệt nhãn** cùng ngày)
+### 07/11/2026 — Bảng 8 nhóm (đã thay tại chỗ 16/11/2026, xem bảng dưới)
 
 **Không có số kết quả nào trong ba bảng dưới đây** — mỗi ô chỉ trỏ nguồn, số ở đúng một chủ (tệp nguồn). Số xuất hiện
 duy nhất là số hiệu nhóm / ticket / lớp. Nhãn suy từ nguồn **có thật trong repo**, không suy từ tên nhóm; chỗ nào nhãn còn

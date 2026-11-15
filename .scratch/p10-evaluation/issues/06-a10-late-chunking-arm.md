@@ -20,8 +20,6 @@ Artifact ở `artifacts/p10-strategy/A10/` với `chunks.jsonl` copy **byte-iden
 
 ## Comments
 
-## Comments
-
 **Chạy 16/11/2026** trên Arch (Omarchy, GTX 1660 SUPER 6 GB; `nvidia-smi` lúc chạy chỉ có
 299 MiB của API container — không có job nhúng nào khác), corpus `2026-10-08@bfc575b04422`.
 Script riêng `scripts/build_late_collection.py` (ba lệnh `probe` / `spans` / `build`); lệnh

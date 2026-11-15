@@ -1,6 +1,6 @@
 # 07a: Pipeline đo faithfulness trên 100 câu dev (AFK)
 
-**Status:** ready-for-agent
+**Status:** done (16/11/2026)
 **Blocked by:** None - can start immediately
 **Chạy trên:** Arch (gọi API).
 
