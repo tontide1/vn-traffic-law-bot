@@ -1,5 +1,6 @@
 import { ArrowUp, Info, Paperclip, Search } from "lucide-react";
 import { useState } from "react";
+import { rowsFor } from "../lib/composer";
 import { SoonBadge, SoonButton } from "./ui";
 
 interface Props {
@@ -24,7 +25,7 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
     <>
       <div className={`w-full rounded-xl border border-line-3 p-3 sm:p-4 ${locked ? "bg-surface-2" : "bg-surface"}`}>
         <textarea
-          value={v} rows={2} disabled={locked} placeholder={placeholder} aria-label="Câu hỏi"
+          value={v} rows={rowsFor(v)} disabled={locked} placeholder={placeholder} aria-label="Câu hỏi"
           onChange={(e) => setV(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
           className="w-full resize-none bg-transparent outline-none text-[14.5px] font-medium text-ink placeholder:text-ink-ghost disabled:cursor-not-allowed"
