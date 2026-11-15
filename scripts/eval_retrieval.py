@@ -208,12 +208,8 @@ def _parent_summary(rankings: dict[str, list[E.RankedItem]]) -> dict:
 
 
 def _pct(values: list[float], q: float) -> float:
-    """Phân vị (nội suy tuyến tính), cùng công thức `artifacts/p6-*/phan-tich.py`."""
-    values = sorted(values)
-    pos = q * (len(values) - 1)
-    lo = int(pos)
-    hi = min(lo + 1, len(values) - 1)
-    return values[lo] + (values[hi] - values[lo]) * (pos - lo)
+    """Phân vị (nội suy tuyến tính) — một định nghĩa ở `retrieval.eval.percentile`."""
+    return E.percentile(values, q)
 
 
 def _jev_summary(config, evidences) -> dict | None:
