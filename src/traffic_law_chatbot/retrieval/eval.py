@@ -40,6 +40,7 @@ __all__ = [
     "ndcg_at_k",
     "paired_bootstrap",
     "parse_gold_cell",
+    "percentile",
     "recall_at_k",
     "reciprocal_rank",
     "rrf_fuse",
@@ -362,6 +363,20 @@ def _ideal_dcg(
 
 # Mức phủ báo cáo: `1,0` là metric chính (ADR-0029), `0,5` là metric phụ.
 COVERAGES: tuple[float, ...] = (1.0, 0.5)
+
+
+def percentile(values: list[float], q: float) -> float:
+    """Phân vị **nội suy tuyến tính** (cùng công thức `artifacts/p6-*/phan-tich.py`).
+
+    Một định nghĩa cho mọi chỗ cần phân vị liên tục: harness đo (`eval_retrieval._pct`)
+    và ngưỡng cắt Q90 của arm semantic A7 (`build_window_artifacts`), để ngưỡng đăng
+    ký trước ở ADR-0033 addendum B9 không lệch theo bản sao công thức.
+    """
+    ordered = sorted(values)
+    pos = q * (len(ordered) - 1)
+    lo = int(pos)
+    hi = min(lo + 1, len(ordered) - 1)
+    return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
 
 
 def _mean(rows: dict[str, dict[str, float]]) -> dict[str, float]:
