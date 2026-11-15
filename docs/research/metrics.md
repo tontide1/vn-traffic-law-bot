@@ -54,7 +54,7 @@ Bảng 12 nhóm × ba nhãn, sinh từ registry ngày 2026-11-16 (khuôn bảng 
 | 05 Reranking Quality | `đã đo` | .scratch/p6-measurement/issues/07-rq2-rj-row.md:309 · .scratch/p6-measurement/issues/07-rq2-rj-row.md:217 | alias: Precision@K |
 | 06 Context Quality | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:4 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 | ô chưa đo: Context Precision, Redundancy; alias: Context Recall |
 | 07 Generation Quality | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 · .scratch/p10-evaluation/issues/07b-human-crosscheck.md:8 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 | ô chưa đo: Faithfulness, Relevance, Completeness |
-| 08 Citation & Legal Accuracy | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 · docs/research/chuong-rq3.md:14 · docs/adr/0032-evaluation-framing-rq-as-sections.md:49 · .scratch/p4-answer-product/issues/14-jev-decision-gate.md:235 | ô chưa đo: Citation Accuracy, Legal Validity |
+| 08 Citation & Legal Accuracy | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 · docs/research/chuong-rq3.md:14 · docs/adr/0032-evaluation-framing-rq-as-sections.md:51 · .scratch/p4-answer-product/issues/14-jev-decision-gate.md:235 | ô chưa đo: Citation Accuracy, Legal Validity |
 | 09 Safety & Security | `đã đo` | .scratch/p4-answer-product/issues/13-redteam-fixture-and-layer-block-rates.md:153 · .scratch/p4-answer-product/issues/14-jev-decision-gate.md:235 · .scratch/p4-answer-product/issues/13-redteam-fixture-and-layer-block-rates.md:103 | — |
 | 10 Performance | `đã đo` | .scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md:33 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 · .scratch/p5-deploy/issues/01-public-llm-source-and-demo-limits.md:53 · .scratch/p6-measurement/issues/08-ttft-not-measurable.md:1 | ô chưa đo: TTFT |
 | 11 Cost & Resources | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:65 · src/traffic_law_chatbot/db/migrations/002_app.sql:44 · .scratch/p0-bootstrap/issues/08-vram-embedding-reranker.md:22 | ô chưa đo: RAM, CPU/GPU utilization |
@@ -133,7 +133,7 @@ Dòng mở rộng (2026-11-16): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-
 | Citation Precision | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 | mức **câu hỏi**, micro và macro đều có; người chấm là model, chưa có người chấm lại |
 | Citation Recall | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 | cùng bảng với Citation Precision |
 | Citation Accuracy | `không đo được` | docs/research/chuong-rq3.md:14 | lý do: mức **câu trả lời** không đo được: row gold cũ không lưu text câu trả lời và ADR-0009 khoá chạy lại |
-| Legal Validity | `không đo được` | docs/adr/0032-evaluation-framing-rq-as-sections.md:49 | lý do: khung có liệt kê ô này nhưng chưa có phép đo tính hợp lệ của trích dẫn (văn bản còn hiệu lực) ở mức câu trả lời, và P10 không đăng ký phép đo |
+| Legal Validity | `không đo được` | docs/adr/0032-evaluation-framing-rq-as-sections.md:51 | lý do: khung có liệt kê ô này nhưng chưa có phép đo tính hợp lệ của trích dẫn (văn bản còn hiệu lực) ở mức câu trả lời, và P10 không đăng ký phép đo |
 | Exception Accuracy | `đã đo` | .scratch/p4-answer-product/issues/14-jev-decision-gate.md:235 | quy tắc miễn trừ Q3 (không nêu loại xe): đúng id trên kho dựng sẵn + không đi tắt trên dev |
 
 ### 09. Safety & Security

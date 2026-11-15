@@ -324,6 +324,9 @@ Luật đọc số (ADR-0033 B5): nhãn `hơn`/`kém` **chỉ** khi p sau Holm <
 
 **recall@5** (đo bổ sung, p10-fix F2 — cùng lượt truy hồi, chỉ khác `--k` có thêm 5)
 
+Hàng **A8** ở họ này đếm **parent** (ADR-0033 B2), không so đơn vị với 11 hàng còn lại: `recall@5` của A8 là 5
+parent đầu, không phải 5 chunk — hai cặp `A3 − A8` / `A3b − A8` dưới đây đọc kèm câu đó.
+
 | cặp | nhãn | Δ (a−b) | p thô | p Holm |
 |---|---|---:|---:|---:|
 | A0 − A3 | kém | -0.1216 | 0.000 | 0.000 |

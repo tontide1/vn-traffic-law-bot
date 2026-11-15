@@ -217,6 +217,10 @@ Số ở bản ma trận equal-token **4 họ** trước khi đo bổ sung họ 
 - Cột `phán quyết` chỉ được nhận `chọn` / `không chọn` / `hoà — quyết định bởi trục khác` theo **p Holm**, không theo CI,
   và ba giá trị này **không** được dùng cho cặp trong nhiễu khi câu "không tách được ở n = 255" chưa được viết ra.
 - Bảng nào trích cặp từ ma trận phải trích **nhãn** của ma trận, không tự suy lại từ CI.
+- **Cặp không thuộc họ Holm nào đã đăng ký** (RQ1–RQ3: so sánh **hậu định**, ví dụ `b2rj` vs `b2r1`/`b2r2`; xem
+  `docs/research/bang-quyet-dinh-rq.md` — chính tệp đó ghi "họ này chưa đăng ký") ⇒ in **p thô** + nhãn `so sánh hậu định`,
+  **không** được coi là phán quyết đăng ký trước; muốn có p Holm thì phải đăng ký họ **trước** khi tính. Cột chất lượng của
+  ba bảng RQ1–RQ3 vì vậy ghi `p thô` (kèm chữ "thô" cho CI), không bịa cột p Holm.
 - Ô "hoà" **không** đồng nghĩa "bằng nhau": chất lượng không phân biệt được ở n = 255, và phán quyết chuyển sang trục
   độ trễ/tiền/rủi ro đúng như §3.
 

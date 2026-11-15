@@ -136,7 +136,8 @@ chưa từng đo hai cột đầu, P6-04 ghi nợ). A9 cùng 3.190 `chunk_id`/`p
 - `scripts/chunk_diagnostics.py` — **mới**, CLI một artifact → ba chẩn đoán biên (dùng lại hàm đã đăng ký).
 - `tests/test_chunk_diagnostics.py` — **mới**, 2 test: A0 trên artifact đã commit ra đúng số P6-02 (`607/607`, `0,003448`, `0`);
   kiểu chunk lạ ⇒ abort, không in số. Mutation (trừ 1 vào `money_kept`; đổi sang `_diagnose_windows`) làm test đỏ, hoàn nguyên xanh.
-- `artifacts/p10-08a/{n10,equal-token}.{json,log}`, `artifacts/p10-08a/chunk-diagnostics.log` — gitignored, đủ 539 hàng + stdout.
+- `artifacts/p10-08a/{n10,equal-token}.{json,log}`, `artifacts/p10-08a/chunk-diagnostics.log` — gitignored, đủ 539 hàng + stdout
+  (bản 5 họ: **605 hàng**, xem mục dưới).
 
 **Còn nợ:** ~~họ `recall@5` ở equal-token~~ (đã đo bổ sung ở `p10-fix`, xem mục dưới); ma trận A8 ở ngân sách "10 parent"
 (`A8-parent10.json`) nằm ngoài hai ngân sách đăng ký nên chưa vào họ Holm; cột độ trễ/tiền thuộc bảng quyết định `08b`.
