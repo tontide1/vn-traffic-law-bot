@@ -185,6 +185,43 @@ def test_p_holm_khong_nho_hon_p_tho_va_nhan_chi_khi_sig(tmp_path, capsys):
     assert "| A0 − A1 |" in printed and "không tách được ở n = 8" in printed
 
 
+def test_nhan_khong_tach_duoc_khi_delta_khac_khong_va_p_holm_lon(tmp_path, capsys):
+    """Δ ≠ 0 **nhưng** p Holm ≥ 0,05 ⇒ nhãn `không tách được ở n = <n>` (ADR-0033 B5).
+
+    Fixture: A0 = A2 = 0 ở mọi câu, A1 hơn đúng **một** câu ⇒ lệch trung bình ≠ 0
+    nhưng resample câu không đưa p dưới 0,05 với n = 8. Đây là ca canh ngưỡng alpha:
+    bỏ `p_holm < ALPHA` khỏi `_label` (chỉ còn `diff != 0.0`) thì mọi cặp này thành
+    `hơn` và test đỏ — bản cũ không có cặp nào trong vùng đó nên mutation lọt.
+    """
+    module = _module()
+    qids = [f"q{index}" for index in range(8)]
+    base = {qid: 0.0 for qid in qids}
+    specs = [
+        f"A0={_write(tmp_path / 'a0.json', base, k=(5, 12))}",
+        f"A1={_write(tmp_path / 'a1.json', base | {'q0': 1.0}, k=(5, 12))}",
+        f"A2={_write(tmp_path / 'a2.json', base, k=(5, 12))}",
+    ]
+    out = tmp_path / "matrix.json"
+    assert (
+        module.main(
+            ["--budget", "equal-token", "--allow-subset", "--out", str(out), *specs]
+        )
+        == 0
+    )
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    checked = 0
+    for family in payload["families"]:
+        for pair in family["pairs"]:
+            if pair["a"] != "A1":
+                continue
+            assert pair["diff"] > 0.0
+            assert pair["p_holm"] >= module.ALPHA
+            assert pair["label"] == "không tách được ở n = 8"
+            checked += 1
+    assert checked == len(payload["families"])
+    assert "không tách được ở n = 8" in capsys.readouterr().out
+
+
 def test_holm_hieu_chinh_dung_cong_thuc():
     """Holm: nhân `(m − hạng)` rồi lấy cực đại chạy, kẹp về 1 (ADR-0033 B5).
 

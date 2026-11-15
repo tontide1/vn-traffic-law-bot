@@ -301,6 +301,10 @@ def test_a8_moi_chunk_co_parent_root_va_tran_768(real):
     }
     chunks = WINDOWS.build_arm(prepared, WINDOWS.ARMS["A8"])
     assert chunks
+    # Hai ngưỡng đăng ký trước của A8: trần lá 768 token (ADR-0033 B3) và 7.129 con
+    # trên artifact đã commit. Test cũ so với chính hằng nên đổi 768 → 512 vẫn xanh.
+    assert WINDOWS.LEAF_TOKENS == 768
+    assert len(chunks) == 7129
     assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks)
     for chunk in chunks:
         assert chunk["parent_id"] and chunk["root_id"]
