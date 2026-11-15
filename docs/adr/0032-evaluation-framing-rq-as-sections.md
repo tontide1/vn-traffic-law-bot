@@ -93,3 +93,47 @@ theo mục 3 (độ trễ 12×, không cần GPU rerank, có lớp chống injec
 - Phần faithfulness (nhóm 07) chọn **đo thật** trên 100 câu dev: sinh lại câu trả lời có lưu text, judge bằng model
   khác model sinh, kèm 20 câu người chấm chéo để báo độ đồng thuận. Kinh phí ≤ $0,15 (chủ dự án duyệt 16/11/2026).
 - Nếu số đo mới mâu thuẫn với số đã công bố, tệp chủ số được sửa kèm ngày + lý do; registry chỉ trỏ, không phán.
+
+## Addendum 16/11/2026 — sửa sau review độc lập (chưa có số nào của lượt đo mới)
+
+Review độc lập (`artifacts/review-adr-0032-0033.md`) kiểm 24 mục trích dẫn: **20 mục khớp nguồn**, 1 mục sai sự thật, 3 mục
+không kiểm được. Addendum này sửa phần sai và siết phần chưa tất định; **không đổi** khung 12 nhóm, nhãn RQ hay luật đọc số.
+
+**A1. Phép so "vì sao Jev" — một nửa đã chạy, không phải "chưa từng chạy".** `p6-07` §"06/11/2026 — bổ sung của SA" đã chạy
+`b2rj` vs `b2r2` mốc RJ, cùng 255 câu: ΔR@10 **+0,0471** [+0,0176; +0,0765], **p = 0,002**; ΔR@5 +0,0882 p = 0,000;
+ΔMRR +0,1041 p = 0,000; ΔnDCG@10 +0,0890 p = 0,000. Vì vậy mục 7 đọc lại như sau:
+
+- Cặp `b2rj` vs `b2r2`: **đã đo 06/11/2026**, dùng nguyên số, dán nhãn "so sánh hậu định" (đo sau khi thấy kết quả R2).
+- Cặp `b2rj` vs `b2r1`: chạy offline bằng cùng `eval.paired_bootstrap` (1 000 mẫu, seed 20261008), cũng dán nhãn hậu định.
+- **Không** tuyên bố "chưa từng chạy"; và vì cả hai cặp là hậu định, không cặp nào được dùng làm "phép so chính đăng ký trước".
+
+**A2. Tầng tiền trong câu trả lời mẫu (mục 3 bắt buộc đọc đủ thứ tự).** Ở tầng tiền, Jev **thua**: $0,37/1.000 câu
+(`p6-07`) so **$0** của `b2r1`/`b2r2` (`p6-06`, `p6-10`). Câu trả lời mẫu phải nêu đủ chuỗi: độ trễ **12×** (11 001 ms vs
+904 ms) → tiền **ngược chiều** ($0,37/1.000 câu ≈ $0,0004/câu, dưới 0,1 % trần ngân sách ngày $1,0 trên 1.000 câu) →
+không cần GPU rerank → có lớp chống injection thứ 4. Bỏ tầng tiền là tự tạo lỗ hổng đúng chỗ hội đồng sẽ hỏi.
+
+**A3. Alias của 12 nhóm (mục 5 mở rộng).** Ngoài hai cặp đã khai, còn hai cặp trùng phải khai alias:
+
+- `Recall@K` ở nhóm **03** ≡ `Recall@K` ở nhóm **04** ⇒ nhóm 03 chỉ giữ `Semantic Retrieval` + `Embedding Latency`.
+- `Precision@K` ở nhóm **05** ≡ `Precision@K` ở nhóm **04** ⇒ nhóm 05 chỉ giữ `ΔMRR`, `ΔnDCG`, `Rerank Latency`.
+
+**A4. Registry chỉ áp cho ô có số (mục 6).** Ô mang nhãn `không đo được` trỏ tới **lý do** (tệp + mục), không trỏ số;
+câu "mỗi ô một con trỏ số" chỉ áp cho ô `đã đo` / `có instrumentation, chưa chạy`.
+
+**A5. Registry và script xuất số chưa tồn tại.** `docs/research/metrics.md` và `scripts/export_metrics.py` **chưa có**
+trong repo (kiểm `ls`). Phải dựng ở ticket P10 trước chương đầu tiên; trước khi tồn tại thì **cấm** trích registry như
+nguồn số.
+
+**A6. Ánh xạ 8 nhóm cũ → 12 nhóm (để sửa bảng `p6-09` tại chỗ mà không mất nhãn đã duyệt).**
+retrieval→04 · generation→07 · citation→08 · **robustness→12** (Reliability/Degraded Mode) · performance→10 ·
+security→09 · cost→11 · ops→12. Nhãn cũ của mỗi nhóm **giữ nguyên** trừ khi có số mới thay thế; dòng ghi ngày mở rộng
+nêu rõ robustness và ops cùng nằm ở nhóm 12.
+
+**A7. Định nghĩa "độ trễ" trong bảng quyết định (cột 4).** Mặc định = **p50/p95 cả lượt** của đúng biến thể được so
+(dùng ở `p6-06`, `p6-10`). Riêng RQ2 báo **thêm** p50 **bước rerank** vì đó là chi phí API thật (`p6-07` có cả hai định
+nghĩa: 758,6 ms bước vs 904,3 ms cả lượt); mỗi bảng phải ghi đang dùng định nghĩa nào.
+
+**A8. Ba con số đếm và một tên metric.** "~40 ticket `done` theo nhãn RQ": chưa đếm, không dùng làm luận cứ. P50 của
+`b2` (lưới pool, `p6-06`) và của `b2r1`/`b2r2` (lưới curve, `p6-10`) đến từ **hai lưới khác nhau** — `p6-10` đã cảnh báo
+lệch 1,3 %; ghi chú này phải nằm dưới bảng. Tên metric dùng **một** dạng: `$/1.000 câu` (không viết "Cost/1K queries"
+như một thước đo khác).

@@ -105,3 +105,95 @@ A8 báo thêm **Parent-Child Coverage** (% lá có parent hợp lệ, % parent c
   điều này; muốn tách hai hiệu ứng thì cần thêm arm "A0 + xếp hạng theo parent" (không đăng ký ở lượt này).
 - A7 phụ thuộc ngưỡng Q90; đổi ngưỡng là arm khác, phải đăng ký mới (cùng luật ADR-0029).
 - Chi phí tiền của lượt này: A9 ≤ $0,6, cộng phần faithfulness ở ADR-0032 ≤ $0,15 ⇒ **≤ $0,75 < $1,0**.
+
+## Addendum 16/11/2026 — sửa 5 blocker của phần đăng ký trước, trước lượt eval đầu tiên
+
+Review độc lập (`artifacts/review-adr-0032-0033.md`) tìm 5 lỗ thuộc loại **không sửa được sau khi có số**. Addendum này
+chốt chúng. Artifact A4/A5/A6 **đã dựng** (`artifacts/p6-strategy/`, 16/11/2026) nhưng **chưa có metric truy hồi nào**;
+index đang chạy khi addendum này được viết.
+
+**B1. Mẫu số: mọi arm chạy `--drop-gold`, không đọc `missing` theo từng arm.** Theo ADR-0013 addendum 04/11/2026, bảng
+RQ4 nhiều arm phải loại **cùng một câu** ở **mọi** arm, nếu không Δ không đọc được (gold `151/2024/NĐ-CP:Điều25.Khoản1`
+bị loại ở A0 nhưng được giữ ở arm có span phủ `Điều25`). Vì vậy:
+
+- Lệnh bắt buộc: `--drop-gold devset-v1-llm-addr:4 151/2024/NĐ-CP:Điều25.Khoản1` ⇒ **255 câu / 334 gold tuple / 237
+  provision gold duy nhất**, in mẫu số ngay dưới mọi bảng của RQ4.
+- Cấm đọc cột `excluded_unretrievable` của từng arm như thể là mẫu số chung; cờ này **không** dùng cho RQ1/RQ2/RQ3.
+- Vì A8 xếp hạng theo parent, mẫu số gold tuple của A8 vẫn là **provision** (gold ở mức provision), không phải parent —
+  parent chỉ là đơn vị xếp hạng.
+
+**B2. A8 có độ sâu truy hồi đăng ký: depth = 40 chunk.** `eval_retrieval.py:646,742` đặt `depth = max(ks)` rồi
+`budget = depth`, còn `retriever.py:1375` cắt `state.candidates[: cfg.budget]` ⇒ nếu chạy `--k 10` thì mỗi câu chỉ có 10
+chunk, gộp theo parent còn ~4–7 parent và "ngân sách 10 parent" **không thể** đạt. Đăng ký:
+
+- A8 truy hồi ở **depth = 40 chunk** (đăng ký trước, không suy từ k), rồi khử trùng theo parent theo thứ hạng chunk để
+  lấy tối đa **10 parent**; báo kèm số parent thực có sau khử trùng ở từng câu (và phân bố).
+- A8 **không** so ở ngân sách `N = 10` **chunk** của ADR-0018 (không cùng đơn vị); chỉ so ở ngân sách "10 parent" và
+  equal-token tính trên token **parent**. Các arm còn lại giữ nguyên hai ngân sách cũ.
+
+**B3. A8 đổi cả cách cắt, không chỉ đơn vị xếp hạng.** Cột "đổi cái gì" của A8 sửa từ `đơn vị xếp hạng` thành
+**`cắt + đơn vị xếp hạng`**, và định nghĩa bổ sung:
+
+- Con = lá provision (Điểm nếu có, không thì Khoản); con **≤ 768 token tính cả header** (header như A0: nhãn văn bản +
+  tiêu đề Điều + lời dẫn Khoản); con > 768 tách theo đúng luật `chunker` như A0 và **mọi mảnh giữ** `parent_id` +
+  `root_id` của lá gốc.
+- Mọi kết luận về A8 phải nêu rằng Δ của nó trộn hai hiệu ứng (ranh giới cắt + đơn vị), đúng như §Hệ quả đã ghi.
+
+**B4. A5/A6 tất định ở biên.** Đăng ký nguyên văn:
+
+- **A6 = `corpus/chunker.sentence_pieces`** (`chunker.py:80-110`): cắt sau `[.;:]` **chỉ khi** có `\s+` theo sau **và**
+  ký tự kế tiếp là chữ hoa, chữ số, hoặc một trong `“‘"'(`. Hệ quả: `1.000.000` không bị cắt (không có `\s+`), còn
+  `168/2024/NĐ-CP.` chỉ cắt khi câu sau mở đầu bằng chữ hoa/số. Đây là **cùng một luật** với chunker, không phải regex
+  thứ hai.
+- **A5** dùng `SEPARATORS = ("\n\n", "\n", ". ", "; ", ", ", " ")` theo thứ tự, hết dấu phân cách thì chia đôi.
+- Mảnh quá cỡ ở A5, A6 (và câu > 512 token ở A7) đi qua **`_halve`** — chia đôi **theo ký tự**, có thể cắt giữa từ.
+  Đây là hành vi **được đăng ký**, không phải lỗi; nó xảy ra ở tỷ lệ rất nhỏ và phải báo số mảnh bị chia đôi.
+
+**B5. Họ hiệu chỉnh Holm = đúng 66 cặp, mỗi metric một họ.** Bảng có **12 cấu hình** (A0, A1, A2, A3, A3b, A4, A5, A6,
+A7, A8, A9, A10) ⇒ C(12,2) = **66 cặp**; A3b **có mặt** trong họ (giữ vai "lượt nhạy cảm của A3" như ADR-0029, nhưng ở
+đây vì so đầy đủ nên phải nằm trong họ hiệu chỉnh — nếu loại A3b thì phải khai thành họ 55 cặp **trước** lượt so).
+
+- Họ riêng cho **từng metric** (`R@10` X=1,0; `R@5`; `MRR`; `nDCG@10`; `R@10` X=0,5) và **riêng cho từng ngân sách**
+  (N=10, equal-token) ⇒ 10 họ, mỗi họ 66 cặp.
+- Nhãn `hơn` / `kém` chỉ khi **p sau Holm < 0,05**. CI95 báo **thô** (1 000 mẫu bootstrap); cấm gọi CI đó là "CI sau
+  hiệu chỉnh" — Holm hiệu chỉnh p, không hiệu chỉnh khoảng tin cậy.
+- Cặp còn lại mang nhãn `không tách được ở n = 255`.
+
+**B6. `money_kept` lấy mốc A0, không lấy 214/2.863.** Đại lượng dùng ở §4 là `money_kept` của `p6-02`: mẫu số = **số
+tiền** trích bằng `extract_legal_numbers`, mốc **A0 = 607/607 (1,0000)** (`artifacts/p6-strategy/report.json` cùng phép
+đếm). Con số **214/2.863 của ADR-0016** có mẫu số là **chunk** trong một phép mô phỏng 25 file HTML ⇒ chỉ là tham chiếu,
+**không phải mốc so**, không được trừ hay chia với `money_kept`.
+
+**B7. Ngân sách A9: số học sửa lại, và có cổng dừng.** 3.190 chunk × $0,0002 = **$0,638** (không phải "≤ $0,6");
+cộng faithfulness ≤ $0,15 ⇒ **$0,788 < $1,0**. Đơn giá $0,0002/chunk là **ước lượng**, không có bảng giá trong repo ⇒
+bắt buộc: chạy **probe 100 chunk đầu**, đo `usage.cost` thật; nếu ngoại suy vượt ước tính 20 % **hoặc** tổng dự kiến
+> $1,0 thì **dừng và hỏi chủ dự án** trước khi chạy tiếp. Mọi câu lỗi/timeout/rỗng dùng text trần, đếm vào `ctx_failed`,
+báo cạnh bảng (`max_tokens = 96`, 1 lần thử lại, prompt chứa nhãn Điều + text `doc_id` cắt theo `max_seq_length`).
+
+**B8. A10: kiểm kênh token-level trước, pooling khác A0, có luật cho chunk vắt mốc 2048.** Repo **chưa** có chỗ nào gọi
+token-level embedding (`embed_index.py:95-119` chỉ `model.encode(...)`), và pooling của model là **CLS + L2**, còn A10
+đăng ký **mean-pool**. Vì vậy:
+
+- **Probe 20 câu trước**: gọi `model[0].auto_model(..., output_hidden_states=True)`; ghi kết quả vào Comments. Không lấy
+  được hidden state theo token ⇒ hạ cấp theo đúng câu ở Considered Options ("embedding của cửa sổ 2048") và **ghi rõ là
+  biến thể yếu hơn**.
+- Vector chunk = **mean-pool token trong span của chunk**, chuẩn hoá L2; **khác CLS của A0** (phải nêu khi so sánh).
+  Text Điều **không** chứa header.
+- Chunk vắt qua ranh giới cửa sổ 2048: pool **theo từng cửa sổ** rồi lấy **trung bình có trọng số độ dài** của các vector
+  đã pool, chuẩn hoá lại.
+- A10 **dùng lại `chunks.jsonl` của A0** (không dựng artifact chunk mới) nhưng cần **collection Qdrant riêng**.
+
+**B9. A7 (semantic) chốt hàm phân vị và luật câu quá cỡ.** Q90 = `_pct(distances, 0.90)` **nội suy tuyến tính**
+(`scripts/eval_retrieval.py:_pct`), tính trên **toàn bộ** khoảng cách cặp câu liền kề trong cùng `doc_id`; khoảng cách =
+`1 − cos`; cắt khi khoảng cách ≥ Q90. Câu > 512 token đi qua `_halve`. A7 **không** header.
+
+**B10. Công cụ so đầy đủ chưa tồn tại — phải có trước lượt so.** `scripts/compare_arms.py` chỉ so từng arm với **một**
+`--baseline`, không có ma trận all-pairs, không có Holm. Việc so đầy đủ nằm ở **script mới
+`scripts/pairwise_matrix.py`** (đọc các tệp `--out` của `eval_retrieval.py`, gọi đúng `eval.paired_bootstrap`, seed
+20261008, 1 000 mẫu), **commit trước** lượt so đầu tiên. Không đổi thước đo.
+
+**B11. Đếm lại cho đúng (thay các câu chữ ở bản trên).** 7 arm **mới** (A4–A10) trên **12 cấu hình** / **9 họ chiến
+lược**; nếu chỉ so với A0 thì là **11** phép so. Ba nhãn của lượt này **thay** bộ nhãn tiền lệ (`trần là pool` / `độ trễ
+không tách được` / `trong nhiễu` của `p6-07`/`p6-10`) — ghi rõ là thay, không trích như đang dùng chung một hệ. Bỏ câu
+"(1.015 dòng)" (bản `HEAD` thôi) và trích `PLAN.md` đúng chữ: "100 câu … **khoảng 5 điểm**". A7 nằm P2 vì phụ thuộc
+ngưỡng Q90 + thời gian nhúng câu (không phải vì thiếu GPU).

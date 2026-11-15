@@ -2,7 +2,7 @@ import { ChevronRight, MessageSquare, PanelLeftClose, Plus, Search, Settings, Sh
 import { groupByDay } from "../lib/history";
 import type { Account } from "../lib/account";
 import type { Conversation } from "../lib/types";
-import { Logo, SOON, SoonBadge } from "./ui";
+import { Logo, SOON } from "./ui";
 
 interface Props {
   list: Conversation[];
@@ -28,15 +28,9 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
           </div>
           <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
         </div>
-        <button type="button" onClick={onNew} className="w-full h-10 px-4 rounded-xl bg-brand-400 text-white font-semibold text-[14px] flex items-center gap-2">
-          <Plus className="w-4 h-4 stroke-[2.5]" /><span>Cuộc trò chuyện mới</span>
-        </button>
-        <div className="relative flex items-center cursor-not-allowed" title={SOON} data-soon>
-          <Search className="w-4 h-4 text-ink-ghost absolute left-3" />
-          <div className="w-full h-9 pl-9 pr-2 rounded-xl bg-surface-2 border border-line text-[13px] text-ink-ghost flex items-center justify-between">
-            <span className="truncate">Tìm trong cuộc trò chuyện…</span>
-            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-semibold bg-line text-ink-faint whitespace-nowrap">Ctrl K <SoonBadge /></span>
-          </div>
+        <div className="new-chat-row">
+          <button type="button" onClick={onNew} className="new-chat-btn"><Plus className="w-4 h-4 stroke-[2.5]" /><span>Cuộc trò chuyện mới</span></button>
+          <span title={SOON} data-soon className="new-chat-search"><button type="button" disabled aria-label="Tìm kiếm (sắp có)" className="new-chat-search-btn"><Search className="w-4 h-4" /></button></span>
         </div>
         <nav className="mt-2 flex-1 overflow-y-auto pr-1 flex flex-col gap-4 text-[13.5px]" aria-label="Lịch sử hội thoại">
           {groupByDay(list).map(([label, items]) => (

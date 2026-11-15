@@ -151,7 +151,10 @@ export function App() {
             <div className="flex flex-col items-center px-4 sm:px-6 max-w-3xl mx-auto w-full pb-6">
               <Home onAsk={send} disabled={busy} composer={
                 <Composer placeholder="Bạn muốn hỏi gì về luật giao thông?" busy={busy} locked={false} onSend={send} onStop={() => abortRef.current?.abort()} note={false} />} />
-              <p className="mt-6 flex items-start justify-center gap-1.5 text-[12px] text-ink-faint text-center">Thông tin chỉ mang tính tham khảo và không thay thế tư vấn pháp lý. Câu hỏi được lưu để cải thiện chất lượng trả lời; với tài khoản, câu hỏi gắn với email của bạn. Dữ liệu được xoá sau khi bảo vệ đồ án.</p>
+              <p className="home-note">
+                <span className="claim">Chatbot là một AI và có thể mắc sai sót.</span>
+                <span className="facts">Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.</span>
+              </p>
             </div>
           </div>
         )}

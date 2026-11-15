@@ -1,8 +1,8 @@
-import { PencilLine } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo } from "./ui";
 
-// 4 câu gợi ý lấy từ dev set (docs/gold/devset-v1-colloquial.jsonl), nhóm theo chủ đề — khớp mockup 01.
+// Câu gợi ý lấy từ dev set (docs/gold/devset-v1-colloquial.jsonl), giữ nhóm theo chủ đề trong dự liệu nhưng UI
+// hiển thị phẳng 3 câu đầu, không nhãn nhóm (chủ dự án chọn trong live mode 15/11/2026).
 // Chạy thật 31/10/2026: "Vượt đèn đỏ thì bị phạt thế nào?" trả "không tìm thấy căn cứ nêu mức phạt" và câu giấy
 // phép liên vận trả lời theo provision đã sửa đổi, nên thay bằng hai câu đã đo là trả lời có trích dẫn (ticket 17).
 const GROUPS: [string, string[]][] = [
@@ -19,19 +19,12 @@ export function Home({ onAsk, disabled, composer }: { onAsk: (q: string) => void
         <p className="mt-2 text-[15px] text-ink-mute font-medium">Hỏi đáp pháp luật giao thông đường bộ Việt Nam.</p>
       </div>
       <div className="w-full">{composer}</div>
-      <div className="w-full mt-7 flex flex-col gap-2">
-        {GROUPS.map(([label, qs], gi) => (
-          <div key={label} className={`flex flex-col gap-2 ${gi ? "mt-3" : ""}`}>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-faint px-0.5">{label}</span>
-            {qs.map((q) => (
-              <button key={q} type="button" disabled={disabled} onClick={() => onAsk(q)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-line bg-surface text-left disabled:opacity-60">
-                <PencilLine className="w-4 h-4 text-ink-faint shrink-0" />
-                <span className="flex-1 min-w-0 text-[13.5px] font-medium text-ink-soft sm:truncate">{q}</span>
-                <span className="shrink-0 text-[12px] font-semibold text-brand-500">Hỏi thử</span>
-              </button>
-            ))}
-          </div>
+      <div className="home-suggest">
+        {GROUPS.flatMap(([, qs]) => qs).slice(0, 3).map((q) => (
+          <button key={q} type="button" disabled={disabled} onClick={() => onAsk(q)} className="qrow">
+            <span className="qtext">{q}</span>
+            <span className="qhint">Hỏi thử</span>
+          </button>
         ))}
       </div>
     </>
