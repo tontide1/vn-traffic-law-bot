@@ -53,9 +53,9 @@ HTTP/1.1 200 OK
 Content-Type: text/html
 $ curl -s :58081/admin/ | grep -o '<title>[^<]*</title>'
 <title>Quản trị — Trợ lý luật giao thông</title>
-$ curl -sI :58081/admin/assets/admin-C_0kmX7X.js
+$ curl -sI :58081/admin/assets/admin-jkkio5F8.js
 HTTP/1.1 200 OK / application/javascript / Cache-Control: public, immutable
-$ curl -sI :58081/assets/index-GH2lX3cb.js
+$ curl -sI :58081/assets/index-DKG5GQDA.js
 HTTP/1.1 200 OK / application/javascript
 $ curl -sI :58081/admin/assets/khong-co.js
 HTTP/1.1 404 Not Found
@@ -63,9 +63,13 @@ $ curl -s :58081/admin/traces | grep -o '<title>[^<]*</title>'
 <title>Quản trị — Trợ lý luật giao thông</title>            # fallback riêng của quản trị
 $ ./deploy/smoke.sh   # SMOKE_ORIGIN=:58081
 event: analyzing → retrieving → evidence → generating → checking → answer → done (9285 ms, event đầu +11 ms)
--- admin: 301 /admin → /admin/, index quản trị, asset /admin/assets/admin-C_0kmX7X.js 200, asset thiếu 404
+-- admin: 301 /admin → /admin/, index quản trị, asset /admin/assets/admin-jkkio5F8.js 200, asset thiếu 404
 OK: health 200 + SSE qua nginx không bị buffer + /admin/ đúng tuyến   (exit 0)
 ```
+
+**Sau khi `git merge p9/integration`** (frontend quản trị đã có 5 tab, chat đã bỏ quản trị): build lại `TAG=p9-06`, chạy lại
+`make up` (128 s, `web-admin`/`api`/`web` đều healthy) và smoke — kết quả giống hệt ở trên, hash asset đổi theo bundle mới
+(`admin-jkkio5F8.js`, `index-DKG5GQDA.js`), SSE có thêm `: ping` ở +24134 ms.
 
 **Mutation** (bỏ hai `location /admin*` khỏi `deploy/nginx.conf`, reload nginx): `/admin` ⇒ 200 (không 301), `/admin/` ⇒ title
 chat `Trợ lý luật giao thông`, và `./deploy/smoke.sh` **đỏ**: `FAIL: .../admin trả '200' Location ''` (exit 1). Hoàn nguyên ⇒ xanh.
