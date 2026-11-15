@@ -243,7 +243,11 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 - **Chip và nhãn**: 4px (`rounded-xs`), cố ý sắc hơn để đọc như "thẻ chỉ mục" trong hồ sơ, không lẫn với nút.
 - **Sheet và dialog**: 16px ở mép bo (`rounded-t-2xl` cho sheet mobile, `rounded-xl` cho dialog).
 - **Tròn hoàn toàn**: chỉ avatar, nút gửi và chấm trạng thái.
-- **Viền**: 1px là mặc định; 2px chỉ cho gạch chân tab đang mở (`border-b-2`). Không dùng viền dày, không viền màu một cạnh — trừ `.hl`, nơi cạnh trái 3px Signal Sky đánh dấu "đây là nguyên văn điều khoản" và là ngoại lệ duy nhất được phép.
+- **Viền**: 1px là mặc định; 2px chỉ cho gạch chân tab đang mở (`border-b-2`). Không dùng viền dày và không dùng viền màu một cạnh ở bất kỳ đâu, kể cả khối nguyên văn.
+
+### Named Rules
+
+**The No-Side-Stripe Rule.** Không khối nào được đánh dấu bằng thanh màu một cạnh (`border-left: 3px solid …`). Màu nhấn theo chiều dọc chỉ tồn tại dưới dạng gạch chân 2px của tab đang mở; mọi phân biệt khác dùng nền nhạt + viền 1px.
 
 ## Components
 
@@ -287,7 +291,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 - **Callout** (`Notice`): khối bo 12px, viền 1px, 3 tông — `plain` (surface + line-3), `soft` (surface-2 + line-3), `warn` (warn-wash + warn-line, tiêu đề `warn-ink`, thân `warn-body`); icon 20px bên trái, tiêu đề semibold, thân 13,5px.
 - **Tiến trình 5 bước** (Phân tích › Tra cứu › Bằng chứng › Viết câu trả lời › Kiểm tra trích dẫn): bước xong dùng `--ok` + icon check, bước đang chạy là pill nền `--brand-50`, viền `--brand-200`, chữ `--brand-600` kèm spinner, bước chưa tới là `--ink-ghost`.
 - **Skeleton:** nền `--line`, bo 6px, `pulse-soft` 1,6s ease-in-out (opacity 1 → 0,55). Đây là animation duy nhất ngoài spinner.
-- **Nguyên văn** (`.hl`): nền `--cite-bg`, viền trái 3px Signal Sky, bo `0 8px 8px 0`, padding 8px/12px, chữ 13,5px/1,75 `--ink`, `overflow-wrap: anywhere`.
+- **Nguyên văn** (`.hl`): nền `--cite-bg`, viền 1px `--cite-line` đủ bốn cạnh, bo 12px, padding 10px/12px, chữ 13,5px/1,75 `--ink`, `overflow-wrap: anywhere`. Rằng đây là nguyên văn do panel nói (tab "Nguyên văn trích dẫn" + địa chỉ pháp lý ngay trên khối), không do một thanh màu bên cạnh.
 - **Con số chưa đối chiếu** (`.num-warn`): nền `#FEF3C7`, chữ `#92400E`, gạch chân chấm `#D97706`, weight 700.
 - **Chức năng chưa có** (`SoonButton` + `SoonBadge`): luôn hiện, luôn disabled, bọc `span` để tooltip "(SẮP CÓ)" vẫn hoạt động khi button disabled; badge 8,5px in hoa nền `--line`.
 
@@ -308,5 +312,6 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 - **Don't** dùng `backdrop-filter`, kính mờ hay ảnh nền mờ sau chữ.
 - **Don't** dùng tím "AI", orb, sao lấp lánh, robot hay bất kỳ biểu tượng "chatbot thông minh" nào.
 - **Don't** dùng pastel nhạt cho trạng thái cảnh báo hay lỗi: `warn-*` và `err` phải đủ tương phản để đọc trên nền sáng và tối.
-- **Don't** thêm bóng cho card ở trạng thái nghỉ, và don't dùng viền dày hơn 1px (ngoại lệ duy nhất: gạch chân tab 2px và cạnh trái 3px của `.hl`).
+- **Don't** thêm bóng cho card ở trạng thái nghỉ, và don't dùng viền dày hơn 1px (ngoại lệ duy nhất: gạch chân tab 2px).
+- **Don't** đánh dấu khối bằng thanh màu một cạnh (`border-left: 3px solid …`): đó là tell của UI do máy sinh. Dùng nền nhạt + viền 1px, hoặc để tiêu đề dữ liệu có sẵn nói.
 - **Don't** thêm breakpoint `md`/`xl` hay bậc thang mới khi `sm`/`lg` đã đủ; đừng đổi bán kính 12px của điều khiển sang hình dạng khác.

@@ -173,7 +173,8 @@
       { "name": "The 70ch Rule", "body": "Thân câu trả lời không bao giờ rộng quá 70ch kể cả trên màn hình lớn; cột chat giữ 720px để dòng không vượt ngưỡng đó.", "section": "typography" },
       { "name": "The Tabular Numbers Rule", "body": "Mọi con số hiển thị trên UI (mức phạt, ngày hiệu lực, số trang, chi phí) phải dùng tabular-nums; không tắt ở bất kỳ component nào.", "section": "typography" },
       { "name": "The Surface-Not-Shadow Rule", "body": "Khối ở trạng thái nghỉ không có bóng. Muốn tách khối, đổi bậc nền hoặc đổi bậc viền; muốn báo \"đang nổi trên trang\", mới dùng shadow-xl.", "section": "elevation" },
-      { "name": "The Flat Scrim Rule", "body": "Lớp phủ dùng scrim phẳng rgba(46,62,88,0.30) — không blur, không gradient, không vignette.", "section": "elevation" }
+      { "name": "The Flat Scrim Rule", "body": "Lớp phủ dùng scrim phẳng rgba(46,62,88,0.30) — không blur, không gradient, không vignette.", "section": "elevation" },
+      { "name": "The No-Side-Stripe Rule", "body": "Không khối nào được đánh dấu bằng thanh màu một cạnh (border-left: 3px solid …). Màu nhấn theo chiều dọc chỉ tồn tại dưới dạng gạch chân 2px của tab đang mở; mọi phân biệt khác dùng nền nhạt + viền 1px.", "section": "elevation" }
     ],
     "dos": [
       "Do lấy mọi màu từ biến CSS trong frontend/src/index.css và thêm cặp sáng/tối cùng lúc; không viết hex trực tiếp trong component.",
@@ -188,7 +189,8 @@
       "Don't dùng backdrop-filter, kính mờ hay ảnh nền mờ sau chữ.",
       "Don't dùng tím \"AI\", orb, sao lấp lánh, robot hay bất kỳ biểu tượng \"chatbot thông minh\" nào.",
       "Don't dùng pastel nhạt cho trạng thái cảnh báo hay lỗi.",
-      "Don't thêm bóng cho card ở trạng thái nghỉ, và không dùng viền dày hơn 1px (ngoại lệ: gạch chân tab 2px và cạnh trái 3px của .hl).",
+      "Don't thêm bóng cho card ở trạng thái nghỉ, và không dùng viền dày hơn 1px (ngoại lệ: gạch chân tab 2px).",
+      "Don't đánh dấu khối bằng thanh màu một cạnh (border-left: 3px solid …): đó là tell của UI do máy sinh. Dùng nền nhạt + viền 1px, hoặc để tiêu đề dữ liệu có sẵn nói.",
       "Don't thêm breakpoint md/xl hay bậc thang mới khi sm/lg đã đủ; đừng đổi bán kính 12px của điều khiển."
     ]
   }
