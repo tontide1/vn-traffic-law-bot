@@ -1404,3 +1404,197 @@ def test_cli_rerank_candidates_chi_ghi_de_khi_duoc_truyen():
     assert "rerank_pool" not in module.rerank_overrides("b2r2", None, None)
     assert module.rerank_overrides("b2r2", 20, None)["rerank_pool"] == 20
     assert module.rerank_overrides("b2", 20, None) == {}
+
+
+# --- A8: xếp hạng theo parent + cờ `--depth` (ADR-0033 addendum B2/B3) -------
+
+A8_CODE = "2026-10-08@bfc575b04422"
+
+
+def _a8_fixture(tmp_path):
+    """40 chunk của **12 parent**: 4 parent × 4 con + 8 parent × 3 con, xếp xen kẽ.
+
+    Chunk thứ `j` của parent `i` phủ trọn provision con của nó (độ phủ 1,0) và một
+    phần của parent ⇒ cộng dồn các con trong một parent ra đúng 1,0.
+    """
+    rows, provisions, per_parent = [], [], [4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3]
+    by_parent: list[list[str]] = []
+    for index, count in enumerate(per_parent, start=1):
+        parent = f"D:Điều1.Khoản{index}"
+        provisions.append({"id": parent, "parent": "D:Điều1"})
+        width = 1000 // count
+        group: list[str] = []
+        for slot in range(count):
+            start = index * 1000 + slot * width
+            end = start + width
+            child = f"{parent}.Điểm{slot}"
+            provisions.append({"id": child, "parent": parent})
+            chunk_id = f"D:w{start}-{end}"
+            group.append(chunk_id)
+            rows.append(
+                {
+                    "corpus": A8_CODE,
+                    "chunk_id": chunk_id,
+                    "provision_id": child,
+                    "parent_id": parent,
+                    "root_id": "D:Điều1",
+                    "provision_spans": [
+                        [child, start, end],
+                        [parent, index * 1000, index * 1000 + 1000],
+                    ],
+                }
+            )
+        by_parent.append(group)
+    _write_chunks(tmp_path / "chunks.jsonl", rows)
+    (tmp_path / "provisions.jsonl").write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in provisions),
+        encoding="utf-8",
+    )
+    # Hạng chunk xen kẽ Khoản1..Khoản12 ⇒ parent lấy hạng của con tốt nhất 1..12.
+    order = [
+        group[slot] for slot in range(4) for group in by_parent if slot < len(group)
+    ]
+    gold = tmp_path / "gold-a8.jsonl"
+    _write_gold(
+        gold,
+        [
+            {"qid": "1", "question": "trong 10 parent", "gold": ["D:Điều1.Khoản10"]},
+            {"qid": "2", "question": "ngoài 10 parent", "gold": ["D:Điều1.Khoản11"]},
+        ],
+    )
+    return gold, order
+
+
+def _a8_harness(monkeypatch, order, calls):
+    harness = _cli_module()
+    evidence_chunks = [
+        SimpleNamespace(chunk_id=chunk_id, provision_id="x") for chunk_id in order
+    ]
+
+    class FakeRetriever:
+        def search(self, query, config=None):
+            calls.append(config.budget)
+            return SimpleNamespace(chunks=evidence_chunks, trace={"steps": {}})
+
+    monkeypatch.setattr(
+        harness.Retriever, "build", staticmethod(lambda *a, **k: FakeRetriever())
+    )
+    return harness
+
+
+def test_group_by_parent_giu_hang_con_tot_nhat_va_cong_do_phu():
+    """Một parent = một mục hạng ở hạng của con tốt nhất; độ phủ các con cộng dồn
+    (kẹp 1,0); chunk không có parent thì mỗi chunk một đơn vị."""
+    from traffic_law_chatbot.retrieval.eval import group_by_parent
+
+    items = [
+        (("P2", 0.5),),
+        (("P1", 1.0),),
+        (("P2", 0.5),),
+        (("P3", 1.0),),
+        (("P2", 0.25),),
+        (("P4", 1.0),),
+    ]
+    parents = ["K2", "K1", "K2", "K3", "K2", None]
+    grouped = group_by_parent(items, parents)
+    assert grouped == [
+        (("P2", 1.0),),
+        (("P1", 1.0),),
+        (("P3", 1.0),),
+        (("P4", 1.0),),
+    ]
+    assert group_by_parent([(("P1", 1.0),), (("P1", 1.0),)], [None, None]) == [
+        (("P1", 1.0),),
+        (("P1", 1.0),),
+    ]
+
+
+def test_cli_a8_depth_40_rank_parent_cat_o_10_parent(tmp_path, monkeypatch, capsys):
+    """Ticket 03: `--depth 40` không đổi `--k`; khử trùng parent theo hạng chunk tốt
+    nhất; metric cắt ở 10 **parent**; in phân bố parent thực có."""
+    gold, order = _a8_fixture(tmp_path)
+    calls: list[int] = []
+    harness = _a8_harness(monkeypatch, order, calls)
+    out = tmp_path / "a8.json"
+    assert (
+        harness.main(
+            [
+                "--gold", str(gold), "--artifacts", str(tmp_path), "--variant", "b0",
+                "--k", "5,10", "--depth", "40", "--rank-by", "parent",
+                "--out", str(out),
+            ]
+        )
+        == 0
+    )
+    printed = capsys.readouterr().out
+    assert calls == [40, 40]  # 2 câu × budget = depth
+    assert "k=[5, 10]" in printed  # --depth KHÔNG đổi k (k đếm parent)
+    assert "đơn vị xếp hạng: parent" in printed
+    assert "parent thực có sau khử trùng: n=2" in printed
+    assert "min=12 p50=12.0 p90=12.0 max=12" in printed
+    assert "đủ 10 parent: 2/2" in printed
+    assert "phân bố số parent: {12: 2}" in printed
+
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert written["k"] == [5, 10]
+    assert written["depth"] == 40 and written["rank_by"] == "parent"
+    deep = replace(VARIANTS["b0"], budget=40)
+    assert written["configs"]["b0"] == f"N=40 hash={deep.config_hash}"
+    assert written["parents"]["b0"]["per_question"] == {"1": 12, "2": 12}
+    assert written["parents"]["b0"]["summary"]["with_10"] == 2
+    per_question = written["per_question"]["b0"]
+    # 12 parent ⇒ 10 parent đầu là Khoản1..Khoản10: Khoản10 trúng, Khoản11 trượt.
+    assert per_question["1"]["recall@10"] == 1.0
+    assert per_question["2"]["recall@10"] == 0.0
+    assert per_question["2"]["recall@5"] == 0.0
+
+
+def test_cli_khong_co_depth_thi_giu_max_k(tmp_path, monkeypatch, capsys):
+    """Không có `--depth`/`--rank-by` ⇒ hành vi cũ: budget = max(k), đơn vị chunk,
+    tệp `--out` không thêm khoá nào và không in dòng depth/phân bố parent."""
+    gold, order = _a8_fixture(tmp_path)
+    calls: list[int] = []
+    harness = _a8_harness(monkeypatch, order, calls)
+    out = tmp_path / "old.json"
+    assert (
+        harness.main(
+            [
+                "--gold", str(gold), "--artifacts", str(tmp_path), "--variant", "b0",
+                "--k", "5,10", "--out", str(out),
+            ]
+        )
+        == 0
+    )
+    printed = capsys.readouterr().out
+    assert calls == [10, 10]  # 2 câu × budget = max(k)
+    assert "độ sâu truy hồi" not in printed
+    assert "phân bố số parent" not in printed
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert written["configs"]["b0"] == f"N=10 hash={VARIANTS['b0'].config_hash}"
+    assert not {"depth", "rank_by", "parents"} & set(written)
+    # Khử trùng theo chunk (không gộp parent): 40 chunk ⇒ 40 mục hạng.
+    assert written["per_question"]["b0"]["1"]["max_recall"] == 1.0
+
+
+def test_indexed_provisions_theo_parent_giu_mau_so_chung(tmp_path):
+    """A8: lá bị tách thành ba mảnh ⇒ cộng độ phủ ra 1,0 nên vẫn "có trong index";
+    parent/root vào tập này vì chữ của chúng nằm trong header của con — mẫu số không
+    bị guard 0,5 đẩy ra khỏi mẫu số chung (ADR-0033 addendum B1)."""
+    _write_chunks(
+        tmp_path / "chunks.jsonl",
+        [
+            _window_chunk(
+                f"D:w{start}-{start + 100}",
+                "D:Điều1.Khoản1",
+                [["D:Điều1.Khoản1", 0, 300], ["D:Điều1", 0, 4000]],
+            ) | {"parent_id": "D:Điều1.Khoản1", "root_id": "D:Điều1"}
+            for start in (0, 100, 200)
+        ],
+    )
+    harness = _cli_module()
+    # Mỗi mảnh chỉ phủ 1/3 provision nên guard 0,5 theo **từng chunk** loại cả ba.
+    assert harness.indexed_provisions(tmp_path) == set()
+    assert harness.indexed_provisions(tmp_path, rank_by="parent") == {
+        "D:Điều1.Khoản1",
+        "D:Điều1",
+    }
