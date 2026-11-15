@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "./api";
+import { ApiError, call } from "./api";
 import { deleteAccount, setAdmin, setLocked } from "./admin";
 
 type Call = { url: string; init: RequestInit };
@@ -41,5 +41,14 @@ describe("client quản trị gửi header CSRF", () => {
       detail: "Thiếu header X-Requested-With: XMLHttpRequest",
     });
     await expect(setLocked(7, true)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  // 200 mà body rỗng: không có payload thì không được trả `null` dưới kiểu `T`.
+  it("200 body rỗng ⇒ ApiError; 204 không body vẫn hợp lệ", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response("", { status: 200 })));
+    await expect(call("GET", "/api/admin/session")).rejects.toMatchObject({ status: 200, detail: "" });
+
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 204 })));
+    await expect(call("DELETE", "/api/admin/session")).resolves.toBeNull();
   });
 });
