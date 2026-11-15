@@ -487,7 +487,19 @@ def materialize(
         "cache": str(cache_path),
         "cache_rows_ok": len(good),
         "cache_dates": sorted({row.get("date") for row in good if row.get("date")}),
-        "cost_usd": round(sum(row.get("cost") or 0.0 for row in good), 6),
+        # Dòng `ctx_failed` **vẫn bị tính tiền** (thinking ăn hết `max_tokens` vẫn
+        # bill), nên `cost_usd` cộng mọi dòng của đúng prompt này; `cost_usd_ok` chỉ
+        # cộng dòng dùng được. Hai field cùng tên cũ nhưng khác nghĩa là chỗ đọc nhầm
+        # 4,8 % chi phí arm A9 (p10-fix F5).
+        "cost_usd": round(
+            sum(
+                row.get("cost") or 0.0
+                for row in cache.values()
+                if row.get("prompt_hash") == digest
+            ),
+            6,
+        ),
+        "cost_usd_ok": round(sum(row.get("cost") or 0.0 for row in good), 6),
         "usage": {
             key: sum((row.get("usage") or {}).get(key) or 0 for row in good)
             for key in ("prompt_tokens", "completion_tokens", "reasoning_tokens")
