@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminShell, type AdminTab } from "./components/AdminShell";
+import { AdminTabs } from "./components/AdminTabs";
 import { LoginScreen } from "./components/LoginScreen";
 import { setSessionExpiredHandler } from "./lib/api";
 import { endSession, readSession, type AdminSession } from "./lib/session";
@@ -40,5 +41,9 @@ export function AdminApp() {
     return <p className="min-h-dvh flex items-center justify-center text-[13.5px] text-ink-soft">Đang kiểm tra phiên…</p>;
   }
   if (!session) return <LoginScreen onDone={setSession} />;
-  return <AdminShell email={session.email} tab={tab} onTab={setTab} onLogout={logout} />;
+  return (
+    <AdminShell email={session.email} tab={tab} onTab={setTab} onLogout={logout}>
+      <AdminTabs tab={tab} me={session.email} />
+    </AdminShell>
+  );
 }

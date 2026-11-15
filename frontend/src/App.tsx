@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal, SettingsModal } from "./components/AccountModal";
-import { AdminView } from "./components/AdminView";
 import { Composer } from "./components/Composer";
 import { DocumentsView } from "./components/DocumentsView";
 import { GuideModal } from "./components/GuideModal";
@@ -126,10 +125,6 @@ export function App() {
         {view === "documents" ? (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <DocumentsView onBack={() => setView("chat")} />
-          </div>
-        ) : view === "admin" && account?.is_admin ? (
-          <div className="flex-1 overflow-y-auto overflow-x-hidden">
-            <AdminView me={account} onBack={() => setView("chat")} />
           </div>
         ) : active ? (
           <>
