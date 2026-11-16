@@ -89,7 +89,8 @@ describe("tab Tài khoản", () => {
     }
 
     // aria-disabled không tự chặn click: handler phải chặn, nên không có lệnh ghi nào được gửi.
-    fireEvent.click(action(ME, "Khoá"));
+    // Phải bấm lần lượt cả 3 nút: mỗi nút có một guard riêng, canh một nút là bỏ lọt hai nút còn lại.
+    for (const name of ["Thu quyền", "Khoá", "Xoá"] as const) fireEvent.click(action(ME, name));
     expect(sent.filter((c) => c.method !== "GET")).toEqual([]);
 
     // Dòng của người khác: không có lý do, không aria-disabled, bấm được.
