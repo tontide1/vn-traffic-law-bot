@@ -3,7 +3,10 @@ export default {
   content: ["./index.html", "./admin.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      fontFamily: { sans: ['"Be Vietnam Pro"', "sans-serif"] },
+      fontFamily: {
+        sans: ['"Be Vietnam Pro"', "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+      },
       colors: {
         brand: { 50: "var(--brand-50)", 100: "var(--brand-100)", 200: "var(--brand-200)", 400: "var(--brand-400)", 500: "var(--brand-500)", 600: "var(--brand-600)" },
         ink: { DEFAULT: "var(--ink)", soft: "var(--ink-soft)", mute: "var(--ink-mute)", faint: "var(--ink-faint)", ghost: "var(--ink-ghost)" },

@@ -130,7 +130,7 @@ function AccountsTab({ me }: { me: string }) {
                         {a.usage?.last_status && <span className="text-ink-faint"> · {a.usage.last_status}</span>}
                       </td>
                       <td className={td}>{when(a.created_at)}</td>
-                      <td className={`${td} flex gap-2 whitespace-nowrap`}>
+                      <td className={`${td} relative flex gap-2 whitespace-nowrap`}>
                         <button type="button" className={btn}
                           aria-disabled={self || undefined}
                           aria-describedby={self ? `acc-${a.id}-role` : undefined}
