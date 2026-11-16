@@ -92,6 +92,9 @@ describe("tab Tài khoản", () => {
     // Phải bấm lần lượt cả 3 nút: mỗi nút có một guard riêng, canh một nút là bỏ lọt hai nút còn lại.
     for (const name of ["Thu quyền", "Khoá", "Xoá"] as const) fireEvent.click(action(ME, name));
     expect(sent.filter((c) => c.method !== "GET")).toEqual([]);
+    // Riêng "Xoá" chỉ mở hàng xác nhận chứ chưa gửi request ⇒ khẳng định trên không phân biệt được;
+    // phải canh chính hàng xác nhận không được mở trên dòng của mình.
+    expect(screen.queryByRole("button", { name: "Xoá tài khoản" })).toBeNull();
 
     // Dòng của người khác: không có lý do, không aria-disabled, bấm được.
     const other = action("user@example.com", "Xoá");
@@ -101,6 +104,13 @@ describe("tab Tài khoản", () => {
     // Lượt dùng 30 ngày và định dạng tiền giữ nguyên như app chat.
     expect(within(row("user@example.com")).getByText("12")).toBeTruthy();
     expect(within(row("user@example.com")).getByText("$0.2500")).toBeTruthy();
+
+    // Đối chứng dương, để khẳng định "không mở hàng xác nhận" ở trên không rỗng: cùng thao tác
+    // trên dòng người khác PHẢI mở hàng xác nhận. Đặt cuối bài vì hàng đó lặp lại email trong cây.
+    fireEvent.click(action("user@example.com", "Xoá"));
+    expect(screen.getByRole("button", { name: "Xoá tài khoản" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    expect(screen.queryByRole("button", { name: "Xoá tài khoản" })).toBeNull();
   });
 
   it("mở khoá một tài khoản khác ⇒ POST đúng tài khoản đó rồi báo kết quả", async () => {
