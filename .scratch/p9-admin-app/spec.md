@@ -55,7 +55,7 @@ Composer của chat mở rộng tới sáu dòng theo **nội dung** câu hỏi 
   Chat và quản trị **không import chéo** trong mã nguồn.
 - **Phiên quản trị tách khỏi phiên chat.** Ba hợp đồng `POST` / `GET` / `DELETE` dưới tiền tố `/api/admin`, đăng ký trên router
   **không** mang `require_admin` (nếu mang, chính endpoint đăng nhập sẽ bị 401). `POST` và `DELETE` vẫn đi qua `require_csrf`,
-  nên client gửi `X-Requested-With: XMLHttpRequest`; thiếu ⇒ đăng nhập 401 / đăng xuất 403.
+  nên client gửi `X-Requested-With: XMLHttpRequest`; thiếu ⇒ **403** ở cả hai (đăng nhập không đặt cookie, đăng xuất không xoá gì).
 - **Cookie quản trị**: tên riêng, `httponly`, `samesite=lax`, `secure` theo `COOKIE_SECURE` như cookie chat, `path=/api/admin`,
   `Max-Age=28800` (8 giờ, cả JWT `exp` và `max_age`). Chỉ tài khoản có cờ quản trị đăng nhập được: sai mật khẩu 401, không đủ
   quyền 403, thông điệp không tiết lộ tài khoản có tồn tại.
@@ -81,7 +81,7 @@ Composer của chat mở rộng tới sáu dòng theo **nội dung** câu hỏi 
 - **Chỉ test hành vi ngoài.** Với backend là "HTTP client thấy gì"; với UI là "người dùng thấy gì"; không test hàm nội bộ.
 - **Seam 1 — HTTP của phiên quản trị** — dùng `httpx.AsyncClient` + `ASGITransport` như `tests/test_admin.py` (marker `pg`,
   CI đã có service postgres). Khẳng định: đăng nhập admin ⇒ 200 và `Set-Cookie` có `path=/api/admin`, `HttpOnly`, `Secure`,
-  `Max-Age=28800`; sai mật khẩu ⇒ 401; người dùng thường ⇒ 403; `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 401/403; có cookie
+  `Max-Age=28800`; sai mật khẩu ⇒ 401; người dùng thường ⇒ 403; `POST`/`DELETE` thiếu `X-Requested-With` ⇒ 403 cả hai; có cookie
   quản trị gọi endpoint quản trị ⇒ 200; không cookie ⇒ 401; `DELETE` ⇒ lần sau 401; và **cách ly path**: sau khi đăng nhập quản
   trị, `GET /api/auth/me` vẫn 401 (cookie chat không đi ra ngoài `/api/admin`).
 - **Seam 2 — root ứng dụng quản trị** (jsdom + testing-library, `fetch` mock): đăng nhập thành công ⇒ khung quản trị; 401 ⇒ màn

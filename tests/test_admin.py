@@ -6,6 +6,7 @@ Như test_auth: rollback cuối test, DB dev không giữ dữ liệu test.
 from __future__ import annotations
 
 import asyncio
+import re
 import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -27,15 +28,46 @@ pytestmark = pytest.mark.pg
 PASSWORD = "mat-khau-1"
 # Mọi lệnh ghi của trang admin phải kèm header này (vé p8/04).
 CSRF = {"X-Requested-With": "XMLHttpRequest"}
-ADMIN_ROUTES = [
-    ("GET", "/api/admin/accounts", None),
-    ("POST", "/api/admin/accounts/1/lock", {"locked": True}),
-    ("POST", "/api/admin/accounts/1/password", {"password": "moi-12345"}),
-    ("GET", "/api/admin/traces", None),
-    ("GET", "/api/admin/traces/1", None),
-    ("GET", "/api/admin/feedback", None),
-    ("GET", "/api/admin/cost/daily", None),
-]
+
+# Hai endpoint phiên là ngoại lệ có chủ đích: `POST` là đường đăng nhập (401 khi sai mật
+# khẩu) và `DELETE` idempotent để đăng xuất được cả khi phiên đã hết hạn (xem
+# `test_dang_xuat_khi_khong_co_phien_van_200`).
+OPEN_SESSION_ROUTES = {("POST", "/api/admin/session"), ("DELETE", "/api/admin/session")}
+
+
+def admin_routes(app) -> list[tuple[str, str]]:
+    """Mọi (method, path) dưới `/api/admin`, **sinh từ app** thay vì viết tay.
+
+    Danh sách viết tay từng chỉ phủ 7/15 route, nên một endpoint quản trị mới đăng ký
+    trên router không mang `require_admin` sẽ lọt mà test vẫn xanh. FastAPI 0.143 gói
+    router con trong `_IncludedRouter` (không phẳng ở `app.routes`), nên phải đi vào
+    `original_router`.
+    """
+    found: set[tuple[str, str]] = set()
+
+    def walk(routes) -> None:
+        for route in routes:
+            inner = getattr(route, "original_router", None)
+            if inner is not None:
+                walk(inner.routes)
+                continue
+            path = getattr(route, "path", "")
+            if not path.startswith("/api/admin"):
+                continue
+            found.update(
+                (method, path)
+                for method in getattr(route, "methods", ()) or ()
+                if method not in {"HEAD", "OPTIONS"}
+            )
+
+    walk(app.routes)
+    return sorted(found)
+
+
+def concrete(path: str) -> str:
+    """`/accounts/{account_id}` → `/accounts/1`: guard chạy trước tay xử lý nên id nào
+    cũng được."""
+    return re.sub(r"\{[^}]+\}", "1", path)
 
 
 @pytest.fixture(scope="module")
@@ -80,6 +112,12 @@ def _client(app) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=ASGITransport(app=app), base_url="https://test")
 
 
+async def _admin_login(client: httpx.AsyncClient, email: str) -> None:
+    """Đăng nhập phiên quản trị (vé p9/01); cookie chat không mở quyền quản trị."""
+    r = await client.post("/api/admin/session", json=_creds(email), headers=CSRF)
+    assert r.status_code == 200, r.text
+
+
 def _admin(conn, email: str) -> None:
     db_app.upsert_admin(conn, email, auth.hash_password(PASSWORD))
 
@@ -92,15 +130,27 @@ def test_khong_phai_admin_bi_chan_o_moi_endpoint(conn, retriever):
 
     async def _go():
         async with _client(app) as guest, _client(app) as user, _client(app) as admin:
-            for method, path, body in ADMIN_ROUTES:
-                r = await guest.request(method, path, json=body)
-                assert r.status_code == 401, path
+            # Hợp đồng: **mọi** route quản trị (trừ hai endpoint phiên) từ chối khách.
+            guarded = [r for r in admin_routes(app) if r not in OPEN_SESSION_ROUTES]
+            # Danh sách rỗng/chỉ vài route là test vô nghĩa.
+            assert len(guarded) > 10, guarded
+            for method, path in guarded:
+                r = await guest.request(method, concrete(path))
+                assert r.status_code == 401, (method, path, r.text)
             await user.post("/api/auth/login", json=_creds(user_email))
-            for method, path, body in ADMIN_ROUTES:
-                r = await user.request(method, path, json=body)
-                assert r.status_code == 403, path
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            # Cookie chat — của tài khoản thường lẫn của admin — không mở quyền
+            # quản trị (vé p9/01 bỏ fallback `tlc_session`).
+            for method, path in guarded:
+                r = await user.request(method, concrete(path))
+                assert r.status_code == 401, (method, path, r.text)
+            await _admin_login(admin, admin_email)
+            accounts = (await admin.get("/api/admin/accounts")).json()
+            admin_id = next(a["id"] for a in accounts if a["email"] == admin_email)
             assert (await admin.get("/api/admin/accounts")).status_code == 200
+            # Bị thu quyền giữa phiên: còn cookie quản trị nhưng không còn quyền ⇒ 403.
+            db_app.set_admin(conn, admin_id, False)
+            revoked = await admin.get("/api/admin/accounts")
+            assert revoked.status_code == 403, revoked.text
 
     asyncio.run(_go())
 
@@ -112,7 +162,7 @@ def test_khoa_va_mat_khau_tam_co_hieu_luc_ngay(conn, retriever):
 
     async def _go():
         async with _client(app) as admin, _client(app) as user:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             await user.post("/api/auth/register", json=_creds(user_email))
             accounts = (await admin.get("/api/admin/accounts")).json()
             ids = {a["email"]: a["id"] for a in accounts}
@@ -161,7 +211,7 @@ def test_loc_trace_theo_trang_thai_va_chi_tiet_jsonb(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             rows = (
                 await admin.get(
                     "/api/admin/traces", params={"status": "refusal", "limit": 100}
@@ -193,7 +243,7 @@ def test_feedback_va_chi_phi_theo_ngay(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             feedback = (
                 await admin.get("/api/admin/feedback", params={"limit": 100})
             ).json()
@@ -222,7 +272,7 @@ def test_cap_va_thu_quyen_admin(conn, retriever):
 
     async def _go():
         async with _client(app) as admin, _client(app) as user:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             await user.post("/api/auth/register", json=_creds(user_email))
             accounts = (await admin.get("/api/admin/accounts")).json()
             ids = {a["email"]: a["id"] for a in accounts}
@@ -230,13 +280,21 @@ def test_cap_va_thu_quyen_admin(conn, retriever):
             my_flag = f"/api/admin/accounts/{admin_id}/admin"
             grant_url = f"/api/admin/accounts/{user_id}/admin"
 
-            assert (await user.get("/api/admin/accounts")).status_code == 403
+            # Chưa có quyền: phiên quản trị bị từ chối (cookie chat không tính).
+            denied = await user.post(
+                "/api/admin/session", json=_creds(user_email), headers=CSRF
+            )
+            assert denied.status_code == 403
+            assert (await user.get("/api/admin/accounts")).status_code == 401
+
             grant = await admin.post(grant_url, json={"is_admin": True}, headers=CSRF)
             assert grant.status_code == 200 and grant.json()["is_admin"] is True
+            await _admin_login(user, user_email)
             assert (await user.get("/api/admin/accounts")).status_code == 200
 
             revoke = await admin.post(grant_url, json={"is_admin": False}, headers=CSRF)
             assert revoke.status_code == 200 and revoke.json()["is_admin"] is False
+            # Còn cookie quản trị nhưng đã bị thu quyền ⇒ 403.
             assert (await user.get("/api/admin/accounts")).status_code == 403
 
             # Chỉ còn một admin và đó là chính mình: chặn vì "admin cuối cùng".
@@ -290,7 +348,7 @@ def test_xoa_tai_khoan_mot_transaction(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             accounts = (await admin.get("/api/admin/accounts")).json()
             admin_id = next(a["id"] for a in accounts if a["email"] == admin_email)
 
@@ -366,7 +424,7 @@ def test_usage_30_ngay_theo_tai_khoan(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             rows = (await admin.get("/api/admin/usage")).json()
             by_id = {r["account_id"]: r for r in rows}
 
@@ -393,7 +451,7 @@ def test_moi_lenh_ghi_cua_admin_doi_header_csrf(conn, retriever):
 
     async def _go():
         async with _client(app) as admin:
-            await admin.post("/api/auth/login", json=_creds(admin_email))
+            await _admin_login(admin, admin_email)
             base = f"/api/admin/accounts/{user_id}"
 
             blocked = await admin.post(f"{base}/lock", json={"locked": True})

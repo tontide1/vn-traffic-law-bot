@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthModal, SettingsModal } from "./components/AccountModal";
-import { AdminView } from "./components/AdminView";
 import { Composer } from "./components/Composer";
 import { DocumentsView } from "./components/DocumentsView";
 import { GuideModal } from "./components/GuideModal";
@@ -31,7 +30,7 @@ export function App() {
   const [dark, setDark] = useState(initialTheme);
   const [account, setAccount] = useState<Account | null>(null);
   const [accountModal, setAccountModal] = useState(false);
-  const [view, setView] = useState<"chat" | "admin" | "documents">("chat");
+  const [view, setView] = useState<"chat" | "documents">("chat");
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -108,8 +107,7 @@ export function App() {
     }
   };
   const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
-    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }}
-    onAdmin={() => { setView("admin"); setPanel(null); setMenu(false); }} />;
+    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex">
@@ -126,10 +124,6 @@ export function App() {
         {view === "documents" ? (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <DocumentsView onBack={() => setView("chat")} />
-          </div>
-        ) : view === "admin" && account?.is_admin ? (
-          <div className="flex-1 overflow-y-auto overflow-x-hidden">
-            <AdminView me={account} onBack={() => setView("chat")} />
           </div>
         ) : active ? (
           <>

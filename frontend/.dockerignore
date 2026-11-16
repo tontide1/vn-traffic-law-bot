@@ -2,4 +2,5 @@
 # trong context nên cấu hình nginx được mount từ compose.
 node_modules
 dist
+dist-admin
 *.log
