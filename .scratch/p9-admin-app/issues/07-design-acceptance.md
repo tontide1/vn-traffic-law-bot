@@ -1,6 +1,6 @@
 # 07: Nghiệm thu thiết kế hai ứng dụng (HITL — cổng duyệt, không phải slot implementer)
 
-**Status:** ready-for-human
+**Status:** done (16/11/2026)
 **Blocked by:** 04, 05, 06
 **Chạy trên:** không cần máy mạnh.
 
@@ -61,3 +61,14 @@ trình duyệt ở bản trước; chưa xác nhận lại sau rebuild — orche
 `.relative{position:relative}` và `.font-mono{font-family:JetBrains Mono,ui-monospace,monospace}` (0 lần chuỗi
 `SFMono-Regular` cũ).
 
+**7. Xác nhận sau rebuild bằng trình duyệt thật** (orchestrator, 16/11/2026, `p9/integration` @ `a2a18fe`,
+image `TAG=p9` build lại cho `web` + `web-admin`):
+- `/admin/` tab Tài khoản ở viewport **412 px**: `document.documentElement.scrollWidth` = **412**,
+  `document.body.scrollWidth` = 412, đặt `scrollLeft = 300` ⇒ vẫn **0** ⇒ hết tràn ngang (trước bản vá: 839).
+- A11y còn nguyên: 3 nút vẫn có `aria-disabled="true"` và `aria-describedby` trỏ tới text thật
+  (`acc-423-role/lock/delete` → "Không thể tự thu quyền admin của mình", …).
+- Font số hiệu văn bản (app chat → Văn bản pháp luật, ô `09/2025/TT-BXD`): computed `font-family` =
+  `"JetBrains Mono", ui-monospace, monospace`; `document.fonts.check('13.5px "JetBrains Mono"')` = true,
+  face `JetBrains Mono/500` **loaded** (không giả lập weight; 400 được phục vụ bằng mặt 500 thật).
+- Lưu ý vận hành: trình duyệt giữ `index.html` cũ trong cache nên lần đầu mở vẫn thấy bundle cũ — phải
+  hard reload. Đã gặp đúng ca này khi đo (tải `index-C0brR_7S.css` thay vì `index-d1ik6PMR.css`).
