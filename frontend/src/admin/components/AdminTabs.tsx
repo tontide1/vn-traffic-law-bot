@@ -8,8 +8,18 @@ import { ApiError } from "../lib/api";
 import type { AdminTab } from "./AdminShell";
 
 const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[13.5px] text-ink outline-none focus:border-brand-400";
-const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed";
+const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 const danger = `${btn} border-[#B42318] text-[#B42318]`;
+
+// Nút tự-thao-tác của admin đang đăng nhập: `title` chỉ là tooltip chuột, không phải accessible
+// description, nên lý do phải gắn bằng aria-describedby tới text ẩn (sr-only).
+// Dùng aria-disabled (không phải `disabled`) để nút vẫn nhận focus — screen reader đọc được lý do
+// ở cả browse mode lẫn focus mode; handler tự chặn hành động.
+const SELF_WHY = {
+  role: "Không thể tự thu quyền admin của mình",
+  lock: "Không thể khoá tài khoản đang đăng nhập",
+  delete: "Không thể xoá tài khoản đang đăng nhập",
+} as const;
 const th = "text-left font-semibold text-ink-faint px-3 py-2 whitespace-nowrap";
 const td = "px-3 py-2 align-top text-ink-soft";
 
@@ -121,20 +131,29 @@ function AccountsTab({ me }: { me: string }) {
                       </td>
                       <td className={td}>{when(a.created_at)}</td>
                       <td className={`${td} flex gap-2 whitespace-nowrap`}>
-                        <button type="button" className={btn} disabled={self}
-                          title={self ? "Không thể tự thu quyền admin của mình" : undefined}
-                          onClick={() => act(() => setAdmin(a.id, !a.is_admin), a.is_admin ? `Đã thu quyền admin của ${a.email}.` : `Đã cấp quyền admin cho ${a.email}.`)}>
+                        <button type="button" className={btn}
+                          aria-disabled={self || undefined}
+                          aria-describedby={self ? `acc-${a.id}-role` : undefined}
+                          title={self ? SELF_WHY.role : undefined}
+                          onClick={() => { if (!self) act(() => setAdmin(a.id, !a.is_admin), a.is_admin ? `Đã thu quyền admin của ${a.email}.` : `Đã cấp quyền admin cho ${a.email}.`); }}>
                           {a.is_admin ? "Thu quyền" : "Cấp quyền"}
                         </button>
-                        <button type="button" className={btn} disabled={self}
-                          title={self ? "Không thể khoá tài khoản đang đăng nhập" : undefined}
-                          onClick={() => act(() => setLocked(a.id, !a.locked), a.locked ? `Đã mở khoá ${a.email}.` : `Đã khoá ${a.email}.`)}>
+                        {self && <span id={`acc-${a.id}-role`} className="sr-only">{SELF_WHY.role}</span>}
+                        <button type="button" className={btn}
+                          aria-disabled={self || undefined}
+                          aria-describedby={self ? `acc-${a.id}-lock` : undefined}
+                          title={self ? SELF_WHY.lock : undefined}
+                          onClick={() => { if (!self) act(() => setLocked(a.id, !a.locked), a.locked ? `Đã mở khoá ${a.email}.` : `Đã khoá ${a.email}.`); }}>
                           {a.locked ? "Mở khoá" : "Khoá"}
                         </button>
+                        {self && <span id={`acc-${a.id}-lock`} className="sr-only">{SELF_WHY.lock}</span>}
                         <button type="button" className={btn} onClick={() => { setResetId(a.id); setPassword(""); }}>Đặt mật khẩu tạm</button>
-                        <button type="button" className={danger} disabled={self}
-                          title={self ? "Không thể xoá tài khoản đang đăng nhập" : undefined}
-                          onClick={() => { setDeleteId(a.id); setPurge(false); }}>Xoá</button>
+                        <button type="button" className={danger}
+                          aria-disabled={self || undefined}
+                          aria-describedby={self ? `acc-${a.id}-delete` : undefined}
+                          title={self ? SELF_WHY.delete : undefined}
+                          onClick={() => { if (!self) { setDeleteId(a.id); setPurge(false); } }}>Xoá</button>
+                        {self && <span id={`acc-${a.id}-delete`} className="sr-only">{SELF_WHY.delete}</span>}
                       </td>
                     </tr>
                     {resetId === a.id && (
