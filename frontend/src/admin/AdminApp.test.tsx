@@ -168,8 +168,8 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     expect(screen.queryByRole("heading", { name: "Đăng nhập quản trị" })).toBeNull();
     expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeTruthy();
     expect(await screen.findByText("Hoạt động")).toBeTruthy();
-    // Dòng của chính admin đang đăng nhập: không tự khoá mình được.
-    expect(screen.getByRole("button", { name: "Khoá" })).toHaveProperty("disabled", true);
+    // Dòng của chính admin đang đăng nhập: không tự khoá mình được (aria-disabled, vẫn focus được).
+    expect(screen.getByRole("button", { name: "Khoá" }).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("chuyển tab không dựng lại ứng dụng (không đọc lại phiên)", async () => {

@@ -69,20 +69,34 @@ afterEach(() => {
 });
 
 describe("tab Tài khoản", () => {
-  it("dòng của chính admin đang đăng nhập bị chặn tự thu quyền / tự khoá / tự xoá", async () => {
-    stub(adminApi());
+  it("dòng của chính admin đang đăng nhập bị chặn tự thu quyền / tự khoá / tự xoá và nêu rõ lý do", async () => {
+    const sent = stub(adminApi());
     render(<AdminTabs tab="accounts" me={ME} />);
     await screen.findByText("user@example.com");
 
-    for (const [name, title] of [
+    for (const [name, why] of [
       ["Thu quyền", "Không thể tự thu quyền admin của mình"],
       ["Khoá", "Không thể khoá tài khoản đang đăng nhập"],
       ["Xoá", "Không thể xoá tài khoản đang đăng nhập"],
     ] as const) {
-      expect([name, action(ME, name).disabled, action(ME, name).title]).toEqual([name, true, title]);
+      // Truy vấn theo accessible description thật, không dựa vào attribute `title`.
+      const b = within(row(ME)).getByRole<HTMLButtonElement>("button", { name, description: why });
+      // `title` cũng được tính làm description fallback ⇒ phải khẳng định riêng quan hệ ngữ nghĩa:
+      // lý do phải là text mà `aria-describedby` trỏ tới, không phải chỉ tooltip.
+      const describedBy = b.getAttribute("aria-describedby") ?? "";
+      expect([name, b.getAttribute("aria-disabled"), b.hasAttribute("disabled"), document.getElementById(describedBy)?.textContent])
+        .toEqual([name, "true", false, why]);
     }
+
+    // aria-disabled không tự chặn click: handler phải chặn, nên không có lệnh ghi nào được gửi.
+    fireEvent.click(action(ME, "Khoá"));
+    expect(sent.filter((c) => c.method !== "GET")).toEqual([]);
+
+    // Dòng của người khác: không có lý do, không aria-disabled, bấm được.
+    const other = action("user@example.com", "Xoá");
+    expect([other.getAttribute("aria-disabled"), other.getAttribute("aria-describedby")]).toEqual([null, null]);
     expect(action("user@example.com", "Cấp quyền").disabled).toBe(false);
-    expect(action("user@example.com", "Xoá").disabled).toBe(false);
+    expect(other.disabled).toBe(false);
     // Lượt dùng 30 ngày và định dạng tiền giữ nguyên như app chat.
     expect(within(row("user@example.com")).getByText("12")).toBeTruthy();
     expect(within(row("user@example.com")).getByText("$0.2500")).toBeTruthy();
