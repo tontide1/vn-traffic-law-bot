@@ -24,6 +24,39 @@ Q4 = 0,7** (`src/traffic_law_chatbot/answer/jev.py:105-109`). Gold R@10 0,8000 �
 
 ---
 
+## Khối 11 — P9/P10: đóng sổ 16/11 (làm ngay đầu phiên sau)
+
+Bối cảnh: PR **#8 (P9 `/admin`)** và **#9 (P10 lưới chunking)** đã merge vào `main` (`7babfc6` = `origin/main`).
+P9 **7/8 vé**, P10 **10/15 vé**; `p9-07` đã `done`; `p10-07b` đã chấm xong 20 câu nhưng **chưa ghi sổ**.
+Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
+
+**Đã xong 16/11 (giữ để tra):**
+
+- [x] QA `p9-07` bằng trình duyệt thật (6/6 ĐẠT, `artifacts/p9-07-qa/` 28 PNG + `artifacts/p9-07/` 8 PNG); vá F1 a11y;
+      **phát hiện + sửa hồi quy tràn ngang 412 px do chính bản vá**; sửa font `font-mono` → JetBrains Mono.
+- [x] Review độc lập PR #8 vòng 4 (0 finding chặn merge) + đóng R2 (test canh đủ 3 nút, mutation đỏ) — `95428c7`, `38afb65`.
+- [x] Đóng vé `p9-07` (`4cdbb42`), điền bản duyệt `.scratch/APPROVAL-2026-11-16.md`, **bỏ mật khẩu plaintext** (`7babfc6`).
+- [x] `p10-07b`: chấm 20 câu bằng 5 bộ nhãn độc lập + 2 review riêng cho Câu 13; **20/20 ô đã tick** trong
+      `artifacts/p10-07a/cham-tay-20-dien.md`. Kết quả: 18 `du_can_cu` · 1 `thieu_can_cu` (Câu 20 `llm:30`) ·
+      1 `trai_bang_chung` (Câu 13 `compound:16`); **đồng thuận judge 18/20 = 90 %**, κ vô nghĩa (judge 1 nhãn).
+- [x] Ticket `design-tokens-a11y/01` (`needs-triage`) cho 6 finding tương phản + `DESIGN.md` tự mâu thuẫn `:166` vs `:292`.
+- [x] Dọn 25 worktree (79 GB) + 24 nhánh đã merge.
+
+**Còn mở:**
+
+- [ ] **K11-1** Ghi Comments `p10-07b` (mẫu số 20, 18/20, 2 ca lệch kèm lý do) → nâng `Faithfulness` = `đã đo`
+      **kèm cảnh báo κ**, `Status: done`, rồi sinh lại registry (`p10-11`).
+- [ ] **K11-2** Ticket lỗi trả lời `compound:16`: sai **quy chiếu văn bản** (`[9]` bãi bỏ Điều 13–16 của Chương IV
+      **TT 29/2024**, không phải Điều 14 **TT 71**). `citation_check` không bắt được vì số có thật trong chunk.
+- [ ] **K11-3** P1: thêm ngữ cảnh chương vào tiêu đề chunk (`Điều 63 TT 71/2025 (Chương XI — sửa đổi TT 29/2024/TT-BGTVT)`)
+      — sửa gốc cho `compound:16` và `devset-v1:59`, chống judge trượt lại dạng này.
+- [ ] **K11-4** `p10-11`: refresh registry + `PLAN.md` 5 chỗ sai (bảng §5.1 bản duyệt) — **cần chủ dự án cho phép**.
+- [ ] **K11-5** `p9-08`: `docs/note/step-by-step-cf-domain.md` §7 + `HANDOFF.md` §2.2 (`AGENTS.md` cấm tự sửa).
+- [ ] **K11-6** `R1` a11y: người dùng **bàn phím chỉ nhìn**/cảm ứng chưa đọc được lý do khoá nút — quyết định sản phẩm.
+- [ ] **K11-7** Chủ dự án **ký** khối "Chữ ký" bản duyệt (mục 2–5 hiện vẫn là đề xuất).
+
+---
+
 ## Khối 0 — Báo cáo 10/11 + video (ƯU TIÊN 1)
 
 Đặc tả: `docs/reports/AGENTS.md` (§3 tỉ lệ 6 trang, §4 hình, §5 video, §6 nguồn số) + `docs/reports/DESIGN.md` (video).
@@ -101,6 +134,11 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 
 ## Việc nhỏ đang treo
 
+- [ ] **Rotate mật khẩu admin** (`make seed-admin`): mật khẩu cũ từng nằm plaintext trong `HANDOFF.md`/bản duyệt và
+      **vẫn còn trong git history**; tuỳ chọn dọn bằng `git filter-repo` — việc của chủ dự án.
+- [ ] **Xoá nhánh đã merge trên remote**: `git push origin --delete p9/integration p10/integration`; nhánh local
+      `p8/05-container-deploy` (chưa merge, upstream đã `gone`) — chờ chủ dự án xác nhận P8 xong.
+- [ ] **`npm ci` trước khi sửa frontend**: 25 worktree (cùng `node_modules`) đã bị xoá, repo gốc không có `node_modules`.
 - [x] **`p4/17` chốt chuẩn đạt ô cuối** — **13/11: chuẩn đạt = “gold trong top-10 + câu trả lời trích đúng”**; đo lại
       trên biến thể ship `rjs3a` (tầng `S1/*` của gold 95: R@10 1,0000, MRR 0,5250, 4/12 câu hạng 1 — y hét `b2s1s3a`
       vì `rerank` chạy trước `s1`). Điều kiện “hạng 1” thành vé
