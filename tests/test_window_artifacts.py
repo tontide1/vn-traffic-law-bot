@@ -8,6 +8,7 @@ nhau, và A3b không vượt 512 token trên **artifact đã commit**.
 from __future__ import annotations
 
 import importlib.util
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -103,7 +104,28 @@ def _synthetic():
 
 @pytest.fixture(scope="module")
 def synthetic():
-    return _synthetic()
+    prepared = _synthetic()
+    prepared.semantic = _semantic_of(prepared)
+    return prepared
+
+
+def _semantic_of(prepared, distances: list[float] | None = None) -> dict[str, dict]:
+    """Ranh giới câu của fixture + khoảng cách giả (0,1/0,9 xen kẽ).
+
+    Xen kẽ để fixture **vừa gom vừa cắt**: Q90 rơi vào 0,9 nên chỉ cặp 0,9 mới cắt,
+    còn các cặp 0,1 bị gom vào cùng chunk.
+    """
+    semantic: dict[str, dict] = {}
+    for doc_id, stream in prepared.streams.items():
+        spans = WINDOWS._semantic_sentences(stream.text)
+        count = len(spans) - 1
+        values = (
+            distances
+            if distances is not None
+            else [0.1 if index % 2 else 0.9 for index in range(count)]
+        )
+        semantic[doc_id] = {"spans": spans, "distances": values[:count]}
+    return semantic
 
 
 @pytest.fixture(scope="module")
@@ -202,3 +224,183 @@ def test_a5_a6_theo_dung_luat_cat_da_dang_ky():
         count_tokens(multiline[start:end]) <= WINDOWS.WINDOW_TOKENS
         for start, end in recursive
     )
+
+
+def _oversized_leaf_corpus():
+    """Một Điều có đúng một lá (Điểm) vượt 768 token **khi tính header**.
+
+    Thân của lá một mình vẫn dưới trần, nên fixture canh đúng chỗ dễ sai: trần của con
+    A8 tính **cả header** (ADR-0033 addendum B3).
+    """
+    sentence = (
+        "Người điều khiển xe phải chấp hành hiệu lệnh của người điều khiển giao thông. "
+    )
+    rows = [
+        _row(
+            "C/2024/NĐ-CP",
+            "article",
+            0,
+            "Điều 1. Phạm vi điều chỉnh",
+            provision_id="C/2024/NĐ-CP:Điều1",
+        ),
+        _row(
+            "C/2024/NĐ-CP",
+            "clause",
+            1,
+            "1. " + sentence * 30,
+            provision_id="C/2024/NĐ-CP:Điều1.Khoản1",
+            parent="C/2024/NĐ-CP:Điều1",
+        ),
+        _row(
+            "C/2024/NĐ-CP",
+            "item",
+            2,
+            "a) " + sentence * 24,
+            provision_id="C/2024/NĐ-CP:Điều1.Khoản1.Điểma",
+            parent="C/2024/NĐ-CP:Điều1.Khoản1",
+        ),
+    ]
+    documents = {
+        "C/2024/NĐ-CP": {"doc_id": "C/2024/NĐ-CP", "label": "Văn bản C", "index": True}
+    }
+    return WINDOWS.build_corpus(rows, documents)
+
+
+def test_a8_la_qua_co_bi_tach_va_giu_lien_ket():
+    """Con > 768 token (cả header) tách theo luật chunker; mọi mảnh giữ liên kết và
+    không mất chữ (so sau khi bỏ khoảng trắng, như bất biến ADR-0016)."""
+    from traffic_law_chatbot.corpus.embed_tokenizer import count_tokens
+
+    prepared = _oversized_leaf_corpus()
+    chunks = WINDOWS.build_arm(prepared, WINDOWS.ARMS["A8"])
+    assert len(chunks) > 1, "trần 768 phải tính cả header, không chỉ thân"
+    assert {chunk["part"] for chunk in chunks} == {"split"}
+    leaf = "C/2024/NĐ-CP:Điều1.Khoản1.Điểma"
+    assert {chunk["provision_id"] for chunk in chunks} == {leaf}
+    assert {chunk["parent_id"] for chunk in chunks} == {"C/2024/NĐ-CP:Điều1.Khoản1"}
+    assert {chunk["root_id"] for chunk in chunks} == {"C/2024/NĐ-CP:Điều1"}
+    assert all(chunk["n_tokens"] <= WINDOWS.LEAF_TOKENS for chunk in chunks)
+    assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks)
+    # Thân một mình vẫn vừa trần ⇒ cái làm lá quá cỡ là header, không phải thân.
+    assert sum(count_tokens(chunk["body"]) for chunk in chunks) < WINDOWS.LEAF_TOKENS
+    body = "".join(chunk["body"] for chunk in chunks)
+    source = prepared.streams["C/2024/NĐ-CP"].text
+    assert "".join(body.split()) in "".join(source.split())
+
+
+def test_a8_moi_chunk_co_parent_root_va_tran_768(real):
+    """A8 (ADR-0033 B3): mọi con có `parent_id` (Khoản) + `root_id` (Điều) hợp lệ,
+    ≤ 768 token **tính cả header**, `chunk_id` tất định, và con là **lá** provision."""
+    prepared, rows = real
+    kind_of = {row["id"]: row["kind"] for row in rows if row.get("id")}
+    parent_of = {row["id"]: row.get("parent") for row in rows if row.get("id")}
+    structural_children = {
+        row["parent"]
+        for row in rows
+        if row.get("parent") and row["kind"] in ("clause", "item")
+    }
+    chunks = WINDOWS.build_arm(prepared, WINDOWS.ARMS["A8"])
+    assert chunks
+    # Hai ngưỡng đăng ký trước của A8: trần lá 768 token (ADR-0033 B3) và 7.129 con
+    # trên artifact đã commit. Test cũ so với chính hằng nên đổi 768 → 512 vẫn xanh.
+    assert WINDOWS.LEAF_TOKENS == 768
+    assert len(chunks) == 7129
+    assert len({chunk["chunk_id"] for chunk in chunks}) == len(chunks)
+    for chunk in chunks:
+        assert chunk["parent_id"] and chunk["root_id"]
+        assert kind_of[chunk["root_id"]] == "article"
+        assert kind_of[chunk["parent_id"]] in ("clause", "article")
+        leaf = chunk["provision_id"]
+        assert kind_of[leaf] in ("item", "clause", "article")
+        chain = []
+        current = leaf
+        while current:
+            chain.append(current)
+            current = parent_of.get(current)
+        # parent = Khoản **gần nhất** (chính lá nếu nó là Khoản), không phải Điều.
+        nearest_clause = next(
+            (pid for pid in chain if kind_of[pid] == "clause"), chain[-1]
+        )
+        assert chunk["parent_id"] == nearest_clause
+        assert chunk["root_id"] == chain[-1]
+        assert chunk["n_tokens"] <= WINDOWS.LEAF_TOKENS
+        assert chunk["provision_spans"]
+        # Lá thật: Điểm/Khoản/Điều không còn con cấu trúc nào (trừ đoạn kết của cha).
+        if chunk["part"] is None:
+            assert leaf not in structural_children
+
+
+def test_arm_cat_cu_khong_doi_so_chunk(real):
+    """Artifact arm cũ không đổi byte: số chunk A4/A5/A6 khớp ADR-0033 addendum B12."""
+    prepared, _rows = real
+    counts = {
+        name: len(WINDOWS.build_arm(prepared, WINDOWS.ARMS[name]))
+        for name in ("A4", "A5", "A6")
+    }
+    assert counts == {"A4": 943, "A5": 1068, "A6": 1156}
+
+
+def test_a7_nguong_q90_va_tat_dinh(synthetic, tmp_path):
+    """A7 (ADR-0033 addendum B9): ngưỡng = `percentile(distances, 0.90)` nội suy tuyến
+    tính, cắt khi `1 − cos ≥ Q90`, hai lượt dựng ra cùng byte, không header, không vắt
+    qua `doc_id`, mọi chunk ≤ 512 token và phủ ≥ 1 provision."""
+    from traffic_law_chatbot.retrieval.eval import percentile
+
+    flags, threshold = WINDOWS._semantic_flags(synthetic.semantic)
+    distances = [
+        value for doc in synthetic.semantic.values() for value in doc["distances"]
+    ]
+    assert threshold == percentile(distances, WINDOWS.SEMANTIC_Q)
+    assert WINDOWS.SEMANTIC_Q == 0.90
+    for doc_id, doc in synthetic.semantic.items():
+        assert flags[doc_id] == [value >= threshold for value in doc["distances"]]
+    # Fixture xen kẽ 0,1/0,9: Q90 = 0,9 nên **chỉ** cặp 0,9 bị cắt ⇒ còn chỗ gom.
+    cuts = sum(sum(doc_flags) for doc_flags in flags.values())
+    assert 0 < cuts < len(distances)
+
+    first = WINDOWS.build_arm(synthetic, WINDOWS.ARMS["A7"])
+    second = WINDOWS.build_arm(synthetic, WINDOWS.ARMS["A7"])
+    left, right = tmp_path / "a7.jsonl", tmp_path / "a7-again.jsonl"
+    WINDOWS.write_chunks(first, left, WINDOWS.CORPUS_CODE)
+    WINDOWS.write_chunks(second, right, WINDOWS.CORPUS_CODE)
+    assert left.read_bytes() == right.read_bytes()
+    assert len({chunk["chunk_id"] for chunk in first}) == len(first)
+    for chunk in first:
+        assert chunk["header"] == ""
+        assert chunk["n_tokens"] <= WINDOWS.WINDOW_TOKENS
+        assert chunk["provision_spans"]
+        assert chunk["chunk_id"].split(":w", 1)[0] == chunk["doc_id"]
+
+    # Mỗi điểm cắt của Q90 phải là **ranh giới chunk**: gom chung cả văn bản rồi mới
+    # gom lại (bỏ điểm cắt) vẫn ra chunk ≤ 512 nhưng trùng A6 — đây là chỗ canh.
+    ends: dict[str, set[int]] = {
+        doc_id: set() for doc_id in synthetic.semantic
+    }
+    for chunk in first:
+        start, _, end = chunk["chunk_id"].split(":w", 1)[1].partition("-")
+        ends[chunk["doc_id"]].add(int(end))
+    for doc_id, doc in synthetic.semantic.items():
+        for index, cut in enumerate(flags[doc_id]):
+            if cut:
+                assert doc["spans"][index][1] in ends[doc_id]
+    assert any(ends[doc_id] for doc_id in ends)
+
+
+def test_a7_tu_choi_khoang_cach_vat_qua_van_ban(tmp_path):
+    """Khoảng cách phải bằng **số câu − 1** trong từng văn bản: một cặp vắt qua
+    `doc_id` (nối hai văn bản rồi mới tính cặp) làm lệch đúng phép đếm này."""
+    path = tmp_path / "sentences.jsonl"
+    path.write_text(
+        json.dumps(
+            {
+                "doc_id": "A/2024/NĐ-CP",
+                "spans": [[0, 5], [5, 9]],
+                "distances": [0.1, 0.2],
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(WINDOWS.WindowBuildError, match="số câu − 1"):
+        WINDOWS.read_semantic(path)

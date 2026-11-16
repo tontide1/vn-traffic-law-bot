@@ -217,3 +217,55 @@ Sau addendum B1–B11, ba chiến lược rẻ nhất đã được dựng và �
 Vì vậy câu ở §Addendum B1 ("chưa có metric truy hồi nào") chỉ còn đúng tại thời điểm viết; từ nay phần đăng ký **không đổi**, chỉ
 bổ sung dữ kiện. Hai điều **chưa** được phép làm trước khi B5 (họ Holm 66 cặp) có công cụ: so cặp giữa các arm, và tuyên bố arm nào
 "hơn" arm nào. A7/A8/A9/A10 vẫn ở trạng thái đăng ký, chưa có artifact.
+
+## Addendum 16/11/2026 (B13) — A9: trần `max_tokens` 96 → 2048, effort giữ `low`
+
+**Sửa đăng ký trước, có trước lượt đo.** B7 ghi A9 chạy `max_tokens = 96` với `effort = low`. Đo trực tiếp trên chunk A0
+thật (16/11/2026, `deepseek/deepseek-v4.1-flash-1017`, prompt đóng băng `docs/prompts/a9-contextual.md`) cho thấy OpenRouter
+tính **token thinking vào `max_tokens`**, nên cấu hình đã đăng ký **không thể** trả về chữ nào:
+
+```text
+{"model":"deepseek/deepseek-v4.1-flash-1017",
+ "usage":{"prompt_tokens":1143,"completion_tokens":96,"total_tokens":1239,"cost":3.3228e-05,
+          "completion_tokens_details":{"reasoning_tokens":96}}}
+finish: length
+content: None
+```
+
+`reasoning_tokens = 96` = đúng trần, `content = None`, `finish_reason = length`: mọi chunk sẽ rỗng, rơi vào `ctx_failed`, và
+A9 trở thành **A0 đội tên** (đúng loại lỗi "arm mới ra đúng arm cũ" đã ghi ở MEMORY cho A7). Kiểm lại bằng mức `none` cho
+thấy nguyên nhân là thinking chứ không phải prompt: cùng prompt, `effort = none` cho `reasoning_tokens = 0` và bồi cảnh
+1–2 câu bình thường — nhưng `none` không phải mức đã đăng ký.
+
+**Quyết định (chủ dự án duyệt 16/11/2026):** đổi **duy nhất** `max_tokens` 96 → **2048**; `effort` giữ nguyên **`low`**,
+prompt, model, một lần thử lại và luật "lỗi/rỗng ⇒ text trần + `ctx_failed`" không đổi. Lý do: `low` là tham số **định nghĩa
+arm** đã đăng ký; 96 chỉ là **van chi phí** chọn lúc chưa biết thinking bị tính vào trần. Đổi van thì arm vẫn là arm đã đăng
+ký; đổi effort thì không.
+
+**Căn cứ số cho trần 2048 — probe 100 chunk đầu (`artifacts/p10-strategy/A9/`, 16/11/2026):**
+
+| đo | giá trị |
+|---|---|
+| chunk gọi được (ok / lỗi) | 100 / 0 |
+| `usage.cost` 100 chunk | **$0,009592** |
+| ngoại suy 3.190 chunk | **$0,3060** (trần B7: $0,64) |
+| cắt cụt (`finish_reason = length`) | **1/100 = 1,0 %** (ngưỡng dừng của cổng: 5 %) |
+| `reasoning_tokens` min / p50 / p95 / max | **1 / 547 / 1 087 / 1 999** |
+| `prompt_tokens` / `completion_tokens` (tổng) | 86 784 / 68 847 |
+
+p95 1 087 và max 1 999 ⇒ trần 2 048 vừa đủ cho đuôi phân bố (một chunk vắt đúng trần, đếm vào `ctx_failed`); trần 1 024 sẽ cắt
+cụt phần lớn đuôi thinking, còn trần 4 096 chỉ tăng tiền thinking mà không thêm bồi cảnh.
+
+**Hệ quả đọc số.** Ở bước LLM, A9 **không tái lập từng bit** (cùng prompt, model có thể trả câu khác). Cái tái lập được là
+artifact dựng lại **từ cache**: mọi insert A9 phải ghi câu "không tái lập từng bit ở bước LLM" kèm đường dẫn cache
+`artifacts/p10-strategy/A9/context.jsonl` và `prompt_sha256` (`36e76c70…6b839`). Cache khoá `(chunk_id, prompt_hash)`, mỗi
+dòng mang `model` thật của nhà cung cấp, `cost`, ngày — nên đổi prompt là miss toàn bộ, không trộn kết quả cũ với mới.
+
+**Sau lượt chạy toàn bộ (16/11/2026).** Trần 2 048 làm đúng việc của nó nhưng không dư: 3.190 lượt, `finish_reason = length`
+**86 lượt (2,70 %)**, trong đó **63 dòng `ctx_failed` (1,97 %)** — **62 do `finish_reason = length`** trả rỗng hoàn toàn, **1 do
+model trả rỗng với `stop`** — và **24 lượt `length` vẫn có bồi cảnh nhưng cắt giữa câu** (giữ nguyên, không sửa tay). `reasoning_tokens` cả lượt: min **1** / p50 **573** / p95 **1 575** / max **2 048** — p95
+trên thực tế cao hơn probe (1 087), nên trần 1 024 sẽ mất ~10 % chunk chứ không phải 1 %. Tổng chi phí thật của arm
+(probe + toàn bộ): **$0,348374** (ngân sách B7: $0,64), tức **cao hơn ngoại suy 13,9 %** ($0,3060) — 100 chunk đầu là hai
+văn bản đầu tệp, không phải mẫu ngẫu nhiên, nên đây đúng là lý do cổng B7 có 20 % dự phòng chứ không phải một dự toán chặt.
+Hệ quả đọc số ở trên giữ nguyên: artifact tái lập **từ cache** `artifacts/p10-strategy/A9/context.jsonl`, không tái lập từng
+bit ở bước LLM.
