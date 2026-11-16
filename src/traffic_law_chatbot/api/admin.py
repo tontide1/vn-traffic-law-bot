@@ -37,10 +37,14 @@ _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def require_admin(request: Request) -> dict:
-    account = auth.current_account(request)
+    """Chỉ đọc **cookie quản trị** (vé p9/01); không nhận cookie phiên chat.
+
+    Cookie chat sống 7 ngày: nhận nó là vô hiệu hoá bảo đảm phiên quản trị 8 giờ.
+    """
+    account = auth.admin_account(request)
     if account is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Chưa đăng nhập"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Chưa đăng nhập quản trị"
         )
     if not account["is_admin"]:
         raise HTTPException(
