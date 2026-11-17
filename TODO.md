@@ -48,10 +48,13 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
       **kèm cảnh báo κ**, `Status: done`. **17/11/2026** — chủ dự án xác nhận 20 nhãn; registry sinh lại (`--date 2026-11-17`,
       chạy hai lần byte-identical); nhóm 07 còn `ô chưa đo: Relevance, Completeness`. Registry sinh lại cả tệp nên coi như xong
       phần registry của `K11-4`; `PLAN.md` vẫn chờ chủ dự án cho phép.
-- [ ] **K11-2** Ticket lỗi trả lời `compound:16`: sai **quy chiếu văn bản** (`[9]` bãi bỏ Điều 13–16 của Chương IV
-      **TT 29/2024**, không phải Điều 14 **TT 71**). `citation_check` không bắt được vì số có thật trong chunk.
-- [ ] **K11-3** P1: thêm ngữ cảnh chương vào tiêu đề chunk (`Điều 63 TT 71/2025 (Chương XI — sửa đổi TT 29/2024/TT-BGTVT)`)
-      — sửa gốc cho `compound:16` và `devset-v1:59`, chống judge trượt lại dạng này.
+- [x] **K11-2** Vé lỗi trả lời — **17/11/2026**: dir mới `.scratch/answer-legal-reference/` với `01` (sai quy chiếu văn bản
+      `compound:16`) + `02` (lưu ý "Điều 17 đã được sửa đổi" không căn cứ, `llm:30`). Mỗi vé có repro, nguyên văn Bằng
+      chứng, và vì sao `citation_check` lẫn judge đều trượt.
+- [ ] **K11-3** Ngữ cảnh chương tới chỗ model đọc — **vé `.scratch/answer-legal-reference/issues/03-…md`** (`ready-for-human`).
+      **Không làm trước freeze 20/11**: tầng A (đưa `chapter_title` vào payload Bằng chứng, không re-embed) đổi
+      `prompt_sha256` ⇒ phải đo lại số phía sinh ≈ $0,1; tầng B (`include_chapter_in_text`, `chunker.py:82`) đã bị
+      ADR-0016:12,49 loại bằng số ⇒ cần addendum ADR + re-embed GPU (Arch).
 - [ ] **K11-4** `p10-11`: refresh registry + `PLAN.md` 5 chỗ sai (bảng §5.1 bản duyệt) — **cần chủ dự án cho phép**.
 - [ ] **K11-5** `p9-08`: `docs/note/step-by-step-cf-domain.md` §7 + `HANDOFF.md` §2.2 (`AGENTS.md` cấm tự sửa).
 - [ ] **K11-6** `R1` a11y: người dùng **bàn phím chỉ nhìn**/cảm ứng chưa đọc được lý do khoá nút — quyết định sản phẩm.

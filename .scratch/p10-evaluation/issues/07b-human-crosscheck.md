@@ -27,7 +27,8 @@
 - **Hai ca lệch:**
   - **Câu 13** `devset-v1-compound:16` → `trai_bang_chung`. `[9]` = Điều 63 TT 71/2025 nằm ở **Chương XI** (sửa đổi
     **TT 29/2024/TT-BGTVT**) ⇒ mệnh đề *"Điều 14 TT 71 đã bị bãi bỏ"* là bãi bỏ của TT 29/2024, **trái bằng chứng**.
-    Cả 5 bộ nhãn tự động (grader A/B/C, agent2, judge) đều trượt ca này.
+    Cả 5 bộ nhãn tự động đều **không** gán `trai_bang_chung`: 4 bộ (grader A/C, agent2, judge) gán `du_can_cu`;
+    grader B bắt được dấu hiệu nhưng gán `thieu_can_cu`.
   - **Câu 20** `devset-v1-llm:30` → `thieu_can_cu`. Câu lưu ý "Điều 17 đã được sửa đổi" không có trong Bằng chứng,
     chỉ gián tiếp qua nhãn `VBHN 58`.
 - **Con số faithfulness đọc được ở mức nào:** `docs/research/faithfulness-100.md` ghi 92/92 `du_can_cu` ⇒ đó là **cận
