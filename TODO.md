@@ -47,7 +47,7 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
 - [x] **K11-1** Ghi Comments `p10-07b` (mẫu số 20, 18/20, 2 ca lệch kèm lý do) → nâng `Faithfulness` = `đã đo`
       **kèm cảnh báo κ**, `Status: done`. **17/11/2026** — chủ dự án xác nhận 20 nhãn; registry sinh lại (`--date 2026-11-17`,
       chạy hai lần byte-identical); nhóm 07 còn `ô chưa đo: Relevance, Completeness`. Registry sinh lại cả tệp nên coi như xong
-      phần registry của `K11-4`; `PLAN.md` vẫn chờ chủ dự án cho phép.
+      phần registry của `K11-4`; `PLAN.md` đã được sửa ở `K11-4` (17/11).
 - [x] **K11-2** Vé lỗi trả lời — **17/11/2026**: dir mới `.scratch/answer-legal-reference/` với `01` (sai quy chiếu văn bản
       `compound:16`) + `02` (lưu ý "Điều 17 đã được sửa đổi" không căn cứ, `llm:30`). Mỗi vé có repro, nguyên văn Bằng
       chứng, và vì sao `citation_check` lẫn judge đều trượt.
@@ -55,7 +55,8 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
       **Không làm trước freeze 20/11**: tầng A (đưa `chapter_title` vào payload Bằng chứng, không re-embed) đổi
       `prompt_sha256` ⇒ phải đo lại số phía sinh ≈ $0,1; tầng B (`include_chapter_in_text`, `chunker.py:82`) đã bị
       ADR-0016:12,49 loại bằng số ⇒ cần addendum ADR + re-embed GPU (Arch).
-- [ ] **K11-4** `p10-11`: refresh registry + `PLAN.md` 5 chỗ sai (bảng §5.1 bản duyệt) — **cần chủ dự án cho phép**.
+- [x] **K11-4** `p10-11`: **17/11/2026** — chủ dự án cho phép; sửa 8 chỗ trong `PLAN.md` (bảng §5.1 + 2 chỗ cùng loại),
+      registry sinh lại `--date 2026-11-17` hai lần byte-identical; vé `11` `done`.
 - [ ] **K11-5** `p9-08`: `docs/note/step-by-step-cf-domain.md` §7 + `HANDOFF.md` §2.2 (`AGENTS.md` cấm tự sửa).
 - [ ] **K11-6** `R1` a11y: người dùng **bàn phím chỉ nhìn**/cảm ứng chưa đọc được lý do khoá nút — quyết định sản phẩm.
 - [ ] **K11-7** Chủ dự án **ký** khối "Chữ ký" bản duyệt (mục 2–5 hiện vẫn là đề xuất).
