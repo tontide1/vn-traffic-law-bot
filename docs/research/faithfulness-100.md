@@ -35,10 +35,20 @@ Ngoài ba mức (không gọi judge, đếm theo `status` của lượt): Từ c
 | `devset-v1-llm:22` | refusal | – | – | analyzer xếp ngoài phạm vi |
 | `devset-v1-llm:16` | answer | – | khong_co_menh_de | Câu trả lời chỉ là kết luận 'không tìm thấy căn cứ', không chứa mệnh đề pháp lý nào để đối |
 
+## Chấm chéo người 20 câu (17/11/2026, ticket `07b`)
+
+- Mẫu số **20** câu (seed `20261117`), chấm mù nhãn judge rồi chủ dự án xác nhận: **18/20 = 90 %** đồng thuận
+  (`du_can_cu` 18 · `thieu_can_cu` 1 · `trai_bang_chung` 1).
+- **κ vô nghĩa**: judge chỉ dùng một nhãn trên mẫu này (20/20 `du_can_cu`) ⇒ κ = 0, không đo được đồng thuận thật.
+- Suy ra: bảng ba mức ở trên là **cận trên** của judge; mức đọc được là **~90 %**, và đã có **một ca sai thật**
+  (`devset-v1-compound:16`: bãi bỏ của TT 29/2024 gán cho TT 71/2025) — chi tiết ở ticket `07b` §Comments.
+
 ## Cách đọc
 
-- Đây là **một model chấm một model**: chưa có số đồng thuận của người chấm chéo (ticket `07b`), nên chưa được gọi là "đã đo faithfulness" theo A9.
-- Mẫu 20 câu cho `07b`: `cham-tay-20.md` (không có nhãn judge) + `cham-tay-20-nhan-judge.json` (nhãn judge, để tính đồng thuận sau khi chấm xong); seed `20261117`.
+- Đây là **một model chấm một model**; đã có chấm chéo người 20 câu (mục trên) nên đủ điều kiện A9 để gọi `đã đo`,
+  nhưng số 92/92 phải đọc là **cận trên**, không phải chất lượng tuyệt đối.
+- Mẫu 20 câu cho `07b`: `cham-tay-20.md` (không có nhãn judge) + `cham-tay-20-nhan-judge.json` (nhãn judge); seed `20261117`.
+  Kết quả đã chấm nằm ở `artifacts/p10-07a/cham-tay-20-dien.md` (gitignored).
 - Câu không có mệnh đề pháp lý (Từ chối/xã giao) nằm ngoài ba mức, không tính vào mẫu số.
 - Ghi chú hiệu lực có trong đầu vào judge: 12/95 câu đã trả lời (xem ticket `07a` §Comments: `12` câu phải sinh lại sau khi phát hiện harness bỏ sót phần Bằng chứng này).
 

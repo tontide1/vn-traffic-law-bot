@@ -376,20 +376,20 @@ GROUPS: tuple[Group, ...] = (
             ),
             Cell(
                 "Faithfulness",
-                NOT_MEASURABLE,
+                DONE,
                 (
+                    _src(_P10_07B, "### 17/11/2026 — chủ dự án duyệt nhãn"),
                     _src(
-                        _P10_07B,
-                        "điều kiện để nhóm 07 được ghi `đã đo` trong registry",
+                        _P10_07A,
+                        "### 16/11/2026 — đăng ký trước, số của lượt chấm, và một lỗi "
+                        "harness phải sửa giữa lượt",
                     ),
-                    _src(_P10_07A, "**7. Chưa làm (chuyển ticket).**"),
-                    _src(_FAITH_100, "Đây là **một model chấm một model**"),
+                    _src(_FAITH_100, "## Chấm chéo người 20 câu"),
                 ),
-                NOT_MEASURABLE_PREFIX
-                + " pipeline đã chạy trên mẫu dev (danh sách qid, rubric ba mức, "
-                "judge khác model sinh) nhưng **chưa** có phần trăm đồng thuận "
-                "của người chấm chéo (ticket P10-07b) ⇒ theo ADR-0032 A9 chỉ được "
-                "trình bày là một model chấm một model, chưa được gọi `đã đo`",
+                "judge `glm-5.3-flash` cho 92/92 trên 100 câu; chấm chéo người 20 câu "
+                "(ticket P10-07b) đồng thuận **18/20** ⇒ đọc là **cận trên**, và "
+                "**κ vô nghĩa** (judge chỉ dùng một nhãn ⇒ κ = 0, không đo được đồng "
+                "thuận thật); đã thấy 1 ca `trai_bang_chung` thật (`compound:16`)",
             ),
             Cell(
                 "Relevance",

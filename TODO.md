@@ -44,8 +44,10 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
 
 **Còn mở:**
 
-- [ ] **K11-1** Ghi Comments `p10-07b` (mẫu số 20, 18/20, 2 ca lệch kèm lý do) → nâng `Faithfulness` = `đã đo`
-      **kèm cảnh báo κ**, `Status: done`, rồi sinh lại registry (`p10-11`).
+- [x] **K11-1** Ghi Comments `p10-07b` (mẫu số 20, 18/20, 2 ca lệch kèm lý do) → nâng `Faithfulness` = `đã đo`
+      **kèm cảnh báo κ**, `Status: done`. **17/11/2026** — chủ dự án xác nhận 20 nhãn; registry sinh lại (`--date 2026-11-17`,
+      chạy hai lần byte-identical); nhóm 07 còn `ô chưa đo: Relevance, Completeness`. Registry sinh lại cả tệp nên coi như xong
+      phần registry của `K11-4`; `PLAN.md` vẫn chờ chủ dự án cho phép.
 - [ ] **K11-2** Ticket lỗi trả lời `compound:16`: sai **quy chiếu văn bản** (`[9]` bãi bỏ Điều 13–16 của Chương IV
       **TT 29/2024**, không phải Điều 14 **TT 71**). `citation_check` không bắt được vì số có thật trong chunk.
 - [ ] **K11-3** P1: thêm ngữ cảnh chương vào tiêu đề chunk (`Điều 63 TT 71/2025 (Chương XI — sửa đổi TT 29/2024/TT-BGTVT)`)
