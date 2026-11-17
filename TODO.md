@@ -20,14 +20,14 @@ Trạng thái RQ (cập nhật 14/11/2026 — kiểm lại 13/11):
 
 **Sản phẩm đang chạy khác mốc đo:** bước xếp lại mặc định = **Jev `rjs3a`**; cổng Jev bật với **Q1 tắt (1,01), Q2 = 0,90,
 Q4 = 0,7** (`src/traffic_law_chatbot/answer/jev.py:105-109`). Gold R@10 0,8000 → **0,8825**, MRR 0,3797 → **0,4630** (p=0,000). Chi tiết + hệ quả:
-`HANDOFF.md` §1, §9.
+`HANDOFF.md` §3.
 
 ---
 
-## Khối 11 — P9/P10: đóng sổ 16/11 (làm ngay đầu phiên sau)
+## Khối 11 — P9/P10: đóng sổ 16/11 (17–18/11: K11-1…K11-6 xong; còn K11-3 hoãn sau freeze, K11-7 chờ chữ ký)
 
-Bối cảnh: PR **#8 (P9 `/admin`)** và **#9 (P10 lưới chunking)** đã merge vào `main` (`7babfc6` = `origin/main`).
-P9 **7/8 vé**, P10 **10/15 vé**; `p9-07` đã `done`; `p10-07b` đã chấm xong 20 câu nhưng **chưa ghi sổ**.
+Bối cảnh: PR **#8 (P9 `/admin`)** và **#9 (P10 lưới chunking)** đã merge; nhánh super-admin merge ở `7623c75` (= `origin/main`).
+**P9 9/9 vé `done`**; P10 **12/15 `done`**, còn `08b`/`09b`/`10b` (`ready-for-human`). `K11-1` đã ghi sổ `p10-07b`.
 Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
 
 **Đã xong 16/11 (giữ để tra):**
@@ -60,7 +60,12 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
 - [x] **K11-5** `p9-08`: **17/11/2026** — sửa `cf-domain` §7 (UI ở `/admin/`; Access bắt buộc `api/admin*`, tuỳ chọn `admin*`);
       tệp trước đó untracked nay được track; `HANDOFF.md` không sửa (bản 16/11 không còn §2.2, chờ “chuyển phiên”).
 - [x] **K11-6** `R1` a11y: **17/11/2026** — dòng của chính mình ẩn hoàn toàn các nút không dùng được (Thu quyền, Khoá, Xoá) thay vì disable kèm `sr-only`; đóng nợ a11y R1 trong vé `p9/09` (ADR-0034).
-- [ ] **K11-7** Chủ dự án **ký** khối "Chữ ký" bản duyệt (mục 2–5 hiện vẫn là đề xuất).
+- [x] **`p9/09` phân vai quản trị** — **18/11/2026**: `super_admin` toàn quyền + `admin` **chỉ đọc** (ADR-0034, migration
+      `006` backfill mọi `is_admin` cũ thành `super_admin`); `require_super_admin` 403 trên 5 endpoint ghi; guard
+      "super_admin cuối cùng" **cùng transaction** với lệnh ghi (`FOR UPDATE` giữ tới commit); UI ẩn nút ghi với `admin`.
+      Merged **`7623c75`** sau 2 vòng reviewer độc lập (F1–F7 đóng; mutation: bỏ guard ⇒ test đỏ, bỏ `role` ⇒ 4 test đỏ).
+      *Known gap đã ghi trong vé*: race hai super_admin xoá/khoá nhau đồng thời **không có test tái hiện** (cần 2 connection).
+- [ ] **K11-7** Chủ dự án **ký** khối "Chữ ký" bản duyệt (mục 2–5 hiện vẫn là đề xuất). **Đây là việc mở duy nhất của khối 11.**
 
 ---
 
@@ -87,7 +92,7 @@ Vị trí: `docs/reports/tien-do-10-11/`.
       `Report` 1280×720 + `scripts/tts.py`, **không sửa** thư mục đó), 5 mục theo §5, chữ trên cảnh ≤ 12 từ, cảnh ≤ 40 s,
       có cảnh đính chính P3-18 ≤ 25 s.
       *10/11: chủ dự án hoãn tới khi xong project; 12/11 soát lại — vẫn chưa có `video-tien-do-10-11/`. **13/11: chủ dự án
-      chốt làm sau khi xong MVP** (`HANDOFF.md` §2.3) — không còn là đường găng.*
+      chốt làm sau khi xong MVP** — không còn là đường găng.*
 - [x] **K0-6** Chốt **3 hình** (H1–H3), bỏ H4; sửa đặc tả tự mâu thuẫn + số lệch. **10/11, `8eadc47`** — kiểm lại 12/11:
       `AGENTS.md` không còn "Bốn hình"/`H4`; `:77` "3 hình PNG", `:181` "1.075 test … 15.047 dòng" (bản nộp 10/11 ghi
       1.073), `:149,183` "72/83" (mốc bản nộp), `:221` checklist "Đủ **3 hình** H1–H3".
@@ -145,7 +150,12 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
       **vẫn còn trong git history**; tuỳ chọn dọn bằng `git filter-repo` — việc của chủ dự án.
 - [ ] **Xoá nhánh đã merge trên remote**: `git push origin --delete p9/integration p10/integration`; nhánh local
       `p8/05-container-deploy` (chưa merge, upstream đã `gone`) — chờ chủ dự án xác nhận P8 xong.
-- [ ] **`npm ci` trước khi sửa frontend**: 25 worktree (cùng `node_modules`) đã bị xoá, repo gốc không có `node_modules`.
+- [x] **`npm ci` trước khi sửa frontend** — **18/11: `frontend/node_modules` đã có sẵn** (`npx vitest run` chạy thẳng);
+      chỉ `npm ci` khi vắng.
+- [ ] **Rebuild image + dựng `web`/`web-admin`**: image `traffic-law-api:p9` build **16/11 02:07** ⇒ **chưa có** code
+      super-admin; stack hiện chỉ chạy `api`/`postgres`/`qdrant`. DB dev đã ở `006` (do `pytest -m pg` ghi vào DB thật —
+      bẫy đã ghi ở `HANDOFF.md` §4), **đừng suy ra "đã deploy" từ việc DB có migration**.
+- [ ] **Xoá nhánh local đã merge**: `feat/super-admin-roles` (`f41b308`, đã merge vào `7623c75`).
 - [x] **`p4/17` chốt chuẩn đạt ô cuối** — **13/11: chuẩn đạt = “gold trong top-10 + câu trả lời trích đúng”**; đo lại
       trên biến thể ship `rjs3a` (tầng `S1/*` của gold 95: R@10 1,0000, MRR 0,5250, 4/12 câu hạng 1 — y hét `b2s1s3a`
       vì `rerank` chạy trước `s1`). Điều kiện “hạng 1” thành vé
@@ -158,8 +168,8 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 - [ ] **Đóng `p6/01`** (5 phút): 5/5 ô `[x]`, nhánh `p6-01-span-aware` đã xoá, code ở `main` (`1bd0910`) ⇒ chỉ sửa
       `Status:` ở `01-…md:49` + bỏ câu “Còn lại của ticket 01” ở `PLAN.md:54`.
 - [x] **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, `--max-usd` (~$0,1); chặn 1 hàng của bảng 8 nhóm.
-- [ ] **Nợ tài liệu (7 chỗ)** — danh sách + bằng chứng ở `HANDOFF.md` §4.2 (ADR-0020/0026, PLAN `:10,19,38,54`, ticket 15).
-      Sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
+- [ ] **Nợ tài liệu (7 chỗ)** — danh sách + bằng chứng ở `git show 7babfc6:HANDOFF.md` §4.2 (ADR-0020/0026, PLAN
+      `:10,19,38,54`, ticket 15). Sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
 - [ ] **Prebuilt vs dev set** — câu “Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?” đang là **câu dev**
       (`devset-v1-bo-sung.jsonl`, gold `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`); ADR-0009 không cho vừa đo vừa làm câu dựng sẵn.
 - [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
@@ -175,14 +185,19 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 
 ## Đã chốt (mới nhất ở trên)
 
+**18/11/2026** — **phân vai quản trị** (`p9/09`, ADR-0034): `super_admin` toàn quyền, `admin` **chỉ đọc**; chỉ `super_admin`
+đổi được khoá OpenRouter; cấm xoá/khoá/hạ vai **super_admin cuối cùng** (cửa thoát bằng SQL trong `deploy/README.md`, không
+cần restart phiên); `is_admin` giữ nghĩa "được vào `/admin`". Đóng nợ `R1` bằng cách **ẩn** nút dòng của chính mình.
+Chốt **không đổi corpus/prompt trước freeze 20/11** (chunk header chương ⇒ `config_hash` mới + re-embed GPU + ADR).
+
 **13/11/2026** — **đóng `p4/17`** theo chuẩn “gold trong top-10 + trích đúng”; việc bỏ chèn đầu của khối cấu trúc thành
 vé `p3/19` (sau freeze, hash mới + `code_rev`). **deck** ít chữ/chữ to (32 / 18–20 / 13 pt, ≤ 4 bullet), thuật ngữ
 ML/IR **giữ tiếng Anh**; mốc ngày **14/11**; thư mục `slide/tien-do-14-11/`. **4 RQ đã đủ số**, chỉ còn 3 chương
-(RQ3 đã có). Nợ tài liệu 7 chỗ: `HANDOFF.md` §4.2.
+(RQ3 đã có). Nợ tài liệu 7 chỗ: `git show 7babfc6:HANDOFF.md` §4.2.
 
 **10/11/2026** — **chốt 3 hình** (H1–H3), không dựng H4; PDF không phải nguồn sự thật, `main.tex` là nguồn sống.
 
-**09/11/2026** — 8 quyết định, ghi đủ ở `HANDOFF.md` §9: Jev bật mặc định; nói "thêm bước xếp lại" chứ không "thay
+**09/11/2026** — 8 quyết định: Jev bật mặc định; nói "thêm bước xếp lại" chứ không "thay
 rerank"; **Q1 tắt (1,01) / Q2 bật (0,90) — đưa vào default của code**; Q4 = 0,7; sửa `_co_dia_chi` nhận mức văn bản
 (ADR-0004) dù chỉ cứu ~1,2 % dev; báo cáo/video dùng ngôn ngữ tự nhiên + bảng quy đổi; hình ≤ 60 từ / chữ ≥ 35 px /
 không ghi chú dưới hình; video ≤ 12 từ mỗi cảnh.
