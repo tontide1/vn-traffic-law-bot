@@ -10,16 +10,6 @@ import type { AdminTab } from "./AdminShell";
 const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[13.5px] text-ink outline-none focus:border-brand-400";
 const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 const danger = `${btn} border-[#B42318] text-[#B42318]`;
-
-// Nút tự-thao-tác của admin đang đăng nhập: `title` chỉ là tooltip chuột, không phải accessible
-// description, nên lý do phải gắn bằng aria-describedby tới text ẩn (sr-only).
-// Dùng aria-disabled (không phải `disabled`) để nút vẫn nhận focus — screen reader đọc được lý do
-// ở cả browse mode lẫn focus mode; handler tự chặn hành động.
-const SELF_WHY = {
-  role: "Không thể tự thu quyền admin của mình",
-  lock: "Không thể khoá tài khoản đang đăng nhập",
-  delete: "Không thể xoá tài khoản đang đăng nhập",
-} as const;
 const th = "text-left font-semibold text-ink-faint px-3 py-2 whitespace-nowrap";
 const td = "px-3 py-2 align-top text-ink-soft";
 
@@ -69,7 +59,7 @@ function Pager({ offset, setOffset, count }: { offset: number; setOffset: (n: nu
 
 type Row = AdminAccount & { usage: AdminUsage | null };
 
-function AccountsTab({ me, role = "super_admin" }: { me: string; role?: "user" | "admin" | "super_admin" }) {
+function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admin" | "super_admin" }) {
   const { data, error, reload } = useLoad<Row[]>(async () => {
     const [accounts, usage] = await Promise.all([listAccounts(), usageByAccount()]);
     const byId = new Map(usage.map((u) => [u.account_id, u]));
@@ -388,7 +378,7 @@ function CostTab() {
   );
 }
 
-function SettingsTab({ role = "super_admin" }: { role?: "user" | "admin" | "super_admin" }) {
+function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admin" }) {
   const isSuper = role === "super_admin";
   const { data, error, reload } = useLoad(getKeyStatus, []);
   const [key, setKey] = useState("");
@@ -467,7 +457,7 @@ function SettingsTab({ role = "super_admin" }: { role?: "user" | "admin" | "supe
 export function AdminTabs({
   tab,
   me,
-  role = "super_admin",
+  role = "admin",
 }: {
   tab: AdminTab;
   me: string;

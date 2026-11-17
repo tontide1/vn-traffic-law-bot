@@ -12,6 +12,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import httpx
+import psycopg
 import pytest
 from httpx import ASGITransport
 
@@ -493,7 +494,19 @@ def test_admin_chi_doc_bi_chan_403_o_5_endpoint_ghi(conn, retriever):
             await _admin_login(reader, reader_email)
             # Phiên của admin chỉ đọc trả đúng role='admin'
             sess = (await reader.get("/api/admin/session")).json()
-            assert sess == {"email": reader_email, "is_admin": True}
+            assert sess == {
+                "email": reader_email,
+                "is_admin": True,
+                "role": "admin",
+            }
+            # Phiên của super_admin trả đúng role='super_admin'
+            await _admin_login(super_cli, super_email)
+            super_sess = (await super_cli.get("/api/admin/session")).json()
+            assert super_sess == {
+                "email": super_email,
+                "is_admin": True,
+                "role": "super_admin",
+            }
             accounts = (await reader.get("/api/admin/accounts")).json()
             reader_acc = next(a for a in accounts if a["email"] == reader_email)
             assert reader_acc["role"] == "admin" and reader_acc["is_admin"] is True
@@ -556,7 +569,8 @@ def test_tu_bao_ve_super_admin_va_chuyen_doi_vai_tro(conn, retriever):
         async with _client(app) as cli:
             await _admin_login(cli, super1_email)
 
-            # 1. Tự hạ vai chính mình ⇒ 400
+            # 1. Khi còn 2 super_admin:
+            # - Tự hạ vai chính mình ⇒ 400 (lý do tự hạ vai)
             self_demote = await cli.post(
                 f"/api/admin/accounts/{s1_id}/admin",
                 json={"role": "admin"},
@@ -565,6 +579,21 @@ def test_tu_bao_ve_super_admin_va_chuyen_doi_vai_tro(conn, retriever):
             assert self_demote.status_code == 400
             det = self_demote.json()["detail"]
             assert "tự hạ vai" in det or "tự thu" in det
+
+            # - Tự khoá / tự xoá chính mình ⇒ 400 (lý do tài khoản đang đăng nhập)
+            self_lock = await cli.post(
+                f"/api/admin/accounts/{s1_id}/lock",
+                json={"locked": True},
+                headers=CSRF,
+            )
+            assert self_lock.status_code == 400
+            assert "đang đăng nhập" in self_lock.json()["detail"]
+
+            self_del = await cli.delete(
+                f"/api/admin/accounts/{s1_id}", headers=CSRF
+            )
+            assert self_del.status_code == 400
+            assert "đang đăng nhập" in self_del.json()["detail"]
 
             # 2. Đổi vai tài khoản khác: super_admin → admin
             demote_s2 = await cli.post(
@@ -586,18 +615,21 @@ def test_tu_bao_ve_super_admin_va_chuyen_doi_vai_tro(conn, retriever):
             assert last_demote.status_code == 400
             assert "cuối cùng" in last_demote.json()["detail"]
 
-            # Khoá super_admin cuối cùng ⇒ 400
+            # Khoá super_admin cuối cùng ⇒ 400 (bắt bởi guard cuối cùng)
             last_lock = await cli.post(
                 f"/api/admin/accounts/{s1_id}/lock",
                 json={"locked": True},
                 headers=CSRF,
             )
             assert last_lock.status_code == 400
-            # Delete chính mình ⇒ 400
+            assert "cuối cùng" in last_lock.json()["detail"]
+
+            # Xoá super_admin cuối cùng ⇒ 400 (bắt bởi guard cuối cùng)
             last_del = await cli.delete(
                 f"/api/admin/accounts/{s1_id}", headers=CSRF
             )
             assert last_del.status_code == 400
+            assert "cuối cùng" in last_del.json()["detail"]
 
             # 4. Nâng user lên admin rồi nâng lên super_admin
             grant_admin = await cli.post(
@@ -619,30 +651,55 @@ def test_tu_bao_ve_super_admin_va_chuyen_doi_vai_tro(conn, retriever):
     asyncio.run(_go())
 
 
-def test_migration_006_backfill_role_va_default_user(conn):
-    """Kiểm migration 006: is_admin cũ thành super_admin, tài khoản thường là user."""
-    # Tạo test account với is_admin = True nhưng giả lập chưa backfill role
+def test_migration_006_backfill_role_va_default_user():
+    """Kiểm migration 006 bằng migrate() thật: cột role, CHECK và backfill."""
+    conn = _connect()
     admin_test_email = _email()
     user_test_email = _email()
-    with conn.cursor() as cur:
-        cur.execute(
-            "INSERT INTO accounts (email, password_hash, is_admin, role)"
-            " VALUES (%s, %s, TRUE, 'user')",
-            (admin_test_email, "hash1"),
-        )
-        cur.execute(
-            "INSERT INTO accounts (email, password_hash, is_admin, role)"
-            " VALUES (%s, %s, FALSE, 'user')",
-            (user_test_email, "hash2"),
-        )
-        # Chạy lại câu lệnh backfill của migration 006
-        cur.execute(
-            "UPDATE accounts SET role = 'super_admin'"
-            " WHERE is_admin = TRUE AND role = 'user'"
-        )
+    try:
+        with conn.cursor() as cur:
+            # 1. Giả lập trạng thái trước migration 006:
+            cur.execute(
+                "DELETE FROM schema_migrations WHERE version = '006_admin_roles'"
+            )
+            cur.execute("ALTER TABLE accounts DROP COLUMN IF EXISTS role")
+            cur.execute(
+                "INSERT INTO accounts (email, password_hash, is_admin)"
+                " VALUES (%s, %s, TRUE)",
+                (admin_test_email, "hash1"),
+            )
+            cur.execute(
+                "INSERT INTO accounts (email, password_hash, is_admin)"
+                " VALUES (%s, %s, FALSE)",
+                (user_test_email, "hash2"),
+            )
+        conn.commit()
 
-    a1 = db_app.account_by_email(conn, admin_test_email)
-    a2 = db_app.account_by_email(conn, user_test_email)
-    assert a1["is_admin"] is True and a1["role"] == "super_admin"
-    assert a2["is_admin"] is False and a2["role"] == "user"
+        # 2. Gọi migrate() thật trên DB test
+        applied = migrate(conn)
+        assert "006_admin_roles" in applied
+
+        # 3. Assert backfill: is_admin = True thành super_admin, thường thành user
+        a1 = db_app.account_by_email(conn, admin_test_email)
+        a2 = db_app.account_by_email(conn, user_test_email)
+        assert a1["is_admin"] is True and a1["role"] == "super_admin"
+        assert a2["is_admin"] is False and a2["role"] == "user"
+
+        # 4. Assert CHECK constraint chỉ nhận ('user', 'admin', 'super_admin')
+        with pytest.raises(psycopg.errors.CheckViolation):
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE accounts SET role = 'hacker' WHERE email = %s",
+                    (user_test_email,),
+                )
+    finally:
+        conn.rollback()
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM accounts WHERE email IN (%s, %s)",
+                (admin_test_email, user_test_email),
+            )
+        conn.commit()
+        migrate(conn)
+        conn.close()
 

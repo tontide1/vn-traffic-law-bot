@@ -203,29 +203,30 @@ def delete_account(
     `purge_questions=true` xoá thêm câu hỏi thô trong trace của tài khoản đó.
     """
     conn = _db(request)
-    if account_id == admin["id"]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Không thể xoá tài khoản đang đăng nhập",
-        )
     account = _account_or_404(conn, account_id)
-    if account.get("role") == "super_admin":
-        with conn.transaction():
+    with conn.transaction():
+        # Giả định triển khai 1 worker uvicorn (docker-compose.yml:36) kết hợp
+        # FOR UPDATE trong cùng transaction để tránh race condition khi hai
+        # super_admin cùng thao tác đồng thời.
+        if account.get("role") == "super_admin":
             super_admin_ids = db_app.super_admin_ids_for_update(conn)
             if len(super_admin_ids) <= 1:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Không thể xoá super_admin cuối cùng",
                 )
-    return {
-        "id": account_id,
-        **db_app.delete_account(
+        if account_id == admin["id"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Không thể xoá tài khoản đang đăng nhập",
+            )
+        deleted = db_app.delete_account(
             conn,
             account_id,
             actor_id=admin["id"],
             purge_questions=purge_questions,
-        ),
-    }
+        )
+        return {"id": account_id, **deleted}
 
 
 @router.post("/accounts/{account_id}/lock")
@@ -236,22 +237,25 @@ def set_lock(
     admin: dict = Depends(require_super_admin),
 ) -> dict:
     conn = _db(request)
-    if body.locked and account_id == admin["id"]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Không thể khoá tài khoản đang đăng nhập",
-        )
     account = _account_or_404(conn, account_id)
-    if body.locked and account.get("role") == "super_admin":
-        with conn.transaction():
+    with conn.transaction():
+        # Giả định triển khai 1 worker uvicorn (docker-compose.yml:36) kết hợp
+        # FOR UPDATE trong cùng transaction để tránh race condition khi hai
+        # super_admin cùng thao tác đồng thời.
+        if body.locked and account.get("role") == "super_admin":
             super_admin_ids = db_app.super_admin_ids_for_update(conn)
             if len(super_admin_ids) <= 1:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Không thể khoá super_admin cuối cùng",
                 )
-    db_app.set_locked(conn, account_id, body.locked)
-    return {"id": account_id, "locked": body.locked}
+        if body.locked and account_id == admin["id"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Không thể khoá tài khoản đang đăng nhập",
+            )
+        db_app.set_locked(conn, account_id, body.locked)
+        return {"id": account_id, "locked": body.locked}
 
 
 @router.post("/accounts/{account_id}/password")

@@ -177,14 +177,24 @@ describe("các tab đọc dữ liệu của phiên quản trị", () => {
     expect(screen.getByText("$0.0421")).toBeTruthy();
   });
 
-  it("Cấu hình: khoá đã che, nguồn, Jev và cảnh báo thiếu SETTINGS_KEY", async () => {
+  it("Cấu hình: role='admin' mặc định không render form lưu khoá mới", async () => {
     stub(adminApi());
-    render(<AdminTabs tab="settings" me={ME} />);
+    render(<AdminTabs tab="settings" me={ME} role="admin" />);
 
     expect(await screen.findByText(/sk-or-v1-…abcd/)).toBeTruthy();
     expect(screen.getByText(/cơ sở dữ liệu/)).toBeTruthy();
     expect(screen.getByText(/đang bật/)).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("Thiếu SETTINGS_KEY");
+    expect(screen.getByText(/Chỉ super_admin mới có quyền thay đổi khoá OpenRouter/)).toBeTruthy();
+    expect(screen.queryByPlaceholderText(/Dán khoá mới/)).toBeNull();
+  });
+
+  it("Cấu hình: role='super_admin' thấy form nhập và lưu khoá mới", async () => {
+    stub(adminApi());
+    render(<AdminTabs tab="settings" me={ME} role="super_admin" />);
+
+    expect(await screen.findByPlaceholderText("Dán khoá mới để thay thế")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lưu" })).toBeTruthy();
   });
 
   it("403 khi tải tab ⇒ thông báo lý do, không trắng trang", async () => {

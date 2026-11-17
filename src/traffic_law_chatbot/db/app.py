@@ -9,15 +9,26 @@ from psycopg.types.json import Jsonb
 
 
 def create_account(
-    conn, email: str, password_hash: str, *, is_admin: bool = False
+    conn,
+    email: str,
+    password_hash: str,
+    *,
+    is_admin: bool = False,
+    role: str | None = None,
 ) -> int:
     """Tạo tài khoản; email trùng (không phân biệt hoa thường) ném
-    `psycopg.errors.UniqueViolation`."""
+    `psycopg.errors.UniqueViolation`. Giữ bất biến: role <> 'user' <=> is_admin."""
+    if not is_admin:
+        effective_role = "user"
+    elif role in ("admin", "super_admin"):
+        effective_role = role
+    else:
+        effective_role = "admin"
     with conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO accounts (email, password_hash, is_admin)"
-            " VALUES (%s, %s, %s) RETURNING id",
-            (email, password_hash, is_admin),
+            "INSERT INTO accounts (email, password_hash, is_admin, role)"
+            " VALUES (%s, %s, %s, %s) RETURNING id",
+            (email, password_hash, is_admin, effective_role),
         )
         return cur.fetchone()[0]
 

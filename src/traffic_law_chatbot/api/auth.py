@@ -258,7 +258,12 @@ def _require_account(request: Request) -> dict:
 
 
 def public_account(account: dict) -> dict:
-    return {"email": account["email"], "is_admin": account["is_admin"]}
+    role = account.get("role") or ("admin" if account.get("is_admin") else "user")
+    return {
+        "email": account["email"],
+        "is_admin": account["is_admin"],
+        "role": role,
+    }
 
 
 def _sign_session(

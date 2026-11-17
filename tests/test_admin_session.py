@@ -58,7 +58,11 @@ def test_dang_nhap_admin_dat_cookie_rieng_8_gio(conn, retriever):
         async with _client(app) as admin:
             r = await admin.post(SESSION_URL, json=_creds(admin_email), headers=CSRF)
             assert r.status_code == 200, r.text
-            assert r.json() == {"email": admin_email, "is_admin": True}
+            assert r.json() == {
+                "email": admin_email,
+                "is_admin": True,
+                "role": "super_admin",
+            }
 
             cookie = r.headers["set-cookie"]
             assert cookie.startswith(f"{auth.ADMIN_COOKIE_NAME}=")
