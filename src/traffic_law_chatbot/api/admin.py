@@ -23,7 +23,7 @@ from traffic_law_chatbot.api import auth, settings
 from traffic_law_chatbot.api.schemas import AdminFlag, LockRequest, TempPassword
 from traffic_law_chatbot.db import app as db_app
 
-__all__ = ["require_admin", "require_csrf", "router"]
+__all__ = ["require_admin", "require_super_admin", "require_csrf", "router"]
 
 # Ghi từ trang admin phải kèm header này: trình duyệt không tự thêm khi form bị
 # điều hướng chéo site, nên một POST/PUT lạ từ site khác không qua được.
@@ -49,6 +49,19 @@ def require_admin(request: Request) -> dict:
     if not account["is_admin"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ admin được truy cập"
+        )
+    return account
+
+
+def require_super_admin(account: dict = Depends(require_admin)) -> dict:
+    """Chặn thao tác ghi: chỉ vai `super_admin` mới được thực hiện.
+
+    Admin thường có vai `admin` (chỉ đọc), gọi bất kỳ endpoint ghi nào đều nhận 403.
+    """
+    if account.get("role") != "super_admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Chỉ super_admin được thực hiện thao tác này",
         )
     return account
 
@@ -106,43 +119,85 @@ def set_admin_flag(
     account_id: int,
     body: AdminFlag,
     request: Request,
-    admin: dict = Depends(require_admin),
+    admin: dict = Depends(require_super_admin),
 ) -> dict:
-    """Cấp/thu `is_admin`. Không tự thu quyền mình, không thu quyền admin cuối cùng."""
+    """Cấp/thu vai quản trị. Chỉ super_admin được gọi.
+
+    Không tự hạ vai / thu quyền của chính mình; không thu hạ super_admin cuối cùng.
+    """
     conn = _db(request)
     account = _account_or_404(conn, account_id)
-    if body.is_admin == account["is_admin"]:
-        return {"id": account_id, "is_admin": body.is_admin}
+    target_role = account.get("role") or (
+        "super_admin" if account["is_admin"] else "user"
+    )
+
+    if body.role is not None:
+        new_role = body.role
+        new_is_admin = new_role != "user"
+    elif body.is_admin is not None:
+        new_is_admin = body.is_admin
+        if not new_is_admin:
+            new_role = "user"
+        else:
+            new_role = (
+                target_role
+                if target_role in ("admin", "super_admin")
+                else "admin"
+            )
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Cần cung cấp is_admin hoặc role",
+        )
+
+    if new_is_admin == account["is_admin"] and new_role == target_role:
+        return {"id": account_id, "is_admin": new_is_admin, "role": new_role}
+
     with conn.transaction():
-        if not body.is_admin:
-            # Khoá dòng admin trước khi đếm: hai admin thu quyền nhau cùng lúc không
-            # được cùng thấy count = 2 rồi để hệ thống về 0 admin.
-            admin_ids = db_app.admin_ids_for_update(conn)
-            if len(admin_ids) <= 1:
+        # Kiểm tra giảm super_admin trước
+        if target_role == "super_admin" and new_role != "super_admin":
+            super_admin_ids = db_app.super_admin_ids_for_update(conn)
+            if len(super_admin_ids) <= 1:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Không thể thu quyền admin cuối cùng",
+                    detail="Không thể thu quyền admin cuối cùng"
+                    if not new_is_admin
+                    else "Không thể thu hạ super_admin cuối cùng",
                 )
             if account_id == admin["id"]:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Không thể tự thu quyền admin của mình",
                 )
-        db_app.set_admin(conn, account_id, body.is_admin)
+
+        if account_id == admin["id"]:
+            if not new_is_admin:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Không thể tự thu quyền admin của mình",
+                )
+            if new_role != "super_admin":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Không thể tự hạ vai super_admin của mình",
+                )
+
+        db_app.set_admin(conn, account_id, new_is_admin, role=new_role)
         db_app.add_admin_audit(
             conn,
             actor_id=admin["id"],
-            action="grant_admin" if body.is_admin else "revoke_admin",
+            action="grant_admin" if new_is_admin else "revoke_admin",
             target_id=account_id,
+            detail={"old_role": target_role, "new_role": new_role},
         )
-    return {"id": account_id, "is_admin": body.is_admin}
+    return {"id": account_id, "is_admin": new_is_admin, "role": new_role}
 
 
 @router.delete("/accounts/{account_id}")
 def delete_account(
     account_id: int,
     request: Request,
-    admin: dict = Depends(require_admin),
+    admin: dict = Depends(require_super_admin),
     purge_questions: bool = Query(default=False),
 ) -> dict:
     """Xoá tài khoản: hội thoại mất, trace giữ lại đã ẩn danh, ghi audit.
@@ -155,7 +210,15 @@ def delete_account(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Không thể xoá tài khoản đang đăng nhập",
         )
-    _account_or_404(conn, account_id)
+    account = _account_or_404(conn, account_id)
+    if account.get("role") == "super_admin":
+        with conn.transaction():
+            super_admin_ids = db_app.super_admin_ids_for_update(conn)
+            if len(super_admin_ids) <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Không thể xoá super_admin cuối cùng",
+                )
     return {
         "id": account_id,
         **db_app.delete_account(
@@ -172,7 +235,7 @@ def set_lock(
     account_id: int,
     body: LockRequest,
     request: Request,
-    admin: dict = Depends(require_admin),
+    admin: dict = Depends(require_super_admin),
 ) -> dict:
     conn = _db(request)
     if body.locked and account_id == admin["id"]:
@@ -180,14 +243,25 @@ def set_lock(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Không thể khoá tài khoản đang đăng nhập",
         )
-    _account_or_404(conn, account_id)
+    account = _account_or_404(conn, account_id)
+    if body.locked and account.get("role") == "super_admin":
+        with conn.transaction():
+            super_admin_ids = db_app.super_admin_ids_for_update(conn)
+            if len(super_admin_ids) <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Không thể khoá super_admin cuối cùng",
+                )
     db_app.set_locked(conn, account_id, body.locked)
     return {"id": account_id, "locked": body.locked}
 
 
 @router.post("/accounts/{account_id}/password")
 def set_temp_password(
-    account_id: int, body: TempPassword, request: Request
+    account_id: int,
+    body: TempPassword,
+    request: Request,
+    admin: dict = Depends(require_super_admin),
 ) -> dict:
     conn = _db(request)
     _account_or_404(conn, account_id)
@@ -288,7 +362,7 @@ def get_openrouter_key() -> dict:
 def put_openrouter_key(
     body: OpenRouterKeyIn,
     request: Request,
-    admin: dict = Depends(require_admin),
+    admin: dict = Depends(require_super_admin),
 ) -> dict:
     """Lưu khoá mới (mã hoá Fernet) và tăng version để các tiến trình tự dựng lại."""
     try:

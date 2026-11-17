@@ -63,7 +63,7 @@ export function AdminApp() {
     );
   return (
     <AdminShell email={session.email} tab={tab} onTab={setTab} onLogout={logout}>
-      <AdminTabs tab={tab} me={session.email} />
+      <AdminTabs tab={tab} me={session.email} role={session.role} />
     </AdminShell>
   );
 }

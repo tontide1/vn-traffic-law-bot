@@ -5,6 +5,7 @@ import { call } from "./api";
 export interface AdminSession {
   email: string;
   is_admin: boolean;
+  role: "user" | "admin" | "super_admin";
 }
 
 export const startSession = (email: string, password: string) =>

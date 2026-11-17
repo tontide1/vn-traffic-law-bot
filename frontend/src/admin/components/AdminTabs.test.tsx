@@ -6,8 +6,9 @@ import { AdminTabs } from "./AdminTabs";
 const ME = "admin@example.com";
 
 const ACCOUNTS = [
-  { id: 1, email: ME, is_admin: true, locked: false, created_at: "2026-11-01T02:00:00Z" },
-  { id: 2, email: "user@example.com", is_admin: false, locked: true, created_at: "2026-11-02T02:00:00Z" },
+  { id: 1, email: ME, is_admin: true, role: "super_admin" as const, locked: false, created_at: "2026-11-01T02:00:00Z" },
+  { id: 2, email: "user@example.com", is_admin: false, role: "user" as const, locked: true, created_at: "2026-11-02T02:00:00Z" },
+  { id: 3, email: "subadmin@example.com", is_admin: true, role: "admin" as const, locked: false, created_at: "2026-11-03T02:00:00Z" },
 ];
 const USAGE = [
   { account_id: 2, email: "user@example.com", turns: 12, cost_usd: 0.25, last_active_at: "2026-11-10T03:00:00Z", last_status: "answer" },
@@ -69,48 +70,72 @@ afterEach(() => {
 });
 
 describe("tab Tài khoản", () => {
-  it("dòng của chính admin đang đăng nhập bị chặn tự thu quyền / tự khoá / tự xoá và nêu rõ lý do", async () => {
-    const sent = stub(adminApi());
-    render(<AdminTabs tab="accounts" me={ME} />);
+  it("dòng của chính admin đang đăng nhập ẩn các nút không dùng được (đóng nợ R1/K11-6)", async () => {
+    stub(adminApi());
+    render(<AdminTabs tab="accounts" me={ME} role="super_admin" />);
     await screen.findByText("user@example.com");
 
-    for (const [name, why] of [
-      ["Thu quyền", "Không thể tự thu quyền admin của mình"],
-      ["Khoá", "Không thể khoá tài khoản đang đăng nhập"],
-      ["Xoá", "Không thể xoá tài khoản đang đăng nhập"],
-    ] as const) {
-      // Truy vấn theo accessible description thật, không dựa vào attribute `title`.
-      const b = within(row(ME)).getByRole<HTMLButtonElement>("button", { name, description: why });
-      // `title` cũng được tính làm description fallback ⇒ phải khẳng định riêng quan hệ ngữ nghĩa:
-      // lý do phải là text mà `aria-describedby` trỏ tới, không phải chỉ tooltip.
-      const describedBy = b.getAttribute("aria-describedby") ?? "";
-      expect([name, b.getAttribute("aria-disabled"), b.hasAttribute("disabled"), document.getElementById(describedBy)?.textContent])
-        .toEqual([name, "true", false, why]);
-    }
+    // Dòng của chính mình: các nút không dùng được (Thu quyền, Khoá, Xoá) và select Vai bị ẩn hoàn toàn
+    const myRow = row(ME);
+    expect(within(myRow).queryByRole("button", { name: "Thu quyền" })).toBeNull();
+    expect(within(myRow).queryByRole("button", { name: "Khoá" })).toBeNull();
+    expect(within(myRow).queryByRole("button", { name: "Xoá" })).toBeNull();
+    expect(within(myRow).queryByRole("combobox", { name: "Vai" })).toBeNull();
+    // Vẫn có nút đặt mật khẩu tạm
+    expect(within(myRow).getByRole("button", { name: "Đặt mật khẩu tạm" })).toBeTruthy();
 
-    // aria-disabled không tự chặn click: handler phải chặn, nên không có lệnh ghi nào được gửi.
-    // Phải bấm lần lượt cả 3 nút: mỗi nút có một guard riêng, canh một nút là bỏ lọt hai nút còn lại.
-    for (const name of ["Thu quyền", "Khoá", "Xoá"] as const) fireEvent.click(action(ME, name));
-    expect(sent.filter((c) => c.method !== "GET")).toEqual([]);
-    // Riêng "Xoá" chỉ mở hàng xác nhận chứ chưa gửi request ⇒ khẳng định trên không phân biệt được;
-    // phải canh chính hàng xác nhận không được mở trên dòng của mình.
-    expect(screen.queryByRole("button", { name: "Xoá tài khoản" })).toBeNull();
-
-    // Dòng của người khác: không có lý do, không aria-disabled, bấm được.
+    // Dòng của người khác (user@example.com): không aria-disabled, bấm được các thao tác
     const other = action("user@example.com", "Xoá");
-    expect([other.getAttribute("aria-disabled"), other.getAttribute("aria-describedby")]).toEqual([null, null]);
-    expect(action("user@example.com", "Cấp quyền").disabled).toBe(false);
     expect(other.disabled).toBe(false);
-    // Lượt dùng 30 ngày và định dạng tiền giữ nguyên như app chat.
+    expect(action("user@example.com", "Cấp quyền").disabled).toBe(false);
     expect(within(row("user@example.com")).getByText("12")).toBeTruthy();
     expect(within(row("user@example.com")).getByText("$0.2500")).toBeTruthy();
 
-    // Đối chứng dương, để khẳng định "không mở hàng xác nhận" ở trên không rỗng: cùng thao tác
-    // trên dòng người khác PHẢI mở hàng xác nhận. Đặt cuối bài vì hàng đó lặp lại email trong cây.
+    // Mở hàng xác nhận xoá trên dòng người khác
     fireEvent.click(action("user@example.com", "Xoá"));
     expect(screen.getByRole("button", { name: "Xoá tài khoản" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
     expect(screen.queryByRole("button", { name: "Xoá tài khoản" })).toBeNull();
+  });
+
+  it("super_admin thấy select Vai (admin ↔ super_admin) trên tài khoản quản trị khác và đổi vai được", async () => {
+    const sent = stub(adminApi());
+    render(<AdminTabs tab="accounts" me={ME} role="super_admin" />);
+    await screen.findByText("subadmin@example.com");
+
+    const subRow = row("subadmin@example.com");
+    const roleSelect = within(subRow).getByRole<HTMLSelectElement>("combobox", { name: "Vai" });
+    expect(roleSelect.value).toBe("admin");
+
+    fireEvent.change(roleSelect, { target: { value: "super_admin" } });
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      "Đã đổi vai trò của subadmin@example.com thành Super Admin."
+    );
+    expect(sent.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/accounts/3/admin"]);
+  });
+
+  it("admin thường (chỉ đọc) không thấy các nút ghi và không thấy form sửa cấu hình", async () => {
+    stub(adminApi());
+    render(<AdminTabs tab="accounts" me="subadmin@example.com" role="admin" />);
+    await screen.findByText("user@example.com");
+
+    // Không thấy nút ghi nào ở bảng tài khoản
+    expect(screen.queryByRole("button", { name: "Thu quyền" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cấp quyền" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Khoá" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mở khoá" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Xoá" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Đặt mật khẩu tạm" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Vai" })).toBeNull();
+
+    // Tab Cấu hình: không thấy form lưu khoá
+    cleanup();
+    stub(adminApi());
+    render(<AdminTabs tab="settings" me="subadmin@example.com" role="admin" />);
+    expect(await screen.findByText("Khoá OpenRouter:")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lưu" })).toBeNull();
+    expect(screen.getByText("Chỉ super_admin mới có quyền thay đổi khoá OpenRouter.")).toBeTruthy();
   });
 
   it("mở khoá một tài khoản khác ⇒ POST đúng tài khoản đó rồi báo kết quả", async () => {

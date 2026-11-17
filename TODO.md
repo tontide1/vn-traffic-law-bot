@@ -59,7 +59,7 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
       registry sinh lại `--date 2026-11-17` hai lần byte-identical; vé `11` `done`.
 - [x] **K11-5** `p9-08`: **17/11/2026** — sửa `cf-domain` §7 (UI ở `/admin/`; Access bắt buộc `api/admin*`, tuỳ chọn `admin*`);
       tệp trước đó untracked nay được track; `HANDOFF.md` không sửa (bản 16/11 không còn §2.2, chờ “chuyển phiên”).
-- [ ] **K11-6** `R1` a11y: người dùng **bàn phím chỉ nhìn**/cảm ứng chưa đọc được lý do khoá nút — quyết định sản phẩm.
+- [x] **K11-6** `R1` a11y: **17/11/2026** — dòng của chính mình ẩn hoàn toàn các nút không dùng được (Thu quyền, Khoá, Xoá) thay vì disable kèm `sr-only`; đóng nợ a11y R1 trong vé `p9/09` (ADR-0034).
 - [ ] **K11-7** Chủ dự án **ký** khối "Chữ ký" bản duyệt (mục 2–5 hiện vẫn là đề xuất).
 
 ---

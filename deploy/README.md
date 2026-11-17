@@ -118,6 +118,23 @@ Tên tệp asset lấy từ image: `docker run --rm --entrypoint ls traffic-law-
 `docker compose config` không in giá trị từ `env_file` (chỉ in tên tệp), nên secret phải nằm trong
 `.env` + `env_file:` — **không** khai trong `environment:` (khai ở đó là `config` in ra giá trị).
 
+## Cửa thoát khẩn cấp: nâng tài khoản lên `super_admin` bằng SQL (ADR-0034)
+
+Server chặn không cho hạ hoặc xoá `super_admin` cuối cùng qua API (HTTP 400). Trong trường hợp khẩn cấp
+hoặc hệ thống bị mất quyền `super_admin`, có thể dùng SQL trực tiếp qua container PostgreSQL để nâng tài
+khoản lên `super_admin` (đồng bộ `is_admin = TRUE` và `role = 'super_admin'`):
+
+```bash
+docker compose exec postgres psql -U traffic -d traffic_law -c \
+  "UPDATE accounts SET is_admin = TRUE, role = 'super_admin' WHERE email = 'admin@example.vn';"
+```
+
+Hoặc chạy lại script seed:
+
+```bash
+docker compose exec api python scripts/seed_admin.py --email admin@example.vn
+```
+
 ## Tunnel (stretch, không thuộc đường ship)
 
 ```bash

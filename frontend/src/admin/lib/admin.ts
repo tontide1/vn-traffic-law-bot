@@ -5,7 +5,7 @@ import { call } from "./api";
 
 export const PAGE = 50;
 
-export interface AdminAccount { id: number; email: string; is_admin: boolean; locked: boolean; created_at: string }
+export interface AdminAccount { id: number; email: string; is_admin: boolean; role: "user" | "admin" | "super_admin"; locked: boolean; created_at: string }
 export interface AdminTrace {
   id: number; created_at: string; account_id: number | null; status: string; intent: string | null;
   degraded: boolean; cost_usd: number; latency_ms: number; cau_hoi: string | null;
@@ -38,6 +38,8 @@ export const usageByAccount = () => call<AdminUsage[]>("GET", "/api/admin/usage"
 export const setLocked = (id: number, locked: boolean) => call<unknown>("POST", `/api/admin/accounts/${id}/lock`, { locked });
 export const setTempPassword = (id: number, password: string) => call<unknown>("POST", `/api/admin/accounts/${id}/password`, { password });
 export const setAdmin = (id: number, is_admin: boolean) => call<unknown>("POST", `/api/admin/accounts/${id}/admin`, { is_admin });
+export const setRole = (id: number, role: "admin" | "super_admin" | "user") =>
+  call<unknown>("POST", `/api/admin/accounts/${id}/admin`, { role });
 export const deleteAccount = (id: number, purge_questions: boolean) =>
   call<unknown>("DELETE", `/api/admin/accounts/${id}${purge_questions ? "?purge_questions=true" : ""}`);
 export const listTraces = (status: string, offset: number) =>

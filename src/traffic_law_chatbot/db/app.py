@@ -99,16 +99,21 @@ def set_password(conn, account_id: int, password_hash: str) -> None:
         )
 
 
-def upsert_admin(conn, email: str, password_hash: str) -> int:
-    """Lệnh seed: tạo admin, hoặc nâng tài khoản sẵn có lên admin + đặt mật khẩu mới."""
+def upsert_admin(
+    conn, email: str, password_hash: str, role: str = "super_admin"
+) -> int:
+    """Lệnh seed: tạo super_admin, hoặc nâng tài khoản sẵn có + đặt mật khẩu mới."""
+    if role not in ("admin", "super_admin"):
+        raise ValueError("Vai trò admin phải là 'admin' hoặc 'super_admin'")
     with conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO accounts (email, password_hash, is_admin)"
-            " VALUES (%s, %s, TRUE)"
+            "INSERT INTO accounts (email, password_hash, is_admin, role)"
+            " VALUES (%s, %s, TRUE, %s)"
             " ON CONFLICT (lower(email)) DO UPDATE"
-            " SET password_hash = EXCLUDED.password_hash, is_admin = TRUE"
+            " SET password_hash = EXCLUDED.password_hash,"
+            " is_admin = TRUE, role = EXCLUDED.role"
             " RETURNING id",
-            (email, password_hash),
+            (email, password_hash, role),
         )
         return cur.fetchone()[0]
 
@@ -204,7 +209,8 @@ def turns_of(conn, conversation_id: int) -> list[dict]:
 def list_accounts(conn) -> list[dict]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
-            "SELECT id, email, is_admin, locked, created_at FROM accounts ORDER BY id"
+            "SELECT id, email, is_admin, role, locked, created_at"
+            " FROM accounts ORDER BY id"
         )
         return list(cur.fetchall())
 
@@ -216,11 +222,34 @@ def set_locked(conn, account_id: int, locked: bool) -> None:
         )
 
 
-def set_admin(conn, account_id: int, is_admin: bool) -> None:
+def set_admin(conn, account_id: int, is_admin: bool, role: str | None = None) -> None:
+    """Cập nhật quyền và vai trò tài khoản: đảm bảo role <> 'user' <=> is_admin."""
+    if not is_admin:
+        effective_role = "user"
+    elif role in ("admin", "super_admin"):
+        effective_role = role
+    else:
+        effective_role = "super_admin"
     with conn.cursor() as cur:
         cur.execute(
-            "UPDATE accounts SET is_admin = %s WHERE id = %s", (is_admin, account_id)
+            "UPDATE accounts SET is_admin = %s, role = %s WHERE id = %s",
+            (is_admin, effective_role, account_id),
         )
+
+
+def super_admin_ids_for_update(conn) -> list[int]:
+    """Id các super_admin hiện có, khoá dòng bằng `FOR UPDATE`.
+
+    Chốt chặn "không thu hạ super_admin cuối cùng" đếm rồi mới ghi; hai super_admin
+    hạ quyền nhau cùng lúc mà không khoá thì cả hai cùng thấy count = 2 rồi hệ thống
+    về 0 super_admin. Phải gọi trong transaction.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id FROM accounts WHERE role = 'super_admin' AND is_admin"
+            " FOR UPDATE"
+        )
+        return [row[0] for row in cur.fetchall()]
 
 
 def admin_ids_for_update(conn) -> list[int]:
