@@ -154,15 +154,12 @@ def set_admin_flag(
         return {"id": account_id, "is_admin": new_is_admin, "role": new_role}
 
     with conn.transaction():
-        # Kiểm tra giảm super_admin trước
-        if target_role == "super_admin" and new_role != "super_admin":
-            super_admin_ids = db_app.super_admin_ids_for_update(conn)
-            if len(super_admin_ids) <= 1:
+        if not new_is_admin:
+            admin_ids = db_app.admin_ids_for_update(conn)
+            if len(admin_ids) <= 1:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Không thể thu quyền admin cuối cùng"
-                    if not new_is_admin
-                    else "Không thể thu hạ super_admin cuối cùng",
+                    detail="Không thể thu quyền admin cuối cùng",
                 )
             if account_id == admin["id"]:
                 raise HTTPException(
@@ -170,13 +167,14 @@ def set_admin_flag(
                     detail="Không thể tự thu quyền admin của mình",
                 )
 
-        if account_id == admin["id"]:
-            if not new_is_admin:
+        if target_role == "super_admin" and new_role != "super_admin":
+            super_admin_ids = db_app.super_admin_ids_for_update(conn)
+            if len(super_admin_ids) <= 1:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Không thể tự thu quyền admin của mình",
+                    detail="Không thể thu hạ super_admin cuối cùng",
                 )
-            if new_role != "super_admin":
+            if account_id == admin["id"]:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Không thể tự hạ vai super_admin của mình",

@@ -14,6 +14,9 @@ ALTER TABLE accounts
 
 -- Backfill: mọi tài khoản is_admin = true hiện có nâng thành super_admin
 -- để không tự mất quyền ghi sau khi deploy bản mới.
+-- LƯU Ý: Câu lệnh này chạy lại mỗi lần migrate() nên mọi dòng (is_admin=TRUE, role='user')
+-- phát sinh do lệch trạng thái sẽ bị nâng thành super_admin; đây là hành vi sửa bất biến
+-- có chủ đích (đảm bảo role <> 'user' <=> is_admin), không phải lỗi lặp lại.
 UPDATE accounts
     SET role = 'super_admin'
     WHERE is_admin = TRUE AND role = 'user';

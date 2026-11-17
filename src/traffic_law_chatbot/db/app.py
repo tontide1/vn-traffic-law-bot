@@ -229,7 +229,7 @@ def set_admin(conn, account_id: int, is_admin: bool, role: str | None = None) ->
     elif role in ("admin", "super_admin"):
         effective_role = role
     else:
-        effective_role = "super_admin"
+        effective_role = "admin"
     with conn.cursor() as cur:
         cur.execute(
             "UPDATE accounts SET is_admin = %s, role = %s WHERE id = %s",

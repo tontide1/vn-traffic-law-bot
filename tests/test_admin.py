@@ -304,6 +304,7 @@ def test_cap_va_thu_quyen_admin(conn, retriever):
 
             # Có admin thứ hai: vẫn 400, nhưng vì lý do tự thu quyền.
             db_app.set_admin(conn, user_id, True)
+            assert db_app.account_by_id(conn, user_id)["role"] == "admin"
             mine = await admin.post(my_flag, json={"is_admin": False}, headers=CSRF)
             assert mine.status_code == 400, mine.text
             assert "tự thu" in mine.json()["detail"]
