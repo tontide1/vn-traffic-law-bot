@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import {
   dailyCost, deleteAccount, getKeyStatus, getTrace, listAccounts, listFeedback, listTraces, PAGE, saveKey,
-  setAdmin, setLocked, setTempPassword, usageByAccount,
+  setAdmin, setRole, setLocked, setTempPassword, usageByAccount,
   type AdminAccount, type AdminFeedback, type AdminTrace, type AdminTraceDetail, type AdminUsage, type DailyCost,
 } from "../lib/admin";
 import { ApiError } from "../lib/api";
@@ -10,16 +10,6 @@ import type { AdminTab } from "./AdminShell";
 const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[13.5px] text-ink outline-none focus:border-brand-400";
 const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 const danger = `${btn} border-[#B42318] text-[#B42318]`;
-
-// Nút tự-thao-tác của admin đang đăng nhập: `title` chỉ là tooltip chuột, không phải accessible
-// description, nên lý do phải gắn bằng aria-describedby tới text ẩn (sr-only).
-// Dùng aria-disabled (không phải `disabled`) để nút vẫn nhận focus — screen reader đọc được lý do
-// ở cả browse mode lẫn focus mode; handler tự chặn hành động.
-const SELF_WHY = {
-  role: "Không thể tự thu quyền admin của mình",
-  lock: "Không thể khoá tài khoản đang đăng nhập",
-  delete: "Không thể xoá tài khoản đang đăng nhập",
-} as const;
 const th = "text-left font-semibold text-ink-faint px-3 py-2 whitespace-nowrap";
 const td = "px-3 py-2 align-top text-ink-soft";
 
@@ -69,12 +59,14 @@ function Pager({ offset, setOffset, count }: { offset: number; setOffset: (n: nu
 
 type Row = AdminAccount & { usage: AdminUsage | null };
 
-function AccountsTab({ me }: { me: string }) {
+function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admin" | "super_admin" }) {
   const { data, error, reload } = useLoad<Row[]>(async () => {
     const [accounts, usage] = await Promise.all([listAccounts(), usageByAccount()]);
     const byId = new Map(usage.map((u) => [u.account_id, u]));
     return accounts.map((a) => ({ ...a, usage: byId.get(a.id) ?? null }));
   }, []);
+  const myAccount = data?.find((a) => a.email === me);
+  const isSuper = myAccount ? myAccount.role === "super_admin" : role === "super_admin";
   const [resetId, setResetId] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [purge, setPurge] = useState(false);
@@ -117,11 +109,18 @@ function AccountsTab({ me }: { me: string }) {
             <tbody>
               {data.map((a) => {
                 const self = a.email === me;
+                const accountRole = a.role || (a.is_admin ? "super_admin" : "user");
                 return (
                   <Fragment key={a.id}>
                     <tr className="border-t border-line">
                       <td className={td}>{a.email}</td>
-                      <td className={td}>{a.is_admin ? "Admin" : "Thành viên"}</td>
+                      <td className={td}>
+                        {accountRole === "super_admin"
+                          ? "Super Admin"
+                          : accountRole === "admin"
+                          ? "Admin"
+                          : "Thành viên"}
+                      </td>
                       <td className={td}>{a.locked ? <span className="text-[#B42318]">Đang khoá</span> : "Hoạt động"}</td>
                       <td className={td}>{a.usage?.turns ?? 0}</td>
                       <td className={td}>{usd(a.usage?.cost_usd ?? 0)}</td>
@@ -130,30 +129,100 @@ function AccountsTab({ me }: { me: string }) {
                         {a.usage?.last_status && <span className="text-ink-faint"> · {a.usage.last_status}</span>}
                       </td>
                       <td className={td}>{when(a.created_at)}</td>
-                      <td className={`${td} relative flex gap-2 whitespace-nowrap`}>
-                        <button type="button" className={btn}
-                          aria-disabled={self || undefined}
-                          aria-describedby={self ? `acc-${a.id}-role` : undefined}
-                          title={self ? SELF_WHY.role : undefined}
-                          onClick={() => { if (!self) act(() => setAdmin(a.id, !a.is_admin), a.is_admin ? `Đã thu quyền admin của ${a.email}.` : `Đã cấp quyền admin cho ${a.email}.`); }}>
-                          {a.is_admin ? "Thu quyền" : "Cấp quyền"}
-                        </button>
-                        {self && <span id={`acc-${a.id}-role`} className="sr-only">{SELF_WHY.role}</span>}
-                        <button type="button" className={btn}
-                          aria-disabled={self || undefined}
-                          aria-describedby={self ? `acc-${a.id}-lock` : undefined}
-                          title={self ? SELF_WHY.lock : undefined}
-                          onClick={() => { if (!self) act(() => setLocked(a.id, !a.locked), a.locked ? `Đã mở khoá ${a.email}.` : `Đã khoá ${a.email}.`); }}>
-                          {a.locked ? "Mở khoá" : "Khoá"}
-                        </button>
-                        {self && <span id={`acc-${a.id}-lock`} className="sr-only">{SELF_WHY.lock}</span>}
-                        <button type="button" className={btn} onClick={() => { setResetId(a.id); setPassword(""); }}>Đặt mật khẩu tạm</button>
-                        <button type="button" className={danger}
-                          aria-disabled={self || undefined}
-                          aria-describedby={self ? `acc-${a.id}-delete` : undefined}
-                          title={self ? SELF_WHY.delete : undefined}
-                          onClick={() => { if (!self) { setDeleteId(a.id); setPurge(false); } }}>Xoá</button>
-                        {self && <span id={`acc-${a.id}-delete`} className="sr-only">{SELF_WHY.delete}</span>}
+                      <td className={`${td} relative flex items-center gap-2 whitespace-nowrap`}>
+                        {!isSuper ? (
+                          <span className="text-ink-faint text-[12.5px]">Chỉ xem</span>
+                        ) : self ? (
+                          <button
+                            type="button"
+                            className={btn}
+                            onClick={() => {
+                              setResetId(a.id);
+                              setPassword("");
+                            }}
+                          >
+                            Đặt mật khẩu tạm
+                          </button>
+                        ) : (
+                          <>
+                            {a.is_admin ? (
+                              <>
+                                <select
+                                  aria-label="Vai"
+                                  className="h-8 px-2 rounded-lg border border-line bg-surface-2 text-ink text-[12.5px] font-semibold outline-none focus:border-brand-400"
+                                  value={accountRole}
+                                  onChange={(e) => {
+                                    const nextRole = e.target.value as "admin" | "super_admin";
+                                    act(
+                                      () => setRole(a.id, nextRole),
+                                      `Đã đổi vai trò của ${a.email} thành ${nextRole === "super_admin" ? "Super Admin" : "Admin"}.`
+                                    );
+                                  }}
+                                >
+                                  <option value="admin">Admin</option>
+                                  <option value="super_admin">Super Admin</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  className={btn}
+                                  onClick={() =>
+                                    act(
+                                      () => setAdmin(a.id, false),
+                                      `Đã thu quyền admin của ${a.email}.`
+                                    )
+                                  }
+                                >
+                                  Thu quyền
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className={btn}
+                                onClick={() =>
+                                  act(
+                                    () => setAdmin(a.id, true),
+                                    `Đã cấp quyền admin cho ${a.email}.`
+                                  )
+                                }
+                              >
+                                Cấp quyền
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className={btn}
+                              onClick={() =>
+                                act(
+                                  () => setLocked(a.id, !a.locked),
+                                  a.locked ? `Đã mở khoá ${a.email}.` : `Đã khoá ${a.email}.`
+                                )
+                              }
+                            >
+                              {a.locked ? "Mở khoá" : "Khoá"}
+                            </button>
+                            <button
+                              type="button"
+                              className={btn}
+                              onClick={() => {
+                                setResetId(a.id);
+                                setPassword("");
+                              }}
+                            >
+                              Đặt mật khẩu tạm
+                            </button>
+                            <button
+                              type="button"
+                              className={danger}
+                              onClick={() => {
+                                setDeleteId(a.id);
+                                setPurge(false);
+                              }}
+                            >
+                              Xoá
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                     {resetId === a.id && (
@@ -309,7 +378,8 @@ function CostTab() {
   );
 }
 
-function SettingsTab() {
+function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admin" }) {
+  const isSuper = role === "super_admin";
   const { data, error, reload } = useLoad(getKeyStatus, []);
   const [key, setKey] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -352,34 +422,50 @@ function SettingsTab() {
           {data.reason && <p role="alert" className="text-[#B42318]">{data.reason}</p>}
         </div>
       )}
-      <p className="text-ink-faint">
-        Khoá lưu mã hoá trong PostgreSQL; giao diện chỉ hiển thị bản che. Dán khoá mới để thay thế, áp dụng ngay không cần restart.
-      </p>
-      <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-        <input className={`${input} flex-1 min-w-[280px]`} type="password" autoComplete="off" spellCheck={false}
-          placeholder={data?.configured ? "Dán khoá mới để thay thế" : "sk-or-v1-…"} value={key}
-          onChange={(e) => { setKey(e.target.value); setConfirming(false); }} />
-        {confirming ? (
-          <>
-            <button type="submit" className={`${btn} bg-brand-400 text-white border-brand-400`}>Xác nhận lưu</button>
-            <button type="button" className={btn} onClick={() => setConfirming(false)}>Huỷ</button>
-          </>
-        ) : (
-          <button type="button" className={btn} disabled={key.trim().length < 20}
-            title={key.trim().length < 20 ? "Khoá phải dài ít nhất 20 ký tự" : undefined}
-            onClick={() => { setNote(null); setConfirming(true); }}>Lưu</button>
-        )}
-      </form>
+      {isSuper ? (
+        <>
+          <p className="text-ink-faint">
+            Khoá lưu mã hoá trong PostgreSQL; giao diện chỉ hiển thị bản che. Dán khoá mới để thay thế, áp dụng ngay không cần restart.
+          </p>
+          <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+            <input className={`${input} flex-1 min-w-[280px]`} type="password" autoComplete="off" spellCheck={false}
+              placeholder={data?.configured ? "Dán khoá mới để thay thế" : "sk-or-v1-…"} value={key}
+              onChange={(e) => { setKey(e.target.value); setConfirming(false); }} />
+            {confirming ? (
+              <>
+                <button type="submit" className={`${btn} bg-brand-400 text-white border-brand-400`}>Xác nhận lưu</button>
+                <button type="button" className={btn} onClick={() => setConfirming(false)}>Huỷ</button>
+              </>
+            ) : (
+              <button type="button" className={btn} disabled={key.trim().length < 20}
+                title={key.trim().length < 20 ? "Khoá phải dài ít nhất 20 ký tự" : undefined}
+                onClick={() => { setNote(null); setConfirming(true); }}>Lưu</button>
+            )}
+          </form>
+        </>
+      ) : (
+        <p className="text-ink-faint">
+          Chỉ super_admin mới có quyền thay đổi khoá OpenRouter.
+        </p>
+      )}
       {note && <p role="status" className={note.ok ? "text-brand-500" : "text-[#B42318]"}>{note.text}</p>}
     </div>
   );
 }
 
-/** Nội dung của tab đang chọn; `me` là email của admin đang đăng nhập (lấy từ phiên quản trị). */
-export function AdminTabs({ tab, me }: { tab: AdminTab; me: string }) {
-  if (tab === "accounts") return <AccountsTab me={me} />;
+/** Nội dung của tab đang chọn; `me` là email của admin đang đăng nhập, `role` là vai quản trị. */
+export function AdminTabs({
+  tab,
+  me,
+  role = "admin",
+}: {
+  tab: AdminTab;
+  me: string;
+  role?: "user" | "admin" | "super_admin";
+}) {
+  if (tab === "accounts") return <AccountsTab me={me} role={role} />;
   if (tab === "traces") return <TracesTab />;
   if (tab === "feedback") return <FeedbackTab />;
   if (tab === "cost") return <CostTab />;
-  return <SettingsTab />;
+  return <SettingsTab role={role} />;
 }

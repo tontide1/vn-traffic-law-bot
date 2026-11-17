@@ -72,9 +72,17 @@ class LockRequest(BaseModel):
 
 
 class AdminFlag(BaseModel):
-    """Cấp (`true`) hoặc thu (`false`) quyền admin của một tài khoản."""
+    """Cấp (`true`) hoặc thu (`false`) quyền admin / vai trò quản trị."""
 
-    is_admin: bool
+    is_admin: bool | None = None
+    role: str | None = None
+
+    @field_validator("role")
+    @classmethod
+    def _check_role(cls, v: str | None) -> str | None:
+        if v is not None and v not in ("user", "admin", "super_admin"):
+            raise ValueError("role phải là 'user', 'admin' hoặc 'super_admin'")
+        return v
 
 
 class TempPassword(BaseModel):

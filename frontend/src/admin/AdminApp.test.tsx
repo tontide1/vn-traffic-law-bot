@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminApp } from "./AdminApp";
 import { ApiError, call } from "./lib/api";
@@ -25,8 +25,9 @@ const stub = (handler: (method: string, url: string) => Response) => {
   return sent;
 };
 
-const ADMIN = { email: "admin@example.com", is_admin: true };
-const ACCOUNT_ROW = { id: 1, email: ADMIN.email, is_admin: true, locked: false, created_at: "2026-11-01T02:00:00Z" };
+const ADMIN = { email: "admin@example.com", is_admin: true, role: "super_admin" as const };
+const ACCOUNT_ROW = { id: 1, email: ADMIN.email, is_admin: true, role: "super_admin" as const, locked: false, created_at: "2026-11-01T02:00:00Z" };
+const OTHER_ROW = { id: 2, email: "other@example.com", is_admin: false, role: "user" as const, locked: false, created_at: "2026-11-02T02:00:00Z" };
 
 /** Dữ liệu tối thiểu để tab Tài khoản (tab mặc định) render xong. */
 const emptyTabs = (method: string, url: string): Response | null => {
@@ -159,7 +160,7 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
 
   it("phiên có sẵn (GET 200) ⇒ vào thẳng khung, không hiện màn đăng nhập", async () => {
     stub((method, url) => {
-      if (url === "/api/admin/accounts") return reply(200, [ACCOUNT_ROW]);
+      if (url === "/api/admin/accounts") return reply(200, [ACCOUNT_ROW, OTHER_ROW]);
       return emptyTabs(method, url) ?? reply(200, ADMIN);
     });
     render(<AdminApp />);
@@ -167,9 +168,17 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     await nav();
     expect(screen.queryByRole("heading", { name: "Đăng nhập quản trị" })).toBeNull();
     expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeTruthy();
-    expect(await screen.findByText("Hoạt động")).toBeTruthy();
-    // Dòng của chính admin đang đăng nhập: không tự khoá mình được (aria-disabled, vẫn focus được).
-    expect(screen.getByRole("button", { name: "Khoá" }).getAttribute("aria-disabled")).toBe("true");
+    expect((await screen.findAllByText("Hoạt động")).length).toBeGreaterThan(0);
+    // Dòng của chính admin đang đăng nhập: ẩn nút không dùng được (đóng R1/K11-6).
+    const table = screen.getByRole("table");
+    const myRow = within(table).getByText(ADMIN.email).closest("tr") as HTMLTableRowElement;
+    expect(within(myRow).queryByRole("button", { name: "Khoá" })).toBeNull();
+    expect(within(myRow).queryByRole("button", { name: "Thu quyền" })).toBeNull();
+    expect(within(myRow).queryByRole("button", { name: "Xoá" })).toBeNull();
+
+    // Dòng của người khác: có nút Khoá
+    const otherRow = screen.getByText(OTHER_ROW.email).closest("tr") as HTMLTableRowElement;
+    expect(within(otherRow).getByRole("button", { name: "Khoá" })).toBeTruthy();
   });
 
   it("chuyển tab không dựng lại ứng dụng (không đọc lại phiên)", async () => {

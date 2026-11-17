@@ -86,7 +86,7 @@ def test_dang_ky_dang_nhap_doi_mat_khau_dang_xuat(conn, retriever):
         cookie = r.headers["set-cookie"]
         assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
         me = (await c.get("/api/auth/me")).json()
-        assert me == {"email": email, "is_admin": False}
+        assert me == {"email": email, "is_admin": False, "role": "user"}
 
         dup = await c.post(
             "/api/auth/register", json=_creds(email.upper())
@@ -192,7 +192,11 @@ def test_seed_admin_tao_admin_dang_nhap_duoc(conn, retriever, monkeypatch):
 
         async def scenario(c: httpx.AsyncClient):
             r = await c.post("/api/auth/login", json=_creds(email))
-            assert r.json() == {"email": email, "is_admin": True}
+            assert r.json() == {
+                "email": email,
+                "is_admin": True,
+                "role": "super_admin",
+            }
 
         _run(conn, retriever, scenario)
     finally:

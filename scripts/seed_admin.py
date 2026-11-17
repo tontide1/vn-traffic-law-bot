@@ -56,7 +56,9 @@ def main(argv: list[str] | None = None) -> int:
         if existing is not None and args.create_only:
             print(f"Admin {creds.email} đã có (id {existing['id']}) — giữ nguyên")
             return 0
-        account_id = upsert_admin(conn, creds.email, hash_password(creds.password))
+        account_id = upsert_admin(
+            conn, creds.email, hash_password(creds.password), role="super_admin"
+        )
         conn.commit()
     print(f"Admin {creds.email} (id {account_id}) sẵn sàng")
     return 0
