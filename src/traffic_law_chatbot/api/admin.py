@@ -205,9 +205,9 @@ def delete_account(
     conn = _db(request)
     account = _account_or_404(conn, account_id)
     with conn.transaction():
-        # Giả định triển khai 1 worker uvicorn (docker-compose.yml:36) kết hợp
-        # FOR UPDATE trong cùng transaction để tránh race condition khi hai
-        # super_admin cùng thao tác đồng thời.
+        # Đếm super_admin trong CÙNG transaction với lệnh ghi: FOR UPDATE giữ khoá
+        # tới khi commit, nên request đồng thời (process/connection khác) phải chờ
+        # rồi đếm lại — tránh hai super_admin cùng xoá/khoá nhau xuống 0.
         if account.get("role") == "super_admin":
             super_admin_ids = db_app.super_admin_ids_for_update(conn)
             if len(super_admin_ids) <= 1:
@@ -239,9 +239,9 @@ def set_lock(
     conn = _db(request)
     account = _account_or_404(conn, account_id)
     with conn.transaction():
-        # Giả định triển khai 1 worker uvicorn (docker-compose.yml:36) kết hợp
-        # FOR UPDATE trong cùng transaction để tránh race condition khi hai
-        # super_admin cùng thao tác đồng thời.
+        # Đếm super_admin trong CÙNG transaction với lệnh ghi: FOR UPDATE giữ khoá
+        # tới khi commit, nên request đồng thời (process/connection khác) phải chờ
+        # rồi đếm lại — tránh hai super_admin cùng xoá/khoá nhau xuống 0.
         if body.locked and account.get("role") == "super_admin":
             super_admin_ids = db_app.super_admin_ids_for_update(conn)
             if len(super_admin_ids) <= 1:

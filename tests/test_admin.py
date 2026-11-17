@@ -662,6 +662,8 @@ def test_migration_006_backfill_role_va_default_user():
             cur.execute(
                 "DELETE FROM schema_migrations WHERE version = '006_admin_roles'"
             )
+            # Giả định chạy tuần tự; đột biến schema DB chung sẽ phá nhau nếu
+            # bật pytest-xdist.
             cur.execute("ALTER TABLE accounts DROP COLUMN IF EXISTS role")
             cur.execute(
                 "INSERT INTO accounts (email, password_hash, is_admin)"

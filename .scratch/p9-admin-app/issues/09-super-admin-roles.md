@@ -47,3 +47,18 @@ Thêm vai quản trị thứ hai: `super_admin` toàn quyền, `admin` chỉ đ�
    - Chạy `uv run --extra dev pytest -q -m pg tests/test_admin.py` → Test quyền lập tức **ĐỎ**:
      `AssertionError: Reader phải nhận 403 ở POST /api/admin/accounts/2499/lock, nhận: 200`.
    - Khôi phục `require_super_admin` → Test lập tức **XANH** (11/11 passed).
+
+### 18/11/2026 — Reviewer Round 1 & Round 2 (Đóng F1-F7 và ghi nhận Known Gaps)
+
+1. **Đóng các finding F1-F7 qua Reviewer Round 1 & Round 2**:
+   - **F1**: API session trả trường `role`; UI chuyển mặc định an toàn `role = "admin"` (fail-safe), loại bỏ nguy cơ flash nút ghi/lộ form cấu hình.
+   - **F2**: Guard `FOR UPDATE` và lệnh ghi (`delete_account`, `set_locked`) được gộp vào CÙNG transaction.
+   - **F3**: Sửa comment migration 006 làm rõ câu lệnh UPDATE chỉ chạy 1 lần duy nhất khi migrate.
+   - **F4**: `db_app.create_account` hỗ trợ `role` bảo toàn bất biến `role <> 'user' <=> is_admin`.
+   - **F5**: Canh test assert detail `cuối cùng`, mutation testing ĐỎ/XANH rõ ràng; viết lại test migration 006 chạy `migrate.migrate(conn)` thật trên PostgreSQL.
+   - **F6+F7**: Dọn dẹp dead code `SELF_WHY` và comment sr-only/aria-disabled đã chết.
+
+2. **Known Gaps (3 khoảng trống đã ghi nhận)**:
+   - (1) Race condition khi hai super_admin cùng xoá/khoá nhau đồng thời: hiện KHÔNG có test tái hiện tự động (do cần 2 connection chạy đồng thời) — tính an toàn được chứng minh bằng đọc code (khoá dòng `FOR UPDATE` trong cùng transaction với lệnh ghi).
+   - (2) Test migration (`test_migration_006_backfill_role_va_default_user`) đột biến schema DB chung (`ALTER TABLE accounts DROP COLUMN role`), chấp nhận được do repo chạy test tuần tự (không cài `pytest-xdist`), sẽ phá nhau nếu sau này bật chạy test song song.
+   - (3) Round 2 reviewer đã verdict pass, toàn bộ F1-F7 đã đóng hoàn chỉnh.

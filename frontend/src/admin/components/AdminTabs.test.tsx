@@ -189,6 +189,14 @@ describe("các tab đọc dữ liệu của phiên quản trị", () => {
     expect(screen.queryByPlaceholderText(/Dán khoá mới/)).toBeNull();
   });
 
+  it("Cấu hình: không truyền prop role ⇒ mặc định an toàn admin, không render form khoá", async () => {
+    stub(adminApi());
+    render(<AdminTabs tab="settings" me={ME} />);
+
+    expect(await screen.findByText(/Chỉ super_admin mới có quyền thay đổi khoá OpenRouter/)).toBeTruthy();
+    expect(screen.queryByPlaceholderText(/Dán khoá mới/)).toBeNull();
+  });
+
   it("Cấu hình: role='super_admin' thấy form nhập và lưu khoá mới", async () => {
     stub(adminApi());
     render(<AdminTabs tab="settings" me={ME} role="super_admin" />);
