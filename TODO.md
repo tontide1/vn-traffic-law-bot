@@ -57,7 +57,8 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
       ADR-0016:12,49 loại bằng số ⇒ cần addendum ADR + re-embed GPU (Arch).
 - [x] **K11-4** `p10-11`: **17/11/2026** — chủ dự án cho phép; sửa 8 chỗ trong `PLAN.md` (bảng §5.1 + 2 chỗ cùng loại),
       registry sinh lại `--date 2026-11-17` hai lần byte-identical; vé `11` `done`.
-- [ ] **K11-5** `p9-08`: `docs/note/step-by-step-cf-domain.md` §7 + `HANDOFF.md` §2.2 (`AGENTS.md` cấm tự sửa).
+- [x] **K11-5** `p9-08`: **17/11/2026** — sửa `cf-domain` §7 (UI ở `/admin/`; Access bắt buộc `api/admin*`, tuỳ chọn `admin*`);
+      tệp trước đó untracked nay được track; `HANDOFF.md` không sửa (bản 16/11 không còn §2.2, chờ “chuyển phiên”).
 - [ ] **K11-6** `R1` a11y: người dùng **bàn phím chỉ nhìn**/cảm ứng chưa đọc được lý do khoá nút — quyết định sản phẩm.
 - [ ] **K11-7** Chủ dự án **ký** khối "Chữ ký" bản duyệt (mục 2–5 hiện vẫn là đề xuất).
 
