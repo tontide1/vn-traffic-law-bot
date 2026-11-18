@@ -144,6 +144,28 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 - [ ] **K4-3** Chương RQ4 — A3 hơn A0 ở N=10 (+0,1549 dev; gold +0,0632 CI chứa 0 ⇒ **chưa đủ lực**), equal-token Δ≈0
       ⇒ ưu thế là **ngân sách token**; A2 giảm `money_kept` (603/607) nên không bao giờ là mặc định.
 
+## Khối 12 — RECALL@K đầy đủ (K = 1, 3, 5, 10, 20) — lên lịch sau freeze 20/11
+
+Bối cảnh (trao đổi 18/11): harness chỉ báo `recall@5`/`recall@10` (`scripts/eval_retrieval.py:629`). `recall_at_k` là **coverage
+toàn bộ gold**, nên câu nhiều gold (gold-100: 25 câu 2 gold, 5 câu 3 gold) sẽ ra `R@1`/`R@3` ≈ 0 một cách máy móc — phải
+nói rõ khi in. `k` **không** nằm trong `config_hash` (`retrieval/retriever.py:203-211`) ⇒ thêm k không phá số đã công bố;
+còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_structural = budget // 2` ở `retriever.py:198`,
+`part_quota = ceil(budget/n_parts)` ở `:287`).
+
+- [ ] **K12-1** `R@1` + `R@3` cho hàng Jev (`rjs3a` dev+gold, `b2rj` rc10/20/35) **từ khoá `top10` đã lưu trong artifact**
+      — $0, không chạy lại; **bắt buộc** có phép kiểm tái tạo đúng `recall@5`/`recall@10` đã lưu trước khi tin số mới
+      (chỉ 8 tệp có `top10`; 12 arm RQ4 và bảng RQ1 **không** có). `R@1` dev đã biết = **0,3176** (81/255 câu `mrr == 1`;
+      dev 100 % 1 gold nên `R@1` ≡ tỷ lệ `mrr == 1`).
+- [ ] **K12-2** `R@3` cho 12 arm RQ4 + bảng RQ1: artifact không lưu chunk id ⇒ phải chạy lại offline ($0 API,
+      ~2 phút/arm dev + ~1 phút/arm gold ⇒ ~40 phút máy). Chỉ làm nếu chương RQ4 cần câu "ưu thế A3 nằm ở hạng đầu".
+- [ ] **K12-3** `R@20`: **không phải thêm cột vào bảng N=10** — `--depth 20` đổi `budget` ⇒ `cap_structural` 5→10 và
+      `part_quota` đổi (ảnh hưởng 40 câu compound) ⇒ cấu hình khác, `config_hash` khác; sản phẩm vẫn `BUDGET = 10`
+      (`retriever.py:74`) nên `R@20` chỉ là **trần chẩn đoán**. Nếu làm: ADR addendum đăng ký ngân sách thứ ba **trước**
+      lượt đọc (ADR-0033 B5 hiện có 2 ngân sách) + chỉ chạy 3 cấu hình (`rjs3a`, `A0`, `A3`) ≈ $0,13 (Jev dev 0,0954/lượt).
+- [ ] **K12-4** Nếu muốn nghĩa "**hit@k** = có ít nhất 1 gold trong top-k" (khác `recall@k` coverage-all hiện tại): định
+      nghĩa metric mới trong `retrieval/eval.py` + đăng ký họ Holm + cập nhật registry/`PLAN.md` — không được lặng lẽ đổi
+      `recall_at_k`.
+
 ## Việc nhỏ đang treo
 
 - [ ] **Rotate mật khẩu admin** (`make seed-admin`): mật khẩu cũ từng nằm plaintext trong `HANDOFF.md`/bản duyệt và
