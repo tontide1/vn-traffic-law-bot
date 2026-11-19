@@ -1467,6 +1467,15 @@ VARIANTS: dict[str, VariantConfig] = {
         steps=("bm25", "dense", "rrf", "rerank", "s1", "s3a"),
         rerank=R.rj_key(),
     ),
+    # Hàng đo cho phương án (b) của bản duyệt 16/11 §2.1 (chủ dự án chốt 19/11/2026):
+    # `rj` + S3b, **không** S3a — để tách tác dụng của từng bước khi quyết có bỏ S3a.
+    # `s3b` đứng đầu như `b2s3b` (chuẩn hoá truy vấn trước khi truy hồi); đây là biến
+    # thể **đo**, không phải profile sản phẩm, nên không vào `PROFILES`.
+    "rjs3b": VariantConfig(
+        name="rjs3b",
+        steps=("s3b", "bm25", "dense", "rrf", "rerank", "s1"),
+        rerank=R.rj_key(),
+    ),
 }
 
 # Profile của sản phẩm: `jev` là mặc định (ADR-0030); `none_rerank`/`rerank` giữ để

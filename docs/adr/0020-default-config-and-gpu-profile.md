@@ -9,7 +9,8 @@ Cấu hình mặc định của sản phẩm là biến thể có tên `b2s1s3a`
 
 Đây là **ngoại lệ có chủ đích** với ADR-0019, và chỉ áp cho *mặc định của sản phẩm*: R1 **qua** quy tắc chất lượng của ADR-0019 trên dev hợp nhất 127 câu (R@5 **+.1181** [+.0551, +.1811], p=.000 so `b2`; MRR +.0736, p=.004; đo lại 14/10/2026 sau khi sửa hai lỗi của bộ chấm — xem ticket P3-12), nhưng **p50 ~8,9 s/câu** khi pool 20 (HANDOFF §A) — quá chậm cho hỏi–đáp tương tác. Vì vậy ADR này bổ sung **độ trễ là cổng thứ tư** cho *mặc định của sản phẩm*, không phải cớ để xoá bước: số của R1 vẫn được báo cáo đầy đủ ở RQ2 và hàng R1 vẫn nằm trong bảng ablation, chỉ không phải cấu hình mặc định.
 
-S1 bật theo mặc định dựa trên số dev (`b2s1` .6378 vs `b2` .2677 R@5); ticket P3-18 **vẫn phải xác nhận S1 qua quy tắc ADR-0019 trên tầng câu nêu địa chỉ**. Nếu S1 không qua, quyết định này được mở lại. S3a là bước vì **đúng đắn** (không trích provision đã bãi bỏ; ghi chú khi bị sửa đổi hoặc chưa có hiệu lực) nên xét bằng **test tất định** (ticket P3-14), không theo Recall — đúng ADR-0019.
+S1 bật theo mặc định dựa trên số dev (`b2s1` **.6373** vs `b2` **.3725** R@5 — `artifacts/p3-ablation/norerank-b2s1.json`
+ và `norerank-b2.json`; đính chính 19/11/2026: bản cũ ghi .6378/.2677 là số trước khi sửa bộ chấm); ticket P3-18 **vẫn phải xác nhận S1 qua quy tắc ADR-0019 trên tầng câu nêu địa chỉ**. Nếu S1 không qua, quyết định này được mở lại. S3a là bước vì **đúng đắn** (không trích provision đã bãi bỏ; ghi chú khi bị sửa đổi hoặc chưa có hiệu lực) nên xét bằng **test tất định** (ticket P3-14), không theo Recall — đúng ADR-0019.
 
 Sau khi xong MVP, chủ dự án sẽ đánh giá thêm các phương pháp (fine-tune reranker R3, trần chunk, chuẩn hoá truy vấn…), tìm phiên bản tối ưu rồi mới đổi mặc định; ADR này không chốt mặc định vĩnh viễn.
 

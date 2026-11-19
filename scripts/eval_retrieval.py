@@ -721,6 +721,10 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     ks = [int(x) for x in args.k.split(",")]
+    # `k <= 0` cắt danh sách âm thầm qua slice (`ranked[:0]`, `ranked[:-1]`)
+    # nên số đo sai mà không báo; chặn ở cửa vào.
+    if not ks or any(k < 1 for k in ks):
+        raise SystemExit(f"--k phải là danh sách số nguyên >= 1, nhận {args.k!r}")
     # `--depth` mặc định `max(k)`: không có cờ thì mọi thứ như trước (ADR-0033 B2).
     depth = args.depth if args.depth > 0 else max(ks)
     if args.rank_by == "parent" and not _parent_map(args.artifacts):

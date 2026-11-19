@@ -541,6 +541,79 @@ chạy; A9 có chi phí **một lần** khi dựng artifact (LLM viết context)
    ứng nên chỉ trình bày như một kết quả âm, không tuyên bố "kém".
 6. **`A8` tách riêng**: khác đơn vị (parent), và ở equal-token không tách được với cả `A0` (p=0,066) và `A3` (p=0,216).
 
+
+## 6c. `R@1` và `R@3` — bổ sung 19/11/2026 (hai họ Holm mới)
+
+Thêm theo yêu cầu của chủ dự án (đo đủ `K = 1, 3, 5, 10`) và đăng ký ở **ADR-0033 Addendum 19/11/2026** (4 họ mới ⇒ 14 họ,
+`sha256(scripts/pairwise_matrix.py)` = `c67a9ecd7191…`). Metric **không đổi định nghĩa**: `recall@k` vẫn là **coverage toàn
+bộ gold**, X = 1,0.
+
+**Phép kiểm tái lập (bắt buộc, đã đạt).** Lượt chạy lại ghi tệp **mới** `artifacts/p10-k13/*.json`, không ghi đè số đã công
+bố: **12/12 cấu hình × 2 ngân sách khớp tuyệt đối** `recall@5`/`recall@10` (hoặc `recall@k_arm`) với tệp cũ — dòng nào lệch là
+dừng, không dùng số mới.
+
+**Trần của `R@1` (đọc kèm mọi bảng).** Dev 255 câu tính điểm = **176 câu 1 gold + 79 câu 2 gold** ⇒ câu 2 gold có
+`R@1 ≤ 0,5` ⇒ **trần trung bình `R@1` = 0,8451**. `A0` đạt 0,1941 = **23 % trần**; đọc số tuyệt đối mà không kèm trần là sai.
+
+| cấu hình | `R@1` | `R@3` |
+|---|---:|---:|
+| A0 (mốc) | 0,1941 | 0,3059 |
+| A1 | 0,2176 | 0,3392 |
+| A2 | 0,1686 | 0,2902 |
+| A3 | 0,2157 | **0,3941** |
+| A3b | 0,2196 | 0,3686 |
+| A4 | 0,1667 | 0,2941 |
+| A5 | 0,2059 | 0,3078 |
+| A6 | 0,1725 | 0,2961 |
+| A7 | 0,2020 | 0,3078 |
+| A8 | 0,1843 | 0,2863 |
+| A9 | 0,2137 | 0,3373 |
+| A10 | 0,1353 | 0,2529 |
+
+**`R@1`** (mốc A0 = 0,1941):
+
+| cấu hình | Δ so A0 | CI 95% thô | p thô | p Holm | nhãn |
+|---|---:|---|---:|---:|---|
+| A1 | +0,0235 | [−0,0059; +0,0510] | 0,138 | 1,000 | không tách được ở n = 255 |
+| A2 | −0,0255 | [−0,0706; +0,0176] | 0,276 | 1,000 | không tách được ở n = 255 |
+| A3 | +0,0216 | [−0,0216; +0,0706] | 0,390 | 1,000 | không tách được ở n = 255 |
+| A3b | +0,0255 | [−0,0216; +0,0686] | 0,302 | 1,000 | không tách được ở n = 255 |
+| A4 | −0,0275 | [−0,0765; +0,0196] | 0,252 | 1,000 | không tách được ở n = 255 |
+| A5 | +0,0118 | [−0,0294; +0,0588] | 0,684 | 1,000 | không tách được ở n = 255 |
+| A6 | −0,0216 | [−0,0686; +0,0235] | 0,384 | 1,000 | không tách được ở n = 255 |
+| A7 | +0,0078 | [−0,0294; +0,0510] | 0,734 | 1,000 | không tách được ở n = 255 |
+| A9 | +0,0196 | [−0,0098; +0,0510] | 0,218 | 1,000 | không tách được ở n = 255 |
+| A10 | −0,0588 | [−0,0961; −0,0176] | 0,004 | 0,200 | không tách được ở n = 255 |
+
+**`R@3`** (mốc A0 = 0,3059):
+
+| cấu hình | Δ so A0 | CI 95% thô | p thô | p Holm | nhãn |
+|---|---:|---|---:|---:|---|
+| A1 | +0,0333 | [+0,0020; +0,0667] | 0,048 | 1,000 | không tách được ở n = 255 |
+| A2 | −0,0157 | [−0,0608; +0,0255] | 0,484 | 1,000 | không tách được ở n = 255 |
+| **A3** | **+0,0882** | [+0,0412; +0,1373] | 0,000 | **0,000** | **hơn A0** |
+| A3b | +0,0627 | [+0,0196; +0,1098] | 0,008 | 0,336 | không tách được ở n = 255 |
+| A4 | −0,0118 | [−0,0529; +0,0294] | 0,584 | 1,000 | không tách được ở n = 255 |
+| A5 | +0,0020 | [−0,0412; +0,0431] | 0,978 | 1,000 | không tách được ở n = 255 |
+| A6 | −0,0098 | [−0,0510; +0,0294] | 0,676 | 1,000 | không tách được ở n = 255 |
+| A7 | +0,0020 | [−0,0392; +0,0451] | 0,976 | 1,000 | không tách được ở n = 255 |
+| A9 | +0,0314 | [−0,0098; +0,0725] | 0,138 | 1,000 | không tách được ở n = 255 |
+| A10 | −0,0529 | [−0,0961; −0,0098] | 0,020 | 0,760 | không tách được ở n = 255 |
+
+**Kết luận (đọc đúng, không suy diễn thêm).**
+
+1. **Ưu thế của `A3` không nằm ở hạng 1.** `A3` **hơn `A0` ở `R@3`** (+0,0882, p Holm 0,000) nhưng **không tách được ở `R@1`**
+   (+0,0216, p Holm 1,000) ⇒ lợi ích của header nằm ở hạng **2–3** trở đi, không cứu được hit đầu tiên.
+2. **Không cấu hình nào tách được khỏi `A0` ở `R@1`** (mọi p Holm = 1,000) ⇒ ở n = 255 **không có bằng chứng** arm nào cải
+   thiện hit đầu tiên; đây là "chưa kết luận được", không phải "bằng nhau".
+3. **`A10` không được gọi là "kém"**: p thô nhỏ ở cả hai (`R@1` 0,004 · `R@3` 0,020) nhưng **sau Holm 0,200 / 0,760** ⇒ giữ nhãn
+   `không tách được ở n = 255`.
+4. **Hai ngân sách cho cùng số** ở `R@1`/`R@3` (mọi arm trùng khít): hai metric này chỉ đọc **đầu danh sách** của cùng một lần
+   truy hồi, nên không phụ thuộc ngân sách. Họ vẫn tách theo ngân sách cho nhất quán đăng ký, nhưng **không** dùng để nói về
+   ngân sách token.
+5. Tệp số: `artifacts/p10-k13/<arm>-{n10,eq}.json` + ma trận `pairwise-{n10,eq}.json`; script chạy
+   `~/.herdr-orch/vn-traffic-law-bot/task-k12/chay-k13.sh` (gitignored, ngoài repo).
+
 ## 7. Chưa làm / còn nợ
 
 - ~~Họ `recall@5` ở equal-token~~ — **đã đo** ở p10-fix F2 (§4.3).

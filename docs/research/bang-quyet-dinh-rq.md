@@ -98,7 +98,7 @@ bảng. Nguồn bảng chủ: `.scratch/p3-retrieval-seam/issues/18-ablation-and
 | `b2s1s2` S2 mở rộng tham chiếu | thêm S2 (m=2, e=3) sau S1 | R@5 +0,0298 [−0,0632; +0,1298] p=0,512 · MRR **−0,1548** p=0,000 | 153,4 / 370,2 ms | 0 | **không chọn** — *so sánh hậu định* (MRR kém, p=0,000) |
 | `b2s3a` S3a ghi chú hiệu lực | chèn cờ hết hiệu lực / sửa đổi vào Bằng chứng | R@5 −0,0544 [−0,1211; +0,0088] p=0,096 · MRR **−0,2207** p=0,000 | 135,4 / 261,3 ms | 0 | **không chọn** — *so sánh hậu định* (MRR kém, p=0,000) |
 | `b2s3b` S3b chuẩn hoá truy vấn | bảng từ điển 11 dòng đã duyệt (thêm "nón bảo hiểm → mũ bảo hiểm") | R@5 +0,0211 [+0,0000; +0,0474] p=0,124 · MRR **+0,0562** [+0,0209; +0,0933] p=0,000 | 135,3 / 263,5 ms | 0 | **chọn** — *so sánh hậu định* (MRR hơn, p=0,000) |
-| `b2s1s3a` = cấu hình đang ship | `b2` + S1 + S3a (ADR-0020) | R@5 +0,0509 [−0,0421; +0,1456] p=0,296 · MRR **−0,1565** p=0,004 | 150,5 / 342,0 ms | 0 | **hoà — quyết định bởi trục khác** — *hậu định*: S3a giữ vì **đúng đắn**; đổi mặc định chờ đo lại `rj` / `rj`+S3b (§2.1 phương án (b), duyệt 19/11) |
+| `b2s1s3a` = cấu hình đang ship | `b2` + S1 + S3a (ADR-0020) | R@5 +0,0509 [−0,0421; +0,1456] p=0,296 · MRR **−0,1565** p=0,004 | 150,5 / 342,0 ms | 0 | **giữ** (chủ dự án chốt 19/11/2026) — *hậu định*: bỏ S3a (`rj`) được **MRR +0,2302** (p=0,000) / nDCG@10 +0,1610 / R@5 +0,0706 nhưng **R@10 không đổi** (p=0,522); đổi lại mất Ghi chú hiệu lực ở **52 % câu** dev ⇒ S3a giữ vì **đúng đắn** (ADR-0020 addendum 01/11), mất thứ hạng là giá đã biết (§2.1) |
 
 Ghi chú bảng RQ1:
 
@@ -112,6 +112,37 @@ Ghi chú bảng RQ1:
   [−0,6639; −0,2750] p=0,000) — nguồn: `18-…` §"Bốn điều gold nói khác dev".
 - **Cỡ mẫu**: gold 95 câu (30 câu L3, 12 câu địa chỉ) ⇒ "không tái lập" là mô tả đúng; "vô dụng" là kết luận quá tay.
 - Chi phí **0** ở cả 8 hàng: BM25 + dense + reranker cục bộ, không gọi LLM.
+
+### §2.1 — kết quả lượt đo lại 19/11/2026 (phương án (b), $0,190708)
+
+Lượt đo: `scripts/eval_retrieval.py --variant rj,rjs3b --k 5,10 --bootstrap 1000 --baseline rj --rerank-candidates 20` trên
+**dev 255 câu**, biến thể `b2` với Jev rc20 → `artifacts/p6-jev-default/s3a-quyet-dinh-dev.json` (log cùng tên). Hai biến thể
+mới/chỉ dùng để đo: `rj` = `b2` + Jev + S1 (**không** S3a, hash `8dd7d48034967167`) và `rjs3b` = `rj` + S3b (hash
+`53e829c233ffa106`, thêm vào `VARIANTS` ngày 19/11). Chi phí thật **$0,190708** (Jev `$0,095435` + `$0,095273`, p50
+1 005 / 972 ms, `degraded` 0, `retries` 0). **Đính chính bản duyệt:** §2.1 ghi "$0, retrieval-only" là **sai** — `rj` gọi Jev.
+
+| so sánh | R@5 | R@10 | MRR | nDCG@10 |
+|---|---|---|---|---|
+| `rj` (không S3a) — **mốc** | **0,7020** | **0,7373** | **0,6865** | **0,6692** |
+| `rjs3b` = `rj` + S3b | 0,7118 (+0,0098 **p=0,100**) | 0,7431 (+0,0059 p=0,560) | 0,6829 (−0,0036 p=0,718) | 0,6669 (−0,0023 p=0,790) |
+| `rjs3a` = cấu hình đang ship (có S3a, đo 08/11) | 0,6314 (**−0,0706** p=0,000) | 0,7314 (−0,0059 **p=0,522**) | 0,4562 (**−0,2302** p=0,000, CI thô [−0,2688; −0,1911]) | 0,5082 (**−0,1610** p=0,000) |
+
+Đọc số: (a) mọi cặp ở đây là **so sánh hậu định**, không thuộc họ Holm nào đã đăng ký ⇒ p **thô**, không phải phán quyết đăng
+ký trước; (b) `rjs3a` đo **08/11**, `rj`/`rjs3b` đo **19/11** ⇒ khác lượt chạy, mà Jev **không tất định** (hai lượt cùng
+`config_hash` chỉ trùng tập top-10 **0,9204** và trùng khít thứ tự **3,9 %** số câu — ADR-0026), nên CI bootstrap (phủ mẫu câu)
+**không** phủ nhiễu gọi API; (c) đối chứng độc lập, không cùng lượt: ablation gold-95 đã đăng ký cho `b2s3a` là MRR **−0,2207**
+(p=0,000) — **cùng chiều và cùng độ lớn** với −0,2302 ở đây, và `b2s1s3a` dev (không Jev, đo 08/11) có MRR **0,4385** so `rj`
+0,6865 ⇒ thủ phạm là **S3a**, không phải Jev.
+
+**Quyết định 19/11/2026: giữ `rjs3a`.** Bỏ S3a (`rj`) được **+0,23 MRR / +0,16 nDCG@10 / +0,07 R@5** nhưng R@10 **không đổi**
+(p=0,522) — S3a không làm mất gold khỏi top-10, chỉ đẩy gold xuống thấp, tức cái mất khi bỏ nằm ở **thứ tự trong danh sách 10
+mục** mà generator nhận trọn. Đổi lại, bỏ S3a mất `ghi_chu` (cờ hiệu lực/sửa đổi) ở **132/255 câu dev** và mất hẳn tín hiệu cho
+provision bãi bỏ tra bằng địa chỉ (S1) — lý do đúng đắn của ADR-0020 addendum 01/11 — trong khi **chưa có eval nào** so chất
+lượng sinh có/không `ghi_chu`. Phân rã từng câu: `rj` tốt hơn ở **108** câu, hoà **144**, `rjs3a` tốt hơn **3**; ở 38 câu mà gold
+chính là điều khoản bị sửa/bãi bỏ, `rj` vẫn **+0,3132** ⇒ phần *promote* của S3a không mua được thứ hạng ngay cả ở ca nó nhắm
+tới. Vì vậy hướng còn lại **không phải bỏ S3a** mà là **tách** promote khỏi ghi chú — việc của P11, chưa mở vé; muốn đổi mặc
+định thì vẫn bị **ADR-0009** chặn (gold chạy một lần) và cần addendum + gold-100 + red-team. `S3b` trên nền `rj` **không tách
+được** ở n = 255.
 
 ## 3. Bảng quyết định RQ2 — xếp lại thứ tự (không xếp lại / R1 / R2 / RJ)
 
@@ -174,7 +205,9 @@ n = 95 (R@5 p=0,370) nên quyết định dựa trên trục khác: giữ `b2` v
 (+0,1158, p=0,000) ⇒ bật; `S2` kém ở MRR (−0,1548, p=0,000) ⇒ không bật; `S3b` hơn ở MRR (+0,0562, p=0,000) ⇒ **chọn nhưng
 chưa bật trong `rjs3a`**, và đó là một phần của lượt đo lại ở §2.1 phương án (b). `S3a` kém MRR so `b2` (−0,1565, p=0,004)
 nhưng **vẫn giữ trong cấu hình ship** vì lý do đúng đắn (cờ hết hiệu lực/sửa đổi) — đây là quyết định bởi trục khác, không
-phải bởi chất lượng xếp hạng. Mọi cặp trên là **so sánh hậu định** (p thô), chỉ đọc theo A11.1.
+phải bởi chất lượng xếp hạng. Mọi cặp trên là **so sánh hậu định** (p thô), chỉ đọc theo A11.1. Lượt đo lại 19/11 (§2.1) xác nhận giá của `S3a`: bỏ nó
+(`rj`) được **MRR +0,2302** (p=0,000) và **R@10 không đổi** (−0,0059, p=0,522) ⇒ `S3a` không mất gold khỏi top-10, chỉ đẩy
+gold xuống thấp; đổi mặc định vẫn là việc của chủ dự án và bị ADR-0009 chặn trong P10.
 
 **RQ2 — bước xếp lại.** Chọn **Jev `rc20`**. Không tuyên bố Jev hơn R1 về chất lượng: cặp `b2rj` vs `b2r1` có ΔR@10 +0,0098
 với **p=0,420** (nhiễu); quyết định đứng trên độ trễ (p50 904,3 so 11 000,6 ms = 12,2×), tiền (Jev thua: 0,37 so 0 $/1.000 câu)

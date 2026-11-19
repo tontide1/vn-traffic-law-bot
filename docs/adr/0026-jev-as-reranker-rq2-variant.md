@@ -30,7 +30,8 @@ xác suất có thể dao động giữa các lượt. Gold chạy **một lần
 
 **Tiêu chí dùng trong sản phẩm (đăng ký trước).** RJ trở thành rerank của bản public khi: qua ADR-0019 trên dev, **và** p95
 của bước `rerank` ≤ 2 s, **và** tỷ lệ hạ cấp trên dev < 1%. Khi đó ghi addendum vào ADR-0020 (thêm profile dùng RJ);
-cấu hình mặc định của bản tự host vẫn là `b2s1s3a` không rerank. Không đạt thì RJ chỉ là một hàng của bảng ablation, kể cả
+cấu hình mặc định của bản tự host vẫn là `b2s1s3a` không rerank *(mốc đăng ký gốc 25/10; **đã bị thay** 08/11/2026 —
+ ADR-0030 + addendum ADR-0020 08/11/2026 đặt mặc định là `rjs3a`)*. Không đạt thì RJ chỉ là một hàng của bảng ablation, kể cả
 kết quả âm.
 
 ## Considered Options
