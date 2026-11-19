@@ -11,7 +11,7 @@ duyệt 07/11 với 8 nhóm; mở lên 12 nhóm cần duyệt lại để không
 
 - [x] Chủ dự án duyệt từng nhóm (hoặc nêu nhóm cần đổi nhãn + lý do).
 - [x] Ghi "duyệt" + ngày + tên người duyệt vào Comments của ticket này và của P6-09.
-- [ ] Nếu đổi nhãn, ghi rõ lý do và cập nhật registry.
+- [x] Nếu đổi nhãn, ghi rõ lý do và cập nhật registry. — **không áp dụng**: chủ dự án duyệt bảng **không đổi nhãn** nào (biên bản 19/11/2026), nên không có lý do phải ghi; registry vẫn được sinh lại ngày 19/11/2026 khi thêm ô `Hit@K` của K12-4.
 
 ## Comments
 

@@ -759,9 +759,10 @@ nó **đẩy gold xuống hạng**, đúng như kết luận MRR ở §2.1 của
 
 ### Hai phát hiện phải đọc kèm
 
-1. **Jev không tất định giữa hai lượt gọi y hệt** (F4). Owner tự chạy lại 2 lượt cùng env, cùng 3 câu `rj`: **2/3 câu
-   `top10` giống nhau**, 1 câu lệch từ **hạng 6**; hai lượt cùng `cost 0,00189672`, `retries 0`, `degraded 0`, cùng
-   `noul_sha d8e253de`. Vì vậy **AC4 của K12-4 không thể "khớp tuyệt đối bản cũ"**: lượt này cho `rj` `recall@5`
+1. **Jev không tất định giữa hai lượt gọi y hệt** (F4) — **không phải phát hiện mới**: đã ghi ở §2.1(b) của
+   `bang-quyet-dinh-rq.md`, ghi chú RQ2 và `p6-07` §5 (`mean_overlap` 0,9204, trật tự khít 3,9 % số câu, ADR-0026). K12-4
+   thêm **kiểm soát cùng input**: owner chạy lại 2 lượt cùng env, cùng 3 câu `rj` → **2/3 câu `top10` giống nhau**, 1 câu
+   lệch từ **hạng 6**, hai lượt cùng `cost 0,00189672`, `retries 0`, `degraded 0`, `noul_sha d8e253de`. Vì vậy **AC4 của K12-4 không thể "khớp tuyệt đối bản cũ"**: lượt này cho `rj` `recall@5`
    0,7039 (cũ 0,7020), `rjs3b` 0,7118 (cũ 0,7118), `rjs3a` 0,6471 (cũ 0,6314) dù `config_hash` y nguyên. Hệ quả: mọi số
    có Jev (RQ1–RQ3) mang **nhiễu giữa lượt**; chênh lệch nhỏ hơn nhiễu này **không** được gọi là khác biệt, và không lượt
    chạy lại nào được dùng làm "phép kiểm tái lập" cho số Jev. Nợ P11: ghim bằng nhiều lượt + CI, hoặc cache điểm Jev theo

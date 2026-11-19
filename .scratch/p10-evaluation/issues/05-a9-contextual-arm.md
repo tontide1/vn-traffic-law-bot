@@ -11,11 +11,23 @@ text chunk. **Probe 100 chunk trước** để đo giá thật rồi mới chạ
 
 **Tiêu chí:**
 
-- [ ] Tệp prompt + hash committed trước lượt chạy; cache ghi `model`, `prompt_hash`, ngày.
-- [ ] Probe 100 chunk: ghi `usage.cost` thật + ngoại suy toàn bộ; nếu vượt ngưỡng thì dừng và ghi rõ trong Comments (không tự chạy tiếp).
-- [ ] Artifact: sinh lại **từ cache** ra byte-identical; `ctx_failed` khớp số dòng dùng text trần; báo tỷ lệ lỗi cạnh bảng.
-- [ ] Thiếu credit/khoá (401/402) ⇒ dừng báo chủ dự án, không retry vô hạn.
-- [ ] Chạy toàn bộ ⇒ bảng dev hai ngân sách, mẫu số 255/334/237, `config_hash`, và câu "không tái lập từng bit" + đường dẫn cache.
+- [x] Tệp prompt + hash committed trước lượt chạy; cache ghi `model`, `prompt_hash`, ngày.
+      *Bằng chứng:* `docs/prompts/a9-contextual.md` + `prompt_sha256 = 36e76c709f65b2…6b839` ghi trong cache
+      `artifacts/p10-strategy/A9/context.jsonl` (3.190 dòng, `model` thật `deepseek/deepseek-v4.1-flash-1017`, ngày 2026-11-16);
+      `tests/test_contextual_chunks.py` ghim model + khoá cache theo `prompt_hash` (xanh 19/11/2026).
+- [x] Probe 100 chunk: ghi `usage.cost` thật + ngoại suy toàn bộ; nếu vượt ngưỡng thì dừng và ghi rõ trong Comments
+      *Bằng chứng:* bảng §"Cổng chi phí": `usage.cost` probe **$0,009592**, ngoại suy "toàn bộ" **$0,3060 ≤ trần $0,64** ⇒ đã
+      qua cổng; số thật toàn bộ **$0,348374** (gồm probe), cắt cụt 1,0 % ≤ 5 %. (không tự chạy tiếp).
+- [x] Artifact: sinh lại **từ cache** ra byte-identical; `ctx_failed` khớp số dòng dùng text trần; báo tỷ lệ lỗi cạnh
+      *Bằng chứng:* `materialize` hai lần cho cùng `sha256(chunks.jsonl) = ab323fee…c98ca4`; `ctx_failed` **63 = 1,97 %**
+      khớp số dòng dùng text trần; test "dựng lại từ cache byte-identical" + "`ctx_failed` khớp số dòng text trần" xanh
+      19/11/2026 (mutation bỏ một trong hai đều làm đỏ). bảng.
+- [x] Thiếu credit/khoá (401/402) ⇒ dừng báo chủ dự án, không retry vô hạn.
+      *Bằng chứng:* `MODEL` ghim hằng, **một** lần thử lại, 401/402 dừng ngay (Comments §"Ghi chú kỹ thuật đã chốt trong mã");
+      test ghim model không đọc `LLM_MODEL` sống, mutation "đọc `LLM_MODEL` từ env" làm test đỏ.
+- [x] Chạy toàn bộ ⇒ bảng dev hai ngân sách, mẫu số 255/334/237, `config_hash`, và câu "không tái lập từng bit" + đường
+      *Bằng chứng:* Comments §"Kết quả" có bảng N=10 và equal-token (A9 `k = 7` so A0 `k = 12`), câu "bước LLM **không tái
+      lập từng bit**" + đường dẫn cache `artifacts/p10-strategy/A9/context.jsonl`; phán quyết để cho ma trận cặp. dẫn cache.
 
 ## Comments
 

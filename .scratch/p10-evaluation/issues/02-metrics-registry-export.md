@@ -11,13 +11,24 @@ idempotent. Chạy trên clone sạch (không có `artifacts/`) vẫn ra tệp h
 
 **Tiêu chí:**
 
-- [ ] Registry đủ 12 nhóm đúng tên/thứ tự đã chốt, kèm ánh xạ 8 → 12 và alias (`Context Recall` ≡ `Recall@K`, `Recall@K` 03≡04,
+- [x] Registry đủ 12 nhóm đúng tên/thứ tự đã chốt, kèm ánh xạ 8 → 12 và alias (`Context Recall` ≡ `Recall@K`, `Recall@K` 03≡04,
       `Precision@K` 05≡04, `Citation Accuracy` mức câu trả lời = không đo được).
-- [ ] `--table` in bảng Markdown 4 cột đúng khuôn P6-09, `--date` đi vào cả hai output.
-- [ ] Chạy hai lần với cùng `--date` ⇒ byte-identical.
-- [ ] Chạy khi `artifacts/` không tồn tại ⇒ vẫn sinh tệp, ô thiếu nguồn mang nhãn + lý do.
-- [ ] Test: mọi dòng có số đều chứa đường dẫn nguồn; ô `không đo được` không chứa số.
-- [ ] Ghi ngày sinh + danh sách nguồn đã quét ở đầu tệp.
+      *Bằng chứng:* `docs/research/metrics.md` §Bảng hiển thị in đủ 12 nhóm + dòng alias; `tests/test_export_metrics.py` ghim
+      ánh xạ/alias (xanh 19/11/2026).
+- [x] `--table` in bảng Markdown 4 cột đúng khuôn P6-09, `--date` đi vào cả hai output.
+      *Bằng chứng:* `export_metrics.py` dùng **một** hàm dựng bảng cho cả tệp và `--table`; `--date` vào header tệp + dòng mở
+      đầu bảng in ra (Comments 16/11/2026); test "hai lần chạy cùng `--date` byte-identical" ghim điều này.
+- [x] Chạy hai lần với cùng `--date` ⇒ byte-identical.
+      *Bằng chứng (owner chạy lại 19/11/2026):* `sha256(docs/research/metrics.md)` =
+      `231ab9dc84b32d9a7377e7758d9d5891ea98f320dd9bc29441bae64bab79d73c` ở **cả hai** lần `--date 2026-11-19`.
+- [x] Chạy khi `artifacts/` không tồn tại ⇒ vẫn sinh tệp, ô thiếu nguồn mang nhãn + lý do.
+      *Bằng chứng:* `validate()` **từ chối** con trỏ vào `artifacts/` (ADR-0032 A4), nên nội dung tệp không phụ thuộc artifact;
+      test "clone sạch vẫn sinh tệp + ô hạ nhãn kèm lý do" xanh.
+- [x] Test: mọi dòng có số đều chứa đường dẫn nguồn; ô `không đo được` không chứa số.
+      *Bằng chứng:* `tests/test_export_metrics.py` (8 ca) + `tests/test_pairwise_matrix.py` chạy 19/11/2026: **17 passed**;
+      `ruff check .` sạch.
+- [x] Ghi ngày sinh + danh sách nguồn đã quét ở đầu tệp.
+      *Bằng chứng:* `docs/research/metrics.md` header có `Ngày sinh` (2026-11-19) + `Nguồn 24 tệp đã commit` + §Nguồn đã quét.
 
 ## Comments
 
