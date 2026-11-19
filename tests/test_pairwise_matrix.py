@@ -56,6 +56,10 @@ def _write(path, scores, *, k=(5, 10), gold_tuples=3, unique=2, scored=None):
         row = {
             f"recall@{top}": value,
             f"recall@{top}@0.5": min(1.0, value + 0.1),
+            # K12-4: họ `hit@<top>`/`hit@<top>@0.5` (bản `hit@k_arm` của equal-token
+            # dịch về `hit@<max(k)>` như `recall@k_arm`).
+            f"hit@{top}": min(1.0, value + 0.25),
+            f"hit@{top}@0.5": min(1.0, value + 0.5),
             "mrr": round(value / 2, 4),
             "ndcg@10": round(value / 4, 4),
         }
@@ -97,7 +101,9 @@ def _pairs_of(printed: str) -> int:
 
 
 def test_equal_token_du_66_cap_va_n10_du_55_cap(tmp_path, capsys):
-    """Số học đăng ký trước (ADR-0033 B5 + addendum 19/11): C(12,2) = 66, C(11,2) = 55 cặp, 7 họ/ngân sách."""
+    """Số học đăng ký trước (ADR-0033 B5 + addendum 19/11): C(12,2) = 66, C(11,2) = 55
+    cặp, 9 họ/ngân sách (bảy họ + `recall@1`/`recall@3`; K12-4 thêm `hit@10`/
+    `hit@k_arm` và `hit@…@0.5` ⇒ 9 họ)."""
     module = _module()
     assert (
         module.main(
@@ -113,8 +119,8 @@ def test_equal_token_du_66_cap_va_n10_du_55_cap(tmp_path, capsys):
     )
     printed = capsys.readouterr().out
     assert "family_size=66" in printed
-    assert printed.count("family_size=66") == 7
-    assert _pairs_of(printed) == 66 * 7
+    assert printed.count("family_size=66") == 9
+    assert _pairs_of(printed) == 66 * 9
     assert "subset: true" not in printed
 
     module.main(
@@ -128,8 +134,8 @@ def test_equal_token_du_66_cap_va_n10_du_55_cap(tmp_path, capsys):
     )
     printed = capsys.readouterr().out
     assert "family_size=55" in printed
-    assert printed.count("family_size=55") == 7
-    assert _pairs_of(printed) == 55 * 7
+    assert printed.count("family_size=55") == 9
+    assert _pairs_of(printed) == 55 * 9
     # A8 không thuộc họ `N = 10` chunk (ADR-0033 B2) ⇒ đưa vào là lỗi, không lặng lẽ
     # thành họ 66 cặp.
     with pytest.raises(SystemExit) as excinfo:
