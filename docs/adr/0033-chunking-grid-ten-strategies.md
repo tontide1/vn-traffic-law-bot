@@ -299,6 +299,26 @@ này chỉ đọc đầu danh sách của cùng một lần truy hồi ⇒ họ 
 dùng để nói về ngân sách token. (b) `A3` **hơn `A0` ở `R@3`** (p Holm 0,000) mà **không tách được ở `R@1`** (p Holm 1,000) ⇒
 ưu thế của header nằm ở hạng 2–3 trở đi, không phải hit đầu tiên; chi tiết ở `docs/research/rq4-ma-tran.md` §6c.
 
+### Ngân sách chẩn đoán N=20 (19/11/2026) — **không** đăng ký họ Holm
+
+Đo `R@20` cho 12 cấu hình RQ4 ở ngân sách **20 chunk** (A8: 20 parent). Addendum này **không** mở họ Holm, **không** có
+`p` Holm, **không** phán quyết: muốn tuyên bố ở ngân sách thứ ba thì phải thêm ngân sách đó vào `REGISTERED`
+(`scripts/pairwise_matrix.py`) **trước** lượt đọc — chưa làm, và A11.4 của ADR-0032 cấm in `p` Holm cho họ chưa đăng ký.
+
+Ba ràng buộc cấu trúc phải đọc kèm (`--depth N` → `budget = N`, `scripts/eval_retrieval.py:729,:837`):
+
+1. `part_quota = ceil(budget / n_parts)` (`retriever.py:287-294`) đổi **5 → 10** ⇒ ở câu 2 phần, `_step_rrf` (`:472`) +
+   `_merge_by_quota` (`:296-323`) cho top-10 là `p0[:5]+p1[:5]` (N=10) so với `p0[:10]` (N=20). Đúng **40 dòng** gold có
+   `parts` (`eval_retrieval.py:94`), toàn bộ ở `devset-v1-compound`. Vì vậy đây là **cấu hình khác**, không phải "thêm cột".
+2. `depth = max(budget, pool)` (`retriever.py:333`, `:403`) ⇒ ngân sách parent 20 buộc bể ứng viên 80 (bản 10 parent dùng
+   40) ⇒ **A8 ở 20 parent không phải mở rộng của 10 parent**; đã kiểm: `--depth 40` tái lập tuyệt đối bản đã công bố
+   (`hash 261986345de288a6`), `--depth 80` đổi mọi hạng. A8 được **miễn** phép kiểm tái lập mức câu vì lý do này, và
+   `R@20` của A8 **phụ thuộc `part_quota`** (40 câu compound: 0,1625 → 0,1125 khi ghim quota 5) ⇒ cột A8 chỉ là thông tin.
+3. `R@1 · R@3 · R@5` **không** đổi ở 11 arm chunk; `R@10` chỉ lệch ở câu compound ±0,5; `MRR` **không** so được giữa hai
+   ngân sách (danh sách dài 20 nên gold hạng 11–20 bắt đầu được tính).
+
+Số + luật đọc đầy đủ: `docs/research/rq4-ma-tran.md` §6d. Lượt này **không** sửa script nào ⇒ ghim sha bên dưới giữ nguyên.
+
 **Phạm vi áp dụng.** Họ Holm chỉ tồn tại cho **ma trận RQ4** (nơi cặp được đăng ký trước). RQ1–RQ3 vẫn là **so sánh hậu
 định** với p thô theo A11.4 của ADR-0032 — thêm họ **không hồi tố** được cho chúng.
 

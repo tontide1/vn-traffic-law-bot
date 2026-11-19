@@ -171,10 +171,15 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
       Kết quả + đọc số ở `docs/research/rq4-ma-tran.md` **§6c**: `A3` **hơn `A0` ở `R@3`** (+0,0882, p Holm 0,000) nhưng
       **không tách được ở `R@1`** (p Holm 1,000); không cấu hình nào tách được khỏi `A0` ở `R@1`; `R@1`/`R@3` trùng giữa hai
       ngân sách nên **không** dùng để nói về ngân sách token. Trần `R@1` = 0,8451.
-- [ ] **K12-3** `R@20`: **không phải thêm cột vào bảng N=10** — `--depth 20` đổi `budget` ⇒ `cap_structural` 5→10 và
-      `part_quota` đổi (ảnh hưởng 40 câu compound) ⇒ cấu hình khác, `config_hash` khác; sản phẩm vẫn `BUDGET = 10`
-      (`retriever.py:74`) nên `R@20` chỉ là **trần chẩn đoán**. Nếu làm: ADR addendum đăng ký ngân sách thứ ba **trước**
-      lượt đọc (ADR-0033 B5 hiện có 2 ngân sách) + chỉ chạy 3 cấu hình (`rjs3a`, `A0`, `A3`) ≈ $0,13 (Jev dev 0,0954/lượt).
+- [x] **K12-3** `R@20` — **19/11/2026, $0 API** (embedding local, không Jev; ước $0,13 trước đó là **sai**): 12 arm,
+      519 s + 67 s, `artifacts/p10-k20/` (gitignored). Đo ở ngân sách **20 chunk / 20 parent**, **chưa đăng ký** ⇒ không
+      Holm, không hơn/kém (ADR-0033 thêm mục 19/11). Số + luật đọc: `docs/research/rq4-ma-tran.md` **§6d**. Kết quả: 11 arm
+      chunk tái lập `R@1/3/5` tuyệt đối và `R@10` chỉ lệch ở câu compound ±0,5 (16 câu/3 arm đầu, đến 16 câu/arm về sau);
+      **A8 miễn** phép kiểm mức câu vì `depth = max(budget,pool)` làm bể ứng viên 40→80 (`--depth 40` tái lập tuyệt đối),
+      và `R@20` của A8 **phụ thuộc `part_quota`** (0,1625 → 0,1125). `A3` cao nhất `R@20 = 0,7549`.
+      **Hai nợ P11 ghi nhận, chưa mở ticket:** (a) tách `pool` khỏi `budget` trong `eval_retrieval.py` (`--pool`) để ngân
+      sách parent lớn lên mà không đổi bể ứng viên; (b) `part_quota = ceil(budget/n_parts)` làm gộp câu 2 phần **một phía**
+      khi `budget ≫ n_parts` (A8: quota 40 ở budget 80) — cần luật chia khác nếu P11 nâng ngân sách.
 - [ ] **K12-4** Nếu muốn nghĩa "**hit@k** = có ít nhất 1 gold trong top-k" (khác `recall@k` coverage-all hiện tại): định
       nghĩa metric mới trong `retrieval/eval.py` + đăng ký họ Holm + cập nhật registry/`PLAN.md` — không được lặng lẽ đổi
       `recall_at_k`.

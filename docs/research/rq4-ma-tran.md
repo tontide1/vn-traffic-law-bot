@@ -614,6 +614,91 @@ dừng, không dùng số mới.
 5. Tệp số: `artifacts/p10-k13/<arm>-{n10,eq}.json` + ma trận `pairwise-{n10,eq}.json`; script chạy
    `~/.herdr-orch/vn-traffic-law-bot/task-k12/chay-k13.sh` (gitignored, ngoài repo).
 
+
+## 6d. `R@20` ở ngân sách chẩn đoán N=20 (19/11/2026)
+
+**Đây không phải ngân sách đăng ký.** Không mở họ Holm, không có `p` Holm, không câu nào được gọi `hơn`/`kém`, và **không**
+đổi mặc định sản phẩm (`BUDGET = 10`, `retriever.py:74`; ADR-0029 gate chỉ đọc `R@10` cùng `k`). Toàn bộ mục này là **số
+chẩn đoán**: "nếu ngân sách là 20 chunk thì bức tranh ra sao".
+
+**Chạy:** 12 lượt `--variant b2 --k 1,3,5,10,20 --depth 20` (A8: `--depth 80 --rank-by parent`), dev 255 câu, **$0 API**
+(embedding local, không Jev), dense hạ cấp **0/255** ở cả 12 arm, tổng **519 s** (11 arm chunk) + **67 s** (A8). Tệp
+`artifacts/p10-k20/<arm>-p20.json` (không nằm trong git — `/artifacts/` bị ignore; số dưới đây là bản ghi chính thức).
+`config_hash`: 11 arm chunk `d0db41ac6163d296`, A8 `592e8bc8daf86e67` — khác 12/12 so bản N=10.
+
+| arm | `R@1` | `R@3` | `R@5` | `R@10` | `R@20` | giây |
+|---|---:|---:|---:|---:|---:|---:|
+| A0 | 0,1941 | 0,3059 | 0,3725 | 0,4667 | 0,5490 | 55 |
+| A1 | 0,2176 | 0,3392 | 0,4176 | 0,5196 | 0,5941 | 47 |
+| A2 | 0,1686 | 0,2902 | 0,3529 | 0,4588 | 0,5588 | 45 |
+| **A3** | 0,2157 | **0,3941** | **0,4882** | **0,6078** | **0,7549** | 44 |
+| A3b | 0,2196 | 0,3686 | 0,4569 | 0,6020 | 0,7196 | 46 |
+| A4 | 0,1667 | 0,2941 | 0,3667 | 0,4608 | 0,5529 | 44 |
+| A5 | 0,2059 | 0,3078 | 0,3529 | 0,4471 | 0,5392 | 43 |
+| A6 | 0,1725 | 0,2961 | 0,3725 | 0,4392 | 0,5235 | 45 |
+| A7 | 0,2020 | 0,3078 | 0,3588 | 0,4647 | 0,5333 | 46 |
+| A8 | 0,1804 | 0,2745 | 0,3373 | 0,4098 | 0,5275 | 67 |
+| A9 | 0,2137 | 0,3373 | 0,4196 | 0,5353 | 0,6608 | 53 |
+| A10 | 0,1353 | 0,2529 | 0,3137 | 0,4353 | 0,5255 | 51 |
+
+**Luật đọc (bắt buộc).**
+
+1. **Không so `R@20` với `R@10` của bảng N=10 như "cải thiện".** `--depth 20` đổi `budget` (`eval_retrieval.py:729,:837`)
+   ⇒ `part_quota = ceil(budget / số phần)` đổi **5 → 10** (`retriever.py:287-294`), mà `_step_rrf` fuse RRF **riêng từng
+   phần** rồi gộp bằng `_merge_by_quota` (`:472`, `:296-323`): ở câu **2 phần**, top-10 là `p0[:5]+p1[:5]` (N=10) so với
+   `p0[:10]` (N=20) ⇒ **khác cấu hình**, không phải "nhiều ô hơn".
+2. **Đầu danh sách không đổi.** Ở **11 arm chunk**, `R@1 · R@3 · R@5` khớp tuyệt đối bản N=10 (0 câu lệch), `R@10` chỉ lệch
+   ở **câu compound**, mỗi câu **±0,5 gold** (bảng dưới). Nghĩa là ngân sách sâu hơn **không** cải thiện hit đầu, nó chỉ mở
+   thêm hạng 6–20.
+3. **`MRR` không so được giữa hai ngân sách** — danh sách dài 20 nên gold ở hạng 11–20 bắt đầu được tính (A0: 22 câu lệch,
+   chỉ 7 là compound → phần lớn là do **độ dài danh sách**, không phải `part_quota`).
+4. **A8 không cùng đơn vị** (parent, không phải chunk) và **không tái lập được ở mức câu** khi đổi ngân sách parent — xem mục
+   "A8" dưới. Cột A8 trong bảng chỉ là thông tin, **không** xếp hạng cùng 11 arm kia.
+
+### Phép kiểm tái lập ở mức câu (`R@1..R@10` so bản N=10)
+
+11 arm chunk: mọi lệch đều thuộc **40 câu `L4/compound`**, `|ΔR@10| = 0,5`, không lệch ở `k = 1, 3, 5`.
+
+| arm | #câu lệch `R@10` | trong đó compound | ΣΔ`R@10` | ΣΔ/255 |
+|---|---:|---:|---:|---:|
+| A0 | 4 | 4 | +0,0000 | 0,0000000 |
+| A1 | 5 | 5 | −0,5000 | −0,0019608 |
+| A2 | 7 | 7 | −0,5000 | −0,0019608 |
+| A3 | 15 | 15 | −3,5000 | −0,0137255 |
+| A3b | 16 | 16 | −1,0000 | −0,0039216 |
+| A4 | 6 | 6 | +0,0000 | 0,0000000 |
+| A5 | 4 | 4 | +1,0000 | +0,0039216 |
+| A6 | 2 | 2 | −1,0000 | −0,0039216 |
+| A7 | 8 | 8 | +0,0000 | 0,0000000 |
+| A9 | 12 | 12 | +2,0000 | +0,0078431 |
+| A10 | 6 | 6 | +2,0000 | +0,0078431 |
+
+`A0` tổng bằng 0 **không** phải "không đổi": 4 câu lệch **triệt tiêu** (+1,0/−1,0) — đúng cái bẫy đã làm hỏng AC3b lần đầu. `nDCG@10` của A0 cũng đổi (0,340170 → 0,340331).
+
+### A8: ngân sách parent 20 **không** là mở rộng của 10
+
+- `depth = max(budget, pool)` (`retriever.py:333` bm25, `:403` dense) ⇒ 20 parent buộc `--depth 80`, bản N=10 dùng 40 ⇒
+  **bể ứng viên gấp đôi**, RRF fuse trên tập khác ⇒ mọi hạng đổi; thêm `group_by_parent` (`eval.py:268-276`) hợp con của
+  nhiều parent hơn ⇒ tập provision mức parent đổi **ở mọi k**.
+- **Bằng chứng tách nguyên nhân (owner tự chạy):** A8 với `--depth 40 --rank-by parent --k 1,3,5,10,20` tái lập **tuyệt đối**
+  bản đã công bố — `hash 261986345de288a6`, `R@1..R@10 = 0,184314 / 0,286275 / 0,350980 / 0,435294` — và cho
+  `R@20 = 0,537255`. Vậy harness đúng; khác biệt ở `--depth 80` là **cấu trúc**, không phải lỗi.
+- Hệ quả đọc số: **A8 ở 20 parent tệ hơn 10 parent ở `R@20`** (0,527451 so 0,537255) dù bể lớn hơn ⇒ với A8, "sâu hơn"
+  **không** đồng nghĩa "tốt hơn". Không dùng cột A8 để xếp hạng.
+- `R@20` của A8 **phụ thuộc `part_quota`**: ở 40 câu compound, ghim `quota = 5` thay vì mặc định 40 làm trung bình `R@20`
+  **0,1625 → 0,1125** (8/40 câu lệch: 6 câu −0,5; 2 câu +0,5) ⇒ số A8 ở bảng là số của **cấu hình mặc định**, không bền.
+  Với A1 (chunk) thì `R@20` **bền**: 0/40 câu lệch (tập top-20 lệch 7/40 đúng 1 phần tử vì lọc trùng không tính vào hạn mức,
+  `retriever.py:313-320`, nhưng không đổi `recall`).
+
+### Quan sát (mô tả, không phán quyết)
+
+- Khoảng cách giữa các arm **nở ra theo k**: `A3` hơn `A0` +0,0216 ở `R@1` nhưng **+0,2059** ở `R@20` ⇒ khác biệt của A3
+  nằm ở "gold có trong top-20", đúng như §6c nói ở `R@1`/`R@3`.
+- Thứ tự `R@20` (11 arm chunk, A8 tách riêng vì khác đơn vị): `A3` 0,7549 > `A3b` 0,7196 > `A9` 0,6608 > `A1` 0,5941 >
+  `A2` 0,5588 > `A4` 0,5529 > `A0` 0,5490 > `A5` 0,5392 > `A7` 0,5333 > `A10` 0,5255 > `A6` 0,5235; A8 (parent) 0,5275.
+- Muốn **tuyên bố** ở ngân sách 20 thì phải mở đường đăng ký thật: thêm ngân sách thứ ba vào `REGISTERED` của
+  `scripts/pairwise_matrix.py` + ADR addendum **trước** lượt đọc. Hiện chưa làm, nên mọi so sánh ở đây là mô tả.
+
 ## 7. Chưa làm / còn nợ
 
 - ~~Họ `recall@5` ở equal-token~~ — **đã đo** ở p10-fix F2 (§4.3).
