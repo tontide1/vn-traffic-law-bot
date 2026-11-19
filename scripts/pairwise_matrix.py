@@ -82,14 +82,26 @@ REGISTERED: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# Năm metric của ADR-0033 B5, mỗi metric một họ Holm riêng (× hai ngân sách).
-# `recall@5` vắng ở arm có `k_arm < 5`: lượt chạy chỉ tính `recall@k` cho `k` trong
-# `--k` của nó, nên họ đó bị bỏ qua kèm lý do thay vì so khoá khác tên.
+# Bảy metric của ADR-0033 B5 + addendum 19/11/2026 (`recall@1`/`recall@3`), mỗi
+# metric một họ Holm riêng (× hai ngân sách).
+# `recall@5` vắng ở arm có `k_arm < 5`, và `recall@1`/`recall@3` vắng ở mọi lượt chạy
+# cũ (mặc định `--k 5,10`): lượt chạy chỉ tính `recall@k` cho `k` trong `--k` của nó,
+# nên họ đó bị bỏ qua kèm lý do thay vì so khoá khác tên.
 FAMILIES: dict[str, tuple[str, ...]] = {
-    "n10": ("recall@10", "recall@5", "mrr", "ndcg@10", "recall@10@0.5"),
+    "n10": (
+        "recall@10",
+        "recall@5",
+        "recall@3",
+        "recall@1",
+        "mrr",
+        "ndcg@10",
+        "recall@10@0.5",
+    ),
     "equal-token": (
         "recall@k_arm",
         "recall@5",
+        "recall@3",
+        "recall@1",
         "mrr",
         "ndcg@10",
         "recall@k_arm@0.5",

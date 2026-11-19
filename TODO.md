@@ -152,16 +152,24 @@ Khuôn theo `docs/research/chuong-rq3.md` (§1–§8). Chỉ dùng số đã có
 
 Bối cảnh (trao đổi 18/11): harness chỉ báo `recall@5`/`recall@10` (`scripts/eval_retrieval.py:629`). `recall_at_k` là **coverage
 toàn bộ gold**, nên câu nhiều gold (gold-100: 25 câu 2 gold, 5 câu 3 gold) sẽ ra `R@1`/`R@3` ≈ 0 một cách máy móc — phải
-nói rõ khi in. `k` **không** nằm trong `config_hash` (`retrieval/retriever.py:203-211`) ⇒ thêm k không phá số đã công bố;
+nói rõ khi in. **Dev cũng không phải 1 gold/câu**: 255 câu tính điểm = **176 câu 1 gold + 79 câu 2 gold** ⇒ trần trung bình
+`R@1` trên dev = **0,8451** (phát hiện 19/11, sửa lại câu sai trước đó). `k` **không** nằm trong `config_hash`
+(`retrieval/retriever.py:203-211`) ⇒ thêm k không phá số đã công bố;
 còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_structural = budget // 2` ở `retriever.py:198`,
 `part_quota = ceil(budget/n_parts)` ở `:287`).
 
-- [ ] **K12-1** `R@1` + `R@3` cho hàng Jev (`rjs3a` dev+gold, `b2rj` rc10/20/35) **từ khoá `top10` đã lưu trong artifact**
-      — $0, không chạy lại; **bắt buộc** có phép kiểm tái tạo đúng `recall@5`/`recall@10` đã lưu trước khi tin số mới
-      (chỉ 8 tệp có `top10`; 12 arm RQ4 và bảng RQ1 **không** có). `R@1` dev đã biết = **0,3176** (81/255 câu `mrr == 1`;
-      dev 100 % 1 gold nên `R@1` ≡ tỷ lệ `mrr == 1`).
-- [ ] **K12-2** `R@3` cho 12 arm RQ4 + bảng RQ1: artifact không lưu chunk id ⇒ phải chạy lại offline ($0 API,
-      ~2 phút/arm dev + ~1 phút/arm gold ⇒ ~40 phút máy). Chỉ làm nếu chương RQ4 cần câu "ưu thế A3 nằm ở hạng đầu".
+- [x] **K12-1** `R@1` + `R@3` cho hàng Jev **từ khoá `top10` đã lưu** — **19/11/2026, $0**: **11 tệp / 12 cặp biến thể**
+      (không phải 8), phép kiểm tái lập **12/12 khớp tuyệt đối** `recall@5`/`recall@10` đã lưu, **0/255 câu lệch**
+      (script + log ngoài repo: `~/.herdr-orch/vn-traffic-law-bot/task-k12/{recompute.py,recompute.log}`).
+      Số đo: `rjs3a` dev **R@1 0,2745 / R@3 0,4863** · `rjs3a` gold-95 **0,2386 / 0,5105** · `rj` **0,5235 / 0,6588** ·
+      `rjs3b` **0,5176 / 0,6412** · `b2rj` rc10 **0,3078 / 0,4059** · rc20 **0,3275 / 0,4529** · rc35 **0,3392 / 0,4510**.
+      **Đính chính câu cũ** ("R@1 = 0,3176 vì dev 100 % 1 gold, R@1 ≡ tỷ lệ `mrr == 1`") — **sai cả ba vế**: 0,3176 là tỷ lệ
+      `mrr == 1` (81/255), còn R@1 thật là 70/255 = 0,2745 vì **22 câu `mrr == 1` chỉ được R@1 = 0,5** (2 gold).
+- [~] **K12-2** `R@1` + `R@3` cho **12 cấu hình RQ4**: artifact không lưu chunk id ⇒ phải chạy lại offline ($0 API).
+      **Đang chạy 19/11/2026** (`~/.herdr-orch/…/task-k12/chay-k13.sh`, ghi tệp mới vào `artifacts/p10-k13/`, **không** ghi đè
+      số đã công bố; `--k 1,3,5,10` cho N=10 và `--k 1,3,<k_arm>` cho equal-token, A8 giữ `--depth 40 --rank-by parent`).
+      Sau khi xong: kiểm `R@5`/`R@10` của tệp mới **khớp** tệp cũ trước khi dùng số mới, rồi dựng lại ma trận pairwise với
+      4 họ mới (ADR-0033 addendum 19/11).
 - [ ] **K12-3** `R@20`: **không phải thêm cột vào bảng N=10** — `--depth 20` đổi `budget` ⇒ `cap_structural` 5→10 và
       `part_quota` đổi (ảnh hưởng 40 câu compound) ⇒ cấu hình khác, `config_hash` khác; sản phẩm vẫn `BUDGET = 10`
       (`retriever.py:74`) nên `R@20` chỉ là **trần chẩn đoán**. Nếu làm: ADR addendum đăng ký ngân sách thứ ba **trước**
@@ -169,6 +177,11 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
 - [ ] **K12-4** Nếu muốn nghĩa "**hit@k** = có ít nhất 1 gold trong top-k" (khác `recall@k` coverage-all hiện tại): định
       nghĩa metric mới trong `retrieval/eval.py` + đăng ký họ Holm + cập nhật registry/`PLAN.md` — không được lặng lẽ đổi
       `recall_at_k`.
+
+**Đăng ký đã chốt 19/11/2026 (chủ dự án):** mở **họ Holm mới** cho `R@1`/`R@3` ⇒ ADR-0033 **Addendum 19/11/2026** (14 họ, mỗi họ
+66 cặp), sha mới `scripts/pairwise_matrix.py` = `c67a9ecd…7a5a7` ghi ở ADR-0032 A11.5. Họ Holm **chỉ** áp cho ma trận RQ4;
+RQ1–RQ3 vẫn so sánh hậu định với p thô (ADR-0032 A11.4 — không hồi tố). `--k` nay **chặn `k < 1`**
+(`scripts/eval_retrieval.py:723-727`), không thêm test (chủ dự án chốt).
 
 ## Việc nhỏ đang treo
 

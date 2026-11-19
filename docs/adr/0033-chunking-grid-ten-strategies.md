@@ -269,3 +269,33 @@ trên thực tế cao hơn probe (1 087), nên trần 1 024 sẽ mất ~10 % chu
 văn bản đầu tệp, không phải mẫu ngẫu nhiên, nên đây đúng là lý do cổng B7 có 20 % dự phòng chứ không phải một dự toán chặt.
 Hệ quả đọc số ở trên giữ nguyên: artifact tái lập **từ cache** `artifacts/p10-strategy/A9/context.jsonl`, không tái lập từng
 bit ở bước LLM.
+
+## Addendum 19/11/2026 — hai họ Holm mới: `recall@1` và `recall@3`
+
+**Bối cảnh.** Chủ dự án yêu cầu đo đủ `K = 1, 3, 5, 10` (khối 12 `TODO.md`). B5 chốt **đúng 10 họ** (5 metric × 2 ngân
+sách); thêm K mà không mở họ thì mọi cặp ở R@1/R@3 không có p hiệu chỉnh, trái A11.4 của ADR-0032 (cấm p Holm cho họ chưa
+đăng ký trước).
+
+**Quyết định.** Thêm **2 metric × 2 ngân sách = 4 họ** ⇒ tổng **14 họ**, mỗi họ vẫn **66 cặp** như B5:
+
+- `N = 10`: `recall@10`, `recall@5`, **`recall@3`**, **`recall@1`**, `mrr`, `ndcg@10`, `recall@10@0.5`
+- equal-token: `recall@k_arm`, `recall@5`, **`recall@3`**, **`recall@1`**, `mrr`, `ndcg@10`, `recall@k_arm@0.5`
+
+**Không đổi gì khác.** Định nghĩa `recall_at_k` (coverage **toàn bộ** gold, luật trúng span của ADR-0029), `ALPHA = 0,05`,
+seed bootstrap, 1 000 mẫu, mẫu số 255/334/237, `--drop-gold`, cách chia họ theo ngân sách, `nDCG@10` cố định `k = 10` — giữ
+nguyên. Lượt chạy **không** có `recall@1`/`recall@3` trong `--k` thì hai họ đó bị **bỏ qua kèm lý do**, không bịa số.
+
+**Trần của R@1 (bắt buộc in kèm mọi bảng).** Dev 255 câu tính điểm = **176 câu 1 gold + 79 câu 2 gold** ⇒ câu 2 gold có
+`R@1 ≤ 0,5` ⇒ **trần trung bình `R@1` trên dev = 0,8451**. Đọc `R@1` dưới trần **không** phải "hệ kém". `R@1`/`R@3`
+**không** được dùng để đổi bất kỳ phán quyết nào đã chốt ở P10.
+
+**Khai báo trung thực về thời điểm.** Điểm ước lượng `R@1`/`R@3` của 11 tệp có `top10` **đã được tính và nhìn thấy** trong
+phiên audit 19/11 **trước** khi addendum này viết ra (phép kiểm tái lập: `R@5`/`R@10` dựng lại từ `top10` khớp tuyệt đối số
+đã lưu, **0/255 câu lệch**). Vì vậy addendum đăng ký **họ hiệu chỉnh + luật đọc**, không phải một giả thuyết mới, và
+**không** được dùng để tuyên bố `hơn`/`kém` cho cặp nào chưa chạy p Holm dưới họ mới.
+
+**Phạm vi áp dụng.** Họ Holm chỉ tồn tại cho **ma trận RQ4** (nơi cặp được đăng ký trước). RQ1–RQ3 vẫn là **so sánh hậu
+định** với p thô theo A11.4 của ADR-0032 — thêm họ **không hồi tố** được cho chúng.
+
+**Ghim sha.** `sha256(scripts/pairwise_matrix.py)` = `c67a9ecd719175a4c86d76795e645633311de4fd212b2c01de34c56f01c7a5a7` (thay giá trị cũ ở A11.5 của ADR-0032); đổi tiếp script thì phải
+addendum trước.

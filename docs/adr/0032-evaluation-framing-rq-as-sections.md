@@ -226,5 +226,7 @@ Số ở bản ma trận equal-token **4 họ** trước khi đo bổ sung họ 
 
 **A11.5 Không đổi gì ở tầng số.** Ngưỡng `ALPHA`, seed, số mẫu, cách chia họ Holm, `--drop-gold`, mẫu số 255/334/237 và
 nhãn trong hai ma trận **giữ nguyên**; `sha256(scripts/pairwise_matrix.py)` vẫn là
-`a5296954961681b64d45690444dadc0ea5605ccf964bc9115779b141bc0e3159`. Đây là addendum về **cách đọc**, không phải lần đo
+`a5296954961681b64d45690444dadc0ea5605ccf964bc9115779b141bc0e3159` *(**19/11/2026:** sha đổi thành
+`c67a9ecd719175a4c86d76795e645633311de4fd212b2c01de34c56f01c7a5a7` vì addendum ADR-0033 19/11 mở thêm hai họ `recall@1`/`recall@3` vào `FAMILIES`; số và nhãn của hai ma trận
+đã công bố **không** đổi)*. Đây là addendum về **cách đọc**, không phải lần đo
 mới — nên nó không mở lại đăng ký trước, và cũng không được dùng để đổi nhãn của bất kỳ cặp nào đã công bố.
