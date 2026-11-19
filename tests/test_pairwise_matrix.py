@@ -62,6 +62,10 @@ def _write(path, scores, *, k=(5, 10), gold_tuples=3, unique=2, scored=None):
         if 5 in k:
             row["recall@5"] = round(min(1.0, value + 0.05 * index), 4)
             row["recall@5@0.5"] = row["recall@5"]
+        # Hai họ của addendum ADR-0033 19/11/2026: `R@1`/`R@3` phải có mặt ở mọi
+        # lượt chạy mới, nên fixture sinh chúng giảm dần theo `k` cho hợp lý.
+        row["recall@3"] = round(value * 0.8, 4)
+        row["recall@1"] = round(value * 0.6, 4)
         rows[qid] = row
     payload = {
         "k": list(k),
@@ -93,7 +97,7 @@ def _pairs_of(printed: str) -> int:
 
 
 def test_equal_token_du_66_cap_va_n10_du_55_cap(tmp_path, capsys):
-    """Số học đăng ký trước (ADR-0033 B5): C(12,2) = 66 cặp, C(11,2) = 55 cặp."""
+    """Số học đăng ký trước (ADR-0033 B5 + addendum 19/11): C(12,2) = 66, C(11,2) = 55 cặp, 7 họ/ngân sách."""
     module = _module()
     assert (
         module.main(
@@ -109,8 +113,8 @@ def test_equal_token_du_66_cap_va_n10_du_55_cap(tmp_path, capsys):
     )
     printed = capsys.readouterr().out
     assert "family_size=66" in printed
-    assert printed.count("family_size=66") == 5
-    assert _pairs_of(printed) == 66 * 5
+    assert printed.count("family_size=66") == 7
+    assert _pairs_of(printed) == 66 * 7
     assert "subset: true" not in printed
 
     module.main(
@@ -124,8 +128,8 @@ def test_equal_token_du_66_cap_va_n10_du_55_cap(tmp_path, capsys):
     )
     printed = capsys.readouterr().out
     assert "family_size=55" in printed
-    assert printed.count("family_size=55") == 5
-    assert _pairs_of(printed) == 55 * 5
+    assert printed.count("family_size=55") == 7
+    assert _pairs_of(printed) == 55 * 7
     # A8 không thuộc họ `N = 10` chunk (ADR-0033 B2) ⇒ đưa vào là lỗi, không lặng lẽ
     # thành họ 66 cặp.
     with pytest.raises(SystemExit) as excinfo:
