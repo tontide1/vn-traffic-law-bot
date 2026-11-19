@@ -45,6 +45,12 @@ deploy công khai) và bước chấm tay nhóm (g) 6 câu: chủ dự án đã 
 
 ## Comments
 
+### 19/11/2026 — duyệt lại bảng **12 nhóm**
+
+Chủ dự án **tontide1** duyệt ngày **19/11/2026** (ký `.scratch/APPROVAL-2026-11-16.md` §4, vé `p10-10b`): nhóm 01–11 =
+`đã đo`, nhóm 12 = `có instrumentation, chưa chạy`. `Faithfulness` giữ `đã đo` **kèm cảnh báo κ vô nghĩa** (nâng 17/11/2026
+sau `07b`). Bảng 8 nhóm ở dưới chỉ còn giá trị hồ sơ.
+
 ### 07/11/2026 — Bảng 8 nhóm (đã thay tại chỗ 16/11/2026, xem bảng dưới)
 
 **Không có số kết quả nào trong ba bảng dưới đây** — mỗi ô chỉ trỏ nguồn, số ở đúng một chủ (tệp nguồn). Số xuất hiện

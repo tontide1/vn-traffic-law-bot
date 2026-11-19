@@ -24,10 +24,10 @@ Q4 = 0,7** (`src/traffic_law_chatbot/answer/jev.py:105-109`). Gold R@10 0,8000 �
 
 ---
 
-## Khối 11 — P9/P10: đóng sổ 16/11 (17–18/11: K11-1…K11-6 xong; còn K11-3 hoãn sau freeze, K11-7 chờ chữ ký)
+## Khối 11 — P9/P10: đóng sổ 16/11, **chốt 19/11** (K11-1…K11-7 xong; chỉ còn K11-3 hoãn sau freeze)
 
 Bối cảnh: PR **#8 (P9 `/admin`)** và **#9 (P10 lưới chunking)** đã merge; nhánh super-admin merge ở `7623c75` (= `origin/main`).
-**P9 9/9 vé `done`**; P10 **12/15 `done`**, còn `08b`/`09b`/`10b` (`ready-for-human`). `K11-1` đã ghi sổ `p10-07b`.
+**P9 9/9 vé `done`**; P10 **14/15 `done`**, còn `08b` (chưa có bảng quyết định RQ4). `K11-1` đã ghi sổ `p10-07b`.
 Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
 
 **Đã xong 16/11 (giữ để tra):**
@@ -65,7 +65,11 @@ Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
       "super_admin cuối cùng" **cùng transaction** với lệnh ghi (`FOR UPDATE` giữ tới commit); UI ẩn nút ghi với `admin`.
       Merged **`7623c75`** sau 2 vòng reviewer độc lập (F1–F7 đóng; mutation: bỏ guard ⇒ test đỏ, bỏ `role` ⇒ 4 test đỏ).
       *Known gap đã ghi trong vé*: race hai super_admin xoá/khoá nhau đồng thời **không có test tái hiện** (cần 2 connection).
-- [ ] **K11-7** Chủ dự án **ký** khối "Chữ ký" bản duyệt (mục 2–5 hiện vẫn là đề xuất). **Đây là việc mở duy nhất của khối 11.**
+- [x] **K11-7** Chủ dự án **ký** khối "Chữ ký" `.scratch/APPROVAL-2026-11-16.md` — **19/11/2026** (tontide1). Agent làm tiếp §7:
+      điền **16 ô** `phán quyết` + **§4b** ba đoạn kết luận RQ1/RQ2/RQ3 trong `docs/research/bang-quyet-dinh-rq.md` (đổi trạng thái
+      NHÁP → **ĐÃ CHỐT 19/11/2026**; mọi cặp mang nhãn `so sánh hậu định` + p thô theo A11.1); đóng vé `p10/09b` và `p10/10b`
+      (nhãn 12 nhóm khớp registry, `Faithfulness` = `đã đo` kèm cảnh báo κ); ghi nhận duyệt vào `p6-09`. **`p10/08b` còn mở**:
+      bảng quyết định RQ4 **6 cột** (12 cấu hình × độ trễ × tiền) chưa tồn tại — §3 bản duyệt chỉ chốt 4 câu định hướng.
 
 ---
 
@@ -168,6 +172,12 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
 
 ## Việc nhỏ đang treo
 
+- [ ] **RQ1 §2.1 phương án (b)** (chủ dự án chọn 19/11): đo lại dev `rj` (không `S3a`) + `rj`+`S3b` rồi mới quyết bỏ `S3a`.
+      **Đính chính chi phí:** bản duyệt ghi "$0, retrieval-only" là **sai** — `rj` gọi Jev nên một lượt dev 255 câu tốn
+      **$0,0954** (`artifacts/p6-jev-default/rjs3a-dev.json` khoá `jev.cost_usd`) ⇒ hai lượt **≈ $0,19**; **chờ chủ dự án duyệt chi phí**.
+      Biến thể `rj` có sẵn (`retrieval/retriever.py:1428`), `rj`+`S3b` **chưa có** trong `VARIANTS` ⇒ phải thêm biến thể đo (không đổi sản phẩm).
+- [ ] **`p10/08b`**: viết bảng quyết định RQ4 6 cột cho 12 cấu hình (chất lượng + p Holm từ ma trận 08a · độ trễ p50/p95 từ
+      `artifacts/p6-rq4/a*-n10.json` · tiền) — đầu vào của chương `K4-3`; 4 câu định hướng đã chốt trong bản duyệt §3.
 - [ ] **Rotate mật khẩu admin** (`make seed-admin`): mật khẩu cũ từng nằm plaintext trong `HANDOFF.md`/bản duyệt và
       **vẫn còn trong git history**; tuỳ chọn dọn bằng `git filter-repo` — việc của chủ dự án.
 - [ ] **Xoá nhánh đã merge trên remote**: `git push origin --delete p9/integration p10/integration`; nhánh local
