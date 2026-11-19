@@ -15,7 +15,9 @@ import { abortTurn, applyEvent, historyPayload, httpErrorReason, newTurn } from 
 import type { Conversation, Turn } from "./lib/types";
 
 const THEME_KEY = "tlc.theme";
+const SIDEBAR_KEY = "tlc.sidebar";
 const initialTheme = () => { try { return localStorage.getItem(THEME_KEY) === "dark"; } catch { return false; } };
+const initialSidebar = () => { try { return localStorage.getItem(SIDEBAR_KEY) !== "0"; } catch { return true; } };
 
 // Lượt còn "pending" trong localStorage = trang bị đóng giữa chừng: coi như mất kết nối.
 const restore = () => loadHistory().map((c) => ({ ...c, turns: c.turns.map((t) => abortTurn(t, "mat_ket_noi")) }));
@@ -28,6 +30,7 @@ export function App() {
   const [guide, setGuide] = useState(false);
   const [menu, setMenu] = useState(false);
   const [dark, setDark] = useState(initialTheme);
+  const [sidebarOpen, setSidebarOpen] = useState(initialSidebar);
   const [account, setAccount] = useState<Account | null>(null);
   const [accountModal, setAccountModal] = useState(false);
   const [view, setView] = useState<"chat" | "documents">("chat");
@@ -38,6 +41,7 @@ export function App() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch {}
   }, [dark]);
+  useEffect(() => { try { localStorage.setItem(SIDEBAR_KEY, sidebarOpen ? "1" : "0"); } catch {} }, [sidebarOpen]);
   // Tài khoản: lịch sử ở PG, không ghi đè lịch sử khách trong localStorage (spec: không đồng bộ).
   useEffect(() => { if (!busy && !account) saveHistory(convs); }, [convs, busy, account]);
 
@@ -107,11 +111,11 @@ export function App() {
     }
   };
   const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
-    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
+    onClose={() => setMenu(false)} onCollapse={() => setSidebarOpen(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex">
-      <div className="hidden lg:block h-full">{sidebar}</div>
+      <div className={sidebarOpen ? "hidden lg:block h-full" : "hidden"}>{sidebar}</div>
       {menu && (
         <div className="fixed inset-0 z-30 lg:hidden flex">
           {sidebar}
@@ -120,7 +124,7 @@ export function App() {
       )}
       <main className="flex-1 h-full flex flex-col bg-dot-grid min-w-0">
         <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={() => setDark((d) => !d)} onMenu={() => setMenu(true)}
-          onDocuments={() => { setView("documents"); setPanel(null); setMenu(false); }} />
+          onDocuments={() => { setView("documents"); setPanel(null); setMenu(false); }} sidebarOpen={sidebarOpen} onSidebar={() => setSidebarOpen(true)} />
         {view === "documents" ? (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <DocumentsView onBack={() => setView("chat")} />

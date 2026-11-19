@@ -11,20 +11,29 @@ interface Props {
   onNew: () => void;
   onOpen: (id: string) => void;
   onClose: () => void;
+  /** Ẩn sidebar trên desktop; drawer mobile dùng `onClose`. */
+  onCollapse?: () => void;
   /** Guest: mở đăng nhập; tài khoản: mở Cài đặt. */
   onAccount: () => void;
 }
 
-export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAccount }: Props) {
+export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onCollapse, onAccount }: Props) {
   return (
     <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-surface border-r border-line flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
         <div className="flex items-center justify-between py-1">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-ink flex items-center justify-center"><Logo size={20} /></div>
-            <span className="sidebar-brand">Trợ lý luật giao thông</span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-ink flex items-center justify-center"><Logo size={28} compact /></div>
+            <span className="sidebar-brand sidebar-brand-lg">Trợ lý luật giao thông</span>
           </div>
-          <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
+          <div className="flex items-center gap-1">
+            {onCollapse && (
+              <button type="button" onClick={onCollapse} className="hidden lg:inline-flex text-ink-faint p-1.5 rounded-md" title="Ẩn thanh bên" aria-label="Ẩn thanh bên">
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            )}
+            <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
+          </div>
         </div>
         <div className="new-chat-row">
           <button type="button" onClick={onNew} className="new-chat-btn"><Plus className="w-4 h-4 stroke-[2.5]" /><span>Cuộc trò chuyện mới</span></button>
