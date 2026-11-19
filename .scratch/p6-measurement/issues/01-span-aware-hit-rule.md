@@ -46,8 +46,8 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
 
 **Chạy trên:** code + test viết được ở cả hai máy; **bất biến A0 cần Arch** (dense thật + Qdrant).
 
-**Status:** ready-for-agent — code + test xong trên nhánh `p6-01-span-aware` (xem Comments); còn **bất biến A0 + dev**
-(chờ lưới P6-06 nhả GPU)
+**Status:** done (19/11/2026) — 5/5 ô nghiệm thu `[x]`, bất biến A0 + dev đã chạy lại và tái lập từng chữ số (Comments),
+code ở `main` (`1bd0910`), nhánh `p6-01-span-aware` đã xoá cả local và remote.
 
 ## Comments
 
@@ -103,3 +103,8 @@ MRR, nDCG như đường cũ (mỗi mục một tuple `phủ = 1,0`). Lệch th�
   `dense` **hạ cấp im lặng** (`degraded: True`, `dense candidates 0`) và `b2` cho ra đúng số của `b0` (0,3941/0,4765) —
   dễ tưởng là đường đo mới sai. `--all-extras` rồi chạy lại thì khớp. Khi so số đường đo, luôn kiểm `degraded` và
   `dense candidates > 0` trước khi kết luận.
+
+### 19/11/2026 — đóng vé
+
+Rà lại trước khi đóng: `1bd0910` có trên `main`; `git branch --list p6-01-span-aware` và nhánh remote đều rỗng; bất biến A0
+đã ghi trong Comments kèm `config_hash`. Không còn việc nào trong vé.

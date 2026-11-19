@@ -204,8 +204,8 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
 - [x] **`p5/01`** (chặn cổng P5): 5 bước trong vé — đo 10 lượt/model, chốt `LLM_MODEL` + `LLM_FALLBACK_MODELS` (≥1 provider
       khác), `curl ifconfig.me` từ 2 máy ⇒ `GUEST_HOURLY_LIMIT` (150 lượt ⇒ **200**) và `DAILY_BUDGET_USD` (150 × $/lượt × 2–3),
       kiểm fallback bằng slug sai, diễn tập 150 lượt. **< $0,3**. Bẫy: mặc định `GUEST_HOURLY_LIMIT=20` ⇒ 429 từ lượt 21.
-- [ ] **Đóng `p6/01`** (5 phút): 5/5 ô `[x]`, nhánh `p6-01-span-aware` đã xoá, code ở `main` (`1bd0910`) ⇒ chỉ sửa
-      `Status:` ở `01-…md:49` + bỏ câu “Còn lại của ticket 01” ở `PLAN.md:54`.
+- [x] **Đóng `p6/01`** — 19/11/2026: `Status: done` + dòng Comments đóng vé; `PLAN.md:54` bỏ câu "Còn lại của ticket 01"
+      (đã kiểm: `1bd0910` có trên `main`, không còn nhánh `p6-01-span-aware` local lẫn remote).
 - [x] **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, `--max-usd` (~$0,1); chặn 1 hàng của bảng 8 nhóm.
 - [ ] **Nợ tài liệu (7 chỗ)** — danh sách + bằng chứng ở `git show 7babfc6:HANDOFF.md` §4.2 (ADR-0020/0026, PLAN
       `:10,19,38,54`, ticket 15). Sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.

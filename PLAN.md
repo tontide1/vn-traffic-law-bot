@@ -51,7 +51,7 @@ Ngân sách: mọi biến thể so ở cùng N chunk bằng chứng (ADR-0018); 
   `hits_of(min_coverage=…)` (`eval.py:188,193`) xét độ phủ của cửa sổ trên từng mục hạng; `scripts/eval_retrieval.py:166,325`
   dựng span map từ artifact, A0/A1 giữ `(provision_id, 1.0)`. `branch_hit` (`eval.py:177`) vẫn là luật một provision.
   **Không** bung một cửa sổ thành nhiều mục hạng (thổi Recall theo kích thước cửa sổ) và không đụng
-  `Retriever.search()` của sản phẩm. Còn lại của ticket 01: bất biến A0 + chạy dev.
+  `Retriever.search()` của sản phẩm. Ticket 01 **đóng 19/11/2026**: bất biến A0 + dev đã chạy lại, tái lập từng chữ số.
 - **Index + eval một arm**: `python -m traffic_law_chatbot.retrieval.embed_index --artifacts <dir> --collection <arm> index --recreate` (cờ `--artifacts`/`--collection` **toàn cục**, phải đứng trước subcommand `index`), rồi `scripts/eval_retrieval.py --artifacts <dir> --collection <arm>` (cùng `--variant b2`). Mọi arm dùng **chung** một mã corpus (`2026-10-08@bfc575b04422`, ADR-0029 addendum 01/11/2026) nên `Retriever.build()` không cần `TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH=1`; thấy lệch mã là dấu hiệu artifact bị dựng lại từ nguồn ⇒ dừng, không bỏ qua bằng cờ. RQ4 **không** đụng PG.
 - **RQ2 lưới pool**: `--pool` đã có (`scripts/eval_retrieval.py:610`, ticket 06 done 04/11); `VariantConfig.pool` mặc định
   20 (`retriever.py:176`), `--rerank-candidates` mặc định 20 (P0 đã đo 12/20/50). Hàng **RJ đã có trong code**:
