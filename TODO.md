@@ -185,16 +185,17 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
 - [x] **`p10/08b`** — **19/11/2026**: bảng quyết định RQ4 sáu cột ở `docs/research/rq4-ma-tran.md` §6b (hai bảng: `N = 10`
       11 cấu hình + equal-token 12 cấu hình; độ trễ tính lại từ `latency_ms`, tiền $0, mẫu số 255/334/237); 4 câu định hướng
       của bản duyệt §3 nằm ở `### Kết luận`.
-- [ ] **Rotate mật khẩu admin** (`make seed-admin`): mật khẩu cũ từng nằm plaintext trong `HANDOFF.md`/bản duyệt và
-      **vẫn còn trong git history**; tuỳ chọn dọn bằng `git filter-repo` — việc của chủ dự án.
-- [ ] **Xoá nhánh đã merge trên remote**: `git push origin --delete p9/integration p10/integration`; nhánh local
-      `p8/05-container-deploy` (chưa merge, upstream đã `gone`) — chờ chủ dự án xác nhận P8 xong.
+- [x] **Rotate mật khẩu admin** — **19/11: chủ dự án quyết KHÔNG rotate** và không dọn `git filter-repo`. Ghi lại rủi ro
+      đã biết: mật khẩu cũ từng nằm plaintext trong `HANDOFF.md`/bản duyệt và **vẫn còn trong git history**.
+- [x] **Xoá nhánh đã merge** — **19/11**: xoá remote `p9/integration`, `p10/integration`, `p4-adr0022` (kiểm
+      `merge-base --is-ancestor` trước) + local `feat/super-admin-roles`. Còn `task/ui-qa` (worktree của peer) và
+      `p8/05-container-deploy` (chưa merge, upstream `gone`) — chờ chủ dự án xác nhận P8 xong.
 - [x] **`npm ci` trước khi sửa frontend** — **18/11: `frontend/node_modules` đã có sẵn** (`npx vitest run` chạy thẳng);
       chỉ `npm ci` khi vắng.
-- [ ] **Rebuild image + dựng `web`/`web-admin`**: image `traffic-law-api:p9` build **16/11 02:07** ⇒ **chưa có** code
-      super-admin; stack hiện chỉ chạy `api`/`postgres`/`qdrant`. DB dev đã ở `006` (do `pytest -m pg` ghi vào DB thật —
-      bẫy đã ghi ở `HANDOFF.md` §4), **đừng suy ra "đã deploy" từ việc DB có migration**.
-- [ ] **Xoá nhánh local đã merge**: `feat/super-admin-roles` (`f41b308`, đã merge vào `7623c75`).
+- [x] **Rebuild image + dựng `web`/`web-admin`** — **19/11 00:24–00:27**: build `traffic-law-{api,web,admin}:dev`, stack 5
+      service healthy; image mới có `require_super_admin` (7 chỗ) + migration `006`. Giữ nguyên bẫy: **đừng suy ra
+      "đã deploy"** từ việc DB có migration.
+- [x] **Xoá nhánh local đã merge**: `feat/super-admin-roles` (`f41b308`) — xoá 19/11/2026.
 - [x] **`p4/17` chốt chuẩn đạt ô cuối** — **13/11: chuẩn đạt = “gold trong top-10 + câu trả lời trích đúng”**; đo lại
       trên biến thể ship `rjs3a` (tầng `S1/*` của gold 95: R@10 1,0000, MRR 0,5250, 4/12 câu hạng 1 — y hét `b2s1s3a`
       vì `rerank` chạy trước `s1`). Điều kiện “hạng 1” thành vé
@@ -219,7 +220,7 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
       7. `p4/15` "addendum ADR-0020 không cần nữa" → trỏ đúng addendum 08/11/2026 đã có.
 - [ ] **Prebuilt vs dev set** — câu “Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?” đang là **câu dev**
       (`devset-v1-bo-sung.jsonl`, gold `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`); ADR-0009 không cho vừa đo vừa làm câu dựng sẵn.
-- [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.
+- [x] **Xoá `reference/`** — **19/11: chủ dự án quyết GIỮ** (không xoá trước khi public repo).
 - [ ] (nhỏ) Quyết định có thêm câu “nón bảo hiểm” vào dev set hay không (`b2s3b` đo lại 07/11: no-op).
 - [x] **Soát Status của 11 vé mở** — **10/11**: đóng 3 vé lệch thực tế; còn **7 vé mở** = 5 `ready-for-agent` + 2 `ready-for-human`.
 - [x] **Lỗi phạm vi analyzer** — đổi câu hỏi định nghĩa sang **corpus 50 văn bản** (ADR-0031, ticket 20): chặn thật
