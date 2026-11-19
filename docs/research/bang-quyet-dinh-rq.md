@@ -1,7 +1,8 @@
 # Nháp ba bảng quyết định RQ1/RQ2/RQ3 + cặp hậu định `b2rj` vs `b2r1`
 
-**Trạng thái: NHÁP.** Mọi ô ở cột `phán quyết` để `(chờ duyệt)`; việc điền phán quyết là ticket
-`.scratch/p10-evaluation/issues/09b-rq1-3-verdicts.md` (HITL). Tệp này chỉ **trỏ** tới bảng số đã công bố, trừ một phép tính
+**Trạng thái: ĐÃ CHỐT 19/11/2026** — chủ dự án ký `.scratch/APPROVAL-2026-11-16.md` (khối "Chữ ký") nên cột
+`phán quyết` đã điền theo ba giá trị đăng ký ở ADR-0032 mục 2. Mọi cặp RQ1–RQ3 **không** thuộc họ Holm nào đã đăng ký ⇒ mang
+nhãn `so sánh hậu định` + p **thô** (A11.1), không phải phán quyết đăng ký trước. Tệp này chỉ **trỏ** tới bảng số đã công bố, trừ một phép tính
 mới ở §1 (cặp hậu định `b2rj` vs `b2r1`) và vài ô độ trễ tính lại từ artifact (ghi rõ từng ô).
 
 Khung và luật đọc số: `docs/adr/0032-evaluation-framing-rq-as-sections.md` (6 cột cố định, ba giá trị phán quyết, Δ trong
@@ -90,14 +91,14 @@ bảng. Nguồn bảng chủ: `.scratch/p3-retrieval-seam/issues/18-ablation-and
 
 | lựa chọn | đổi cái gì | chất lượng (Δ + CI95 + p) | độ trễ p50/p95 (cả lượt) | tiền ($/1.000 câu) | phán quyết |
 |---|---|---|---|---|---|
-| `b0` BM25 thuần | bỏ dense; đơn vị xếp hạng = BM25 | R@5 **−0,1456** [−0,2246; −0,0702] p=0,000 · MRR −0,1556 (p=0,000; bảng chủ không in CI) | 41,0 / 95,3 ms | 0 | (chờ duyệt) |
-| `b1` dense thuần | bỏ BM25 + RRF, chỉ vector | R@5 +0,0298 [−0,0386; +0,0965] p=0,370 · MRR −0,0024 p=0,902 | 101,4 / 220,4 ms | 0 | (chờ duyệt) |
-| `b2` hybrid = **mốc** | BM25 + dense + RRF(k=60), N=10 (ADR-0018) | mốc | 126,9 / 250,1 ms | 0 | (chờ duyệt) |
-| `b2s1` S1 tra địa chỉ | ép `hoi_luat` + ghim provision khi câu có địa chỉ pháp lý | R@5 **+0,1158** [+0,0526; +0,1895] p=0,000 · MRR +0,1225 p=0,000 | 133,4 / 313,4 ms | 0 | (chờ duyệt) |
-| `b2s1s2` S2 mở rộng tham chiếu | thêm S2 (m=2, e=3) sau S1 | R@5 +0,0298 [−0,0632; +0,1298] p=0,512 · MRR **−0,1548** p=0,000 | 153,4 / 370,2 ms | 0 | (chờ duyệt) |
-| `b2s3a` S3a ghi chú hiệu lực | chèn cờ hết hiệu lực / sửa đổi vào Bằng chứng | R@5 −0,0544 [−0,1211; +0,0088] p=0,096 · MRR **−0,2207** p=0,000 | 135,4 / 261,3 ms | 0 | (chờ duyệt) |
-| `b2s3b` S3b chuẩn hoá truy vấn | bảng từ điển 11 dòng đã duyệt (thêm "nón bảo hiểm → mũ bảo hiểm") | R@5 +0,0211 [+0,0000; +0,0474] p=0,124 · MRR **+0,0562** [+0,0209; +0,0933] p=0,000 | 135,3 / 263,5 ms | 0 | (chờ duyệt) |
-| `b2s1s3a` = cấu hình đang ship | `b2` + S1 + S3a (ADR-0020) | R@5 +0,0509 [−0,0421; +0,1456] p=0,296 · MRR **−0,1565** p=0,004 | 150,5 / 342,0 ms | 0 | (chờ duyệt) |
+| `b0` BM25 thuần | bỏ dense; đơn vị xếp hạng = BM25 | R@5 **−0,1456** [−0,2246; −0,0702] p=0,000 · MRR −0,1556 (p=0,000; bảng chủ không in CI) | 41,0 / 95,3 ms | 0 | **không chọn** — *so sánh hậu định* |
+| `b1` dense thuần | bỏ BM25 + RRF, chỉ vector | R@5 +0,0298 [−0,0386; +0,0965] p=0,370 · MRR −0,0024 p=0,902 | 101,4 / 220,4 ms | 0 | **hoà — quyết định bởi trục khác** — *hậu định*: giữ `b2` (BM25 giữ số hiệu/ngày) dù dev nói kém |
+| `b2` hybrid = **mốc** | BM25 + dense + RRF(k=60), N=10 (ADR-0018) | mốc | 126,9 / 250,1 ms | 0 | **chọn** — mốc |
+| `b2s1` S1 tra địa chỉ | ép `hoi_luat` + ghim provision khi câu có địa chỉ pháp lý | R@5 **+0,1158** [+0,0526; +0,1895] p=0,000 · MRR +0,1225 p=0,000 | 133,4 / 313,4 ms | 0 | **chọn** — *so sánh hậu định* |
+| `b2s1s2` S2 mở rộng tham chiếu | thêm S2 (m=2, e=3) sau S1 | R@5 +0,0298 [−0,0632; +0,1298] p=0,512 · MRR **−0,1548** p=0,000 | 153,4 / 370,2 ms | 0 | **không chọn** — *so sánh hậu định* (MRR kém, p=0,000) |
+| `b2s3a` S3a ghi chú hiệu lực | chèn cờ hết hiệu lực / sửa đổi vào Bằng chứng | R@5 −0,0544 [−0,1211; +0,0088] p=0,096 · MRR **−0,2207** p=0,000 | 135,4 / 261,3 ms | 0 | **không chọn** — *so sánh hậu định* (MRR kém, p=0,000) |
+| `b2s3b` S3b chuẩn hoá truy vấn | bảng từ điển 11 dòng đã duyệt (thêm "nón bảo hiểm → mũ bảo hiểm") | R@5 +0,0211 [+0,0000; +0,0474] p=0,124 · MRR **+0,0562** [+0,0209; +0,0933] p=0,000 | 135,3 / 263,5 ms | 0 | **chọn** — *so sánh hậu định* (MRR hơn, p=0,000) |
+| `b2s1s3a` = cấu hình đang ship | `b2` + S1 + S3a (ADR-0020) | R@5 +0,0509 [−0,0421; +0,1456] p=0,296 · MRR **−0,1565** p=0,004 | 150,5 / 342,0 ms | 0 | **hoà — quyết định bởi trục khác** — *hậu định*: S3a giữ vì **đúng đắn**; đổi mặc định chờ đo lại `rj` / `rj`+S3b (§2.1 phương án (b), duyệt 19/11) |
 
 Ghi chú bảng RQ1:
 
@@ -120,12 +121,12 @@ Bộ câu: **dev 255**, cùng Bản corpus; mốc Δ của bảng là **`b2rj` r
 
 | lựa chọn | đổi cái gì | chất lượng (Δ + CI95 + p) | độ trễ p50/p95 cả lượt · bước xếp lại | tiền ($/1.000 câu) | phán quyết |
 |---|---|---|---|---|---|
-| `b2` không xếp lại | hybrid + RRF, lấy thẳng top-10 | `b2rj − b2`: R@10 **+0,0686** [+0,0314; +0,1078] p=0,002 · MRR +0,1420 [+0,0934; +0,1937] p=0,000 · R@5 +0,1275 [+0,0824; +0,1725] p=0,000 · nDCG@10 +0,1184 [+0,0783; +0,1612] p=0,000 | 125,1 / 247,7 ms · không có bước | 0 | (chờ duyệt) |
-| `b2r1` R1 (AITeamVN gốc) | reranker cục bộ chấm 20 ứng viên/câu (GPU) | `b2rj − b2r1`: R@10 +0,0098 [−0,0118; +0,0333] **p=0,420 (nhiễu)** · R@5 +0,0373 p=0,022 · MRR +0,0582 [+0,0212; +0,0979] p=0,000 · nDCG@10 +0,0452 p=0,000 — **hậu định** (§1) | 11 000,6 / 21 324,2 ms · **không đo được** (tệp không có khoá `jev`; cả lượt là cận trên vì rerank ≈99 % p50) | 0 | (chờ duyệt) |
-| `b2r2` R2 (`checkpoint-4500`) | reranker cục bộ, trọng số khác | `b2rj − b2r2`: R@10 **+0,0471** [+0,0176; +0,0765] p=0,002 · R@5 +0,0882 [+0,0471; +0,1275] p=0,000 · MRR +0,1041 [+0,0638; +0,1503] p=0,000 · nDCG@10 +0,0890 [+0,0582; +0,1229] p=0,000 — **hậu định** | 10 984,0 / 21 318,7 ms · **không đo được** (cùng lý do) | 0 | (chờ duyệt) |
-| `b2rj` rc10 (Jev, 10 ứng viên) | Jev chấm 10 ứng viên/câu, 1 request batch | `rc10 − rc20`: R@10 **−0,0588** [−0,0941; −0,0235] p=0,002 · R@5 −0,0529 p=0,002 · MRR −0,0380 p=0,018 · nDCG@10 −0,0405 p=0,006 | 841,4 / 1 659,7 ms · **696,6 / 1 402,2 ms** | **0,19** | (chờ duyệt) |
-| `b2rj` rc20 (Jev) = **mốc** | Jev chấm 20 ứng viên/câu, 1 request batch | mốc | 904,3 / 1 794,9 ms · **758,6 / 1 542,1 ms** | **0,37** | (chờ duyệt) |
-| `b2rj` rc35 (Jev, rerank hết ứng viên) | Jev chấm 35 ứng viên/câu | `rc35 − rc20`: R@10 +0,0020 [−0,0137; +0,0176] p=0,908 · R@5 −0,0137 p=0,254 · MRR +0,0053 p=0,478 · nDCG@10 +0,0036 p=0,612 — **trong nhiễu** | 1 000,7 / 2 035,9 ms · **848,8 / 1 732,6 ms** | **0,61** | (chờ duyệt) |
+| `b2` không xếp lại | hybrid + RRF, lấy thẳng top-10 | `b2rj − b2`: R@10 **+0,0686** [+0,0314; +0,1078] p=0,002 · MRR +0,1420 [+0,0934; +0,1937] p=0,000 · R@5 +0,1275 [+0,0824; +0,1725] p=0,000 · nDCG@10 +0,1184 [+0,0783; +0,1612] p=0,000 | 125,1 / 247,7 ms · không có bước | 0 | **không chọn** — *so sánh hậu định* |
+| `b2r1` R1 (AITeamVN gốc) | reranker cục bộ chấm 20 ứng viên/câu (GPU) | `b2rj − b2r1`: R@10 +0,0098 [−0,0118; +0,0333] **p=0,420 (nhiễu)** · R@5 +0,0373 p=0,022 · MRR +0,0582 [+0,0212; +0,0979] p=0,000 · nDCG@10 +0,0452 p=0,000 — **hậu định** (§1) | 11 000,6 / 21 324,2 ms · **không đo được** (tệp không có khoá `jev`; cả lượt là cận trên vì rerank ≈99 % p50) | 0 | **hoà — quyết định bởi trục khác** — *hậu định*: R@10 p=0,420 ⇒ độ trễ 12× → tiền → không cần GPU |
+| `b2r2` R2 (`checkpoint-4500`) | reranker cục bộ, trọng số khác | `b2rj − b2r2`: R@10 **+0,0471** [+0,0176; +0,0765] p=0,002 · R@5 +0,0882 [+0,0471; +0,1275] p=0,000 · MRR +0,1041 [+0,0638; +0,1503] p=0,000 · nDCG@10 +0,0890 [+0,0582; +0,1229] p=0,000 — **hậu định** | 10 984,0 / 21 318,7 ms · **không đo được** (cùng lý do) | 0 | **không chọn** — *so sánh hậu định* (R@10 p=0,002, và chậm + cần GPU) |
+| `b2rj` rc10 (Jev, 10 ứng viên) | Jev chấm 10 ứng viên/câu, 1 request batch | `rc10 − rc20`: R@10 **−0,0588** [−0,0941; −0,0235] p=0,002 · R@5 −0,0529 p=0,002 · MRR −0,0380 p=0,018 · nDCG@10 −0,0405 p=0,006 | 841,4 / 1 659,7 ms · **696,6 / 1 402,2 ms** | **0,19** | **không chọn** (rc10 kém rc20, p=0,002) |
+| `b2rj` rc20 (Jev) = **mốc** | Jev chấm 20 ứng viên/câu, 1 request batch | mốc | 904,3 / 1 794,9 ms · **758,6 / 1 542,1 ms** | **0,37** | **chọn** — mốc |
+| `b2rj` rc35 (Jev, rerank hết ứng viên) | Jev chấm 35 ứng viên/câu | `rc35 − rc20`: R@10 +0,0020 [−0,0137; +0,0176] p=0,908 · R@5 −0,0137 p=0,254 · MRR +0,0053 p=0,478 · nDCG@10 +0,0036 p=0,612 — **trong nhiễu** | 1 000,7 / 2 035,9 ms · **848,8 / 1 732,6 ms** | **0,61** | **hoà — quyết định bởi trục khác** — *hậu định*: trong nhiễu; tiền 0,61 so 0,37 $/1.000 câu |
 
 Ghi chú bảng RQ2:
 
@@ -153,8 +154,8 @@ Bộ câu: **gold-100** (100/100 câu; metric chất lượng tính trên 28 câ
 
 | lựa chọn | đổi cái gì | chất lượng (Δ + CI95 + p) | độ trễ p50/p95 (cả lượt) | tiền ($/1.000 câu) | phán quyết |
 |---|---|---|---|---|---|
-| `G1` bật Kiểm tra trích dẫn | cổng đầu ra tất định: mọi con số phải có nguyên văn trong chunk được trích, câu trả lời phải có ≥ 1 `[n]` hợp lệ; trượt thì sinh lại 1 lần rồi Từ chối (ADR-0021, ADR-0025 lớp 3) | tỷ lệ số đúng macro (28 câu) 0,637 → 0,663 = **+2,6 điểm** [−0,7; +7,2] **p=0,169 (nhiễu)** · đúng hết số 0,429 → 0,536 = +10,7 [0,0; +25,0] **p=0,085 (nhiễu)** · con số ngoài chunk được trích 4/159 → **0/156** (tất định) · trích dẫn sai mức câu hỏi 5 % [2,2; 11,2]: G0 3,7 % so G1 6,5 %, Δ nhiễu | 11,3 / 27,2 s → **11,7 / 27,1 s** (sinh lại 2/100 câu, lớp 3→Từ chối 0) | 0,86 → **0,48** (giá **ấm**, không dự toán) | (chờ duyệt) |
-| `Citation Accuracy` mức **câu trả lời** | đo độ đúng trích dẫn trên toàn văn câu trả lời | **không đo được** — row gold 31/10 không lưu text câu trả lời (ADR-0032 mục 5); `cite P/R` mức **câu hỏi** là cái đã đo | không đo được (cùng lý do) | không đo được | (chờ duyệt) |
+| `G1` bật Kiểm tra trích dẫn | cổng đầu ra tất định: mọi con số phải có nguyên văn trong chunk được trích, câu trả lời phải có ≥ 1 `[n]` hợp lệ; trượt thì sinh lại 1 lần rồi Từ chối (ADR-0021, ADR-0025 lớp 3) | tỷ lệ số đúng macro (28 câu) 0,637 → 0,663 = **+2,6 điểm** [−0,7; +7,2] **p=0,169 (nhiễu)** · đúng hết số 0,429 → 0,536 = +10,7 [0,0; +25,0] **p=0,085 (nhiễu)** · con số ngoài chunk được trích 4/159 → **0/156** (tất định) · trích dẫn sai mức câu hỏi 5 % [2,2; 11,2]: G0 3,7 % so G1 6,5 %, Δ nhiễu | 11,3 / 27,2 s → **11,7 / 27,1 s** (sinh lại 2/100 câu, lớp 3→Từ chối 0) | 0,86 → **0,48** (giá **ấm**, không dự toán) | **chọn** — quyết định bởi trục **tất định + tiền**, không bởi chất lượng trong nhiễu |
+| `Citation Accuracy` mức **câu trả lời** | đo độ đúng trích dẫn trên toàn văn câu trả lời | **không đo được** — row gold 31/10 không lưu text câu trả lời (ADR-0032 mục 5); `cite P/R` mức **câu hỏi** là cái đã đo | không đo được (cùng lý do) | không đo được | **không đo được** — giữ nhãn + lý do (ADR-0032 mục 3), không suy từ ô khác |
 
 Ghi chú bảng RQ3:
 
@@ -165,6 +166,26 @@ Ghi chú bảng RQ3:
 - Power ở N = 100 rất thấp (13 % cho metric chính) ⇒ muốn có kết luận về độ đúng con số phải mở gold lên ~300 câu
   (`RESULTS.md` §9.5: power 66 % / 98,5 %). Đây là **hạn chế của phép đo**, không phải lỗi của G1.
 - `$/1.000 câu` = `$/câu × 1 000` từ §9.3 (ô `$/câu`); giá G1 là giá **ấm**, phải đọc kèm nhãn đó.
+
+## 4b. Kết luận ba phần RQ (chốt 19/11/2026)
+
+**RQ1 — bộ truy hồi.** `b0` (BM25 thuần) kém `b2` ở R@5 (−0,1456, p=0,000) ⇒ loại. `b1` (dense thuần) **không tách được** ở
+n = 95 (R@5 p=0,370) nên quyết định dựa trên trục khác: giữ `b2` vì BM25 giữ được số hiệu/ngày mà dense làm mất. `S1` hơn
+(+0,1158, p=0,000) ⇒ bật; `S2` kém ở MRR (−0,1548, p=0,000) ⇒ không bật; `S3b` hơn ở MRR (+0,0562, p=0,000) ⇒ **chọn nhưng
+chưa bật trong `rjs3a`**, và đó là một phần của lượt đo lại ở §2.1 phương án (b). `S3a` kém MRR so `b2` (−0,1565, p=0,004)
+nhưng **vẫn giữ trong cấu hình ship** vì lý do đúng đắn (cờ hết hiệu lực/sửa đổi) — đây là quyết định bởi trục khác, không
+phải bởi chất lượng xếp hạng. Mọi cặp trên là **so sánh hậu định** (p thô), chỉ đọc theo A11.1.
+
+**RQ2 — bước xếp lại.** Chọn **Jev `rc20`**. Không tuyên bố Jev hơn R1 về chất lượng: cặp `b2rj` vs `b2r1` có ΔR@10 +0,0098
+với **p=0,420** (nhiễu); quyết định đứng trên độ trễ (p50 904,3 so 11 000,6 ms = 12,2×), tiền (Jev thua: 0,37 so 0 $/1.000 câu)
+và rủi ro vận hành (không cần GPU + checkpoint, thêm lớp tín hiệu injection thứ tư). `rc10` kém `rc20` (R@10 −0,0588, p=0,002)
+nên **không hạ**; `rc35` trong nhiễu (p=0,908) mà tiền 0,61 so 0,37 ⇒ **không tăng**. `b2r2` kém Jev ở R@10 (+0,0471, p=0,002,
+hậu định) và vẫn ~11 s/câu ⇒ không chọn.
+
+**RQ3 — kiểm tra trích dẫn.** Bật `G1`. Hai ô chất lượng đều **trong nhiễu** (số đúng macro +2,6 điểm, p=0,169; "đúng hết số"
+p=0,085) nên không dùng để kết luận; quyết định đứng trên **trục tất định** (con số ngoài chunk được trích 4/159 → **0/156**)
+và **tiền** (0,86 → 0,48 $/1.000 câu, giá ấm). `Citation Accuracy` ở mức **câu trả lời** giữ nhãn `không đo được` (row gold
+31/10 không lưu text câu trả lời); power ở N = 100 chỉ 13 % cho metric chính ⇒ hạn chế của phép đo, không phải lỗi của `G1`.
 
 ## 5. Chuỗi trả lời mẫu "vì sao em dùng Jev mà không dùng reranker"
 

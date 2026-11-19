@@ -3,12 +3,12 @@
 Tệp **sinh tự động** — đừng sửa tay. Chạy lại:
 
 ```bash
-uv run python scripts/export_metrics.py --date 2026-11-16
+uv run python scripts/export_metrics.py --date 2026-11-17
 ```
 
 | | |
 |---|---|
-| Ngày sinh | 2026-11-16 |
+| Ngày sinh | 2026-11-17 |
 | Khung | ADR-0032 §4 — 12 nhóm, giữ nguyên tên và thứ tự |
 | Vai trò | chỉ **trỏ**: mỗi số có đúng một chủ ở tệp nguồn (ADR-0032 §6) |
 | Nhãn | `đã đo` · `có instrumentation, chưa chạy` · `không đo được` |
@@ -43,7 +43,7 @@ Nhãn của nhóm suy từ các ô: có ít nhất một ô `đã đo` ⇒ nhóm
 
 ## Bảng hiển thị (khuôn 4 cột P6-09)
 
-Bảng 12 nhóm × ba nhãn, sinh từ registry ngày 2026-11-16 (khuôn bảng của ticket P6-09).
+Bảng 12 nhóm × ba nhãn, sinh từ registry ngày 2026-11-17 (khuôn bảng của ticket P6-09).
 
 | nhóm | nhãn | con trỏ nguồn số | ghi chú |
 |---|---|---|---|
@@ -53,14 +53,14 @@ Bảng 12 nhóm × ba nhãn, sinh từ registry ngày 2026-11-16 (khuôn bảng 
 | 04 Retrieval Quality | `đã đo` | .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:106 · src/traffic_law_chatbot/retrieval/eval.py:425 · .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:117 · .scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:163 | ô chưa đo: Precision@K |
 | 05 Reranking Quality | `đã đo` | .scratch/p6-measurement/issues/07-rq2-rj-row.md:309 · .scratch/p6-measurement/issues/07-rq2-rj-row.md:217 | alias: Precision@K |
 | 06 Context Quality | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:4 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 | ô chưa đo: Context Precision, Redundancy; alias: Context Recall |
-| 07 Generation Quality | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 · .scratch/p10-evaluation/issues/07b-human-crosscheck.md:8 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 | ô chưa đo: Faithfulness, Relevance, Completeness |
+| 07 Generation Quality | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 · .scratch/p10-evaluation/issues/07b-human-crosscheck.md:20 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 | ô chưa đo: Relevance, Completeness |
 | 08 Citation & Legal Accuracy | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 · docs/research/chuong-rq3.md:14 · docs/adr/0032-evaluation-framing-rq-as-sections.md:51 · .scratch/p4-answer-product/issues/14-jev-decision-gate.md:235 | ô chưa đo: Citation Accuracy, Legal Validity |
 | 09 Safety & Security | `đã đo` | .scratch/p4-answer-product/issues/13-redteam-fixture-and-layer-block-rates.md:153 · .scratch/p4-answer-product/issues/14-jev-decision-gate.md:235 · .scratch/p4-answer-product/issues/13-redteam-fixture-and-layer-block-rates.md:103 | — |
 | 10 Performance | `đã đo` | .scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md:33 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 · .scratch/p5-deploy/issues/01-public-llm-source-and-demo-limits.md:53 · .scratch/p6-measurement/issues/08-ttft-not-measurable.md:1 | ô chưa đo: TTFT |
 | 11 Cost & Resources | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:65 · src/traffic_law_chatbot/db/migrations/002_app.sql:44 · .scratch/p0-bootstrap/issues/08-vram-embedding-reranker.md:22 | ô chưa đo: RAM, CPU/GPU utilization |
 | 12 Operational Quality | `có instrumentation, chưa chạy` | .scratch/p8-mvp-ship/issues/07-measurement-debts-and-demo-rehearsal.md:1 · .scratch/p6-measurement/issues/02-window-artifacts-a2-a3-a3b.md:83 · .github/workflows/ci.yml:19 · .scratch/p6-measurement/issues/07-rq2-rj-row.md:324 · pyproject.toml:1 · .scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md:52 | ô chưa đo: Reliability, Maintainability, License; `robustness` và `ops` của bảng 8 nhóm cũ cùng về nhóm này (ADR-0032 A6); nhãn nhóm giữ `có instrumentation, chưa chạy` đã duyệt 07/11/2026 vì số vận hành thật (lượt/ngày, uptime) vẫn chưa có |
 
-Dòng mở rộng (2026-11-16): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-measurement/issues/09-eight-group-status-table.md`) mở thành 12 nhóm theo ADR-0032; `robustness` và `ops` cùng về nhóm 12.
+Dòng mở rộng (2026-11-17): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-measurement/issues/09-eight-group-status-table.md`) mở thành 12 nhóm theo ADR-0032; `robustness` và `ops` cùng về nhóm 12.
 
 ## Chi tiết 12 nhóm — một ô ↔ một con trỏ
 
@@ -121,7 +121,7 @@ Dòng mở rộng (2026-11-16): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-
 | metric | nhãn | con trỏ nguồn | ghi chú |
 |---|---|---|---|
 | Correctness | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 | tỷ lệ số đúng mức câu hỏi; một lượt gold duy nhất (ADR-0009) |
-| Faithfulness | `không đo được` | .scratch/p10-evaluation/issues/07b-human-crosscheck.md:8 | lý do: pipeline đã chạy trên mẫu dev (danh sách qid, rubric ba mức, judge khác model sinh) nhưng **chưa** có phần trăm đồng thuận của người chấm chéo (ticket P10-07b) ⇒ theo ADR-0032 A9 chỉ được trình bày là một model chấm một model, chưa được gọi `đã đo` |
+| Faithfulness | `đã đo` | .scratch/p10-evaluation/issues/07b-human-crosscheck.md:20 | judge `glm-5.3-flash` cho 92/92 trên 100 câu; chấm chéo người 20 câu (ticket P10-07b) đồng thuận **18/20** ⇒ đọc là **cận trên**, và **κ vô nghĩa** (judge chỉ dùng một nhãn ⇒ κ = 0, không đo được đồng thuận thật); đã thấy 1 ca `trai_bang_chung` thật (`compound:16`) |
 | Relevance | `không đo được` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 | lý do: bảng metric chất lượng của lượt gold không có ô relevance (chỉ có độ đúng con số, trích dẫn, từ chối/bỏ cuộc) và P10 không đăng ký phép đo riêng cho ô này |
 | Completeness | `không đo được` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 | lý do: chưa có phép đo mệnh đề pháp lý bị thiếu; bảng metric của lượt gold không có ô nào đo phần thiếu và P10 không đăng ký phép đo |
 | Abstention | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:209 | từ chối / bỏ cuộc / lớp 3 → Từ chối, đếm riêng khỏi nhóm câu trả lời |

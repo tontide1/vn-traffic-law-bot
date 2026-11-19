@@ -82,3 +82,20 @@ Sau khi vé 05 (một origin) merge, chủ dự án duyệt chi phí < $0,3 (14/
 - **Diễn tập 150 lượt** (30 câu dev × 5, 5 luồng, Jev bật, local): 150/150 HTTP 200, 145 answer + 5 refusal lớp 1, không 429/budget; **$0,098988**; latency p50 7.505 ms / p95 17.754 ms. Fallback thật (ép 429 model chính) trả `status=answer` với `model.generator=z-ai/glm-5.3-flash`, $0,000258.
 - **Lớp 4 Jev** trên 40 câu red-team: **24/40 (60%) bị chặn**, 3 lớp 1, 13 qua; nhóm (g) 0/6 bị chặn; $0,013807. Tổng đo B2+B3+lớp 4 ≈ **$0,113** (< $0,3).
 - **Chưa đo**: một lượt >120 s qua Cloudflare edge (125 s) — heartbeat vé 09 đã có, cần diễn tập tunnel; ghi ở vé 07/08.
+
+## Addendum 16/11/2026: phiên quản trị tách rời khỏi phiên chat
+
+P9 tách trang quản trị thành ứng dụng riêng ở `/admin/`. Addendum này chốt phần **phiên** (`api/auth.py`, `api/admin_session.py`).
+
+1. **Cookie riêng `tlc_admin`** — `path=/api/admin` nên trình duyệt chỉ gửi tới API quản trị (request chat không mang nó, và ngược
+   lại); `Max-Age=28800` khớp `exp` JWT 8 giờ; `Secure` theo `COOKIE_SECURE`, `HttpOnly`, `SameSite=Lax` như cookie chat. Phiên
+   quản trị 8 giờ là bảo đảm riêng, không kế thừa hạn 7 ngày của chat.
+2. **`require_admin` chỉ đọc cookie quản trị** — bỏ hẳn nhánh nhận `tlc_session` (không giai đoạn chuyển tiếp). Chấp nhận cookie
+   chat là vô hiệu hoá chính bảo đảm 8 giờ: một tài khoản admin đăng nhập chat từ tuần trước vẫn mở được `/api/admin` cả tuần.
+3. **Claim `typ` bắt buộc** — hai phiên dùng chung `JWT_SECRET`, nên chỉ có `sub`/`exp` thì đổi tên cookie chat thành `tlc_admin` là
+   mở được đường quản trị (đã dựng lại: 200 trước bản vá, 401 sau). `_account_of_cookie` từ chối token sai loại y như token hỏng;
+   chiều ngược lại cũng đóng: token quản trị trong cookie chat chỉ là guest.
+4. **Hệ quả khi deploy**: mọi token phát hành **trước** bản này không có `typ` ⇒ bị từ chối; người dùng và admin đăng nhập lại một
+   lần (`deploy/README.md` §"5 lệnh chạy tay"). Không cần xoá cookie tay, cũng không đổi `JWT_SECRET`.
+5. **Bucket `admin_login` riêng** — 10 lượt/phút/IP, tách khỏi bucket `login` của chat: dùng chung bucket thì dò mật khẩu ở
+   `/api/admin/session` cũng mở khoá luôn đăng nhập của người hỏi luật. Vượt ngưỡng trả 429 như bucket chat.

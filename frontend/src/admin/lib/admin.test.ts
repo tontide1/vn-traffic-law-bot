@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "./sse";
+import { ApiError, call } from "./api";
 import { deleteAccount, setAdmin, setLocked } from "./admin";
 
 type Call = { url: string; init: RequestInit };
@@ -15,7 +15,7 @@ const stub = (status = 200, body: unknown = {}) => {
 afterEach(() => vi.unstubAllGlobals());
 
 // Backend chặn 403 mọi lệnh ghi của /api/admin thiếu header này (vé p8/04).
-describe("lib/admin gửi header CSRF", () => {
+describe("client quản trị gửi header CSRF", () => {
   it("khoá / cấp quyền / xoá đều kèm X-Requested-With, xoá mang purge_questions", async () => {
     const calls = stub();
     await setLocked(7, true);
@@ -36,6 +36,19 @@ describe("lib/admin gửi header CSRF", () => {
 
   it("403 của backend ra ApiError kèm detail để UI hiện lý do", async () => {
     stub(403, { detail: "Thiếu header X-Requested-With: XMLHttpRequest" });
+    await expect(setLocked(7, true)).rejects.toMatchObject({
+      status: 403,
+      detail: "Thiếu header X-Requested-With: XMLHttpRequest",
+    });
     await expect(setLocked(7, true)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  // 200 mà body rỗng: không có payload thì không được trả `null` dưới kiểu `T`.
+  it("200 body rỗng ⇒ ApiError; 204 không body vẫn hợp lệ", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response("", { status: 200 })));
+    await expect(call("GET", "/api/admin/session")).rejects.toMatchObject({ status: 200, detail: "" });
+
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 204 })));
+    await expect(call("DELETE", "/api/admin/session")).resolves.toBeNull();
   });
 });

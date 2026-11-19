@@ -484,6 +484,63 @@ uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p10-strategy/A1
 - **Đối chiếu với số đã công bố**: trung bình `recall@10` của A0 0,4667 · A2 0,4608 · A4 0,4608 · A5 0,4431 · A6 0,4431 trùng bảng B12 của ADR-0033; cặp A0 − A1 ra đúng Δ −0,0549 [−0,0922, −0,0216] như bảng chạy thật ở ticket `01` (cùng seed ⇒ cùng số).
 - **A10 là kết quả âm so mốc A0** và cách đọc phải đúng: trung bình `recall@10` của A10 0,4275 so A0 0,4667, nhưng **cặp A0 − A10 nằm trong nhiễu** (Δ +0,0392, CI thô [+0,0059, +0,0725], p thô 0,022 ⇒ p Holm **0,572**) nên chỉ được ghi `không tách được ở n = 255` — đây là ví dụ rõ nhất của việc hiệu chỉnh bội 55 phép so. Ở `mrr` thì A0 **hơn** A10 có ý nghĩa (Δ +0,0648, p Holm 0,000). Báo cáo nguyên, không diễn giải lại (ADR-0019).
 
+## 6b. Bảng quyết định RQ4 — chốt 19/11/2026 (vé `p10/08b`)
+
+Sáu cột theo ADR-0032 mục 2; cột `phán quyết` chỉ dùng ba giá trị đã đăng ký. **Chất lượng** = trung bình `recall` của họ chính
+(`recall@10` ở `N = 10`, `recall@k_arm` ở equal-token), **Δ = arm − A0** và **p sau Holm** của cặp với mốc `A0` (§2, §3 — họ 11
+cấu hình ở `N = 10`, 12 ở equal-token). **Độ trễ** = p50/p95 của `latency_ms` **từng câu** trong lượt đo, cùng hàm `pct` ở §0
+(gồm nạp model ở câu đầu ⇒ p95 là **cận trên**). **Tiền** = **$0** ở mọi arm: truy hồi offline, nhúng cục bộ, không gọi API lúc
+chạy; A9 có chi phí **một lần** khi dựng artifact (LLM viết context), không phải chi phí truy vấn. Mẫu số chung: **255 câu /
+334 gold tuple / 237 provision gold duy nhất** (§0).
+
+### `N = 10` chunk — ngân sách của sản phẩm (ADR-0029)
+
+| lựa chọn | đổi cái gì | chất lượng (mean · Δ so A0 · p Holm) | độ trễ p50/p95 | tiền | phán quyết |
+|---|---|---|---|---|---|
+| **A0** structure-based = **mốc** | cắt: cây provision `(512, 768, 1024)` | 0,4667 · mốc | 131 / 265 ms | $0 | **chọn** — mặc định đang ship |
+| **A1** như A0, trần mở | cắt: `(1024, 768, 1024)` | 0,5216 · **+0,0549** · p=0,000 | 110 / 221 ms | $0 | **chọn** — hơn mốc |
+| **A2** sliding window | cắt: 512, chồng 50, **không header** | 0,4608 · −0,0059 · p=1,000 | 99 / 201 ms | $0 | **không chọn** — hoà về chất lượng nhưng bị cổng cứng ADR-0029 loại: mất **57,75 %** lời dẫn Khoản |
+| **A3** sliding + header | cắt + nội dung: như A2, header **ngoài** trần | **0,6216** · **+0,1549** · p=0,000 | 99 / 192 ms | $0 | **chọn** — hơn mốc mạnh nhất; ứng viên mặc định P11 |
+| **A3b** như A3, header trong trần | cắt + nội dung: header tính trong 512 | 0,6059 · **+0,1392** · p=0,000 | 103 / 207 ms | $0 | **chọn** — hơn mốc; không tách được với A3 (p=1,000) |
+| **A4** fixed-size | cắt: 512, chồng **0**, không header | 0,4608 · −0,0059 · p=1,000 | 100 / 196 ms | $0 | **không chọn** — hoà; mất 58,11 % lời dẫn Khoản, `money_kept` 568/607 |
+| **A5** recursive char | cắt: đệ quy `\n\n` → `' '`, gom 512 | 0,4431 · −0,0235 · p=1,000 | 103 / 207 ms | $0 | **không chọn** — hoà; `money_kept` 547/607, mất 51,78 % lời dẫn Khoản |
+| **A6** sentence-based | cắt theo câu (regex + guard) | 0,4431 · −0,0235 · p=1,000 | 102 / 200 ms | $0 | **không chọn** — hoà; `money_kept` **351/607** (0,5783) |
+| **A7** semantic | cắt + embedding câu: cắt tại `1−cos ≥ Q90` | 0,4647 · −0,0020 · p=1,000 | 108 / 205 ms | $0 | **không chọn** — hoà; `money_kept` 368/607 + chi phí nhúng từng câu |
+| **A9** contextual | **nội dung**: LLM viết 1–2 câu ngữ cảnh/đoạn | 0,5275 · +0,0608 · **p=0,074** | 127 / 253 ms | $0 (một lần khi dựng) | **hoà — quyết định bởi trục khác**: **không tách được ở n = 255** |
+| **A10** late chunking | **cách tạo vector**: nhúng cả Điều, vector chunk = mean-pool | 0,4275 · −0,0392 · **p=0,572** | 124 / 245 ms | $0 | **hoà — quyết định bởi trục khác**: kết quả âm, Δ trộn hai hiệu ứng (mean-pool + text không header) |
+
+**A8 không có hàng ở bảng này**: đơn vị xếp hạng là **parent** nên `k` đếm parent, không so được với 11 cấu hình ở ngân sách
+10 **chunk** (ADR-0033 B2). Số của A8 nằm ở bảng dưới.
+
+### equal-token ~2.000 — 12 cấu hình (`recall@k_arm`)
+
+| lựa chọn | đổi cái gì | chất lượng (mean · Δ so A0 · p Holm) | độ trễ p50/p95 | tiền | phán quyết |
+|---|---|---|---|---|---|
+| **A0** = **mốc** | cắt | 0,4980 · mốc | 125 / 244 ms | $0 | **chọn** — mốc |
+| **A1** | cắt | 0,4745 · −0,0235 · p=1,000 | 108 / 211 ms | $0 | **hoà — quyết định bởi trục khác** |
+| **A2** | cắt, không header | 0,3510 · **−0,1471** · p=0,000 | 99 / 199 ms | $0 | **không chọn** — kém mốc |
+| **A3** | cắt + header | 0,4941 · −0,0039 · p=1,000 | 99 / 194 ms | $0 | **hoà — quyết định bởi trục khác**: ưu thế ở `N = 10` **không** còn ở equal-token |
+| **A3b** | cắt + header trong trần | 0,4549 · −0,0431 · p=1,000 | 104 / 202 ms | $0 | **hoà — quyết định bởi trục khác** |
+| **A4** | fixed 512, chồng 0 | 0,3686 · **−0,1294** · p=0,000 | 98 / 193 ms | $0 | **không chọn** — kém mốc |
+| **A5** | recursive char | 0,3490 · **−0,1490** · p=0,000 | 99 / 192 ms | $0 | **không chọn** — kém mốc |
+| **A6** | sentence | 0,3706 · **−0,1275** · p=0,000 | 104 / 200 ms | $0 | **không chọn** — kém mốc |
+| **A7** | semantic | 0,3922 · **−0,1059** · p=0,000 | 103 / 205 ms | $0 | **không chọn** — kém mốc |
+| **A8** parent-child | **đơn vị xếp hạng**: con = lá, xếp hạng theo parent (k=25, depth 40) | 0,5647 · +0,0667 · **p=0,066** | 174 / 343 ms | $0 | **hoà — quyết định bởi trục khác**: không tách được với A0 **và** với A3 (p=0,216); hơn A1–A7, A9, A10 (p=0,000) nhưng khác đơn vị |
+| **A9** | contextual | 0,4647 · −0,0333 · p=1,000 | 129 / 252 ms | $0 (một lần) | **hoà — quyết định bởi trục khác** |
+| **A10** | late chunking | 0,4588 · −0,0392 · p=0,312 | 123 / 243 ms | $0 | **hoà — quyết định bởi trục khác** |
+
+### Kết luận (đã duyệt 19/11/2026)
+
+1. **Không đổi mặc định chunking trong P10.** `A3`/`A3b` hơn `A0` ở `N = 10` (p Holm 0,000) nhưng ADR-0029 đăng ký trước cổng
+   đổi mặc định cần thêm gold-100 + kiểm phủ trích dẫn ⇒ mở ở P11, không làm trước freeze.
+2. **Ưu thế của `A3` là ngân sách token, không phải xếp hạng**: ở equal-token Δ = −0,0039 (p Holm 1,000).
+3. **Header Điều/Khoản là thứ cứu trích dẫn**: `A3` cắt giữa provision **99,43 %** nhưng `money_kept` 607/607 và mất lời dẫn
+   Khoản **0,00 %**; `A2` (cùng cách cắt, không header) mất **57,75 %**.
+4. **`A9` không tách được ở n = 255** (p Holm 0,074, Δ +0,0608) — không gọi là "tốt hơn", dù trung bình đứng thứ ba.
+5. **`A10` là kết quả âm có giá trị** (Δ −0,0392, p Holm 0,572): đã kiểm late chunking thật (20/20 token-level); Δ trộn hai hiệu
+   ứng nên chỉ trình bày như một kết quả âm, không tuyên bố "kém".
+6. **`A8` tách riêng**: khác đơn vị (parent), và ở equal-token không tách được với cả `A0` (p=0,066) và `A3` (p=0,216).
+
 ## 7. Chưa làm / còn nợ
 
 - ~~Họ `recall@5` ở equal-token~~ — **đã đo** ở p10-fix F2 (§4.3).
