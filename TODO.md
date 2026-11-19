@@ -27,7 +27,7 @@ Q4 = 0,7** (`src/traffic_law_chatbot/answer/jev.py:105-109`). Gold R@10 0,8000 �
 ## Khối 11 — P9/P10: đóng sổ 16/11, **chốt 19/11** (K11-1…K11-7 xong; chỉ còn K11-3 hoãn sau freeze)
 
 Bối cảnh: PR **#8 (P9 `/admin`)** và **#9 (P10 lưới chunking)** đã merge; nhánh super-admin merge ở `7623c75` (= `origin/main`).
-**P9 9/9 vé `done`**; P10 **14/15 `done`**, còn `08b` (chưa có bảng quyết định RQ4). `K11-1` đã ghi sổ `p10-07b`.
+**P9 9/9 vé `done`**; P10 **15/15 `done`** (19/11: `08b` có bảng quyết định RQ4 ở `docs/research/rq4-ma-tran.md` §6b). `K11-1` đã ghi sổ `p10-07b`.
 Chi tiết + bẫy phiên: `HANDOFF.md` §0–§4.
 
 **Đã xong 16/11 (giữ để tra):**
@@ -176,8 +176,9 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
       **Đính chính chi phí:** bản duyệt ghi "$0, retrieval-only" là **sai** — `rj` gọi Jev nên một lượt dev 255 câu tốn
       **$0,0954** (`artifacts/p6-jev-default/rjs3a-dev.json` khoá `jev.cost_usd`) ⇒ hai lượt **≈ $0,19**; **chờ chủ dự án duyệt chi phí**.
       Biến thể `rj` có sẵn (`retrieval/retriever.py:1428`), `rj`+`S3b` **chưa có** trong `VARIANTS` ⇒ phải thêm biến thể đo (không đổi sản phẩm).
-- [ ] **`p10/08b`**: viết bảng quyết định RQ4 6 cột cho 12 cấu hình (chất lượng + p Holm từ ma trận 08a · độ trễ p50/p95 từ
-      `artifacts/p6-rq4/a*-n10.json` · tiền) — đầu vào của chương `K4-3`; 4 câu định hướng đã chốt trong bản duyệt §3.
+- [x] **`p10/08b`** — **19/11/2026**: bảng quyết định RQ4 sáu cột ở `docs/research/rq4-ma-tran.md` §6b (hai bảng: `N = 10`
+      11 cấu hình + equal-token 12 cấu hình; độ trễ tính lại từ `latency_ms`, tiền $0, mẫu số 255/334/237); 4 câu định hướng
+      của bản duyệt §3 nằm ở `### Kết luận`.
 - [ ] **Rotate mật khẩu admin** (`make seed-admin`): mật khẩu cũ từng nằm plaintext trong `HANDOFF.md`/bản duyệt và
       **vẫn còn trong git history**; tuỳ chọn dọn bằng `git filter-repo` — việc của chủ dự án.
 - [ ] **Xoá nhánh đã merge trên remote**: `git push origin --delete p9/integration p10/integration`; nhánh local
