@@ -207,8 +207,16 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
 - [x] **Đóng `p6/01`** — 19/11/2026: `Status: done` + dòng Comments đóng vé; `PLAN.md:54` bỏ câu "Còn lại của ticket 01"
       (đã kiểm: `1bd0910` có trên `main`, không còn nhánh `p6-01-span-aware` local lẫn remote).
 - [x] **`p4/13` lớp 4 (Jev)** — `scripts/redteam_real.py` với `JEV_ENABLED=1`, `--max-usd` (~$0,1); chặn 1 hàng của bảng 8 nhóm.
-- [ ] **Nợ tài liệu (7 chỗ)** — danh sách + bằng chứng ở `git show 7babfc6:HANDOFF.md` §4.2 (ADR-0020/0026, PLAN
-      `:10,19,38,54`, ticket 15). Sửa sau khi chủ dự án duyệt vì đụng ADR/PLAN đã đăng ký.
+- [x] **Nợ tài liệu (7 chỗ)** — **19/11/2026**: sửa 5 chỗ còn sai, 2 chỗ đã đúng từ trước. Nguồn danh sách: `git show
+      d6f431f:HANDOFF.md` §4.2 (con trỏ cũ `7babfc6` không có mục này — đã sửa luôn).
+      1. `adr/0020:12` số dev của S1 `.6378/.2677` → **`.6373/.3725`** (đọc từ `artifacts/p3-ablation/norerank-b2{,s1}.json`).
+      2. `adr/0026:33` "mặc định vẫn `b2s1s3a` không rerank" → ghi rõ **đã bị thay** 08/11/2026 (ADR-0030 = `rjs3a`).
+      3. `PLAN.md` §RQ2 ×2 + hàng P6: lưới hybrid pool 20/50/100 → **trục thật `--rerank-candidates` 10/20/35**, kèm lý do
+         (`p6-measurement/07-rq2-rj-row.md:60-65`).
+      4. `PLAN.md` hàng P6: "10 ticket" đã đúng; bổ sung **01 đóng hẳn 19/11/2026**.
+      5. `PLAN.md:54` "còn lại ticket 01" → đã sửa cùng lúc đóng `p6/01`.
+      6. `TODO.md` bảng RQ4: **đã đúng** (dev → `04-…md:262-266`, gold → `05-…md:85-125`).
+      7. `p4/15` "addendum ADR-0020 không cần nữa" → trỏ đúng addendum 08/11/2026 đã có.
 - [ ] **Prebuilt vs dev set** — câu “Xe máy vượt đèn đỏ bị phạt bao nhiêu tiền?” đang là **câu dev**
       (`devset-v1-bo-sung.jsonl`, gold `168/2024/NĐ-CP:Điều7.Khoản7.Điểmc`); ADR-0009 không cho vừa đo vừa làm câu dựng sẵn.
 - [ ] **Xoá `reference/`** (257 MB, 397 tệp đang được git track) trước khi public repo — chủ dự án.

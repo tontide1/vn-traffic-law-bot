@@ -43,7 +43,8 @@ là chặn; chặn thật là đóng băng câu hỏi Noul + ngân sách.
 
 **Status:** done (biến thể RJ đã vào code: `retrieval/rerank.py` khoá `rj:<mode>:<noul_sha>`, `b2rj`/`rj` trong
 `VARIANTS`; hàng RQ2 đo ở `p6-measurement/07-rq2-rj-row.md` — 4 lượt hợp lệ, hạ cấp 0–0,78 %, p95 **bước** 1 402–1 733 ms,
-$0,37/1.000 câu ở pool 20; quyết định bật Jev mặc định ở ADR-0030 nên addendum ADR-0020 không cần nữa. Hạn chế so với
+$0,37/1.000 câu ở pool 20; quyết định bật Jev mặc định ở ADR-0030, và ADR-0020 **đã có** addendum 08/11/2026 ghi đúng việc đó (bản đầu của câu này
+ nói "không cần addendum" là sai — sửa 19/11/2026). Hạn chế so với
 checklist gốc: **tên model không nằm trong `config_hash`** — ghim bằng `JEV_MODEL` và ghi `model` response vào trace)
 
 ## Comments
