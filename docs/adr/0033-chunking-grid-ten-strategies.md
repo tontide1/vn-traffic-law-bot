@@ -294,6 +294,11 @@ phiên audit 19/11 **trước** khi addendum này viết ra (phép kiểm tái l
 đã lưu, **0/255 câu lệch**). Vì vậy addendum đăng ký **họ hiệu chỉnh + luật đọc**, không phải một giả thuyết mới, và
 **không** được dùng để tuyên bố `hơn`/`kém` cho cặp nào chưa chạy p Holm dưới họ mới.
 
+**Đo xong 19/11/2026 — hai ghi chú rút ra từ số.** (a) `R@1`/`R@3` **trùng khít giữa hai ngân sách** ở mọi arm vì hai metric
+này chỉ đọc đầu danh sách của cùng một lần truy hồi ⇒ họ vẫn tách theo ngân sách cho nhất quán đăng ký, nhưng **không** được
+dùng để nói về ngân sách token. (b) `A3` **hơn `A0` ở `R@3`** (p Holm 0,000) mà **không tách được ở `R@1`** (p Holm 1,000) ⇒
+ưu thế của header nằm ở hạng 2–3 trở đi, không phải hit đầu tiên; chi tiết ở `docs/research/rq4-ma-tran.md` §6c.
+
 **Phạm vi áp dụng.** Họ Holm chỉ tồn tại cho **ma trận RQ4** (nơi cặp được đăng ký trước). RQ1–RQ3 vẫn là **so sánh hậu
 định** với p thô theo A11.4 của ADR-0032 — thêm họ **không hồi tố** được cho chúng.
 

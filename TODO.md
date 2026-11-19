@@ -165,11 +165,12 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
       `rjs3b` **0,5176 / 0,6412** · `b2rj` rc10 **0,3078 / 0,4059** · rc20 **0,3275 / 0,4529** · rc35 **0,3392 / 0,4510**.
       **Đính chính câu cũ** ("R@1 = 0,3176 vì dev 100 % 1 gold, R@1 ≡ tỷ lệ `mrr == 1`") — **sai cả ba vế**: 0,3176 là tỷ lệ
       `mrr == 1` (81/255), còn R@1 thật là 70/255 = 0,2745 vì **22 câu `mrr == 1` chỉ được R@1 = 0,5** (2 gold).
-- [~] **K12-2** `R@1` + `R@3` cho **12 cấu hình RQ4**: artifact không lưu chunk id ⇒ phải chạy lại offline ($0 API).
-      **Đang chạy 19/11/2026** (`~/.herdr-orch/…/task-k12/chay-k13.sh`, ghi tệp mới vào `artifacts/p10-k13/`, **không** ghi đè
-      số đã công bố; `--k 1,3,5,10` cho N=10 và `--k 1,3,<k_arm>` cho equal-token, A8 giữ `--depth 40 --rank-by parent`).
-      Sau khi xong: kiểm `R@5`/`R@10` của tệp mới **khớp** tệp cũ trước khi dùng số mới, rồi dựng lại ma trận pairwise với
-      4 họ mới (ADR-0033 addendum 19/11).
+- [x] **K12-2** `R@1` + `R@3` cho **12 cấu hình RQ4** — **19/11/2026, $0 API** (20 phút máy, 24 lượt): tệp mới
+      `artifacts/p10-k13/`, **không** ghi đè số cũ; phép kiểm tái lập **12/12 cấu hình × 2 ngân sách khớp tuyệt đối**
+      `recall@5`/`recall@10`/`recall@k_arm`. Ma trận mới: `artifacts/p10-k13/pairwise-{n10,eq}.json` (7 họ/ngân sách).
+      Kết quả + đọc số ở `docs/research/rq4-ma-tran.md` **§6c**: `A3` **hơn `A0` ở `R@3`** (+0,0882, p Holm 0,000) nhưng
+      **không tách được ở `R@1`** (p Holm 1,000); không cấu hình nào tách được khỏi `A0` ở `R@1`; `R@1`/`R@3` trùng giữa hai
+      ngân sách nên **không** dùng để nói về ngân sách token. Trần `R@1` = 0,8451.
 - [ ] **K12-3** `R@20`: **không phải thêm cột vào bảng N=10** — `--depth 20` đổi `budget` ⇒ `cap_structural` 5→10 và
       `part_quota` đổi (ảnh hưởng 40 câu compound) ⇒ cấu hình khác, `config_hash` khác; sản phẩm vẫn `BUDGET = 10`
       (`retriever.py:74`) nên `R@20` chỉ là **trần chẩn đoán**. Nếu làm: ADR addendum đăng ký ngân sách thứ ba **trước**
