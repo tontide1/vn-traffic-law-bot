@@ -699,6 +699,76 @@ chẩn đoán**: "nếu ngân sách là 20 chunk thì bức tranh ra sao".
 - Muốn **tuyên bố** ở ngân sách 20 thì phải mở đường đăng ký thật: thêm ngân sách thứ ba vào `REGISTERED` của
   `scripts/pairwise_matrix.py` + ADR addendum **trước** lượt đọc. Hiện chưa làm, nên mọi so sánh ở đây là mô tả.
 
+
+## 6e. `hit@k` — "có ít nhất 1 gold trong top-k" (K12-4, 19/11/2026)
+
+**Định nghĩa.** `hit@k` = **1,0 nếu có ≥ 1 gold provision trúng trong `k` mục hạng đầu**, ngược 0,0; trung bình trên 255 câu
+= **tỉ lệ câu có ít nhất một trích dẫn đúng** trong top-k. Cùng luật trúng của `recall@k` (`hits_of`, `min_coverage`, A8 đếm
+**parent**), khác đúng một chỗ: `recall@k` là **coverage toàn bộ** gold nên câu 2 gold chỉ trúng 1 gold có `recall@10 = 0,5`
+nhưng `hit@10 = 1,0`. **`recall@k` không đổi** — đây là metric thêm, không phải định nghĩa lại.
+
+**Đăng ký.** Họ Holm mới cho `hit@10` (N=10) và `hit@k_arm` (equal-token): ADR-0033 addendum 19/11/2026, 7 → **9 họ**/ngân
+sách, `sha256(scripts/pairwise_matrix.py)` = `97d707b3…` (ADR-0032 A11.5). Equal-token dùng `hit@k_arm` chứ **không**
+`hit@10` vì `k_arm` có arm = 5/6/7/12/25 nên `hit@10` không tồn tại trong tệp (`--k 1,3,<k_arm>`).
+
+**Ba bất biến đã kiểm trên 24/24 tệp (0 vi phạm):**
+
+1. `hit@{k} = 1,0` ⟺ `recall@{k} > 0` — hai metric chỉ được khác nhau ở câu nhiều gold.
+2. `hit@{k} ≥ recall@{k}` từng câu.
+3. `hit@1` = tỉ lệ câu có `mrr == 1,0` (kiểm trên A0, A3, `rjs3a`) — nên con số `0,3176` của `rjs3a` **không** phải "tỉ lệ
+   tìm đúng đầu tiên của `recall@1`" mà đúng là `hit@1`.
+
+### RQ4, ngân sách N=10 (255 câu, `b2`)
+
+| arm | `hit@1` | `hit@3` | `hit@5` | `hit@10` | `recall@10` |
+|---|---:|---:|---:|---:|---:|
+| A0 | 0,2314 | 0,3529 | 0,4235 | 0,5176 | 0,4667 |
+| A1 | 0,2471 | 0,3804 | 0,4627 | 0,5765 | 0,5216 |
+| A2 | 0,1922 | 0,3294 | 0,3882 | 0,5059 | 0,4608 |
+| **A3** | 0,2471 | **0,4471** | **0,5451** | **0,6824** | 0,6216 |
+| A3b | 0,2549 | 0,4118 | 0,5098 | 0,6667 | 0,6059 |
+| A4 | 0,1961 | 0,3294 | 0,3961 | 0,4980 | 0,4608 |
+| A5 | 0,2392 | 0,3490 | 0,3961 | 0,4784 | 0,4431 |
+| A6 | 0,1922 | 0,3294 | 0,4118 | 0,4902 | 0,4431 |
+| A7 | 0,2353 | 0,3451 | 0,3961 | 0,5020 | 0,4647 |
+| A8 | 0,2235 | 0,3255 | 0,3961 | 0,4863 | 0,4353 |
+| A9 | 0,2588 | 0,3882 | 0,4745 | 0,5961 | 0,5275 |
+| A10 | 0,1608 | 0,2902 | 0,3608 | 0,4745 | 0,4275 |
+
+**`hit@10` so mốc A0 (p Holm, họ 55 cặp):** `A3` **+0,1647 hơn A0** (p = 0,000) · `A3b` **+0,1490 hơn** (0,000) ·
+`A9` +0,0784 (p thô 0,004 → **Holm 0,124**, không tách được) · `A1` +0,0588 (0,004 → **0,124**) · `A10` −0,0431 (p thô
+0,024 → **0,552**) · còn lại (A2, A4, A5, A6, A7) p Holm = 1,000.
+
+### Equal-token (`hit@k_arm`, họ 66 cặp)
+
+`A0` = 0,5490. **Kém A0 ở p Holm 0,000:** A2 −0,1647 · A5 −0,1608 · A4 −0,1490 · A6 −0,1412 · A7 −0,1176. Không tách
+được: `A8` +0,0667 (Holm 0,174) · `A3` 0,0000 (1,000) · `A9`/`A1` −0,0235 (1,000) · `A10` −0,0392 (0,378) · `A3b` −0,0471
+(1,000). Họ `recall@5` **vắng** ở equal-token (6/12 arm có `k_arm` không chứa 5) ⇒ ma trận equal-token in **8/9 họ** kèm lý
+do — hành vi có sẵn, không phải họ mới bị bỏ.
+
+### RQ1, cấu hình đang ship (dev 255, Jev rerank, 1 lượt $0,286)
+
+| biến thể | `hit@1` | `hit@3` | `hit@5` | `hit@10` |
+|---|---:|---:|---:|---:|
+| `rj` (không S3a) | 0,6157 | 0,7451 | 0,7882 | 0,8118 |
+| `rjs3b` | 0,6196 | 0,7412 | 0,7961 | 0,8157 |
+| **`rjs3a` (đang ship)** | **0,3176** | **0,5686** | **0,7255** | **0,8157** |
+
+Đọc: `rjs3a` **bằng** `rjs3b` ở `hit@10` (0,8157) nhưng **kém 0,30** ở `hit@1` — S3a không làm mất trích dẫn khỏi top-10,
+nó **đẩy gold xuống hạng**, đúng như kết luận MRR ở §2.1 của `bang-quyet-dinh-rq.md`.
+
+### Hai phát hiện phải đọc kèm
+
+1. **Jev không tất định giữa hai lượt gọi y hệt** (F4). Owner tự chạy lại 2 lượt cùng env, cùng 3 câu `rj`: **2/3 câu
+   `top10` giống nhau**, 1 câu lệch từ **hạng 6**; hai lượt cùng `cost 0,00189672`, `retries 0`, `degraded 0`, cùng
+   `noul_sha d8e253de`. Vì vậy **AC4 của K12-4 không thể "khớp tuyệt đối bản cũ"**: lượt này cho `rj` `recall@5`
+   0,7039 (cũ 0,7020), `rjs3b` 0,7118 (cũ 0,7118), `rjs3a` 0,6471 (cũ 0,6314) dù `config_hash` y nguyên. Hệ quả: mọi số
+   có Jev (RQ1–RQ3) mang **nhiễu giữa lượt**; chênh lệch nhỏ hơn nhiễu này **không** được gọi là khác biệt, và không lượt
+   chạy lại nào được dùng làm "phép kiểm tái lập" cho số Jev. Nợ P11: ghim bằng nhiều lượt + CI, hoặc cache điểm Jev theo
+   `(qid, chunk_id)`.
+2. **`hit@k` không thay `recall@k` và không được trộn hai metric trong một câu kết luận.** `hit@k` là "có ≥ 1", nên nó
+   **luôn ≥ recall@k**; báo cáo nào có `hit@k < recall@k` là sai số học.
+
 ## 7. Chưa làm / còn nợ
 
 - ~~Họ `recall@5` ở equal-token~~ — **đã đo** ở p10-fix F2 (§4.3).

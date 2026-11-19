@@ -319,6 +319,29 @@ Ba ràng buộc cấu trúc phải đọc kèm (`--depth N` → `budget = N`, `s
 
 Số + luật đọc đầy đủ: `docs/research/rq4-ma-tran.md` §6d. Lượt này **không** sửa script nào ⇒ ghim sha bên dưới giữ nguyên.
 
+### Họ Holm `hit@k` (19/11/2026, K12-4) — metric thứ 8 và 9 của mỗi ngân sách
+
+`hit@k` = **1,0 nếu có ≥ 1 gold provision trúng trong `k` mục hạng đầu** (cùng luật trúng của `recall@k`: `hits_of`,
+`min_coverage`; A8 đếm parent; cùng `dedupe_provisions` + `ranked[:k]`). Khác `recall@k` ở chỗ `recall@k` là coverage
+**toàn bộ** gold ⇒ câu 2 gold chỉ trúng 1 gold có `recall@10 = 0,5` nhưng `hit@10 = 1,0`. **Định nghĩa `recall@k` không
+đổi**; `hit@k` là metric thêm.
+
+**Họ đăng ký (7 → 9 họ/ngân sách).** `n10` thêm `hit@10`, `hit@10@0.5`; `equal-token` thêm `hit@k_arm`, `hit@k_arm@0.5`.
+Equal-token **không** dùng `hit@10`: `k_arm` của các arm là 5/6/7/12/25 nên `hit@10` không tồn tại trong tệp và họ sẽ bị bỏ
+qua oan — `hit@k_arm` là bản tương ứng đúng của `recall@k_arm`. `family_size` giữ nguyên (55 ở `n10`, 66 ở equal-token) vì
+họ chia theo metric, không thêm cặp. Equal-token chỉ chạy được **8/9 họ**: `recall@5` vắng ở arm có `k_arm < 5` (hành vi có
+sẵn, in kèm lý do).
+
+**Ghim sha.** `sha256(scripts/pairwise_matrix.py)` = `97d707b35df0f7a617f60867b8ce8cde768d9c63ea38479c7fdd9fb4aafc4f2c`
+(thay `c67a9ecd…`) ⇒ cập nhật A11.5 của ADR-0032. Đổi tiếp script thì phải addendum trước.
+
+**Ba bất biến (đã kiểm 24/24 tệp, 0 vi phạm):** `hit@{k} = 1,0` ⟺ `recall@{k} > 0`; `hit@{k} ≥ recall@{k}`; `hit@1` = tỉ lệ
+câu có `mrr == 1,0`. Báo cáo nào có `hit@k < recall@k` là sai số học.
+
+**Cảnh báo áp dụng cho mọi họ Holm.** Các họ này chỉ tính trên tệp **RQ4 `b2`** (tất định). Số có Jev rerank **không tái
+lập giữa hai lượt gọi y hệt** (K12-4 F4: 2/3 câu `top10` giống, 1 câu lệch từ hạng 6, cùng `cost`/`noul_sha`) ⇒ không bao
+giờ gọi p Holm cho RQ1–RQ3, đúng A11.4 của ADR-0032.
+
 **Phạm vi áp dụng.** Họ Holm chỉ tồn tại cho **ma trận RQ4** (nơi cặp được đăng ký trước). RQ1–RQ3 vẫn là **so sánh hậu
 định** với p thô theo A11.4 của ADR-0032 — thêm họ **không hồi tố** được cho chúng.
 

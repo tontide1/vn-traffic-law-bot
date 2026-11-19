@@ -3,16 +3,16 @@
 Tệp **sinh tự động** — đừng sửa tay. Chạy lại:
 
 ```bash
-uv run python scripts/export_metrics.py --date 2026-11-17
+uv run python scripts/export_metrics.py --date 2026-11-19
 ```
 
 | | |
 |---|---|
-| Ngày sinh | 2026-11-17 |
+| Ngày sinh | 2026-11-19 |
 | Khung | ADR-0032 §4 — 12 nhóm, giữ nguyên tên và thứ tự |
 | Vai trò | chỉ **trỏ**: mỗi số có đúng một chủ ở tệp nguồn (ADR-0032 §6) |
 | Nhãn | `đã đo` · `có instrumentation, chưa chạy` · `không đo được` |
-| Nguồn | 23 tệp đã commit (danh sách ở §Nguồn đã quét) |
+| Nguồn | 24 tệp đã commit (danh sách ở §Nguồn đã quét) |
 | Số dòng | tính tại ngày sinh; sửa tệp nguồn thì chạy lại script |
 
 Nhãn của nhóm suy từ các ô: có ít nhất một ô `đã đo` ⇒ nhóm `đã đo`; không có ô `đã đo` mà có ô có instrumentation ⇒ `có instrumentation, chưa chạy`; còn lại ⇒ `không đo được`. Cột `ghi chú` của nhóm liệt kê ô chưa đo.
@@ -43,14 +43,14 @@ Nhãn của nhóm suy từ các ô: có ít nhất một ô `đã đo` ⇒ nhóm
 
 ## Bảng hiển thị (khuôn 4 cột P6-09)
 
-Bảng 12 nhóm × ba nhãn, sinh từ registry ngày 2026-11-17 (khuôn bảng của ticket P6-09).
+Bảng 12 nhóm × ba nhãn, sinh từ registry ngày 2026-11-19 (khuôn bảng của ticket P6-09).
 
 | nhóm | nhãn | con trỏ nguồn số | ghi chú |
 |---|---|---|---|
 | 01 Data Quality | `đã đo` | .scratch/p1-corpus/issues/13-crosscheck-html-vs-pdf.md:24 · .scratch/p1-corpus/issues/11-registry-and-html-corpus.md:53 · .scratch/p1-corpus/issues/11-registry-and-html-corpus.md:44 | — |
 | 02 Chunking Quality | `đã đo` | .scratch/p6-measurement/issues/02-window-artifacts-a2-a3-a3b.md:89 · .scratch/p6-measurement/issues/02-window-artifacts-a2-a3-a3b.md:99 · .scratch/p10-evaluation/issues/03-a8-parent-child-arm.md:30 | — |
 | 03 Embedding Quality | `đã đo` | .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:106 · .scratch/p1-corpus/issues/19-qdrant-embed-index.md:49 | alias: Recall@K |
-| 04 Retrieval Quality | `đã đo` | .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:106 · src/traffic_law_chatbot/retrieval/eval.py:425 · .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:117 · .scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:163 | ô chưa đo: Precision@K |
+| 04 Retrieval Quality | `đã đo` | .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:106 · src/traffic_law_chatbot/retrieval/eval.py:455 · .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:117 · docs/research/rq4-ma-tran.md:703 · .scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:163 | ô chưa đo: Precision@K |
 | 05 Reranking Quality | `đã đo` | .scratch/p6-measurement/issues/07-rq2-rj-row.md:309 · .scratch/p6-measurement/issues/07-rq2-rj-row.md:217 | alias: Precision@K |
 | 06 Context Quality | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:4 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 | ô chưa đo: Context Precision, Redundancy; alias: Context Recall |
 | 07 Generation Quality | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:198 · .scratch/p10-evaluation/issues/07b-human-crosscheck.md:20 · .scratch/p4-answer-product/gold-100/RESULTS.md:209 | ô chưa đo: Relevance, Completeness |
@@ -60,7 +60,7 @@ Bảng 12 nhóm × ba nhãn, sinh từ registry ngày 2026-11-17 (khuôn bảng 
 | 11 Cost & Resources | `đã đo` | .scratch/p4-answer-product/gold-100/RESULTS.md:65 · src/traffic_law_chatbot/db/migrations/002_app.sql:44 · .scratch/p0-bootstrap/issues/08-vram-embedding-reranker.md:22 | ô chưa đo: RAM, CPU/GPU utilization |
 | 12 Operational Quality | `có instrumentation, chưa chạy` | .scratch/p8-mvp-ship/issues/07-measurement-debts-and-demo-rehearsal.md:1 · .scratch/p6-measurement/issues/02-window-artifacts-a2-a3-a3b.md:83 · .github/workflows/ci.yml:19 · .scratch/p6-measurement/issues/07-rq2-rj-row.md:324 · pyproject.toml:1 · .scratch/p6-measurement/issues/06-pool-flag-and-rq2-grid.md:52 | ô chưa đo: Reliability, Maintainability, License; `robustness` và `ops` của bảng 8 nhóm cũ cùng về nhóm này (ADR-0032 A6); nhãn nhóm giữ `có instrumentation, chưa chạy` đã duyệt 07/11/2026 vì số vận hành thật (lượt/ngày, uptime) vẫn chưa có |
 
-Dòng mở rộng (2026-11-17): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-measurement/issues/09-eight-group-status-table.md`) mở thành 12 nhóm theo ADR-0032; `robustness` và `ops` cùng về nhóm 12.
+Dòng mở rộng (2026-11-19): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-measurement/issues/09-eight-group-status-table.md`) mở thành 12 nhóm theo ADR-0032; `robustness` và `ops` cùng về nhóm 12.
 
 ## Chi tiết 12 nhóm — một ô ↔ một con trỏ
 
@@ -93,9 +93,10 @@ Dòng mở rộng (2026-11-17): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-
 | metric | nhãn | con trỏ nguồn | ghi chú |
 |---|---|---|---|
 | Recall@K | `đã đo` | .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:106 | gold một lượt (ADR-0009); lưới dev 255 câu ở ticket P6-04/P6-05 |
-| Precision@K | `không đo được` | src/traffic_law_chatbot/retrieval/eval.py:425 | lý do: harness truy hồi chỉ sinh recall@{k}, mrr, ndcg@10, max_recall — không có precision@K; gold đa số một provision nên P@K cần luật riêng trước khi đo |
+| Precision@K | `không đo được` | src/traffic_law_chatbot/retrieval/eval.py:455 | lý do: harness truy hồi chỉ sinh recall@{k}, mrr, ndcg@10, max_recall — không có precision@K; gold đa số một provision nên P@K cần luật riêng trước khi đo |
 | MRR@K | `đã đo` | .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:117 | bảng ablation gold, cùng mẫu số với Recall@K |
 | nDCG@K | `đã đo` | .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md:117 | nDCG@10 nhị phân trên cùng bảng |
+| Hit@K | `đã đo` | docs/research/rq4-ma-tran.md:703 | tỉ lệ câu có **ít nhất 1** gold trong top-k (khác `Recall@K` coverage toàn bộ); họ Holm `hit@10`/`hit@k_arm` từ 19/11/2026 |
 | Multi-hop Recall | `đã đo` | .scratch/p6-measurement/issues/05-gold-single-pass-5-arms.md:163 | tầng câu ghép (compound) trong lưới RQ4, cùng mẫu số chung |
 
 ### 05. Reranking Quality
@@ -178,7 +179,7 @@ Dòng mở rộng (2026-11-17): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-
 
 ## Nguồn đã quét
 
-23 tệp đã commit, mỗi tệp là chủ số của ít nhất một ô:
+24 tệp đã commit, mỗi tệp là chủ số của ít nhất một ô:
 
 - `.github/workflows/ci.yml` — 1 ô
 - `.scratch/p0-bootstrap/issues/08-vram-embedding-reranker.md` — 1 ô
@@ -200,6 +201,7 @@ Dòng mở rộng (2026-11-17): bảng 8 nhóm duyệt 07/11/2026 (`.scratch/p6-
 - `.scratch/p8-mvp-ship/issues/07-measurement-debts-and-demo-rehearsal.md` — 1 ô
 - `docs/adr/0032-evaluation-framing-rq-as-sections.md` — 1 ô
 - `docs/research/chuong-rq3.md` — 1 ô
+- `docs/research/rq4-ma-tran.md` — 1 ô
 - `pyproject.toml` — 1 ô
 - `src/traffic_law_chatbot/db/migrations/002_app.sql` — 2 ô
 - `src/traffic_law_chatbot/retrieval/eval.py` — 1 ô

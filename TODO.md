@@ -180,9 +180,18 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
       **Hai nợ P11 ghi nhận, chưa mở ticket:** (a) tách `pool` khỏi `budget` trong `eval_retrieval.py` (`--pool`) để ngân
       sách parent lớn lên mà không đổi bể ứng viên; (b) `part_quota = ceil(budget/n_parts)` làm gộp câu 2 phần **một phía**
       khi `budget ≫ n_parts` (A8: quota 40 ở budget 80) — cần luật chia khác nếu P11 nâng ngân sách.
-- [ ] **K12-4** Nếu muốn nghĩa "**hit@k** = có ít nhất 1 gold trong top-k" (khác `recall@k` coverage-all hiện tại): định
-      nghĩa metric mới trong `retrieval/eval.py` + đăng ký họ Holm + cập nhật registry/`PLAN.md` — không được lặng lẽ đổi
-      `recall_at_k`.
+- [x] **K12-4** `hit@k` = "**có ≥ 1 gold trong top-k**" — **19/11/2026**: `hit_at_k()` trong `retrieval/eval.py` (cùng luật
+      trúng của `recall_at_k`, **không** đổi định nghĩa recall), phát `hit@{k}`/`hit@{k}@0.5`; họ Holm mới `hit@10`
+      (N=10) + `hit@k_arm` (equal-token) ⇒ **9 họ**/ngân sách (ADR-0033 addendum 19/11), ghim sha mới ở ADR-0032 A11.5;
+      registry có ô `Hit@K` (nhóm 04). Đo: RQ4 24 lượt ($0, `recall@*` và `config_hash` **khớp tuyệt đối** bản cũ) + RQ1
+      Jev 1 lượt 3 biến thể ($0,28614293, trần $0,32). Số + luật đọc: `docs/research/rq4-ma-tran.md` **§6e**. Kết quả:
+      N=10 `hit@10` — `A3` +0,1647 và `A3b` +0,1490 **hơn** `A0` (p Holm 0,000), `A1`/`A9` p thô 0,004 nhưng **Holm 0,124**
+      (không tách được); equal-token: `A2/A4/A5/A6/A7` **kém** `A0` (p Holm 0,000). RQ1: `rjs3a` `hit@10` 0,8157 **bằng**
+      `rjs3b` nhưng `hit@1` 0,3176 so `rj` 0,6157.
+      **Nợ P11 (F4, chưa mở ticket):** Jev **không tất định** giữa hai lượt gọi y hệt (owner tự kiểm: 2/3 câu `top10` giống,
+      1 câu lệch từ hạng 6, cùng cost/`noul_sha`) ⇒ mọi số RQ1–RQ3 mang nhiễu giữa lượt, **không** dùng lượt chạy lại làm
+      "phép kiểm tái lập", chênh lệch nhỏ hơn nhiễu không được gọi là khác biệt; hướng xử lý: ghim RJ bằng nhiều lượt + CI
+      hoặc cache điểm Jev theo `(qid, chunk_id)`.
 
 **Đăng ký đã chốt 19/11/2026 (chủ dự án):** mở **họ Holm mới** cho `R@1`/`R@3` ⇒ ADR-0033 **Addendum 19/11/2026** (14 họ, mỗi họ
 66 cặp), sha mới `scripts/pairwise_matrix.py` = `c67a9ecd…7a5a7` ghi ở ADR-0032 A11.5. Họ Holm **chỉ** áp cho ma trận RQ4;
