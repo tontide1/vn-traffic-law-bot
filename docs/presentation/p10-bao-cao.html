@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P10: đo bổ sung và bốn bảng quyết định</title>
+<!--
+  Slide báo cáo P10. Tự chứa một tệp.
+  Dùng đúng token của DESIGN.md (bảng màu signal-sky / case-file-navy / paper, chữ Be Vietnam Pro + JetBrains Mono).
+  Điều hướng: ← → hoặc PageUp/PageDown, `g` về trang bìa, `End` tới slide cuối. In: Ctrl+P, mỗi slide một trang.
+  Tailwind qua CDN nên cần mạng lần đầu; phần chữ và bảng màu khai bằng CSS nên vẫn đọc được khi CDN lỗi.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          'signal-sky': '#60A5FA', 'signal-sky-deep': '#3B7DD8', 'signal-sky-soft': '#E7F0FC',
+          'case-file-navy': '#2E3E58', 'ink-body': '#34445E', 'ink-soft': '#4A5A72',
+          'ink-mute': '#68788E', 'ink-faint': '#8296A9',
+          paper: '#FAFCFE', surface: '#FFFFFF', 'surface-2': '#F5F9FD',
+          line: '#EDF3FB', 'line-2': '#E3EBF6', 'line-3': '#D5E3F5',
+          'cite-wash': '#EAF2FE', 'warn-wash': '#FFFBEB', 'warn-line': '#FDE68A',
+          'warn-ink': '#92400E', success: '#15803D', danger: '#DC2626',
+        },
+        fontFamily: { sans: ['Be Vietnam Pro', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'], mono: ['JetBrains Mono', 'ui-monospace', 'monospace'] },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --h1: clamp(44px, 5vw, 64px);
+    --h2: clamp(30px, 3vw, 40px);
+    --h3: 21px;
+    --body: 16px;
+    --small: 13.5px;
+    --label: 11px;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: #FAFCFE; color: #34445E; font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; font-size: var(--body); line-height: 1.65; }
+  .slide { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 4rem 3rem 6rem; border-bottom: 1px solid #E3EBF6; }
+  .slide h1 { font-size: var(--h1); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+  .slide h2 { font-size: var(--h2); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; color: #2E3E58; }
+  .slide h3 { font-size: var(--h3); line-height: 1.3; font-weight: 700; color: #2E3E58; }
+  .slide .lead { font-size: var(--body); line-height: 1.75; color: #4A5A72; }
+  .slide .small { font-size: var(--small); line-height: 1.6; }
+  .slide .label { font-size: var(--label); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+  .num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 0.94em; }
+  table { font-variant-numeric: tabular-nums; }
+  .rule { height: 3px; background: linear-gradient(90deg, #3B7DD8 0%, #3B7DD8 22%, #D5E3F5 22%, #D5E3F5 100%); }
+  .dark { background: #2E3E58; color: #FAFCFE; }
+  .dark h1, .dark h2, .dark h3 { color: #FAFCFE; }
+  .dark .lead, .dark p, .dark li { color: #D5E3F5; }
+  @media print {
+    .slide { min-height: auto; page-break-after: always; border: 0; padding: 1.2cm; }
+    .no-print { display: none !important; }
+    body { background: #fff; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body class="antialiased">
+
+<div class="no-print fixed bottom-4 right-4 z-50 flex items-center gap-1 rounded-full bg-case-file-navy/92 px-3 py-2 text-xs text-white shadow-lg">
+  <button id="prev" class="rounded px-2 py-1 hover:bg-white/15" aria-label="Slide trước">←</button>
+  <span id="counter" class="num px-1">1 / 18</span>
+  <button id="next" class="rounded px-2 py-1 hover:bg-white/15" aria-label="Slide sau">→</button>
+  <button id="toc" class="ml-1 rounded px-2 py-1 hover:bg-white/15" aria-label="Về trang bìa">bìa</button>
+</div>
+
+<!-- 1 -->
+<section class="slide dark">
+  <p class="label text-signal-sky">Đồ án tốt nghiệp · vn-traffic-law-bot · báo cáo 19/11/2026</p>
+  <h1 class="mt-6">P10: đo bổ sung<br>và bốn bảng quyết định</h1>
+  <div class="rule mt-8 w-40 rounded"></div>
+  <p class="lead mt-6 max-w-3xl">Mười lăm vé, bốn câu hỏi nghiên cứu, mười hai nhóm metric. Mỗi lựa chọn kiến trúc được đặt cạnh nhau <span class="font-semibold text-white">chất lượng, độ trễ, tiền, rủi ro vận hành</span>, kèm một phán quyết đọc được trong một phút.</p>
+  <dl class="mt-10 grid max-w-4xl grid-cols-2 gap-x-8 gap-y-4 small sm:grid-cols-4">
+    <div><dt class="text-line-3/70">Vé</dt><dd class="num mt-1 text-2xl font-semibold">15 / 15</dd></div>
+    <div><dt class="text-line-3/70">Bảng quyết định</dt><dd class="num mt-1 text-2xl font-semibold">4</dd></div>
+    <div><dt class="text-line-3/70">Cấu hình chunking</dt><dd class="num mt-1 text-2xl font-semibold">12</dd></div>
+    <div><dt class="text-line-3/70">Nhóm metric</dt><dd class="num mt-1 text-2xl font-semibold">12</dd></div>
+  </dl>
+  <p class="num mt-10 text-[11px] text-line-3/60">Nguồn: .scratch/p10-evaluation/issues/ · docs/research/bang-quyet-dinh-rq.md · docs/research/rq4-ma-tran.md</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">Quy ước</p>
+  <h2 class="mt-2">Ba câu phải thuộc trước khi xem số</h2>
+  <div class="mt-8 grid gap-5 md:grid-cols-3">
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <p class="num label text-signal-sky-deep">1</p>
+      <h3 class="mt-2">“Không tách được” là một kết quả</h3>
+      <p class="mt-3 small text-ink-body">Ở 255 câu, chênh lệch nhỏ hơn khoảng <span class="num">5 điểm</span> phần trăm là <em>nhiễu</em>, không phải “hơn”. Câu đúng là “không tách được ở n = 255”, không phải “tốt hơn một chút”.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <p class="num label text-signal-sky-deep">2</p>
+      <h3 class="mt-2">p Holm, không phải p thô</h3>
+      <p class="mt-3 small text-ink-body">So <span class="num">55</span> cặp (11 cấu hình) và <span class="num">66</span> cặp (12 cấu hình) là <em>so bội</em>. Chỉ <span class="font-semibold">p sau hiệu chỉnh Holm</span> được dùng để nói “hơn/kém”; p thô chỉ để tham khảo.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <p class="num label text-signal-sky-deep">3</p>
+      <h3 class="mt-2">Chốt trước, đọc sau</h3>
+      <p class="mt-3 small text-ink-body">Luật đọc số, ngân sách, mẫu số và họ Holm được <em>đăng ký trước</em> lượt đo (ADR-0032, ADR-0033). So sánh ngoài đăng ký chỉ được gọi là <span class="font-semibold">hậu định</span>.</p>
+    </div>
+  </div>
+  <p class="num mt-8 text-[11px] text-ink-faint">Nguồn: docs/adr/0032 A11.1/A11.4 · docs/adr/0033 B5 · docs/research/rq4-ma-tran.md §0</p>
+</section>
+
+<!-- 3 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">Từ điển</p>
+  <h2 class="mt-2">Truy hồi: ba chữ <span class="num">b0</span>, <span class="num">b1</span>, <span class="num">b2</span></h2>
+  <p class="lead mt-4 max-w-3xl">Câu hỏi vào, hệ tìm trong <span class="num">32 040</span> provision, rồi chọn tối đa <span class="num">10</span> chunk đưa cho mô hình trả lời. Ba cách tìm:</p>
+  <div class="mt-8 overflow-hidden rounded-xl border border-line-2">
+    <table class="w-full text-left small">
+      <thead class="bg-surface-2 label text-ink-mute"><tr><th class="px-4 py-3">Tên</th><th class="px-4 py-3">Nó làm gì</th><th class="px-4 py-3">Hệ quả</th></tr></thead>
+      <tbody class="divide-y divide-line-2">
+        <tr><td class="num px-4 py-3 font-bold">b0</td><td class="px-4 py-3">Chỉ <span class="font-semibold">BM25</span>: so từ khoá, kiểu “tìm chữ”.</td><td class="px-4 py-3">Giỏi giữ số hiệu văn bản, dở khi người dùng nói khác luật.</td></tr>
+        <tr><td class="num px-4 py-3 font-bold">b1</td><td class="px-4 py-3">Chỉ <span class="font-semibold">dense</span>: so vector ngữ nghĩa.</td><td class="px-4 py-3">Hiểu cách nói đời thường, dễ trượt số hiệu và ngày.</td></tr>
+        <tr class="bg-cite-wash"><td class="num px-4 py-3 font-bold">b2</td><td class="px-4 py-3"><span class="font-semibold">Hybrid</span>: chạy cả hai rồi gộp bằng <span class="num">RRF</span> (k = 60).</td><td class="px-4 py-3">Là <span class="font-semibold">mốc</span> của mọi so sánh RQ1/RQ4; đây là cấu hình đang ship.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-6 grid gap-4 md:grid-cols-2">
+    <p class="rounded-lg bg-surface-2 p-4 small text-ink-body"><span class="font-semibold">Ngân sách bằng chứng</span> là số chunk tối đa đưa cho mô hình. Sản phẩm để <span class="num">BUDGET = 10</span> (<span class="num">retriever.py:74</span>). Ghi chú hiệu lực <em>không</em> tính vào ngân sách.</p>
+    <p class="rounded-lg bg-surface-2 p-4 small text-ink-body"><span class="font-semibold">RRF</span> (Reciprocal Rank Fusion) gộp hai bảng xếp hạng bằng <span class="num">1/(60+hạng)</span>, không cần hai bảng cùng thang điểm.</p>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: CONTEXT.md §Truy hồi · src/traffic_law_chatbot/retrieval/retriever.py:74 · docs/adr/0018</p>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">Từ điển</p>
+  <h2 class="mt-2"><span class="num">S1</span>, <span class="num">S2</span>, <span class="num">S3a</span>, <span class="num">S3b</span> là gì</h2>
+  <p class="lead mt-3 max-w-3xl">Bốn bước <em>thêm</em> vào <span class="num">b2</span>. Mỗi bước là một giả thuyết riêng, được bật/tắt và đo riêng, không phải một gói.</p>
+  <div class="mt-5 grid gap-3 md:grid-cols-3">
+    <div class="rounded-xl border border-line-2 border-l-4 border-l-signal-sky-deep bg-surface p-3.5">
+      <div class="flex flex-wrap items-baseline gap-2"><span class="num text-lg font-bold text-signal-sky-deep">S1</span><h3>Tra theo địa chỉ pháp lý</h3></div>
+      <p class="num mt-1 rounded bg-cite-wash px-1.5 py-0.5 text-[11px] font-semibold text-signal-sky-deep inline-block">đã bật</p>
+      <p class="mt-2 small text-ink-body">Nếu câu hỏi nêu địa chỉ (“Khoản 3 Điều 11 Thông tư 13/2025”), nhảy thẳng chunk của provision đó lên đầu thay vì để BM25 và dense tự mò.</p>
+      <p class="num mt-2 text-[11px] text-ink-mute">R@5 +0,1158 (p = 0,000) · MRR +0,1225. Bước có lợi nhất trong bốn bước.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 border-l-4 border-l-ink-faint bg-surface p-3.5">
+      <div class="flex flex-wrap items-baseline gap-2"><span class="num text-lg font-bold text-ink-mute">S2</span><h3>Mở rộng tham chiếu</h3></div>
+      <p class="num mt-1 rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-ink-mute inline-block">không bật</p>
+      <p class="mt-2 small text-ink-body">Provision hay viện dẫn provision khác (“theo Điều 8 Thông tư 38/2024”), nên S2 kéo cả chunk được viện dẫn vào ứng viên (m = 2, e = 3).</p>
+      <p class="num mt-2 text-[11px] text-ink-mute">R@5 +0,0298 (p = 0,512, nhiễu) nhưng MRR −0,1548 (p = 0,000). Kéo thêm làm loãng thứ hạng nên loại.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 border-l-4 border-l-signal-sky-deep bg-surface p-3.5">
+      <div class="flex flex-wrap items-baseline gap-2"><span class="num text-lg font-bold text-signal-sky-deep">S3b</span><h3>Chuẩn hoá truy vấn</h3></div>
+      <p class="num mt-1 rounded bg-cite-wash px-1.5 py-0.5 text-[11px] font-semibold text-signal-sky-deep inline-block">chọn, chưa bật</p>
+      <p class="mt-2 small text-ink-body">Bảng ánh xạ <span class="num">11</span> dòng có nguồn: nối thêm cụm luật tương ứng vào cuối câu hỏi, giữ nguyên chữ gốc. Ví dụ “nón bảo hiểm” được nối thêm “mũ bảo hiểm”.</p>
+      <p class="num mt-2 text-[11px] text-ink-mute">MRR +0,0562 (p = 0,000), R@5 +0,0211 (p = 0,124). Trên nền <span class="num">rj</span> chỉ +0,0098 với p = 0,100, tức <em>không tách được</em>.</p>
+    </div>
+  </div>
+  <div class="mt-3 rounded-xl border border-warn-line border-l-4 border-l-warn-ink bg-warn-wash p-4">
+    <div class="flex flex-wrap items-baseline gap-3">
+      <span class="num text-lg font-bold text-warn-ink">S3a</span>
+      <h3>Hiệu lực, ghi chú, và đẩy provision sửa đổi lên</h3>
+      <span class="num rounded bg-warn-line/60 px-2 py-0.5 text-[11px] font-semibold text-warn-ink">đang ship dù hại MRR</span>
+    </div>
+    <div class="mt-2 grid gap-x-6 gap-y-2 md:grid-cols-3">
+      <p class="small text-ink-body"><span class="font-semibold">(a) Ghi chú hiệu lực:</span> gắn cờ “đã bị sửa bởi…”, “đã bãi bỏ”, “chỉ có hiệu lực từ…” vào từng chunk bằng chứng. Ghi chú <em>không</em> tính vào ngân sách.</p>
+      <p class="small text-ink-body"><span class="font-semibold">(b) Đẩy lên:</span> provision <em>sửa đổi</em> được xếp trước provision <em>bị sửa</em>, dùng chung ngân sách cấu trúc.</p>
+      <p class="small text-ink-body"><span class="font-semibold">Vì sao vẫn giữ?</span> Đây là bước <em>tránh dẫn người dùng tới điều luật đã hết hiệu lực</em>, không phải bước tăng điểm. Phán quyết 19/11: giữ, tách “ghi chú” khỏi “đẩy lên” ở P11.</p>
+    </div>
+    <p class="num mt-2 text-[11px] text-ink-mute">Đo được: MRR <span class="font-bold text-danger">−0,2207</span> (p = 0,000) so <span class="num">b2</span>, <span class="font-bold text-danger">−0,2302</span> so <span class="num">rj</span>; R@10 gần như không đổi (−0,0059, p = 0,522).</p>
+  </div>
+  <p class="num mt-5 text-[11px] text-ink-faint">Nguồn: CONTEXT.md §Truy hồi · docs/research/bang-quyet-dinh-rq.md §2, §2.1, §4b · docs/adr/0020</p>
+</section>
+
+<!-- 5 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">Từ điển</p>
+  <h2 class="mt-2">Metric: mỗi chữ đo một thứ khác nhau</h2>
+  <div class="mt-7 overflow-hidden rounded-xl border border-line-2">
+    <table class="w-full text-left small">
+      <thead class="bg-surface-2 label text-ink-mute"><tr><th class="px-4 py-3">Metric</th><th class="px-4 py-3">Đo cái gì</th><th class="px-4 py-3">Câu 2 gold, tìm được 1 gold ở hạng 3</th></tr></thead>
+      <tbody class="divide-y divide-line-2">
+        <tr><td class="px-4 py-3"><span class="num font-bold">recall@10</span><br><span class="text-[11px] text-ink-mute">metric chính</span></td><td class="px-4 py-3">Trong 10 chunk đầu, phủ được <em>bao nhiêu phần</em> của <span class="font-semibold">toàn bộ</span> gold.</td><td class="num px-4 py-3">0,5 (thiếu 1 trong 2 gold)</td></tr>
+        <tr><td class="px-4 py-3"><span class="num font-bold">hit@10</span><br><span class="text-[11px] text-ink-mute">thêm 19/11</span></td><td class="px-4 py-3">Có <em>ít nhất một</em> gold trong 10 chunk đầu hay không; trung bình = tỉ lệ câu.</td><td class="num px-4 py-3">1,0 (đã có một trích dẫn)</td></tr>
+        <tr><td class="px-4 py-3"><span class="num font-bold">MRR</span></td><td class="px-4 py-3">Nghịch đảo hạng của gold <em>đầu tiên</em>; thưởng nặng cho việc nằm sớm.</td><td class="num px-4 py-3">0,333 = 1/3</td></tr>
+        <tr><td class="px-4 py-3"><span class="num font-bold">nDCG@10</span></td><td class="px-4 py-3">Như MRR nhưng cộng dồn nhiều gold, chiết khấu theo hạng (log₂); chỉ tính gold mới.</td><td class="num px-4 py-3">giữa 0 và 1, thấp hơn MRR</td></tr>
+        <tr><td class="px-4 py-3"><span class="num font-bold">R@k@0,5</span></td><td class="px-4 py-3">Như <span class="num">recall@k</span> nhưng chỉ cần phủ <span class="num">50 %</span> chữ của provision (mức X = 0,5), dùng để thử độ bền của cách cắt.</td><td class="px-4 py-3">từ 0,5 trở lên; không so trực tiếp với X = 1,0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-6 grid gap-4 md:grid-cols-2">
+    <p class="rounded-lg bg-cite-wash p-4 small text-ink-body"><span class="font-semibold">Bất biến đã kiểm trên 24 tệp:</span> <span class="num">hit@k ≥ recall@k</span> luôn đúng, vì “có ít nhất 1” luôn dễ hơn “đủ tất cả”. Báo cáo nào cho ngược lại là sai số học.</p>
+    <p class="rounded-lg bg-cite-wash p-4 small text-ink-body"><span class="font-semibold">Vì sao cần cả hai:</span> <span class="num">recall@10</span> nói “bằng chứng có đủ không”, <span class="num">hit@10</span> nói “người dùng có ít nhất một căn cứ để tin không”. Hai câu hỏi khác nhau, cùng một bảng.</p>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: src/traffic_law_chatbot/retrieval/eval.py:279 (recall_at_k), :296 (hit_at_k), :311 (ndcg_at_k) · docs/research/rq4-ma-tran.md §6e</p>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">Từ điển</p>
+  <h2 class="mt-2">CI bootstrap và Holm: đọc p cho đúng</h2>
+  <div class="mt-8 grid gap-5 md:grid-cols-3">
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <h3>Bootstrap theo câu</h3>
+      <p class="mt-3 small text-ink-body">Rút ngẫu nhiên <span class="num">255</span> câu có hoàn lại, <span class="num">1 000</span> lần, seed <span class="num">20261008</span>. Khoảng 95 % của Δ là <span class="font-semibold">CI thô</span>. Nó phủ <em>nhiễu chọn câu</em>, không phủ nhiễu gọi API.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <h3>p thô</h3>
+      <p class="mt-3 small text-ink-body">Xác suất thấy Δ ít nhất lớn như đo được <em>nếu hai cấu hình thật sự bằng nhau</em>. Một mình nó không dùng được khi so 55 tới 66 cặp: 5 % của 66 là khoảng 3 cặp “đỏ” chỉ vì may mắn.</p>
+    </div>
+    <div class="rounded-xl border border-line-3 bg-surface p-6">
+      <h3 class="text-signal-sky-deep">p Holm</h3>
+      <p class="mt-3 small text-ink-body">Hiệu chỉnh bội trong <em>từng họ metric</em>: p nhỏ nhất nhân 66, p lớn nhất giữ nguyên. Chỉ p Holm &lt; 0,05 mới được gọi “hơn/kém”. Ví dụ thật: <span class="num">A1</span> ở <span class="num">hit@10</span> có p thô <span class="num">0,004</span> nhưng p Holm <span class="num">0,124</span>, nên phải viết là “không tách được”.</p>
+    </div>
+  </div>
+  <div class="mt-8 rounded-xl bg-case-file-navy p-6">
+    <p class="small text-line-3"><span class="font-semibold text-white">Hai loại so sánh, đừng lẫn:</span> <span class="text-white">đăng ký trước</span> là ma trận RQ4 (55/66 cặp, 9 họ Holm, có p Holm); <span class="text-white">hậu định</span> là RQ1 tới RQ3 (một cặp với mốc, chỉ p thô, phải ghi rõ “hậu định”). ADR-0032 A11.4 cấm in p Holm cho họ chưa đăng ký.</p>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/adr/0032 A11.1–A11.5 · docs/adr/0033 B5 · scripts/pairwise_matrix.py (SEED, SAMPLES, holm)</p>
+</section>
+
+<!-- 7 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">Dữ liệu</p>
+  <h2 class="mt-2">Đo trên cái gì, và cái gì không đo được</h2>
+  <div class="mt-7 grid gap-6 md:grid-cols-2">
+    <div>
+      <h3>Mẫu số dùng chung</h3>
+      <ul class="mt-3 space-y-2 small text-ink-body">
+        <li><span class="num font-semibold">255</span> câu dev tính điểm (256 dòng, 1 câu loại vì không chunk nào phủ được gold)</li>
+        <li><span class="num font-semibold">334</span> gold tuple · <span class="num font-semibold">237</span> provision gold duy nhất</li>
+        <li><span class="num font-semibold">176</span> câu 1 gold + <span class="num font-semibold">79</span> câu 2 gold, nên trần của <span class="num">R@1</span> là <span class="num">0,8451</span></li>
+        <li><span class="num font-semibold">100</span> câu gold-100 (duyệt tay) cho RQ3 · <span class="num font-semibold">95</span> câu gold-95 cho RQ1</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Cái không đo được, và vì sao</h3>
+      <ul class="mt-3 space-y-2 small text-ink-body">
+        <li><span class="font-semibold">Precision@K</span>: gold gần như luôn 1 provision, chưa có luật đếm.</li>
+        <li><span class="font-semibold">Citation Accuracy mức câu trả lời</span>: row gold 31/10 không lưu text.</li>
+        <li><span class="font-semibold">TTFT</span>: kiến trúc chưa stream token.</li>
+        <li><span class="font-semibold">Số vận hành thật</span> (nhóm 12): có instrumentation, chưa chạy.</li>
+      </ul>
+      <p class="mt-3 text-[11px] text-ink-mute">Đây là <em>hạn chế được khai</em>, không phải lỗ hổng bị giấu: mỗi ô “không đo được” trỏ vào lý do, không trỏ số.</p>
+    </div>
+  </div>
+  <div class="mt-7 rounded-xl border border-warn-line bg-warn-wash p-5">
+    <p class="small text-ink-body"><span class="font-semibold text-warn-ink">Cảnh báo khi đọc số có Jev:</span> Jev <em>không tất định</em> giữa hai lượt gọi y hệt. Đo ngày 19/11: hai lượt cùng env, cùng 3 câu, cùng cost <span class="num">0,00189672</span> vẫn cho top-10 khác nhau ở 1/3 câu, lệch từ hạng 6. Vì vậy không lượt chạy lại nào được dùng làm “phép kiểm tái lập” cho RQ1 tới RQ3.</p>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/research/rq4-ma-tran.md §0, §6e · docs/research/bang-quyet-dinh-rq.md §2.1 · docs/research/metrics.md</p>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">RQ1</p>
+  <h2 class="mt-2">Tra theo cấu trúc: bước nào đáng bật</h2>
+  <p class="lead mt-3">Gold-95, mốc <span class="num">b2</span>, mọi cặp là <em>hậu định</em> nên chỉ có p thô.</p>
+  <div class="mt-6 overflow-hidden rounded-xl border border-line-2 bg-surface">
+    <table class="w-full text-left small">
+      <thead class="bg-surface-2 label text-ink-mute"><tr><th class="px-4 py-3">Cấu hình</th><th class="px-4 py-3">ΔR@5</th><th class="px-4 py-3">ΔMRR</th><th class="px-4 py-3">Phán quyết</th></tr></thead>
+      <tbody class="divide-y divide-line-2">
+        <tr><td class="px-4 py-2.5"><span class="num font-semibold">b0</span> BM25 thuần</td><td class="num px-4 py-2.5 text-danger">−0,1456 <span class="text-[11px] text-ink-mute">p=0,000</span></td><td class="num px-4 py-2.5 text-danger">−0,1556</td><td class="px-4 py-2.5 font-semibold">không chọn</td></tr>
+        <tr><td class="px-4 py-2.5"><span class="num font-semibold">b1</span> dense thuần</td><td class="num px-4 py-2.5">+0,0298 <span class="text-[11px] text-ink-mute">p=0,370</span></td><td class="num px-4 py-2.5">−0,0024</td><td class="px-4 py-2.5">hoà, quyết định bởi trục khác (BM25 giữ số hiệu)</td></tr>
+        <tr class="bg-cite-wash"><td class="px-4 py-2.5"><span class="num font-semibold">b2</span> hybrid</td><td class="num px-4 py-2.5">mốc</td><td class="num px-4 py-2.5">mốc</td><td class="px-4 py-2.5 font-semibold">chọn, đang ship</td></tr>
+        <tr><td class="px-4 py-2.5"><span class="num font-semibold">S1</span> tra địa chỉ</td><td class="num px-4 py-2.5 font-bold text-success">+0,1158 <span class="text-[11px] text-ink-mute">p=0,000</span></td><td class="num px-4 py-2.5 text-success">+0,1225</td><td class="px-4 py-2.5 font-semibold">chọn, đã bật</td></tr>
+        <tr><td class="px-4 py-2.5"><span class="num font-semibold">S2</span> mở rộng tham chiếu</td><td class="num px-4 py-2.5">+0,0298 <span class="text-[11px] text-ink-mute">p=0,512</span></td><td class="num px-4 py-2.5 text-danger">−0,1548 <span class="text-[11px] text-ink-mute">p=0,000</span></td><td class="px-4 py-2.5 font-semibold">không chọn</td></tr>
+        <tr><td class="px-4 py-2.5"><span class="num font-semibold">S3a</span> hiệu lực, ghi chú</td><td class="num px-4 py-2.5">−0,0544 <span class="text-[11px] text-ink-mute">p=0,096</span></td><td class="num px-4 py-2.5 text-danger">−0,2207 <span class="text-[11px] text-ink-mute">p=0,000</span></td><td class="px-4 py-2.5">bảng nói “không chọn”, <em>chủ dự án vẫn giữ</em></td></tr>
+        <tr><td class="px-4 py-2.5"><span class="num font-semibold">S3b</span> chuẩn hoá truy vấn</td><td class="num px-4 py-2.5">+0,0211 <span class="text-[11px] text-ink-mute">p=0,124</span></td><td class="num px-4 py-2.5 text-success">+0,0562 <span class="text-[11px] text-ink-mute">p=0,000</span></td><td class="px-4 py-2.5 font-semibold">chọn nhưng <em>chưa bật</em></td></tr>
+        <tr><td class="px-4 py-2.5"><span class="num font-semibold">b2s1s3a</span> đang ship</td><td class="num px-4 py-2.5">+0,0509 <span class="text-[11px] text-ink-mute">p=0,296</span></td><td class="num px-4 py-2.5 text-danger">−0,1565 <span class="text-[11px] text-ink-mute">p=0,004</span></td><td class="px-4 py-2.5 font-semibold">giữ (chốt 19/11)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-5 small text-ink-body"><span class="font-semibold">Đọc gọn:</span> chỉ <span class="num">S1</span> là bước vừa đúng vừa có lợi rõ. <span class="num">S2</span> bị loại vì làm loãng thứ hạng. <span class="num">S3a</span> bị loại về <em>điểm</em> nhưng được giữ vì <em>đúng đắn pháp lý</em>, và đó là lý do bảng quyết định cần cột “vì sao”, không chỉ cột điểm.</p>
+  <p class="num mt-5 text-[11px] text-ink-faint">Nguồn: docs/research/bang-quyet-dinh-rq.md §2 (bảng chủ), §4b · .scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md</p>
+</section>
+
+<!-- 9 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">RQ1, đo lại 19/11</p>
+  <h2 class="mt-2">Giá thật của <span class="num">S3a</span>: mất thứ hạng, không mất trích dẫn</h2>
+  <p class="lead mt-3 max-w-3xl">Ba biến thể, dev 255 câu, Jev rerank <span class="num">rc20</span>. Chi phí thật <span class="num">$0,190708</span> cho lượt hai biến thể và <span class="num">$0,095435</span> cho lượt ba biến thể.</p>
+  <div class="mt-6 overflow-hidden rounded-xl border border-line-2">
+    <table class="w-full text-left small">
+      <thead class="bg-surface-2 label text-ink-mute"><tr><th class="px-4 py-3">Cấu hình</th><th class="px-4 py-3">R@5</th><th class="px-4 py-3">R@10</th><th class="px-4 py-3">MRR</th><th class="px-4 py-3">hit@10</th><th class="px-4 py-3">hit@1</th></tr></thead>
+      <tbody class="divide-y divide-line-2">
+        <tr><td class="px-4 py-3"><span class="num font-semibold">rj</span> = b2 + Jev + S1, <em>không</em> S3a</td><td class="num px-4 py-3">0,7039</td><td class="num px-4 py-3">0,7392</td><td class="num px-4 py-3 font-bold text-success">0,6858</td><td class="num px-4 py-3">0,8118</td><td class="num px-4 py-3 font-bold text-success">0,6157</td></tr>
+        <tr><td class="px-4 py-3"><span class="num font-semibold">rjs3b</span> = rj + S3b</td><td class="num px-4 py-3">0,7118</td><td class="num px-4 py-3">0,7392</td><td class="num px-4 py-3">0,6877</td><td class="num px-4 py-3">0,8157</td><td class="num px-4 py-3">0,6196</td></tr>
+        <tr class="bg-warn-wash"><td class="px-4 py-3"><span class="num font-semibold">rjs3a</span> = đang ship (có S3a)</td><td class="num px-4 py-3">0,6471</td><td class="num px-4 py-3">0,7333</td><td class="num px-4 py-3 text-danger font-bold">0,4599</td><td class="num px-4 py-3 font-semibold">0,8157</td><td class="num px-4 py-3 text-danger font-bold">0,3176</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-6 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-line-2 bg-surface p-5">
+      <p class="small text-ink-body"><span class="font-semibold">S3a đẩy gold xuống hạng, không đá gold ra khỏi top-10:</span> R@10 gần như đứng yên (−0,0059, p = 0,522) trong khi MRR mất <span class="num">0,2302</span> và <span class="num">hit@1</span> mất 0,30. Ba biến thể có <span class="num">hit@10</span> gần bằng nhau (0,8118 / 0,8157 / 0,8157).</p>
+    </div>
+    <div class="rounded-xl border border-line-2 bg-surface p-5">
+      <p class="small text-ink-body"><span class="font-semibold">Phân rã từng câu:</span> <span class="num">rj</span> tốt hơn ở <span class="num">108</span> câu, hoà <span class="num">144</span>, <span class="num">rjs3a</span> chỉ tốt hơn <span class="num">3</span>. Ở <span class="num">132/255</span> câu, <span class="num">rjs3a</span> có provision được sửa đổi trong top-10 kèm ghi chú hiệu lực, thứ mà <span class="num">rj</span> không có.</p>
+    </div>
+  </div>
+  <p class="mt-5 rounded-lg bg-case-file-navy p-4 small text-line-3"><span class="font-semibold text-white">Quyết định 19/11 (chủ dự án):</span> giữ <span class="num">rjs3a</span>. Lý do không phải điểm mà là đúng đắn: bỏ S3a thì mất cờ hiệu lực ở 132 câu và mất tín hiệu cho provision đã bãi bỏ. Hướng đúng là <em>tách</em> “ghi chú” khỏi “đẩy lên” ở P11, không phải bỏ cả bước.</p>
+  <p class="num mt-4 text-[11px] text-ink-faint">Nguồn: docs/research/bang-quyet-dinh-rq.md §2.1 · artifacts/p6-jev-default/s3a-quyet-dinh-dev.json · docs/research/rq4-ma-tran.md §6e</p>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">RQ2</p>
+  <h2 class="mt-2">Xếp lại thứ tự: vì sao <span class="num">Jev</span></h2>
+  <p class="lead mt-3 max-w-3xl">Mốc là <span class="num">b2rj rc20</span>. Bốn lựa chọn, cùng dev 255 câu, cùng mẫu số.</p>
+  <div class="mt-6 overflow-hidden rounded-xl border border-line-2 bg-surface">
+    <table class="w-full text-left small">
+      <thead class="bg-surface-2 label text-ink-mute"><tr><th class="px-4 py-3">Lựa chọn</th><th class="px-4 py-3">Chất lượng</th><th class="px-4 py-3">Độ trễ p50</th><th class="px-4 py-3">$/1.000 câu</th><th class="px-4 py-3">Phán quyết</th></tr></thead>
+      <tbody class="divide-y divide-line-2">
+        <tr><td class="px-4 py-3"><span class="num">b2</span> không xếp lại</td><td class="num px-4 py-3 text-danger">R@10 −0,0686 <span class="text-[11px] text-ink-mute">p=0,002</span></td><td class="num px-4 py-3">—</td><td class="num px-4 py-3">0</td><td class="px-4 py-3">không chọn</td></tr>
+        <tr><td class="px-4 py-3"><span class="num">R1</span> (AITeamVN, GPU)</td><td class="num px-4 py-3">R@10 +0,0098 <span class="text-[11px] text-ink-mute">p=0,420, nhiễu</span></td><td class="num px-4 py-3">11 000,6 ms</td><td class="num px-4 py-3">0 <span class="text-[11px] text-ink-mute">+ GPU</span></td><td class="px-4 py-3">không chọn, chậm 12,2×</td></tr>
+        <tr><td class="px-4 py-3"><span class="num">R2</span> (checkpoint-4500)</td><td class="num px-4 py-3">R@10 −0,0471 <span class="text-[11px] text-ink-mute">p=0,002</span></td><td class="num px-4 py-3">~11 s</td><td class="num px-4 py-3">0 <span class="text-[11px] text-ink-mute">+ GPU</span></td><td class="px-4 py-3">không chọn, kém hơn</td></tr>
+        <tr class="bg-cite-wash"><td class="px-4 py-3"><span class="num font-semibold">Jev rc20</span> (API)</td><td class="num px-4 py-3">mốc</td><td class="num px-4 py-3 font-semibold">904,3 ms</td><td class="num px-4 py-3">0,37</td><td class="px-4 py-3 font-semibold">chọn</td></tr>
+        <tr><td class="px-4 py-3"><span class="num">Jev rc10</span> / <span class="num">rc35</span></td><td class="num px-4 py-3">−0,0588 (p=0,002) / +0,0020 (p=0,908)</td><td class="num px-4 py-3">—</td><td class="num px-4 py-3">0,19 / 0,61</td><td class="px-4 py-3">không hạ, không tăng</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-6 grid gap-4 md:grid-cols-3">
+    <p class="rounded-lg bg-surface-2 p-4 small text-ink-body"><span class="font-semibold">Không tuyên bố Jev hơn R1 về chất lượng:</span> p = 0,420, tức không tách được. Nói đúng là “chất lượng tương đương trong phạm vi đo được”.</p>
+    <p class="rounded-lg bg-surface-2 p-4 small text-ink-body"><span class="font-semibold">Quyết định đứng trên ba trục khác:</span> độ trễ (12,2×), vận hành (không cần GPU và checkpoint), và một lớp tín hiệu chặn prompt-injection thứ tư.</p>
+    <p class="rounded-lg bg-warn-wash p-4 small text-ink-body"><span class="font-semibold">Cái giá phải khai:</span> Jev là API đóng nên không tất định và tốn tiền (0,37 so 0 $/1.000 câu). Đã ghi thành cảnh báo ở slide 7.</p>
+  </div>
+  <p class="num mt-5 text-[11px] text-ink-faint">Nguồn: docs/research/bang-quyet-dinh-rq.md §1, §3, §4b · .scratch/p6-measurement/issues/07-rq2-rj-row.md</p>
+</section>
+
+<!-- 11 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">RQ3</p>
+  <h2 class="mt-2">Cổng trích dẫn tất định: 4/159 thành 0/156</h2>
+  <div class="mt-7 grid gap-6 md:grid-cols-2">
+    <div>
+      <h3>Nó làm gì</h3>
+      <p class="mt-3 small text-ink-body">Trước khi trả lời, hệ kiểm: mọi con số phải có <em>nguyên văn</em> trong chunk được trích; câu trả lời phải có ít nhất một <span class="num">[n]</span> hợp lệ. Trượt thì sinh lại một lần, vẫn trượt thì Từ chối.</p>
+      <p class="mt-3 small text-ink-body">Đây là bước <em>tất định</em> (không gọi mô hình để phán), nên đo được chính xác, khác với “độ đúng pháp lý” phải nhờ người chấm.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <p class="label text-ink-mute">Kết quả trên gold-100</p>
+      <p class="num mt-3 text-3xl font-bold"><span class="text-danger">4/159</span> <span class="text-ink-faint">→</span> <span class="text-success">0/156</span></p>
+      <p class="mt-3 small text-ink-body">Số con số <em>không có</em> nguyên văn trong chunk được trích, trước và sau khi bật G1. Tức cổng chặn được toàn bộ ca sai kiểu này trên tập đo.</p>
+      <p class="num mt-4 text-[11px] text-ink-mute">Chi phí: giá ấm, đo cùng lượt. Độ trễ tăng do lần sinh lại.</p>
+    </div>
+  </div>
+  <div class="mt-7 rounded-xl border border-warn-line bg-warn-wash p-5">
+    <p class="small text-ink-body"><span class="font-semibold text-warn-ink">Hai điều phải nói kèm:</span> (1) <span class="num">Citation Accuracy</span> ở mức <em>câu trả lời</em> là <span class="font-semibold">không đo được</span>, vì row gold 31/10 không lưu text, nên chỉ có Citation Precision/Recall ở mức <em>câu hỏi</em>; (2) power ở n = 100 chỉ khoảng <span class="num">13 %</span> cho metric chính, nên muốn kết luận về “độ đúng con số” phải mở gold lên khoảng 300 câu. Đây là hạn chế của phép đo, không phải lỗi của cổng.</p>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/research/bang-quyet-dinh-rq.md §4 · .scratch/p4-answer-product/gold-100/RESULTS.md §9.2–§9.5</p>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">RQ4</p>
+  <h2 class="mt-2">Mười hai cách cắt văn bản, ngân sách 10 chunk</h2>
+  <p class="lead mt-3">Metric chính <span class="num">recall@10</span>, mốc <span class="num">A0</span>, 55 cặp, p <em>Holm</em>. A8 không có hàng ở đây vì nó xếp hạng theo <em>parent</em>.</p>
+  <div class="mt-6 overflow-hidden rounded-xl border border-line-2 bg-surface">
+    <table class="w-full text-left small">
+      <thead class="bg-surface-2 label text-ink-mute"><tr><th class="px-3 py-2.5">Cách cắt</th><th class="px-3 py-2.5">R@10</th><th class="px-3 py-2.5">Δ · p Holm</th><th class="px-3 py-2.5">Đánh đổi</th><th class="px-3 py-2.5">Phán quyết</th></tr></thead>
+      <tbody class="divide-y divide-line-2">
+        <tr class="bg-surface-2"><td class="px-3 py-2"><span class="num font-semibold">A0</span> cắt theo cây provision</td><td class="num px-3 py-2">0,4667</td><td class="num px-3 py-2">mốc</td><td class="px-3 py-2">—</td><td class="px-3 py-2 font-semibold">chọn, đang ship</td></tr>
+        <tr><td class="px-3 py-2"><span class="num font-semibold">A1</span> như A0, trần mở</td><td class="num px-3 py-2">0,5216</td><td class="num px-3 py-2 text-success">+0,0549 · 0,000</td><td class="px-3 py-2">chunk to hơn</td><td class="px-3 py-2 font-semibold">chọn</td></tr>
+        <tr><td class="px-3 py-2"><span class="num font-semibold">A2</span> cửa sổ trượt, không header</td><td class="num px-3 py-2">0,4608</td><td class="num px-3 py-2">−0,0059 · 1,000</td><td class="px-3 py-2 text-danger">mất 57,75 % lời dẫn Khoản</td><td class="px-3 py-2">không chọn, cổng cứng ADR-0029</td></tr>
+        <tr class="bg-cite-wash"><td class="px-3 py-2"><span class="num font-semibold">A3</span> cửa sổ + header</td><td class="num px-3 py-2 font-bold">0,6216</td><td class="num px-3 py-2 font-bold text-success">+0,1549 · 0,000</td><td class="px-3 py-2">cắt giữa provision 99,43 % nhưng giữ đủ 607/607 “tiền”</td><td class="px-3 py-2 font-semibold">chọn, ứng viên mặc định P11</td></tr>
+        <tr><td class="px-3 py-2"><span class="num font-semibold">A3b</span> header tính trong trần</td><td class="num px-3 py-2">0,6059</td><td class="num px-3 py-2 text-success">+0,1392 · 0,000</td><td class="px-3 py-2">như A3, tốn chỗ hơn</td><td class="px-3 py-2 font-semibold">chọn (không tách được với A3)</td></tr>
+        <tr><td class="px-3 py-2"><span class="num">A4–A7</span> fixed / recursive / câu / semantic</td><td class="num px-3 py-2">0,4431–0,4647</td><td class="num px-3 py-2">−0,0235 … −0,0020 · 1,000</td><td class="px-3 py-2">mất 51–58 % lời dẫn; A6 giữ 351/607</td><td class="px-3 py-2">không chọn, hoà về điểm</td></tr>
+        <tr><td class="px-3 py-2"><span class="num font-semibold">A9</span> contextual (LLM viết ngữ cảnh)</td><td class="num px-3 py-2">0,5275</td><td class="num px-3 py-2">+0,0608 · <span class="num">0,074</span></td><td class="px-3 py-2">chi phí một lần khi dựng</td><td class="px-3 py-2">hoà, trục khác quyết</td></tr>
+        <tr><td class="px-3 py-2"><span class="num font-semibold">A10</span> late chunking</td><td class="num px-3 py-2">0,4275</td><td class="num px-3 py-2">−0,0392 · 0,572</td><td class="px-3 py-2">vector mean-pool cả Điều</td><td class="px-3 py-2">hoà, kết quả âm</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-5 small text-ink-body"><span class="font-semibold">Điều đáng nhớ:</span> thứ quyết định không phải “cắt to hay nhỏ” mà là <em>có giữ header Điều/Khoản hay không</em>. A2 và A3 cắt y hệt nhau (512, chồng 50), chỉ khác header ngoài hay không header, và chênh nhau <span class="num">16 điểm</span> R@10.</p>
+  <p class="num mt-4 text-[11px] text-ink-faint">Nguồn: docs/research/rq4-ma-tran.md §6b (bảng N = 10) · artifacts/p10-strategy/*</p>
+</section>
+
+<!-- 13 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">RQ4</p>
+  <h2 class="mt-2">Cùng ~2.000 token: ưu thế của A3 biến mất</h2>
+  <p class="lead mt-3 max-w-3xl">Nếu thay “10 chunk” bằng “~2.000 token”, mỗi cấu hình được số chunk khác nhau (<span class="num">k_arm</span> = 5 … 25). Đây là phép thử công bằng giữa các cách cắt.</p>
+  <div class="mt-6 grid gap-5 md:grid-cols-2">
+    <div class="overflow-hidden rounded-xl border border-line-2">
+      <table class="w-full text-left small">
+        <thead class="bg-surface-2 label text-ink-mute"><tr><th class="px-3 py-2.5">Cấu hình</th><th class="px-3 py-2.5">recall@k_arm</th><th class="px-3 py-2.5">Δ · p Holm</th></tr></thead>
+        <tbody class="divide-y divide-line-2">
+          <tr class="bg-surface-2"><td class="px-3 py-2"><span class="num font-semibold">A0</span> mốc</td><td class="num px-3 py-2">0,4980</td><td class="num px-3 py-2">mốc</td></tr>
+          <tr><td class="px-3 py-2"><span class="num font-semibold">A3</span></td><td class="num px-3 py-2">0,4941</td><td class="num px-3 py-2">−0,0039 · 1,000</td></tr>
+          <tr><td class="px-3 py-2"><span class="num font-semibold">A8</span> parent-child</td><td class="num px-3 py-2 font-semibold">0,5647</td><td class="num px-3 py-2">+0,0667 · <span class="num">0,066</span></td></tr>
+          <tr><td class="px-3 py-2"><span class="num">A2</span> / <span class="num">A5</span></td><td class="num px-3 py-2">0,3510 / 0,3490</td><td class="num px-3 py-2 text-danger">−0,1471 / −0,1490 · 0,000</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="space-y-4">
+      <p class="rounded-lg bg-surface-2 p-4 small text-ink-body"><span class="font-semibold">A3 hoà, không hơn:</span> ở N = 10 nó hơn <span class="num">+0,1549</span>; ở equal-token chỉ còn <span class="num">−0,0039</span>. Nghĩa là ưu thế của A3 đến từ <em>ngân sách token</em> (chunk nhỏ, header rẻ), không phải từ việc xếp hạng giỏi hơn.</p>
+      <p class="rounded-lg bg-surface-2 p-4 small text-ink-body"><span class="font-semibold">A8 hoà nhưng đắt:</span> p = 0,066 (không tách được) và p95 <span class="num">343 ms</span> so khoảng 250 ms của các arm khác. Muốn dùng làm mặc định thì phải mở gold và trả giá độ trễ.</p>
+      <p class="rounded-lg bg-cite-wash p-4 small text-ink-body"><span class="font-semibold">Năm arm kém:</span> A2, A4, A5, A6, A7 đều kém mốc ở p Holm 0,000, cùng nhóm “mất lời dẫn Khoản”.</p>
+    </div>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/research/rq4-ma-tran.md §6b (bảng equal-token)</p>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">Kết luận</p>
+  <h2 class="mt-2">Ba câu chốt cho RQ4</h2>
+  <ol class="mt-8 space-y-5">
+    <li class="flex gap-4"><span class="num shrink-0 text-signal-sky-deep">1</span><p class="small text-ink-body"><span class="font-semibold">Không đổi mặc định chunking trong P10.</span> A3 và A3b hơn A0 rõ ở N = 10, nhưng cổng đổi mặc định (ADR-0029) đăng ký trước yêu cầu thêm gold-100 và kiểm phủ trích dẫn, nên để P11, không làm sát freeze.</p></li>
+    <li class="flex gap-4"><span class="num shrink-0 text-signal-sky-deep">2</span><p class="small text-ink-body"><span class="font-semibold">Ưu thế của A3 là ngân sách token, không phải xếp hạng.</span> Ở equal-token Δ = −0,0039 (p Holm 1,000). Báo cáo nào chỉ in bảng N = 10 sẽ kể câu chuyện sai.</p></li>
+    <li class="flex gap-4"><span class="num shrink-0 text-signal-sky-deep">3</span><p class="small text-ink-body"><span class="font-semibold">Header Điều/Khoản là thứ cứu trích dẫn.</span> A3 cắt giữa provision 99,43 % nhưng vẫn giữ đủ “tiền” 607/607; A2 cùng cách cắt mà bỏ header thì mất 57,75 % lời dẫn Khoản.</p></li>
+  </ol>
+  <p class="mt-9 rounded-xl bg-case-file-navy p-5 small text-line-3">Hệ quả cho v1: mặc định vẫn là <span class="num">A0</span> + <span class="num">rjs3a</span>. Ứng viên thay thế duy nhất đã có bằng chứng là <span class="num">A3</span>, và nó cần một vòng gold riêng trước khi đổi. Đó là luật đọc số đã đăng ký, không phải do thiếu số.</p>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/research/rq4-ma-tran.md §6b “Kết luận (đã duyệt 19/11/2026)” · docs/adr/0029</p>
+</section>
+
+<!-- 15 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">Đo thêm sau P10 (K12-1 tới K12-4)</p>
+  <h2 class="mt-2">Bốn phép đo bổ sung, ba phép đầu $0 API</h2>
+  <div class="mt-7 grid gap-5 md:grid-cols-2">
+    <div class="rounded-xl border border-line-2 p-5">
+      <h3><span class="num">R@1</span> / <span class="num">R@3</span> <span class="text-[11px] font-normal text-ink-mute">(mở họ Holm 7 lên 9)</span></h3>
+      <p class="mt-2 small text-ink-body">A3 <span class="font-semibold text-success">hơn A0 ở R@3</span> (+0,0882, p Holm 0,000) nhưng <span class="font-semibold">không tách được ở R@1</span> (p Holm 1,000). Không arm nào tách được khỏi A0 ở R@1, nên ưu thế header nằm ở hạng 2 tới 3, không phải hit đầu. Trần R@1 = 0,8451.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 p-5">
+      <h3><span class="num">R@20</span> <span class="text-[11px] font-normal text-ink-mute">(ngân sách chẩn đoán 20 chunk)</span></h3>
+      <p class="mt-2 small text-ink-body">A3 <span class="num font-semibold">0,7549</span> so A0 0,5490: khoảng cách nở theo k (+0,0216 ở R@1, +0,2059 ở R@20). Không đăng ký họ Holm nên chỉ mô tả. A8 ở 20 parent <em>kém hơn</em> 10 parent ở R@20, tức “sâu hơn” không đồng nghĩa “tốt hơn”.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 p-5">
+      <h3><span class="num">hit@k</span> <span class="text-[11px] font-normal text-ink-mute">(“có ít nhất một trích dẫn”)</span></h3>
+      <p class="mt-2 small text-ink-body">A3 <span class="num font-semibold">0,6824</span> so A0 0,5176 ở hit@10 (p Holm 0,000); A3b 0,6667. Với cấu hình ship: <span class="num">rjs3a</span> hit@10 = <span class="num">0,8157</span> bằng <span class="num">rjs3b</span>, nhưng hit@1 chỉ <span class="num">0,3176</span> so <span class="num">rj</span> 0,6157.</p>
+    </div>
+    <div class="rounded-xl border border-line-3 bg-cite-wash p-5">
+      <h3 class="text-signal-sky-deep">Vì sao ba phép này đáng làm</h3>
+      <p class="mt-2 small text-ink-body">Chúng trả lời ba câu hội đồng hay hỏi: “có tìm đúng ngay không?” (R@1), “có ai đó đúng trong 20 không?” (R@20), “người dùng có ít nhất một căn cứ không?” (hit@k). Cùng một hệ, ba câu trả lời khác nhau.</p>
+    </div>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/research/rq4-ma-tran.md §6c, §6d, §6e · docs/adr/0033 addendum 19/11 · TODO.md K12-1…K12-4</p>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <p class="label text-signal-sky-deep">Hai phép đo còn thiếu của P10</p>
+  <h2 class="mt-2">Faithfulness và 12 nhóm metric</h2>
+  <div class="mt-7 grid gap-6 md:grid-cols-2">
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <h3>Faithfulness 100 câu</h3>
+      <p class="mt-3 small text-ink-body">Một mô hình sinh, một mô hình chấm: câu trả lời có trung thành với Bằng chứng không.</p>
+      <div class="num mt-4 grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-lg bg-cite-wash p-3"><p class="text-2xl font-bold">92/92</p><p class="mt-1 text-[11px] text-ink-mute">đủ căn cứ</p></div>
+        <div class="rounded-lg bg-surface-2 p-3"><p class="text-2xl font-bold">0</p><p class="mt-1 text-[11px] text-ink-mute">thiếu căn cứ</p></div>
+        <div class="rounded-lg bg-surface-2 p-3"><p class="text-2xl font-bold">0</p><p class="mt-1 text-[11px] text-ink-mute">trái bằng chứng</p></div>
+      </div>
+      <p class="mt-4 small text-ink-body"><span class="font-semibold">Đọc cho đúng:</span> đây là <em>cận trên</em>. Chấm chéo người trên 20 câu: <span class="num">18/20 = 90 %</span> đồng thuận, và đã tìm ra <span class="font-semibold">1 ca sai thật</span> của judge. κ = 0 nên “đồng thuận thống kê” không đo được.</p>
+      <p class="num mt-3 text-[11px] text-ink-mute">Chi phí $0,071625 (trần $0,15).</p>
+    </div>
+    <div class="rounded-xl border border-line-2 bg-surface p-6">
+      <h3>Khung 12 nhóm metric</h3>
+      <p class="mt-3 small text-ink-body">Mỗi ô một con trỏ tới <em>đúng một</em> tệp nguồn, hoặc trỏ <em>lý do</em> không đo được. Sinh bằng script, không gõ tay.</p>
+      <div class="num mt-4 grid grid-cols-2 gap-2 text-center small">
+        <div class="rounded-lg bg-cite-wash p-3"><p class="text-2xl font-bold">53</p><p class="text-[11px] text-ink-mute">ô</p></div>
+        <div class="rounded-lg bg-cite-wash p-3"><p class="text-2xl font-bold">37</p><p class="text-[11px] text-ink-mute">đã đo</p></div>
+        <div class="rounded-lg bg-surface-2 p-3"><p class="text-2xl font-bold">11</p><p class="text-[11px] text-ink-mute">không đo được (kèm lý do)</p></div>
+        <div class="rounded-lg bg-surface-2 p-3"><p class="text-2xl font-bold">2</p><p class="text-[11px] text-ink-mute">có instrumentation, chưa chạy</p></div>
+      </div>
+      <p class="mt-4 small text-ink-body">Idempotent đã kiểm: chạy hai lần cùng <span class="num">--date</span> ra <span class="font-semibold">cùng sha256</span>. Nhóm 12 (vận hành) vẫn là “có instrumentation, chưa chạy”, đúng như spec đặt ngoài phạm vi.</p>
+      <p class="num mt-3 text-[11px] text-ink-mute">docs/research/metrics.md · scripts/export_metrics.py</p>
+    </div>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/research/faithfulness-100.md · docs/research/metrics.md · .scratch/p10-evaluation/issues/07a, 07b</p>
+</section>
+
+<!-- 17 -->
+<section class="slide bg-surface">
+  <p class="label text-signal-sky-deep">Hạn chế</p>
+  <h2 class="mt-2">Ba hạn chế tìm ra <em>trong lúc</em> đo, không phải sau</h2>
+  <div class="mt-8 space-y-4">
+    <div class="rounded-xl border border-line-2 p-5">
+      <div class="flex flex-wrap items-baseline gap-3"><span class="num rounded bg-warn-wash px-2 py-0.5 text-[11px] font-bold text-warn-ink">1</span><h3>Jev không tất định</h3></div>
+      <p class="mt-2 small text-ink-body">Hai lượt cùng input, cùng env, cùng cost vẫn cho top-10 khác nhau từ hạng 6. Hệ quả: mọi số RQ1 tới RQ3 là <em>một lượt</em>; không lấy lượt chạy lại làm phép kiểm tái lập; chênh lệch nhỏ hơn nhiễu không được gọi là khác biệt. Hướng xử lý: ghim bằng nhiều lượt và CI, hoặc cache điểm Jev theo <span class="num">(qid, chunk_id)</span>.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 p-5">
+      <div class="flex flex-wrap items-baseline gap-3"><span class="num rounded bg-warn-wash px-2 py-0.5 text-[11px] font-bold text-warn-ink">2</span><h3>A8: <span class="num">pool = max(budget, pool)</span></h3></div>
+      <p class="mt-2 small text-ink-body">Đổi ngân sách parent từ 10 lên 20 là đổi <em>cả bể ứng viên</em> 40 thành 80, nên “A8 20 parent” không phải bản mở rộng của “A8 10 parent”: mọi hạng đổi. Đã kiểm bằng cách chạy lại với <span class="num">--depth 40</span>, tái lập tuyệt đối bản đã công bố, nên đây là cấu trúc chứ không phải lỗi. Nợ P11: tách <span class="num">--pool</span> khỏi <span class="num">--depth</span>.</p>
+    </div>
+    <div class="rounded-xl border border-line-2 p-5">
+      <div class="flex flex-wrap items-baseline gap-3"><span class="num rounded bg-warn-wash px-2 py-0.5 text-[11px] font-bold text-warn-ink">3</span><h3><span class="num">part_quota = ceil(budget / số phần)</span> một phía</h3></div>
+      <p class="mt-2 small text-ink-body">Với câu ghép 2 phần: ngân sách 10 thì mỗi phần 5 (cân bằng); ngân sách 20 thì mỗi phần 10, nên top-10 lấy trọn của phần 0. Vì vậy R@10 của ngân sách 20 <em>không</em> so trực tiếp được với R@10 của ngân sách 10. Đã kiểm bằng số: mọi lệch nằm ở 40 câu compound, mỗi câu ±0,5 gold.</p>
+    </div>
+  </div>
+  <p class="num mt-6 text-[11px] text-ink-faint">Nguồn: docs/research/rq4-ma-tran.md §6d, §6e · docs/research/bang-quyet-dinh-rq.md §2.1 · src/traffic_law_chatbot/retrieval/retriever.py:287, :333, :403</p>
+</section>
+
+<!-- 18 -->
+<section class="slide dark">
+  <p class="label text-signal-sky">Chốt</p>
+  <h2 class="mt-2">P10 đóng: 15/15 vé, bốn phán quyết, ba nợ P11</h2>
+  <div class="mt-10 grid gap-8 md:grid-cols-2">
+    <div>
+      <h3 class="label text-signal-sky">Đã chốt</h3>
+      <ul class="mt-4 space-y-3 small">
+        <li><span class="font-semibold text-white">RQ1</span> · bật S1; không bật S2; chọn S3b nhưng chưa bật; <span class="text-white">giữ S3a</span> vì đúng đắn, không vì điểm.</li>
+        <li><span class="font-semibold text-white">RQ2</span> · <span class="text-white">Jev rc20</span>, quyết định trên độ trễ và vận hành, không tuyên bố hơn R1 về chất lượng.</li>
+        <li><span class="font-semibold text-white">RQ3</span> · bật cổng trích dẫn tất định: 4/159 thành 0/156.</li>
+        <li><span class="font-semibold text-white">RQ4</span> · <span class="text-white">không đổi mặc định chunking</span>; A3 là ứng viên P11; header Điều/Khoản là thứ cứu trích dẫn.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="label text-signal-sky">Việc tiếp (P11, đã ghi trong TODO)</h3>
+      <ul class="mt-4 space-y-3 small">
+        <li>Tách “ghi chú hiệu lực” khỏi “đẩy provision sửa đổi lên” trong S3a.</li>
+        <li>Ghim nhiễu Jev: nhiều lượt và CI, hoặc cache điểm theo <span class="num">(qid, chunk_id)</span>.</li>
+        <li>Tách <span class="num">--pool</span> khỏi <span class="num">--depth</span>; xem lại luật <span class="num">part_quota</span> khi ngân sách lớn.</li>
+        <li>Mở gold cho A3 (cổng ADR-0029) trước khi đổi mặc định.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="num mt-12 text-[11px] text-line-3/60">Tệp này: docs/presentation/p10-bao-cao.html · mọi số truy được về docs/research/ và artifacts/ (gitignored, tái lập bằng lệnh ghi trong ADR-0033)</p>
+</section>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counter = document.getElementById('counter');
+  let index = 0;
+  const clamp = (i) => Math.max(0, Math.min(slides.length - 1, i));
+  function go(i, smooth = true) {
+    index = clamp(i);
+    slides[index].scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    counter.textContent = `${index + 1} / ${slides.length}`;
+    history.replaceState(null, '', `#${index + 1}`);
+  }
+  document.getElementById('next').addEventListener('click', () => go(index + 1));
+  document.getElementById('prev').addEventListener('click', () => go(index - 1));
+  document.getElementById('toc').addEventListener('click', () => go(0));
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(index + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(index - 1); }
+    else if (e.key === 'Home' || e.key === 'g') { e.preventDefault(); go(0); }
+    else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
+  });
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        index = slides.indexOf(entry.target);
+        counter.textContent = `${index + 1} / ${slides.length}`;
+      }
+    }
+  }, { threshold: 0.5 });
+  slides.forEach((s) => observer.observe(s));
+  const start = parseInt(location.hash.replace('#', ''), 10);
+  if (!Number.isNaN(start)) go(start - 1, false);
+</script>
+</body>
+</html>
