@@ -172,10 +172,13 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
 
 ## Việc nhỏ đang treo
 
-- [ ] **RQ1 §2.1 phương án (b)** (chủ dự án chọn 19/11): đo lại dev `rj` (không `S3a`) + `rj`+`S3b` rồi mới quyết bỏ `S3a`.
-      **Đính chính chi phí:** bản duyệt ghi "$0, retrieval-only" là **sai** — `rj` gọi Jev nên một lượt dev 255 câu tốn
-      **$0,0954** (`artifacts/p6-jev-default/rjs3a-dev.json` khoá `jev.cost_usd`) ⇒ hai lượt **≈ $0,19**; **chờ chủ dự án duyệt chi phí**.
-      Biến thể `rj` có sẵn (`retrieval/retriever.py:1428`), `rj`+`S3b` **chưa có** trong `VARIANTS` ⇒ phải thêm biến thể đo (không đổi sản phẩm).
+- [x] **RQ1 §2.1 phương án (b)** — **19/11/2026**: thêm biến thể `rjs3b` (`retrieval/retriever.py`) rồi chạy dev 255 câu
+      `rj` + `rjs3b` (Jev rc20), chi phí thật **$0,190708** (bản duyệt ghi "$0" là sai). Kết quả ở `bang-quyet-dinh-rq.md` §2.1:
+      bỏ `S3a` (`rj`) so cấu hình ship `rjs3a` được **MRR +0,2302** (p=0,000) · **nDCG@10 +0,1610** · **R@5 +0,0706**, còn
+      **R@10 không đổi** (−0,0059, p=0,522); `rjs3b` so `rj` **trong nhiễu** cả 4 metric. Cả ba cặp là **hậu định** và `rjs3a`
+      đo khác lượt (Jev không tất định); đối chứng độc lập `b2s3a` gold-95 MRR −0,2207 ⇒ thủ phạm là **S3a**, không phải Jev.
+      **Việc còn lại (chủ dự án):** quyết có bỏ `S3a` khỏi cấu hình ship — bị ADR-0009 chặn (gold chạy một lần) ⇒ cần addendum
+      ADR + một lượt gold-100 mới + red-team, **không trước freeze 20/11**.
 - [x] **`p10/08b`** — **19/11/2026**: bảng quyết định RQ4 sáu cột ở `docs/research/rq4-ma-tran.md` §6b (hai bảng: `N = 10`
       11 cấu hình + equal-token 12 cấu hình; độ trễ tính lại từ `latency_ms`, tiền $0, mẫu số 255/334/237); 4 câu định hướng
       của bản duyệt §3 nằm ở `### Kết luận`.
