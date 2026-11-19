@@ -8,14 +8,20 @@ const props = { title: null, dark: false, onGuide: () => {}, onTheme: () => {}, 
 afterEach(cleanup);
 
 describe("topbar của ứng dụng chat", () => {
-  it("chỉ hiện nút mở sidebar khi sidebar đang ẩn", () => {
-    let opened = false;
-    const { rerender } = render(<Topbar {...props} sidebarOpen={false} onSidebar={() => { opened = true; }} />);
+  it("nút toggle thanh bên cố định trên desktop: chuyển đổi icon và nhãn theo trạng thái mở/ẩn", () => {
+    let toggled = false;
+    const { rerender } = render(<Topbar {...props} sidebarOpen={false} onSidebar={() => { toggled = true; }} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Hiện thanh bên" }));
-    expect(opened).toBe(true);
+    const expandBtn = screen.getByRole("button", { name: "Hiện thanh bên" });
+    expect(expandBtn).toBeTruthy();
+    fireEvent.click(expandBtn);
+    expect(toggled).toBe(true);
 
-    rerender(<Topbar {...props} sidebarOpen onSidebar={() => {}} />);
-    expect(screen.queryByRole("button", { name: "Hiện thanh bên" })).toBeNull();
+    toggled = false;
+    rerender(<Topbar {...props} sidebarOpen={true} onSidebar={() => { toggled = true; }} />);
+    const collapseBtn = screen.getByRole("button", { name: "Ẩn thanh bên" });
+    expect(collapseBtn).toBeTruthy();
+    fireEvent.click(collapseBtn);
+    expect(toggled).toBe(true);
   });
 });

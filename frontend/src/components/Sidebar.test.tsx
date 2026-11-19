@@ -18,12 +18,12 @@ describe("thanh bên của ứng dụng chat (ticket p9-04)", () => {
     expect(screen.getByRole("navigation", { name: "Lịch sử hội thoại" })).toBeTruthy();
   });
 
-  it("có nút ẩn thanh bên trên desktop khi được bật", () => {
-    let collapsed = false;
-    render(<Sidebar {...props} onCollapse={() => { collapsed = true; }} />);
+  it("có nút đóng thanh bên khi ở mobile drawer", () => {
+    let closed = false;
+    render(<Sidebar {...props} onClose={() => { closed = true; }} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ẩn thanh bên" }));
+    fireEvent.click(screen.getByRole("button", { name: "Đóng thanh bên" }));
 
-    expect(collapsed).toBe(true);
+    expect(closed).toBe(true);
   });
 });

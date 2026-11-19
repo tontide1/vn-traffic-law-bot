@@ -32,7 +32,7 @@ body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-se
   .status { @apply inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft whitespace-nowrap; }
   .status .dot { @apply w-1.5 h-1.5 rounded-full; background: #60A5FA; }
   /* Câu trả lời: văn bản thuần, giữ xuống dòng; chỉ [n] thành chip (ADR-0025 lớp 5) */
-  .answer { font-size: 15px; line-height: 1.8; color: var(--ink-body); max-width: 70ch; overflow-wrap: anywhere; }
+  .answer { font-size: 15px; line-height: 1.8; color: var(--ink-body); max-width: 92ch; overflow-wrap: anywhere; }
   .answer .para + .para, .answer .para + .bullets, .answer .bullets + .para { margin-top: 10px; }
   .answer .bullets { list-style: disc; padding-left: 20px; }
   .answer .bullets li + li { margin-top: 6px; }
@@ -65,5 +65,55 @@ body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-se
   .new-chat-search { display: inline-flex; }
   .new-chat-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; opacity: 0.8; cursor: not-allowed; }
   .skeleton { background: var(--line); border-radius: 6px; animation: pulse-soft 1.6s infinite ease-in-out; }
+
+  /* Hoạt ảnh con trỏ nhấp nháy khi chatbot đang sinh câu trả lời */
+  .streaming-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1.15em;
+    vertical-align: -0.15em;
+    margin-left: 3px;
+    background-color: var(--brand-500);
+    border-radius: 1px;
+    animation: cursor-blink 0.75s infinite cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Hoạt ảnh trượt nhẹ từ dưới lên kèm fade cho khối kết quả và căn cứ pháp lý */
+  .animate-slide-up {
+    animation: slideUpFade 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Hoạt ảnh trượt xuống cho danh sách bằng chứng khi tìm thấy */
+  .animate-slide-down {
+    animation: slideDownFade 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Hoạt ảnh nảy nhẹ (pop-in) cho icon hoàn tất bước */
+  .animate-pop-in {
+    animation: popIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Hoạt ảnh scrim mờ dần */
+  .animate-scrim {
+    animation: fadeIn 300ms ease-out both;
+  }
+
+  /* Hoạt ảnh panel sheet trượt từ đáy (mobile/tablet <= 1183px) */
+  .animate-sheet-up {
+    animation: sheetUp 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Hoạt ảnh panel cột trượt từ mép phải (desktop >= 1184px) */
+  .animate-panel-in {
+    animation: panelIn 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 }
+
 @keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
+@keyframes cursor-blink { 0%, 100% { opacity: 1; transform: scaleY(1); } 50% { opacity: 0.1; transform: scaleY(0.7); } }
+@keyframes slideUpFade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideDownFade { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes panelIn { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }

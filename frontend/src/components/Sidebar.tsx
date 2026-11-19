@@ -11,13 +11,11 @@ interface Props {
   onNew: () => void;
   onOpen: (id: string) => void;
   onClose: () => void;
-  /** Ẩn sidebar trên desktop; drawer mobile dùng `onClose`. */
-  onCollapse?: () => void;
   /** Guest: mở đăng nhập; tài khoản: mở Cài đặt. */
   onAccount: () => void;
 }
 
-export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onCollapse, onAccount }: Props) {
+export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAccount }: Props) {
   return (
     <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-surface border-r border-line flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
@@ -27,11 +25,6 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onCol
             <span className="sidebar-brand sidebar-brand-lg">Trợ lý luật giao thông</span>
           </div>
           <div className="flex items-center gap-1">
-            {onCollapse && (
-              <button type="button" onClick={onCollapse} className="hidden lg:inline-flex text-ink-faint p-1.5 rounded-md" title="Ẩn thanh bên" aria-label="Ẩn thanh bên">
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
-            )}
             <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
           </div>
         </div>
@@ -51,7 +44,6 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onCol
               ))}
             </div>
           ))}
-          {!list.length && <p className="text-[12.5px] text-ink-faint px-2">Chưa có cuộc trò chuyện nào. {account ? "Lịch sử của tài khoản được lưu trên máy chủ." : "Lịch sử của khách được lưu ngay trong trình duyệt này."}</p>}
         </nav>
       </div>
       <div className="p-3 border-t border-line flex flex-col gap-1.5">

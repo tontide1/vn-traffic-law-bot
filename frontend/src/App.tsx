@@ -55,7 +55,7 @@ export function App() {
   useEffect(() => { fetchMe().then((a) => { if (a) void enter(a); }); }, [enter]);
 
   const active = convs.find((c) => c.id === activeId) ?? null;
-  useEffect(() => { bottomRef.current?.scrollIntoView({ block: "end" }); }, [active?.turns]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [active?.turns]);
 
   const patchTurn = useCallback((cid: string, tid: string, fn: (t: Turn) => Turn) =>
     setConvs((cs) => cs.map((c) => c.id !== cid ? c : { ...c, updatedAt: Date.now(), turns: c.turns.map((t) => t.id === tid ? fn(t) : t) })), []);
@@ -111,20 +111,33 @@ export function App() {
     }
   };
   const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
-    onClose={() => setMenu(false)} onCollapse={() => setSidebarOpen(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
+    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex">
-      <div className={sidebarOpen ? "hidden lg:block h-full" : "hidden"}>{sidebar}</div>
+      <div
+        className={`hidden lg:flex h-full shrink-0 overflow-hidden transition-[width] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          sidebarOpen ? "w-[280px]" : "w-0"
+        }`}
+        aria-hidden={!sidebarOpen}
+      >
+        <div
+          className={`w-[280px] h-full shrink-0 transition-[transform,opacity] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            sidebarOpen ? "translate-x-0 opacity-100" : "-translate-x-8 opacity-0 pointer-events-none"
+          }`}
+        >
+          {sidebar}
+        </div>
+      </div>
       {menu && (
         <div className="fixed inset-0 z-30 lg:hidden flex">
           {sidebar}
-          <div className="flex-1 bg-[#2E3E58]/30" onClick={() => setMenu(false)} role="presentation" />
+          <div className="flex-1 bg-[#2E3E58]/30 animate-scrim" onClick={() => setMenu(false)} role="presentation" />
         </div>
       )}
-      <main className="flex-1 h-full flex flex-col bg-dot-grid min-w-0">
+      <main className="flex-1 h-full flex flex-col bg-dot-grid min-w-0 transition-[all] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
         <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={() => setDark((d) => !d)} onMenu={() => setMenu(true)}
-          onDocuments={() => { setView("documents"); setPanel(null); setMenu(false); }} sidebarOpen={sidebarOpen} onSidebar={() => setSidebarOpen(true)} />
+          onDocuments={() => { setView("documents"); setPanel(null); setMenu(false); }} sidebarOpen={sidebarOpen} onSidebar={() => setSidebarOpen((v) => !v)} />
         {view === "documents" ? (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <DocumentsView onBack={() => setView("chat")} />
@@ -132,7 +145,7 @@ export function App() {
         ) : active ? (
           <>
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
-              <div className="max-w-[720px] mx-auto px-4 sm:px-6 pt-4 pb-6 flex flex-col gap-6">
+              <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-4 pb-6 flex flex-col gap-6">
                 {active.turns.map((t) => (
                   <TurnView key={t.id} t={t} activeN={panel?.turnId === t.id ? panel.n : null}
                     onCite={(n) => setPanel({ turnId: t.id, n })} onRetry={send} onAsk={send} onRated={(r) => rate(t.id, r)} />
@@ -140,13 +153,13 @@ export function App() {
                 <div ref={bottomRef} />
               </div>
             </div>
-            <div className="shrink-0 px-4 sm:px-6 pb-4 max-w-[720px] mx-auto w-full">
+            <div className="shrink-0 px-4 sm:px-6 pb-4 max-w-[1000px] mx-auto w-full">
               <Composer placeholder={locked ? "Tạm ngừng nhận câu hỏi đến hết hôm nay" : "Hỏi tiếp về luật giao thông…"} busy={busy} locked={!!locked} onSend={send} onStop={() => abortRef.current?.abort()} />
             </div>
           </>
         ) : (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
-            <div className="flex flex-col items-center px-4 sm:px-6 max-w-3xl mx-auto w-full pb-6">
+            <div className="flex flex-col items-center px-4 sm:px-6 max-w-[1000px] mx-auto w-full pb-6">
               <Home onAsk={send} disabled={busy} composer={
                 <Composer placeholder="Bạn muốn hỏi gì về luật giao thông?" busy={busy} locked={false} onSend={send} onStop={() => abortRef.current?.abort()} note={false} />} />
               <p className="home-note">
