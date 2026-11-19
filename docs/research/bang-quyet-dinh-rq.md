@@ -98,7 +98,7 @@ bảng. Nguồn bảng chủ: `.scratch/p3-retrieval-seam/issues/18-ablation-and
 | `b2s1s2` S2 mở rộng tham chiếu | thêm S2 (m=2, e=3) sau S1 | R@5 +0,0298 [−0,0632; +0,1298] p=0,512 · MRR **−0,1548** p=0,000 | 153,4 / 370,2 ms | 0 | **không chọn** — *so sánh hậu định* (MRR kém, p=0,000) |
 | `b2s3a` S3a ghi chú hiệu lực | chèn cờ hết hiệu lực / sửa đổi vào Bằng chứng | R@5 −0,0544 [−0,1211; +0,0088] p=0,096 · MRR **−0,2207** p=0,000 | 135,4 / 261,3 ms | 0 | **không chọn** — *so sánh hậu định* (MRR kém, p=0,000) |
 | `b2s3b` S3b chuẩn hoá truy vấn | bảng từ điển 11 dòng đã duyệt (thêm "nón bảo hiểm → mũ bảo hiểm") | R@5 +0,0211 [+0,0000; +0,0474] p=0,124 · MRR **+0,0562** [+0,0209; +0,0933] p=0,000 | 135,3 / 263,5 ms | 0 | **chọn** — *so sánh hậu định* (MRR hơn, p=0,000) |
-| `b2s1s3a` = cấu hình đang ship | `b2` + S1 + S3a (ADR-0020) | R@5 +0,0509 [−0,0421; +0,1456] p=0,296 · MRR **−0,1565** p=0,004 | 150,5 / 342,0 ms | 0 | **hoà — quyết định bởi trục khác** — *hậu định*: S3a giữ vì **đúng đắn** (cờ hiệu lực/sửa đổi trong Bằng chứng), và lượt đo lại 19/11 cho thấy bỏ S3a (`rj`) thì **MRR +0,2302** (p=0,000) / nDCG@10 +0,1610 / R@5 +0,0706, R@10 không đổi (p=0,522) — quyết định bỏ S3a thuộc chủ dự án (§2.1 kết quả bên dưới) |
+| `b2s1s3a` = cấu hình đang ship | `b2` + S1 + S3a (ADR-0020) | R@5 +0,0509 [−0,0421; +0,1456] p=0,296 · MRR **−0,1565** p=0,004 | 150,5 / 342,0 ms | 0 | **giữ** (chủ dự án chốt 19/11/2026) — *hậu định*: bỏ S3a (`rj`) được **MRR +0,2302** (p=0,000) / nDCG@10 +0,1610 / R@5 +0,0706 nhưng **R@10 không đổi** (p=0,522); đổi lại mất Ghi chú hiệu lực ở **52 % câu** dev ⇒ S3a giữ vì **đúng đắn** (ADR-0020 addendum 01/11), mất thứ hạng là giá đã biết (§2.1) |
 
 Ghi chú bảng RQ1:
 
@@ -134,10 +134,15 @@ ký trước; (b) `rjs3a` đo **08/11**, `rj`/`rjs3b` đo **19/11** ⇒ khác l�
 (p=0,000) — **cùng chiều và cùng độ lớn** với −0,2302 ở đây, và `b2s1s3a` dev (không Jev, đo 08/11) có MRR **0,4385** so `rj`
 0,6865 ⇒ thủ phạm là **S3a**, không phải Jev.
 
-Kết luận (để chủ dự án quyết, chưa đổi gì): bỏ S3a được **+0,23 MRR / +0,16 nDCG@10 / +0,07 R@5**, còn R@10 **không đổi** — tức
-S3a không làm mất gold khỏi top-10, chỉ đẩy gold xuống thấp. Giá phải trả khi bỏ: mất cờ hiệu lực/sửa đổi trong Bằng chứng
-(lý do đúng đắn của ADR-0020 addendum 01/11). Đổi mặc định bị **ADR-0009** chặn (gold chạy một lần) ⇒ cần addendum ADR + một
-lượt gold-100 mới + red-team, và **không làm trước freeze 20/11**. `S3b` trên nền `rj` **không tách được** ở n = 255.
+**Quyết định 19/11/2026: giữ `rjs3a`.** Bỏ S3a (`rj`) được **+0,23 MRR / +0,16 nDCG@10 / +0,07 R@5** nhưng R@10 **không đổi**
+(p=0,522) — S3a không làm mất gold khỏi top-10, chỉ đẩy gold xuống thấp, tức cái mất khi bỏ nằm ở **thứ tự trong danh sách 10
+mục** mà generator nhận trọn. Đổi lại, bỏ S3a mất `ghi_chu` (cờ hiệu lực/sửa đổi) ở **132/255 câu dev** và mất hẳn tín hiệu cho
+provision bãi bỏ tra bằng địa chỉ (S1) — lý do đúng đắn của ADR-0020 addendum 01/11 — trong khi **chưa có eval nào** so chất
+lượng sinh có/không `ghi_chu`. Phân rã từng câu: `rj` tốt hơn ở **108** câu, hoà **144**, `rjs3a` tốt hơn **3**; ở 38 câu mà gold
+chính là điều khoản bị sửa/bãi bỏ, `rj` vẫn **+0,3132** ⇒ phần *promote* của S3a không mua được thứ hạng ngay cả ở ca nó nhắm
+tới. Vì vậy hướng còn lại **không phải bỏ S3a** mà là **tách** promote khỏi ghi chú — việc của P11, chưa mở vé; muốn đổi mặc
+định thì vẫn bị **ADR-0009** chặn (gold chạy một lần) và cần addendum + gold-100 + red-team. `S3b` trên nền `rj` **không tách
+được** ở n = 255.
 
 ## 3. Bảng quyết định RQ2 — xếp lại thứ tự (không xếp lại / R1 / R2 / RJ)
 

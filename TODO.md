@@ -177,8 +177,11 @@ còn `--depth` ghi vào `budget` ⇒ **đổi hash và đổi pipeline** (`cap_s
       bỏ `S3a` (`rj`) so cấu hình ship `rjs3a` được **MRR +0,2302** (p=0,000) · **nDCG@10 +0,1610** · **R@5 +0,0706**, còn
       **R@10 không đổi** (−0,0059, p=0,522); `rjs3b` so `rj` **trong nhiễu** cả 4 metric. Cả ba cặp là **hậu định** và `rjs3a`
       đo khác lượt (Jev không tất định); đối chứng độc lập `b2s3a` gold-95 MRR −0,2207 ⇒ thủ phạm là **S3a**, không phải Jev.
-      **Việc còn lại (chủ dự án):** quyết có bỏ `S3a` khỏi cấu hình ship — bị ADR-0009 chặn (gold chạy một lần) ⇒ cần addendum
-      ADR + một lượt gold-100 mới + red-team, **không trước freeze 20/11**.
+      **Chủ dự án chốt 19/11/2026: GIỮ `rjs3a`** — R@10 (metric chính) không đổi, còn bỏ `S3a` thì mất `ghi_chu` hiệu lực ở
+      **132/255 câu dev** và mất hẳn tín hiệu cho provision bãi bỏ tra bằng địa chỉ, trong khi **chưa có eval nào** so chất lượng
+      sinh có/không `ghi_chu`. Hướng còn lại **không phải bỏ** mà là **tách** phần *promote* (gây hại thứ hạng, kể cả ở 38 câu gold
+      bị sửa/bãi bỏ: `rj` vẫn +0,3132) khỏi phần *ghi chú* — để **P11**, chưa mở vé. Mọi thay đổi mặc định vẫn bị ADR-0009 chặn
+      (gold chạy một lần) ⇒ cần addendum + một lượt gold-100 + red-team.
 - [x] **`p10/08b`** — **19/11/2026**: bảng quyết định RQ4 sáu cột ở `docs/research/rq4-ma-tran.md` §6b (hai bảng: `N = 10`
       11 cấu hình + equal-token 12 cấu hình; độ trễ tính lại từ `latency_ms`, tiền $0, mẫu số 255/334/237); 4 câu định hướng
       của bản duyệt §3 nằm ở `### Kết luận`.
