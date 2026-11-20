@@ -81,7 +81,7 @@ export function AdminShell({ email, tab, onTab, onLogout, children }: Props) {
           <h1 className="text-[15px] font-semibold text-ink truncate">{title}</h1>
         </header>
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 pb-6">
-          <div className="max-w-[960px] mx-auto w-full">{children ?? <p className="text-[13.5px] text-ink-soft">Chưa có nội dung.</p>}</div>
+          <div className="w-full">{children ?? <p className="text-[13.5px] text-ink-soft">Chưa có nội dung.</p>}</div>
         </div>
       </main>
     </div>
