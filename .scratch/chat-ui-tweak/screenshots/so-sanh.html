@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><title>So sánh — chỉnh giao diện chat 21/11</title>
+<style>body{font:14px/1.5 system-ui;margin:24px;background:#f4f4f6;color:#2c2c2c}
+section{margin-bottom:32px}h2{font-size:16px;margin:0 0 4px}p.note{margin:0 0 12px;color:#666;font-size:13px}
+.row{display:flex;gap:16px;flex-wrap:wrap}figure{margin:0;background:#fff;border:1px solid #eaeaea;border-radius:12px;padding:8px}
+figure img{display:block;max-height:420px;width:auto;border-radius:8px}figcaption{padding:8px 4px 0;color:#707070}</style>
+
+<section><h2>1 · Chip trích dẫn đánh số lại (mục 1)</h2>
+<p class="note">Trước: model trích [5][6][8] → hiện 5,6,8 (1–4,7 "mất"). Sau: hiện 1,2,3 theo thứ tự xuất hiện; số nội bộ data-cite vẫn 5,6,8 (không đổi trace/eval).</p>
+<div class="row">
+  <figure><img src="truoc/m1-03-da-tra-loi-desktop.png" alt=""><figcaption>Trước — chips 5,6,8 + thanh 5 bước + “✓ Hoàn tất”</figcaption></figure>
+  <figure><img src="sau/m1-03-da-tra-loi-desktop.png" alt=""><figcaption><b>Sau — chips 1,2,3, hết thanh bước</b></figcaption></figure>
+</div></section>
+
+<section><h2>2 · Pager panel (mục 1)</h2>
+<p class="note">Trước: “5 / 10”. Sau: “1 / 10” — lướt prev/next đi theo thứ tự hiển thị nên pager luôn 1..N liền mạch.</p>
+<div class="row">
+  <figure><img src="truoc/m1-04-panel-desktop.png" alt=""><figcaption>Trước — pager 5 / 10, chip đầu 5</figcaption></figure>
+  <figure><img src="sau/m1-04-panel-desktop.png" alt=""><figcaption><b>Sau — pager 1 / 10, chip đầu 1</b></figcaption></figure>
+</div></section>
+
+<section><h2>3 · Danh sách “Đã tìm thấy N điều khoản” (mục 1)</h2>
+<p class="note">Trước: chip trong danh sách là số nội bộ → 5,6,8 rồi 1..10 (trùng số, nhảy số). Sau: sắp theo số hiển thị → 1..10 không lỗ.</p>
+<div class="row">
+  <figure><img src="truoc/m1-05-evidence-desktop.png" alt=""><figcaption>Trước — 5,6,8 rồi 1..10</figcaption></figure>
+  <figure><img src="sau/m1-05-evidence-desktop.png" alt=""><figcaption><b>Sau — 1..10</b></figcaption></figure>
+</div></section>
+
+<section><h2>4 · Composer + disclaimer (mục 4 + mục 5)</h2>
+<p class="note">Trước: khung 161px @390 (140px @1440), disclaimer “…và không thay thế tư vấn pháp lý !” 11.5px ink-faint. Sau: khung 76px @390 (84px @1440) — nút gửi trong khung, dải SẮP CÓ lên trên; disclaimer đúng nguyên văn DESIGN.md:293, 12px/1.55 --ink-soft.</p>
+<div class="row">
+  <figure><img src="truoc/m5-composer-390.png" alt=""><figcaption>Trước — 161px, disclaimer 11.5px ink-faint</figcaption></figure>
+  <figure><img src="sau/m5-composer-390.png" alt=""><figcaption><b>Sau — 76px, disclaimer đúng spec</b></figcaption></figure>
+</div></section>
+
+<section><h2>5 · Sidebar mục đang chọn (mục 6)</h2>
+<p class="note">Light: nền sidebar + pill đổi từ #FFFFFF/#F2F7FE sang #FAFCFE (trùng nền chat), viền 1px --brand-200 giữ nguyên. Dark: cũng về --paper #0F1520, viền --brand-200 giữ.</p>
+<div class="row">
+  <figure><img src="truoc/m6-sidebar-light-1440.png" alt=""><figcaption>Trước — light 1440 (sidebar #FFFFFF, pill #F2F7FE)</figcaption></figure>
+  <figure><img src="sau/m6-sidebar-light-1440.png" alt=""><figcaption><b>Sau — light 1440 (cả hai #FAFCFE, chỉ còn viền)</b></figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
+  <figure><img src="truoc/m6-sidebar-dark-1440.png" alt=""><figcaption>Trước — dark 1440</figcaption></figure>
+  <figure><img src="sau/m6-sidebar-dark-1440.png" alt=""><figcaption><b>Sau — dark 1440</b></figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
+  <figure><img src="truoc/m6-sidebar-light-390.png" alt=""><figcaption>Trước — light 390</figcaption></figure>
+  <figure><img src="sau/m6-sidebar-light-390.png" alt=""><figcaption><b>Sau — light 390</b></figcaption></figure>
+</div></section>
+
+<section><h2>6 · Ảnh chụp harness (light/dark × 1440/390)</h2>
+<p class="note">50 assertion PASS — xem toàn bộ trong <a href="sau/">thư mục sau/</a> (01–27 gồm dark, mobile) và <a href="truoc/">truoc/</a> (lượt tái hiện).</p>
+<div class="row">
+  <figure><img src="sau/03-desktop-da-tra-loi.png" alt=""><figcaption>1440 light — đã trả lời</figcaption></figure>
+  <figure><img src="sau/18-desktop-dark-panel.png" alt=""><figcaption>1440 dark — panel + numbering</figcaption></figure>
+  <figure><img src="sau/22-mobile-da-tra-loi.png" alt=""><figcaption>390 light</figcaption></figure>
+  <figure><img src="sau/27-mobile-dark-da-tra-loi.png" alt=""><figcaption>390 dark</figcaption></figure>
+</div></section>
