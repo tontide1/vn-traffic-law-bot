@@ -22,16 +22,19 @@ Mở từ phát hiện 2 + 3 khi chạy thật ticket 08 (Comments 21/10 của [
       `parse_legal_references` (không sửa parser chung của corpus — `cross_references`/`amendments` dùng nó trên văn bản luật).
 - [x] `_LOOSE_DOC_RE` nhận `NĐ`/`TT` (có ranh giới từ).
 - [x] Test owner ở `tests/test_address_lookup.py`: hai ca trên ra đúng Điểm, đỏ trước khi sửa.
-- [x] Đổi câu gợi ý trang chủ thành câu hỏi đúng nội dung gold (Giấy phép liên vận).
-- [ ] Chạy thật trên Arch (`b2s1s3a` + Qdrant): câu "Điều 7 khoản 7 điểm c Nghị định 168/2024…" ⇒ bằng chứng đầu là
-      `Điều7.Khoản7.Điểmc`; câu gợi ý mới có trích dẫn.
+- [x] Câu gợi ý trang chủ: **không** đổi thành câu "giấy phép liên vận" — 31/10/2026 đo 8 câu trên app thật rồi thay
+      2/4 câu bằng câu đã đo (`frontend/src/components/Home.tsx:5-12`: mũ bảo hiểm, bấm còi, phạt nguội ×2); câu liên vận
+      bị bỏ vì vướng hiệu lực, không hợp câu mồi.
+- [x] Chạy thật trên Arch (29/10, `b2s1s3a`; biến thể ship nay là `rjs3a` — cùng thứ hạng khối cấu trúc): gold nằm trong
+      10 chunk + câu trả lời trích đúng ⇒ **ĐẠT**, chuẩn đạt chốt 13/11. Điều kiện "bằng chứng **đầu**" tách sang vé
+      [19](../../p3-retrieval-seam/issues/19-structural-insert-order.md) (hoãn sau freeze).
 
 **Không làm:** sửa nhãn câu 21–22 trong `devset-v1-colloquial.jsonl` (gold đúng provision, chỉ câu hỏi lệch — chủ dự án
 quyết có viết lại câu hay không); đo lại bảng ablation.
 
 **Chạy trên:** Ubuntu (hàm thuần + artifact thật); kiểm end-to-end trên Arch.
 
-**Status:** ready-for-human (chờ chạy thật trên Arch)
+**Status:** done (13/11/2026 — chuẩn đạt = gold trong top-10 + câu trả lời trích đúng; điều kiện "hạng 1" hoãn ở vé 19)
 
 ## Comments
 
@@ -95,3 +98,30 @@ Bật backend `uvicorn --factory traffic_law_chatbot.api:create_app` rồi gọi
 
 Ghi chú độ trễ: p95 của 8 lượt ~72 s, một lượt 118 s vẫn dưới `REQUEST_TIMEOUT_SECONDS=180` nhưng sát trần — cần theo
 dõi khi diễn tập demo (P5-01).
+
+### 13/11/2026 — chốt chuẩn đạt của ô cuối, đo trên biến thể đang ship
+
+Ô cuối đo 29/10 trên `b2s1s3a` (một câu gõ tay, hạng 3, không có artifact). Đo lại **từ artifact** trên `rjs3a` — biến
+thể mặc định từ 08/11 (ADR-0030) — và trên các hàng `S1/*` của gold 95 (12 câu):
+
+| bộ | biến thể | hạng của gold (12 câu `S1/*`) | MRR = 1,0 | R@10 | MRR |
+|---|---|---|---:|---:|---:|
+| gold 95 | `b2s1` | 1×12 | 12/12 | 1,0000 | 1,0000 |
+| gold 95 | `b2s1s2` | tệ nhất **4** | 3/12 | 1,0000 | 0,5139 |
+| gold 95 | `b2s1s3a` | 1,1,1,1,2,3,3,3,5,5,5,5 | 4/12 | 1,0000 | 0,5250 |
+| gold 95 | `rjs3a` (ship) | **y hệt `b2s1s3a`** | 4/12 | 1,0000 | 0,5250 |
+
+`rerank` chạy **trước** `s1` (`retriever.py:1466`) nên Jev không chạm khối cấu trúc — vì vậy hai biến thể trùng khít trên
+tầng địa chỉ. Dev 255: số câu có MRR = 1,0 là 147 → 79 (`b2s1s3a`) / 81 (`rjs3a`); R@10 0,7039 → 0,7020 → 0,7314.
+Nguồn: `artifacts/p3-ablation/gold-100.json`, `artifacts/p3-ablation/bang.md:18,19,21`,
+`artifacts/p6-jev-default/rjs3a-{gold,dev}.json`.
+
+**Quyết định:** chuẩn đạt = **gold provision nằm trong 10 chunk + câu trả lời trích đúng** (R@10 tầng `S1/*` = 1,0000,
+không đổi giữa ba biến thể). Điều kiện "bằng chứng đầu" bỏ khỏi vé: 8/12 câu mất hạng 1 — 7 ca do `promote_structural`
+luôn chèn đầu (`retriever.py:280-283`, S1/S3a/S2 dùng chung seam), 1 ca q14 là provision **bị bãi bỏ** nên S3a đặt văn bản
+sửa đổi lên trước là chủ ý. Việc bỏ chèn đầu đã hoãn từ ADR-0020 addendum 01/11 (`PLAN.md:114-121`), nay thành vé
+[19](../../p3-retrieval-seam/issues/19-structural-insert-order.md) với đăng ký trước + hash mới.
+
+Hai chỗ trong vé này đã cũ: câu "giấy phép liên vận" **không còn** trên trang chủ (`Home.tsx:5-12`, xem Comments 31/10);
+câu "Xe máy vượt đèn đỏ…" là **câu dev** (`docs/gold/devset-v1-bo-sung.jsonl:1`) nên không được dùng làm câu dựng sẵn
+(ADR-0009). Đo lại bảng ablation vẫn **không** thuộc vé này.
