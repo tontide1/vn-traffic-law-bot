@@ -1,3 +1,15 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-20T18:11:22.446Z",
+        "reason": "Font thương hiệu do chủ dự án chốt 21/11/2026 (thay Be Vietnam Pro); Inter có subset tiếng Việt đủ dấu ở mọi weight"
+      }
+    ]
+  }
 }

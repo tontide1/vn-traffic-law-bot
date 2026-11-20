@@ -30,33 +30,33 @@ colors:
   scrim: "rgba(46,62,88,0.30)"
 typography:
   display:
-    fontFamily: "Be Vietnam Pro, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "32px"
     fontWeight: 800
     lineHeight: 1.15
     letterSpacing: "-0.02em"
   headline:
-    fontFamily: "Be Vietnam Pro, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "19px"
     fontWeight: 800
     lineHeight: 1.25
   title:
-    fontFamily: "Be Vietnam Pro, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.35
   body:
-    fontFamily: "Be Vietnam Pro, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.8
   ui:
-    fontFamily: "Be Vietnam Pro, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "13.5px"
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: "Be Vietnam Pro, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "11px"
     fontWeight: 700
     lineHeight: 1.2
@@ -187,9 +187,11 @@ Mọi giá trị đều là biến CSS khai báo ở `frontend/src/index.css`; T
 
 ## Typography
 
-**Display Font:** Be Vietnam Pro (fallback `-apple-system, BlinkMacSystemFont, sans-serif`)
-**Body Font:** Be Vietnam Pro (cùng stack)
+**Display Font:** Inter (fallback `-apple-system, BlinkMacSystemFont, sans-serif`)
+**Body Font:** Inter (cùng stack)
 **Label/Mono Font:** JetBrains Mono cho số hiệu văn bản và `.code` (fallback `ui-monospace, monospace`)
+
+**Đổi 21/11/2026:** chủ dự án chốt thay Be Vietnam Pro bằng **Inter** (Google Fonts, subset `vietnamese` đủ dấu, đủ 5 weight 400–800); lý do là độ dễ đọc ở cỡ UI 13,5px. Detector `overused-font` bị ignore có lý do ghi ở `.impeccable/config.json`.
 
 **Character:** Một family duy nhất, tiếng Việt đủ dấu ở mọi weight; phân cấp bằng weight và kích thước chứ không bằng family thứ hai. Số hiệu văn bản (`168/2024/NĐ-CP`) chuyển sang mono để dễ đối chiếu từng ký tự khi người dùng so với bản giấy. Toàn trang bật `font-variant-numeric: tabular-nums` — số tiền trong các khoản phạt phải thẳng cột khi đọc nhanh.
 

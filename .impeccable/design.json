@@ -98,7 +98,7 @@
       "refersTo": "button-primary",
       "description": "Hành động chính trong một khối: tạo phiên mới, xác nhận trong dialog.",
       "html": "<button class=\"ds-btn-primary\">Cuộc trò chuyện mới</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--brand-400); color: #fff; font-family: 'Be Vietnam Pro', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { background: var(--brand-500); } .ds-btn-primary:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--line-2); color: var(--ink-ghost); cursor: not-allowed; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--brand-400); color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { background: var(--brand-500); } .ds-btn-primary:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--line-2); color: var(--ink-ghost); cursor: not-allowed; }"
     },
     {
       "name": "Send Button",
@@ -114,7 +114,7 @@
       "refersTo": "button-ghost",
       "description": "Nút phụ trên Topbar: văn bản pháp luật, hướng dẫn, đổi giao diện.",
       "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/></svg><span>Văn bản pháp luật</span></button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--ink-mute); font-family: 'Be Vietnam Pro', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; } .ds-btn-ghost svg { color: var(--ink-faint); } .ds-btn-ghost:hover { border-color: var(--line-3); color: var(--ink-soft); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--brand-400); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--ink-mute); font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; } .ds-btn-ghost svg { color: var(--ink-faint); } .ds-btn-ghost:hover { border-color: var(--line-3); color: var(--ink-soft); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--brand-400); outline-offset: 2px; }"
     },
     {
       "name": "Recessed Text Field",
@@ -122,7 +122,7 @@
       "refersTo": "input-field",
       "description": "Ô nhập trong form tài khoản: nền lùi, viền mảnh, focus đổi viền.",
       "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Email\" aria-label=\"Email\" />",
-      "css": ".ds-input { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: 'Be Vietnam Pro', sans-serif; font-size: 14px; outline: none; } .ds-input::placeholder { color: var(--ink-ghost); } .ds-input:focus { border-color: var(--brand-400); } .ds-input:disabled { color: var(--ink-ghost); cursor: not-allowed; }"
+      "css": ".ds-input { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 14px; outline: none; } .ds-input::placeholder { color: var(--ink-ghost); } .ds-input:focus { border-color: var(--brand-400); } .ds-input:disabled { color: var(--ink-ghost); cursor: not-allowed; }"
     },
     {
       "name": "Citation Chip",
@@ -130,7 +130,7 @@
       "refersTo": "chip-cite",
       "description": "Chip [n] trong câu trả lời và panel; bấm để mở nguyên văn, đảo màu khi đang mở.",
       "html": "<span class=\"ds-cite\"><span class=\"ds-cite-n\">1</span></span> <span class=\"ds-cite is-active\"><span class=\"ds-cite-n\">2</span></span>",
-      "css": ".ds-cite { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border: 1px solid var(--cite-line); border-radius: 4px; background: var(--cite-bg); color: var(--cite-text); font-family: 'Be Vietnam Pro', sans-serif; font-size: 11px; font-weight: 600; line-height: 1; vertical-align: 2px; cursor: pointer; } .ds-cite-n { font-weight: 800; } .ds-cite:hover { border-color: var(--brand-400); } .ds-cite.is-active { background: var(--brand-400); border-color: var(--brand-400); color: #fff; }"
+      "css": ".ds-cite { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border: 1px solid var(--cite-line); border-radius: 4px; background: var(--cite-bg); color: var(--cite-text); font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; line-height: 1; vertical-align: 2px; cursor: pointer; } .ds-cite-n { font-weight: 800; } .ds-cite:hover { border-color: var(--brand-400); } .ds-cite.is-active { background: var(--brand-400); border-color: var(--brand-400); color: #fff; }"
     },
     {
       "name": "Evidence Card",
@@ -138,7 +138,7 @@
       "refersTo": "card-evidence",
       "description": "Khối liệt kê điều khoản đã tìm thấy trong một lượt trả lời.",
       "html": "<section class=\"ds-card\"><div class=\"ds-card-title\">Đã tìm thấy 3 điều khoản liên quan</div><ul class=\"ds-card-list\"><li><span class=\"ds-cite\"><span class=\"ds-cite-n\">1</span></span> Điều 7 Nghị định 168/2024/NĐ-CP</li><li><span class=\"ds-cite\"><span class=\"ds-cite-n\">2</span></span> Điều 6 Nghị định 168/2024/NĐ-CP</li></ul></section>",
-      "css": ".ds-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink-soft); font-family: 'Be Vietnam Pro', sans-serif; font-size: 13.5px; } .ds-card-title { color: var(--ink); font-size: 13px; font-weight: 700; } .ds-card-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; } .ds-card-list li { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .ds-card:hover { border-color: var(--line-2); }"
+      "css": ".ds-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink-soft); font-family: 'Inter', sans-serif; font-size: 13.5px; } .ds-card-title { color: var(--ink); font-size: 13px; font-weight: 700; } .ds-card-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; } .ds-card-list li { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; } .ds-card:hover { border-color: var(--line-2); }"
     },
     {
       "name": "Sidebar Nav Item",
@@ -146,7 +146,7 @@
       "refersTo": "nav-item-active",
       "description": "Mục lịch sử hội thoại; mục đang mở dùng nền nhạt + viền Signal Sky.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#\">Vượt đèn đỏ bị phạt bao nhiêu?</a><a class=\"ds-nav-item is-active\" href=\"#\">Không đội mũ bảo hiểm</a></nav>",
-      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 260px; font-family: 'Be Vietnam Pro', sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: 12px; color: var(--ink-mute); font-size: 13.5px; text-decoration: none; } .ds-nav-item:hover { background: var(--surface-2); color: var(--ink-soft); } .ds-nav-item.is-active { background: var(--brand-50); border-color: var(--brand-200); color: var(--ink); font-weight: 600; }"
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 260px; font-family: 'Inter', sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: 12px; color: var(--ink-mute); font-size: 13.5px; text-decoration: none; } .ds-nav-item:hover { background: var(--surface-2); color: var(--ink-soft); } .ds-nav-item.is-active { background: var(--brand-50); border-color: var(--brand-200); color: var(--ink); font-weight: 600; }"
     },
     {
       "name": "Warning Callout",
@@ -154,7 +154,7 @@
       "refersTo": "callout-warning",
       "description": "Cảnh báo về con số chưa đối chiếu hoặc câu trả lời không đạt kiểm tra trích dẫn.",
       "html": "<div class=\"ds-callout\" role=\"alert\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4M12 17h.01\"/></svg><div><p class=\"ds-callout-title\">Một số con số chưa đối chiếu được với văn bản trích dẫn</p><p class=\"ds-callout-body\">Hãy kiểm tra nguyên văn ở panel bên phải.</p></div></div>",
-      "css": ".ds-callout { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: 12px; background: var(--warn-bg); color: var(--warn-text); font-family: 'Be Vietnam Pro', sans-serif; font-size: 13.5px; line-height: 1.55; } .ds-callout svg { flex: none; margin-top: 1px; color: var(--warn-title); } .ds-callout-title { margin: 0; color: var(--warn-title); font-weight: 600; } .ds-callout-body { margin: 2px 0 0; color: var(--warn-text); }"
+      "css": ".ds-callout { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: 12px; background: var(--warn-bg); color: var(--warn-text); font-family: 'Inter', sans-serif; font-size: 13.5px; line-height: 1.55; } .ds-callout svg { flex: none; margin-top: 1px; color: var(--warn-title); } .ds-callout-title { margin: 0; color: var(--warn-title); font-weight: 600; } .ds-callout-body { margin: 2px 0 0; color: var(--warn-text); }"
     }
   ],
   "narrative": {
