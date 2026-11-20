@@ -50,7 +50,7 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
       {note && (
         <p className="mt-2.5 flex items-start justify-center gap-1.5 text-[11.5px] text-ink-faint text-center">
           <Info className="w-3.5 h-3.5 text-ink-ghost shrink-0 mt-px" />
-          <span>Thông tin chỉ mang tính tham khảo và không thay thế tư vấn pháp lý. Câu hỏi được lưu để cải thiện chất lượng trả lời; với tài khoản, câu hỏi gắn với email của bạn. Dữ liệu được xoá sau khi bảo vệ đồ án.</span>
+          <span>Thông tin chỉ mang tính tham khảo và không thay thế tư vấn pháp lý !</span>
         </p>
       )}
     </>

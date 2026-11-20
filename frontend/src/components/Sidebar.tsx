@@ -20,11 +20,13 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
     <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-surface border-r border-line flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
         <div className="flex items-center justify-between py-1">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-ink flex items-center justify-center"><Logo size={20} /></div>
-            <span className="sidebar-brand">Trợ lý luật giao thông</span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-ink flex items-center justify-center"><Logo size={28} compact /></div>
+            <span className="sidebar-brand sidebar-brand-lg">Trợ lý luật giao thông</span>
           </div>
-          <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>
+          </div>
         </div>
         <div className="new-chat-row">
           <button type="button" onClick={onNew} className="new-chat-btn"><Plus className="w-4 h-4 stroke-[2.5]" /><span>Cuộc trò chuyện mới</span></button>
@@ -42,7 +44,6 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
               ))}
             </div>
           ))}
-          {!list.length && <p className="text-[12.5px] text-ink-faint px-2">Chưa có cuộc trò chuyện nào. {account ? "Lịch sử của tài khoản được lưu trên máy chủ." : "Lịch sử của khách được lưu ngay trong trình duyệt này."}</p>}
         </nav>
       </div>
       <div className="p-3 border-t border-line flex flex-col gap-1.5">

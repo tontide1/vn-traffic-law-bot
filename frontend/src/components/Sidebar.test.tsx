@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Sidebar } from "./Sidebar";
 
-const props = { list: [], activeId: null, onNew: () => {}, onOpen: () => {}, onClose: () => {}, onAccount: () => {} };
+const props = { list: [], activeId: null, account: null, onNew: () => {}, onOpen: () => {}, onClose: () => {}, onAccount: () => {} };
 
 afterEach(cleanup);
 
@@ -16,5 +16,14 @@ describe("thanh bên của ứng dụng chat (ticket p9-04)", () => {
     expect(screen.getByText("Cuộc trò chuyện mới")).toBeTruthy();
     expect(screen.getByText("Cài đặt")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Lịch sử hội thoại" })).toBeTruthy();
+  });
+
+  it("có nút đóng thanh bên khi ở mobile drawer", () => {
+    let closed = false;
+    render(<Sidebar {...props} onClose={() => { closed = true; }} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Đóng thanh bên" }));
+
+    expect(closed).toBe(true);
   });
 });
