@@ -65,3 +65,25 @@ ADR-0030 thay **cấu hình mặc định của sản phẩm**: profile `jev` (`
 `bm25 → dense → rrf → rerank(Jev) → s1 → s3a`), đo 08/11/2026 trên gold 95 câu: R@10 0,8825 so 0,8000 và
 MRR 0,4630 so 0,3797 (p=0,000). Những gì ADR này chốt về `b2s1s3a` **vẫn đúng** và biến thể đó vẫn giữ nguyên
 để tái lập số đã công bố — chỉ khác: nó không còn là mặc định. Lý do và hệ quả: `docs/adr/0030-…md`.
+
+## Addendum 13/11/2026 — vé 17 đóng theo chuẩn "gold trong top-10 + trích đúng"; đổi thứ tự chèn hoãn có đăng ký
+
+Ô cuối vé `p4/17` từng được đánh giá bằng một câu gõ tay ngày 29/10 trên `b2s1s3a` (kết quả: hạng 3, không có artifact).
+Đo lại từ artifact trên biến thể **đang ship** `rjs3a` (ADR-0030) và trên `b2s1s3a`, 12 câu tầng `S1/*` của gold 95:
+
+| biến thể | hạng của gold | MRR = 1,0 | R@10 | MRR |
+|---|---|---:|---:|---:|
+| `b2s1` | 1×12 | 12/12 | 1,0000 | 1,0000 |
+| `b2s1s3a` | 1,1,1,1,2,3,3,3,5,5,5,5 | 4/12 | 1,0000 | 0,5250 |
+| `rjs3a` (ship) | y hệt `b2s1s3a` | 4/12 | 1,0000 | 0,5250 |
+
+`rerank` chạy **trước** `s1` (`retriever.py:1466`) nên Jev không chạm khối cấu trúc ⇒ hai biến thể trùng khít trên tầng
+địa chỉ. Vì R@10 = 1,0000 và không đổi, chuẩn đạt của vé là **gold provision nằm trong 10 chunk + câu trả lời trích
+đúng**; điều kiện "bằng chứng **đầu**" bỏ khỏi định nghĩa xong của vé đó. 8/12 câu không ở hạng 1 — 7 ca do chèn đầu
+(`retriever.py:280-283`), 1 ca `bi_bai_bo` là chủ ý của S3a — tức đây là **cái giá của S3a** đã ghi ở addendum 01/11,
+không phải lỗi mới.
+
+Quyết định của addendum 01/11 (**giữ `b2s1s3a`, hoãn "bỏ đảo thứ tự" tới sau v1**) **không đổi**. Phần thi công nay có
+vé `.scratch/p3-retrieval-seam/issues/19-structural-insert-order.md`, kèm ba yêu cầu: field `structural_insert` ⇒
+`config_hash` mới (không sửa lặng lẽ trong code), `code_rev` trong artifact để hash quy được về code, và test đỏ trước ở
+biên retriever (hiện `tests/test_retriever.py:1176-1178` chỉ khẳng định ngân sách, trần và tập nhãn, **không** khẳng định thứ tự).

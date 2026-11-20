@@ -1,9 +1,9 @@
 # traffic-law-chatbot — Agent Guide
 
 ## Working rules
+
 - Không đọc `.env` !
-- Sử dụng `uv` để quản lý dependencies, `ruff` để linter, `pytest` để test.
-- Comment chỉ ghi điều code không tự nói được: lý do (why), ràng buộc ngoài, gotcha, tham chiếu ADR/ticket/điều luật, docstring API công khai, `ponytail:`. Cái gì diễn đạt được bằng tên, type, test hay luồng đơn giản thì để code nói; giải thích dài đưa vào docs/ticket. Comment thừa ngoài phạm vi task: báo lại, không tự sửa.
+- Comment chỉ ghi điều code không tự nói được: lý do (why), ràng buộc ngoài, gotcha, tham chiếu ADR/ticket/điều luật, docstring API công khai. Cái gì diễn đạt được bằng tên, type, test hay luồng đơn giản thì để code nói; giải thích dài đưa vào docs/ticket. Comment thừa ngoài phạm vi task: báo lại, không tự sửa.
 - Test chỉ viết cho hợp đồng quan trọng, mỗi hợp đồng một test ở biên mạnh nhất; không viết unit test cho từng hàm. Trường hợp biên chưa test ghi vào Comments ticket. `MEMORY.md` chỉ ghi bài học dùng lại được. CI chạy bộ test sẵn có, không viết test riêng cho CI.
 - **Test xanh không có nghĩa là đã canh.** Đừng lấy `pytest` passed làm bằng chứng: chạy lệnh thật và đọc output thật (stdout/stderr/mã thoát), thử nhiều trường hợp biên và ca xấu (tham số rỗng, thừa dấu, trùng tên, cờ ngoài ngữ cảnh), rồi kiểm cả thứ phải **không** đổi. Sửa hành vi thì mutation một chỗ trong code (hoặc hoàn nguyên bản vá) để thấy test đỏ — test vẫn xanh sau mutation là test chưa canh gì.
 - Khi chạy các scripts / command có workload nặng, luôn tự kiểm tra xem máy đang sử dụng là Ubuntu hay Arch (Omarchy). Nếu là Ubuntu thì không được chạy các scripts / command có workload nặng. Còn nếu là Arch thì có thể chạy.
@@ -17,7 +17,6 @@
 - `docs/adr/`: quyết định đã chốt. Nếu thấy mâu thuẫn thì nêu rõ, không âm thầm override.
 - `docs/corpus/candidates.md`: danh sách văn bản; chỉ ingest văn bản đã được đánh dấu.
 - `MEMORY.md`: bài học và quy ước. Đọc khi bắt đầu phiên; thêm vào ngay khi rút ra một bài học mới (không ghi lịch sử phiên).
-- `docs/guide/GUIDE_IMPECCABLE.md`: workflow skill thiết kế `impeccable` cho `frontend/` (init, lệnh, detector, cập nhật). Đọc trước khi sửa UI.
 
 ## Reference (read-only)
 
