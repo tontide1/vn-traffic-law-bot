@@ -191,7 +191,7 @@ Mọi giá trị đều là biến CSS khai báo ở `frontend/src/index.css`; T
 **Body Font:** Inter (cùng stack)
 **Label/Mono Font:** JetBrains Mono cho số hiệu văn bản và `.code` (fallback `ui-monospace, monospace`)
 
-**Đổi 21/11/2026:** chủ dự án chốt thay Be Vietnam Pro bằng **Inter** (Google Fonts, subset `vietnamese` đủ dấu, đủ 5 weight 400–800); lý do là độ dễ đọc ở cỡ UI 13,5px. Detector `overused-font` bị ignore có lý do ghi ở `.impeccable/config.json`.
+**Đổi 21/11/2026:** chủ dự án chốt thay Be Vietnam Pro bằng **Inter** (Google Fonts, subset `vietnamese` đủ dấu, đủ 5 weight 400–800); lý do là độ dễ đọc ở cỡ UI 13,5px.
 
 **Character:** Một family duy nhất, tiếng Việt đủ dấu ở mọi weight; phân cấp bằng weight và kích thước chứ không bằng family thứ hai. Số hiệu văn bản (`168/2024/NĐ-CP`) chuyển sang mono để dễ đối chiếu từng ký tự khi người dùng so với bản giấy. Toàn trang bật `font-variant-numeric: tabular-nums` — số tiền trong các khoản phạt phải thẳng cột khi đọc nhanh.
 
