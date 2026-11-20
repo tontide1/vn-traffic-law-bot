@@ -35,6 +35,7 @@ __all__ = [
     "dedupe_provisions",
     "evaluate",
     "group_by_parent",
+    "hit_at_k",
     "hits_of",
     "load_gold",
     "ndcg_at_k",
@@ -295,6 +296,27 @@ def recall_at_k(
     return len(hits) / len(golds)
 
 
+def hit_at_k(
+    ranked: Sequence["RankedItem"],
+    golds: Sequence[str],
+    parent_of: dict[str, str | None],
+    k: int,
+    *,
+    min_coverage: float = 1.0,
+) -> float:
+    """Hit@k: 1,0 nếu **ít nhất một** gold được trúng trong `k` mục hạng đầu.
+
+    Khác `recall_at_k` (coverage **toàn bộ** gold, ADR-0013): câu 2 gold chỉ trúng 1
+    gold cho `recall@10 = 0,5` nhưng `hit@10 = 1,0`. Cùng luật trúng (`hits_of`,
+    `min_coverage`) nên hit@1 trùng recall@1 về tập trúng, và với A8 `k` đếm parent.
+    """
+    if not golds:
+        return 0.0
+    window = dedupe_provisions(ranked[:k])
+    hits = hits_of(window, golds, parent_of, min_coverage=min_coverage)
+    return 1.0 if hits else 0.0
+
+
 def reciprocal_rank(
     ranked: Sequence["RankedItem"],
     golds: Sequence[str],
@@ -402,8 +424,8 @@ def evaluate(
 
     `rankings`: qid → danh sách **mục hạng** (một chunk mang độ phủ, ADR-0029) theo
     thứ tự điểm giảm dần; A0/A1 mỗi mục một tuple `(provision_id, 1.0)`.
-    `coverages`: các mức X cần báo; mức 1,0 giữ tên cũ (`recall@5`, `mrr`, …) — bất
-    biến A0 — mức khác mang hậu tố (`recall@5@0.5`).
+    `coverages`: các mức X cần báo; mức 1,0 giữ tên cũ (`recall@5`, `hit@5`, `mrr`, …)
+    — bất biến A0 — mức khác mang hậu tố (`recall@5@0.5`).
     `groups`: qid → nhãn nhóm; có nhãn thì trả thêm khoá `groups` (nhãn → `n`, `mean`,
     `per_question`) và nhóm `all` = toàn bộ câu tính điểm.
     Trả `{"per_question": {qid: {...}}, "mean": {...}, "no_gold_found": [...]}`.
@@ -417,6 +439,14 @@ def evaluate(
             row.update(
                 {
                     f"recall@{k}{suffix}": recall_at_k(
+                        ranked, gold, parent_of, k, min_coverage=coverage
+                    )
+                    for k in ks
+                }
+            )
+            row.update(
+                {
+                    f"hit@{k}{suffix}": hit_at_k(
                         ranked, gold, parent_of, k, min_coverage=coverage
                     )
                     for k in ks

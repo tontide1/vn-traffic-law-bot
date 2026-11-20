@@ -1,5 +1,5 @@
-import { Check, ChevronRight, CircleAlert, CircleX, Circle, Compass, Copy, FileSearch, Flag, Hourglass, Loader2, Moon, RotateCcw, Scale, ShieldCheck, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, CircleAlert, CircleX, Circle, Compass, Copy, FileSearch, Flag, Hourglass, Loader2, Moon, RotateCcw, Scale, ShieldCheck, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { citedNumbers, errorCiteN } from "../lib/answerText";
 import { formatDate } from "../lib/format";
 import { postFeedback } from "../lib/sse";
@@ -16,26 +16,47 @@ const STEPS: [NonNullable<Turn["step"]>, string][] = [
   ["analyzing", "Phân tích"], ["retrieving", "Tra cứu"], ["evidence", "Bằng chứng"], ["generating", "Viết câu trả lời"], ["checking", "Kiểm tra trích dẫn"],
 ];
 
-function Progress({ step, failed }: { step: Turn["step"]; failed: boolean }) {
+function Progress({ step, failed }: { step: Turn["step"] | "done"; failed: boolean }) {
+  const isDone = step === "done";
   const cur = STEPS.findIndex(([k]) => k === step);
   // "Bằng chứng" xong ngay khi có sự kiện evidence: bước đang chạy là bước kế tiếp.
-  const active = step === "evidence" ? 3 : cur;
+  const active = isDone ? 5 : (step === "evidence" ? 3 : cur);
   const shown = failed ? STEPS.slice(0, Math.max(active, 0) + 1) : STEPS;
   return (
-    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] font-semibold" aria-label="Tiến trình">
-      {shown.map(([k, label], i) => {
-        const done = i < active, here = i === active;
-        return (
-          <li key={k} className="inline-flex items-center gap-2" data-step={k}>
-            {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-ghost" />}
-            {failed && here ? <span className="inline-flex items-center gap-1.5 text-ink"><CircleX className="w-4 h-4 text-err" />{label}</span>
-              : done ? <span className="inline-flex items-center gap-1.5" style={{ color: "var(--ok)" }}><Check className="w-4 h-4" />{label}</span>
-              : here ? <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-50 border border-brand-200 text-brand-600"><Loader2 className="w-4 h-4 animate-spin" />{label}</span>
-              : <span className="inline-flex items-center gap-1.5 text-ink-ghost"><Circle className="w-4 h-4" />{label}</span>}
-          </li>
-        );
-      })}
-    </ol>
+    <div className={`p-2.5 sm:px-3 rounded-xl border transition-all duration-[380ms] ${isDone ? "bg-brand-50/40 border-brand-200/70 dark:bg-brand-950/20 dark:border-brand-800/40" : "bg-surface/70 border-line"}`}>
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-semibold" aria-label="Tiến trình">
+        {shown.map(([k, label], i) => {
+          const done = isDone || i < active, here = !isDone && i === active;
+          return (
+            <li key={k} className="inline-flex items-center gap-1.5 transition-all duration-[350ms]" data-step={k}>
+              {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-ghost transition-colors duration-[350ms]" />}
+              {failed && here ? (
+                <span className="inline-flex items-center gap-1.5 text-ink animate-pop-in">
+                  <CircleX className="w-4 h-4 text-err" />{label}
+                </span>
+              ) : done ? (
+                <span className="inline-flex items-center gap-1.5 text-brand-500 dark:text-brand-400 transition-colors duration-[350ms]">
+                  <Check className="w-3.5 h-3.5 animate-pop-in" />{label}
+                </span>
+              ) : here ? (
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-brand-50 border border-brand-200 text-brand-600 dark:bg-brand-900/50 dark:border-brand-700/60 dark:text-brand-300 transition-all duration-[350ms] scale-[1.02] shadow-sm">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />{label}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-ink-ghost transition-colors duration-[350ms]">
+                  <Circle className="w-3.5 h-3.5" />{label}
+                </span>
+              )}
+            </li>
+          );
+        })}
+        {isDone && (
+          <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-brand-600 dark:text-brand-300 bg-brand-100/80 dark:bg-brand-900/40 px-2 py-0.5 rounded-full animate-pop-in">
+            ✓ Hoàn tất
+          </span>
+        )}
+      </ol>
+    </div>
   );
 }
 
@@ -43,26 +64,44 @@ const Cite = ({ n }: { n: number }) => <span className="cite"><span className="n
 const noteLine = (c: Chunk) => [formatDate(c.ngay_hieu_luc) && `Hiệu lực từ ${formatDate(c.ngay_hieu_luc)}`, c.ghi_chu.length && `Ghi chú hiệu lực: ${c.ghi_chu.join(" ")}`].filter(Boolean).join(" · ");
 
 function EvidenceList({ chunks, onOpen }: { chunks: Chunk[]; onOpen: (n: number) => void }) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <section className="rounded-xl bg-surface/90 border border-line p-3 sm:p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[13px] font-bold text-ink"><FileSearch className="w-4 h-4 text-brand-400" />Đã tìm thấy {chunks.length} điều khoản liên quan</div>
-        <span className="text-[12px] text-ink-faint hidden sm:inline">Bấm để xem nguyên văn</span>
-      </div>
-      <ul className="mt-3 flex flex-col gap-2">
-        {chunks.map((c) => (
-          <li key={c.n}>
-            <button type="button" onClick={() => onOpen(c.n)} className="w-full flex items-start gap-3 rounded-xl border border-line px-3 py-2.5 text-left">
-              <span className="mt-0.5"><Cite n={c.n} /></span>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold text-ink"><Address c={c} /></p>
-                <p className="text-[12.5px] text-ink-mute line-clamp-2">{c.noi_dung}</p>
-                {noteLine(c) && <p className="mt-1 text-[11.5px] text-ink-faint">{noteLine(c)}</p>}
-              </div>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <section className="rounded-xl bg-surface/90 border border-line p-3 sm:p-4 transition-all duration-[380ms]">
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        className="w-full flex items-center justify-between gap-2 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-lg"
+      >
+        <div className="flex items-center gap-2 text-[13px] font-bold text-ink">
+          <FileSearch className="w-4 h-4 text-brand-400" />
+          <span>Đã tìm thấy {chunks.length} điều khoản liên quan</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-[12px] text-ink-faint group-hover:text-ink-mute transition-colors">
+          <span>{expanded ? "Thu gọn" : "Bấm để xem"}</span>
+          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
+        </div>
+      </button>
+      {expanded && (
+        <ul className="mt-3 flex flex-col gap-2 animate-slide-down">
+          {chunks.map((c) => (
+            <li key={c.n}>
+              <button
+                type="button"
+                onClick={() => onOpen(c.n)}
+                className="w-full flex items-start gap-3 rounded-xl border border-line px-3 py-2.5 text-left hover:border-brand-200 hover:bg-brand-50/30 transition-colors"
+              >
+                <span className="mt-0.5"><Cite n={c.n} /></span>
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-semibold text-ink"><Address c={c} /></p>
+                  <p className="text-[12.5px] text-ink-mute line-clamp-2">{c.noi_dung}</p>
+                  {noteLine(c) && <p className="mt-1 text-[11.5px] text-ink-faint">{noteLine(c)}</p>}
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -126,26 +165,80 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
   const extraNotes = t.ghiChu.filter((g) => !t.chunks.some((c) => c.ghi_chu.includes(g)));
   const mode = t.degraded && (answered || pending || t.chunks.length > 0);
 
+  // Hiệu ứng chạy chữ sinh động (typewriter/streaming) cho câu trả lời mới sinh trong phiên
+  const wasAlreadyAnswered = useRef(answered);
+  const shouldAnimate = !wasAlreadyAnswered.current && answered;
+  const [displayedText, setDisplayedText] = useState(() => (shouldAnimate ? "" : t.text));
+  const [isTyping, setIsTyping] = useState(shouldAnimate);
+
+  useEffect(() => {
+    if (!shouldAnimate || !t.text) {
+      setDisplayedText(t.text);
+      setIsTyping(false);
+      return;
+    }
+
+    setDisplayedText("");
+    setIsTyping(true);
+
+    let idx = 0;
+    const len = t.text.length;
+    const step = Math.max(3, Math.ceil(len / 40));
+    const timer = setInterval(() => {
+      idx += step;
+      if (idx >= len) {
+        setDisplayedText(t.text);
+        setIsTyping(false);
+        clearInterval(timer);
+      } else {
+        setDisplayedText(t.text.slice(0, idx));
+      }
+    }, 18);
+
+    return () => clearInterval(timer);
+  }, [t.text, shouldAnimate]);
+
   return (
     <>
       <div className="self-end max-w-[85%] px-4 py-3 rounded-xl rounded-br-md bg-surface border border-line-2 text-[14.5px] text-ink whitespace-pre-wrap" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
       <article className="flex flex-col gap-4 min-w-0">
-        {(pending || t.status === "error") && <Progress step={pending ? t.step : t.errStep} failed={t.status === "error"} />}
         {mode && <Notice role="status" tone="soft" icon={<span className="block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#F5B93B]" />} title="Đang tra cứu ở chế độ hạn chế, kết quả có thể thiếu">Một phần hệ thống tra cứu tạm thời không khả dụng. Các điều khoản bên dưới vẫn được kiểm tra với nguyên văn.</Notice>}
         {t.status === "answer_warning" && <Notice tone="warn" icon={<TriangleAlert className="w-5 h-5" style={{ color: "#D97706" }} />} title="Một số con số chưa đối chiếu được với văn bản trích dẫn">Hãy kiểm tra nguyên văn ở panel bên phải. Con số chưa đối chiếu được tô <span className="num-warn">màu vàng</span>.</Notice>}
 
-        {pending && t.chunks.length > 0 && <EvidenceList chunks={t.chunks} onOpen={onCite} />}
-        {pending && t.step !== null && t.chunks.length > 0 && (
-          <div className="flex flex-col gap-2.5"><p className="text-[12.5px] text-ink-faint">{t.step === "checking" ? "Đang kiểm tra các trích dẫn với nguyên văn…" : "Đang viết câu trả lời từ các điều khoản trên…"}</p>
-            <div className="skeleton h-3.5 w-[92%]" /><div className="skeleton h-3.5 w-[78%]" /><div className="skeleton h-3.5 w-[60%]" /></div>
+        {/* 1. Thanh tiến trình: thể hiện các bước xử lý */}
+        {(pending || answered || t.status === "error") && (
+          <Progress step={pending ? t.step : (t.status === "error" ? t.errStep : "done")} failed={t.status === "error"} />
         )}
 
+        {/* 2. Skeleton khi đang xử lý câu hỏi */}
+        {pending && t.step !== null && (
+          <div className="flex flex-col gap-2.5 animate-slide-down">
+            <p className="text-[12.5px] text-ink-faint flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-brand-400 animate-ping inline-block" />
+              {t.step === "checking"
+                ? "Đang kiểm tra các trích dẫn với nguyên văn…"
+                : t.step === "generating"
+                ? "Đang viết câu trả lời từ các điều khoản…"
+                : t.step === "evidence" || t.step === "retrieving"
+                ? "Đang tra cứu các điều khoản pháp luật liên quan…"
+                : "Đang phân tích câu hỏi…"}
+            </p>
+            <div className="skeleton h-3.5 w-[92%]" /><div className="skeleton h-3.5 w-[78%]" /><div className="skeleton h-3.5 w-[60%]" />
+          </div>
+        )}
+
+        {/* 3. Câu trả lời sinh động và căn cứ pháp lý */}
         {answered && (
-          <>
-            {t.status === "answer" && cited.length > 0 && <span className="self-start inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-mute"><ShieldCheck className="w-4 h-4 text-brand-500" />Đã kiểm tra {cited.length} trích dẫn với nguyên văn</span>}
-            <AnswerView text={t.text} chunks={t.chunks} loi={t.loi} activeN={activeN} onCite={onCite} />
-            {cited.length > 0 && (
-              <section className="rounded-xl bg-surface/90 border border-line p-3 sm:p-4">
+          <div className="flex flex-col gap-4 animate-slide-up">
+            {t.status === "answer" && cited.length > 0 && (
+              <span className="self-start inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-mute animate-pop-in">
+                <ShieldCheck className="w-4 h-4 text-brand-500" />
+                Đã kiểm tra {cited.length} trích dẫn với nguyên văn
+              </span>
+            )}
+            <AnswerView text={displayedText} chunks={t.chunks} loi={t.loi} activeN={activeN} onCite={onCite} streaming={isTyping} />
+            {!isTyping && cited.length > 0 && (
+              <section className="rounded-xl bg-surface/90 border border-line p-3 sm:p-4 animate-slide-up">
                 <div className="flex items-center gap-2 text-[13px] font-bold text-ink"><Scale className="w-4 h-4 text-brand-400" />Căn cứ pháp lý</div>
                 <ul className="mt-2 flex flex-col divide-y divide-line text-[13px]">
                   {cited.map((n) => { const c = t.chunks[n - 1]; return (
@@ -160,8 +253,12 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
                 {extraNotes.map((g) => <p key={g} className="mt-2 text-[12px] text-ink-faint">Ghi chú hiệu lực: {g}</p>)}
               </section>
             )}
-            <Feedback t={t} onRated={onRated} />
-          </>
+            {/* 4. Đã tìm thấy N điều khoản liên quan (nằm ở cuối cùng, sau cả căn cứ pháp lý, mặc định ẩn, bấm để mở rộng) */}
+            {!isTyping && t.chunks.length > 0 && (
+              <EvidenceList chunks={t.chunks} onOpen={onCite} />
+            )}
+            {!isTyping && <Feedback t={t} onRated={onRated} />}
+          </div>
         )}
 
         {t.status === "xa_giao" && <p className="answer">{XA_GIAO}</p>}

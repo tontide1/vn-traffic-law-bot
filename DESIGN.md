@@ -198,7 +198,7 @@ Mọi giá trị đều là biến CSS khai báo ở `frontend/src/index.css`; T
 - **Display** (800, 26→32px qua `sm`, line-height 1.15, tracking −0.02em): chỉ tiêu đề trang chủ "Trợ lý luật giao thông".
 - **Headline** (800, 19px; 18px cho tiêu đề view; 17px bold cho địa chỉ pháp lý trong panel): tiêu đề dialog, tên view, địa chỉ provision.
 - **Title** (600–700, 14–15px): tên nút, tên cuộc trò chuyện, nhãn khối; đậm nhất khi là hành động.
-- **Body** (400, 15px, line-height 1.8, tối đa 70ch): thân câu trả lời (`.answer`), chữ mang nội dung pháp lý.
+- **Body** (400, 15px, line-height 1.8, tối đa 92ch): thân câu trả lời (`.answer`), chữ mang nội dung pháp lý (mở rộng >30% để tối ưu diện tích đọc).
 - **UI** (400–600, 13,5px, line-height 1.55): mặc định cho mọi vùng điều khiển, bảng, danh sách; 12,5px cho metadata; 12px cho lỗi nhỏ.
 - **Label** (700, 11px, tracking 0.05em, in hoa): nhãn nhóm gợi ý và caption cấu trúc ("Địa chỉ pháp lý", "Xử phạt vi phạm").
 
@@ -213,13 +213,13 @@ Khung một màn hình, không cuộn toàn trang: `h-dvh overflow-hidden flex`,
 
 - **Sidebar** 280px cố định từ `lg` (1024px); dưới `lg` thành drawer phủ scrim navy 30%, mở bằng nút menu ở Topbar.
 - **Topbar** cao 56px, padding ngang 12px → 24px từ `sm`; tiêu đề cuộc trò chuyện bên trái, cụm nút ghost bên phải.
-- **Cột chat** `max-w-[720px]` canh giữa, padding ngang 16px → 24px; Composer ghim đáy cột, không ghim viewport toàn trang.
-- **Trang chủ** `max-w-3xl` (768px): logo, tiêu đề, composer, 4 câu gợi ý chia 2 nhóm.
+- **Cột chat** `max-w-[1000px]` canh giữa, padding ngang 16px → 24px; Composer ghim đáy cột, không ghim viewport toàn trang.
+- **Trang chủ** `max-w-[1000px]`: logo, tiêu đề, composer, 3 câu gợi ý phẳng.
 - **View danh sách văn bản** `max-w-[960px]`; bảng cuộn ngang trong khung có viền, `min-w-[560px]`.
-- **Panel nguyên văn** cột phải 540px từ `lg` (kèm padding trái 0 để dính sát cột chat); dưới `lg` là sheet cao 78vh trượt từ đáy.
+- **Panel nguyên văn** cột phải 540px từ 1184px (kèm padding trái 0 để dính sát cột chat); dưới 1184px (bao gồm dải 1024–1183px) là sheet cao 78vh trượt từ đáy kèm scrim.
 - **Nền** `.bg-dot-grid`: `radial-gradient(var(--dot) 1.1px, transparent 1.1px)` bước 22px trên `--paper`; chỉ đặt trên vùng `main`, không đặt trong panel/dialog.
 - **Nhịp dọc**: cách 8px trong cụm, 12px giữa các phần tử điều khiển, 16px giữa các khối, 24px giữa các section; nhịp ngang theo thang 4px (8/12/16/24/40).
-- **Breakpoint**: chỉ dùng `sm` 640px và `lg` 1024px — code hiện tại không dùng `md`/`xl`, đừng thêm bậc mới khi không cần.
+- **Breakpoint**: `sm` 640px, `lg` 1024px, và điểm chuyển panel tĩnh `1184px` (tránh nghẽn cột khi cả sidebar 280px và panel 540px mở cùng lúc).
 
 ## Elevation & Depth
 
@@ -227,7 +227,7 @@ Khung một màn hình, không cuộn toàn trang: `h-dvh overflow-hidden flex`,
 
 ### Shadow Vocabulary
 
-- **Overlay sheet** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`, Tailwind `shadow-xl`): duy nhất cho panel nguyên văn ở mobile, nơi một lớp thực sự nằm trên trang. Ở `lg` nó thành cột tĩnh và bóng bị tắt (`lg:shadow-none`).
+- **Overlay sheet** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`, Tailwind `shadow-xl`): duy nhất cho panel nguyên văn ở mobile và màn hình ≤1183px, nơi một lớp thực sự nằm trên trang. Từ 1184px nó thành cột tĩnh và bóng bị tắt (`min-[1184px]:shadow-none`).
 
 ### Named Rules
 

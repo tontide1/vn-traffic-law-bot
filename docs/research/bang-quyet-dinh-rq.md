@@ -130,7 +130,10 @@ mới/chỉ dùng để đo: `rj` = `b2` + Jev + S1 (**không** S3a, hash `8dd7d
 Đọc số: (a) mọi cặp ở đây là **so sánh hậu định**, không thuộc họ Holm nào đã đăng ký ⇒ p **thô**, không phải phán quyết đăng
 ký trước; (b) `rjs3a` đo **08/11**, `rj`/`rjs3b` đo **19/11** ⇒ khác lượt chạy, mà Jev **không tất định** (hai lượt cùng
 `config_hash` chỉ trùng tập top-10 **0,9204** và trùng khít thứ tự **3,9 %** số câu — ADR-0026), nên CI bootstrap (phủ mẫu câu)
-**không** phủ nhiễu gọi API; (c) đối chứng độc lập, không cùng lượt: ablation gold-95 đã đăng ký cho `b2s3a` là MRR **−0,2207**
+**không** phủ nhiễu gọi API. Kiểm soát bổ sung **19/11/2026** (K12-4): hai lượt **cùng env, cùng 3 câu, cùng `cost`
+0,00189672 và cùng `noul_sha d8e253de`** vẫn cho `top10` khác nhau ở **1/3 câu, lệch từ hạng 6** ⇒ nhiễu nằm ở **dịch vụ**,
+không do khác ngày/corpus; lượt 19/11 chạy lại cho `rj` R@5 **0,7039** và `rjs3a` **0,6471** (bảng trên: 0,7020 / 0,6314) dù
+`config_hash` y nguyên ⇒ **không lượt chạy lại nào được dùng làm "phép kiểm tái lập"** cho số có Jev; (c) đối chứng độc lập, không cùng lượt: ablation gold-95 đã đăng ký cho `b2s3a` là MRR **−0,2207**
 (p=0,000) — **cùng chiều và cùng độ lớn** với −0,2302 ở đây, và `b2s1s3a` dev (không Jev, đo 08/11) có MRR **0,4385** so `rj`
 0,6865 ⇒ thủ phạm là **S3a**, không phải Jev.
 
@@ -172,7 +175,10 @@ Ghi chú bảng RQ2:
   `.scratch/p3-retrieval-seam/issues/18-ablation-and-default-config.md` §"Đính chính 08/11/2026" mục 4. Cặp `b2rj` vs `b2r1`
   (§1) và cặp `b2rj` vs `b2` **không** có loại lệch này.
 - **Rủi ro vận hành, không phải số chất lượng**: Jev là API đóng ⇒ hai lượt **cùng** `config_hash` chỉ trùng tập top-10
-  `mean_overlap` 0,9204 và trùng khít thứ tự **3,9 %** số câu (`p6-07` §5). Hàng R1/R2 không có hạn chế này nhưng cần GPU
+  `mean_overlap` 0,9204 và trùng khít thứ tự **3,9 %** số câu (`p6-07` §5); kiểm soát 19/11/2026 (K12-4) xác nhận nhiễu xảy
+  ra cả khi **input và env y hệt** (1/3 câu `top10` lệch, từ hạng 6) ⇒ mọi Δ chất lượng trong bảng này là **một lượt**, các
+  cặp có p sát ngưỡng (ví dụ `b2rj − b2r1` R@10 p = 0,420) càng phải đọc là "không tách được", và **không** lấy lượt chạy lại
+  làm phép kiểm tái lập. Hàng R1/R2 không có hạn chế này nhưng cần GPU
   (GTX 1660 SUPER) và checkpoint cục bộ.
 - Đường cong trên trục `--rerank-candidates` của R1/R2 (10/20/50) ở `.scratch/p6-measurement/issues/10-…` Bảng 1; cả hai
   cấu hình đều cho "điểm gối là 20" ở Recall@10, `b2r2` còn **mất** 3,33 điểm khi lên 50.

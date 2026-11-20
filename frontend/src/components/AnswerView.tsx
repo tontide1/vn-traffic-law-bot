@@ -8,6 +8,7 @@ interface Props {
   loi: CheckError[];
   activeN: number | null;
   onCite: (n: number) => void;
+  streaming?: boolean;
 }
 
 // Chỉ render qua text node của React (tự escape): không có đường HTML/markdown từ đầu ra model (ADR-0025 lớp 5).
@@ -30,7 +31,7 @@ function Segs({ segs, ...p }: { segs: Seg[] } & Omit<Props, "text" | "loi">) {
   );
 }
 
-export function AnswerView({ text, chunks, loi, activeN, onCite }: Props) {
+export function AnswerView({ text, chunks, loi, activeN, onCite, streaming = false }: Props) {
   const blocks = parseAnswer(text, chunks.length, loi);
   const p = { chunks, activeN, onCite };
   return (
@@ -47,6 +48,7 @@ export function AnswerView({ text, chunks, loi, activeN, onCite }: Props) {
           </p>
         ),
       )}
+      {streaming && <span className="streaming-cursor" aria-hidden />}
     </div>
   );
 }

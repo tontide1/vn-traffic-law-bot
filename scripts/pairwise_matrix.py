@@ -25,9 +25,9 @@ tệp chạy không `--drop-gold`, tức không cùng phép so (ADR-0033 B1), kh
 nhau".
 
 Ngân sách equal-token: mỗi arm có `k_arm` riêng (equal-token ~2.000 token ⇒ `k` khác
-nhau), nên họ `recall@k_arm` đọc khoá `recall@<max(k)>` của **từng tệp** — cùng cách
-đặt tên với `scripts/compare_arms.py --recall-at-k`. JSON ghi `key_a`/`key_b` của
-từng cặp để đọc lại được đã so khoá nào.
+nhau), nên họ `recall@k_arm`/`hit@k_arm` đọc khoá `recall@<max(k)>`/`hit@<max(k)>`
+của **từng tệp** — cùng cách đặt tên với `scripts/compare_arms.py --recall-at-k`.
+JSON ghi `key_a`/`key_b` của từng cặp để đọc lại được đã so khoá nào.
 """
 
 from __future__ import annotations
@@ -82,8 +82,9 @@ REGISTERED: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# Bảy metric của ADR-0033 B5 + addendum 19/11/2026 (`recall@1`/`recall@3`), mỗi
-# metric một họ Holm riêng (× hai ngân sách).
+# Chín metric: bảy họ của ADR-0033 B5 + addendum 19/11/2026 (`recall@1`/`recall@3`)
+# + K12-4 19/11/2026 (`hit@10`/`hit@k_arm`), mỗi metric một họ Holm riêng
+# (× hai ngân sách).
 # `recall@5` vắng ở arm có `k_arm < 5`, và `recall@1`/`recall@3` vắng ở mọi lượt chạy
 # cũ (mặc định `--k 5,10`): lượt chạy chỉ tính `recall@k` cho `k` trong `--k` của nó,
 # nên họ đó bị bỏ qua kèm lý do thay vì so khoá khác tên.
@@ -96,6 +97,8 @@ FAMILIES: dict[str, tuple[str, ...]] = {
         "mrr",
         "ndcg@10",
         "recall@10@0.5",
+        "hit@10",
+        "hit@10@0.5",
     ),
     "equal-token": (
         "recall@k_arm",
@@ -105,6 +108,10 @@ FAMILIES: dict[str, tuple[str, ...]] = {
         "mrr",
         "ndcg@10",
         "recall@k_arm@0.5",
+        # equal-token dùng `hit@k_arm` chứ không `hit@10`: `k_arm` của các arm là
+        # 5/6/7/12/25 nên `hit@10` không tồn tại trong tệp (họ sẽ bị bỏ qua oan).
+        "hit@k_arm",
+        "hit@k_arm@0.5",
     ),
 }
 
@@ -125,12 +132,13 @@ def load_run(path: Path) -> dict[str, Any]:
 def metric_key(family: str, run: dict[str, Any]) -> str:
     """Khoá metric thực trong một tệp cho họ `family`.
 
-    Chỉ họ `recall@k_arm*` cần dịch: điểm truy hồi của arm equal-token nằm ở
-    `recall@<k_arm>` với `k_arm = max(k)` của chính tệp đó.
+    Chỉ họ `*@k_arm*` cần dịch: điểm truy hồi của arm equal-token nằm ở
+    `recall@<k_arm>`/`hit@<k_arm>` với `k_arm = max(k)` của chính tệp đó.
     """
-    if not family.startswith("recall@k_arm"):
+    stem, marker, suffix = family.partition("@k_arm")
+    if not marker:
         return family
-    return f"recall@{max(run['k'])}{family[len('recall@k_arm'):]}"
+    return f"{stem}@{max(run['k'])}{suffix}"
 
 
 def holm(p_values: list[float]) -> list[float]:

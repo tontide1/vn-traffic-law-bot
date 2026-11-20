@@ -442,9 +442,13 @@ def test_evaluate_bao_ca_hai_muc_phu():
     assert row["recall@1"] == 0.0  # X = 1,0: chưa phủ đủ
     assert row["recall@1@0.5"] == 1.0  # X = 0,5: đủ
     assert row["mrr"] == 0.0 and row["mrr@0.5"] == 1.0
+    # `hit@k` theo cùng mức phủ: X = 1,0 chưa trúng, X = 0,5 đã trúng (K12-4).
+    assert row["hit@1"] == 0.0 and row["hit@1@0.5"] == 1.0
     assert set(evaluate(rankings, golds, PARENT, ks=(1,))["mean"]) == {
         "recall@1",
         "recall@1@0.5",
+        "hit@1",
+        "hit@1@0.5",
         "mrr",
         "mrr@0.5",
         "ndcg@10",
@@ -871,6 +875,51 @@ def test_cli_out_ghi_per_question_tang_va_do_tre(tmp_path):
         assert written["results"]["b0"][key] == pytest.approx(mean, abs=1e-9)
     assert set(written["latency_ms"]["b0"]) == {"1", "2"}
     assert all(value >= 0.0 for value in written["latency_ms"]["b0"].values())
+
+
+def test_cli_hit_k_co_it_nhat_mot_gold_khac_recall_k(tmp_path):
+    """K12-4: `hit@k` = có **ít nhất một** gold trong top-k, khác `recall@k` (coverage
+    toàn bộ gold) ⇒ câu 2 gold trúng 1 gold có `recall@1 = 0,5` nhưng `hit@1 = 1,0`;
+    câu không trúng gold nào trong top-1 có cả hai 0,0."""
+    gold = tmp_path / "gold-hitk.jsonl"
+    _write_gold(
+        gold,
+        [
+            # Gold thứ hai (`Điều10`) ở hạng 5 của BM25 b0 ⇒ ngoài top-1, trong top-10.
+            {
+                "qid": "1",
+                "question": Q_DEN_DO,
+                "gold": [REACHABLE, "168/2024/NĐ-CP:Điều10"],
+            },
+            # `Điều20.Khoản2` ở hạng 3: có trong index (không bị loại khỏi mẫu số)
+            # nhưng ngoài top-1.
+            {
+                "qid": "2",
+                "question": "thời hạn kiểm định xe ô tô chở người",
+                "gold": ["168/2024/NĐ-CP:Điều20.Khoản2"],
+            },
+        ],
+    )
+    out = tmp_path / "out.json"
+    assert (
+        _cli_module().main(
+            ["--gold", str(gold), "--variant", "b0", "--k", "1,10", "--out", str(out)]
+        )
+        == 0
+    )
+    written = json.loads(out.read_text(encoding="utf-8"))
+    per_question = written["per_question"]["b0"]
+    assert per_question["1"]["recall@1"] == pytest.approx(0.5)
+    assert per_question["1"]["hit@1"] == pytest.approx(1.0)
+    assert per_question["2"]["recall@1"] == pytest.approx(0.0)
+    assert per_question["2"]["hit@1"] == pytest.approx(0.0)
+    # k = 10: mọi gold đều trúng ⇒ hai metric bằng nhau; khác biệt chỉ ở k nhỏ.
+    assert per_question["1"]["recall@10"] == pytest.approx(1.0)
+    assert per_question["1"]["hit@10"] == pytest.approx(1.0)
+    # Trung bình: recall@1 = 0,25 còn hit@1 = 0,5 ⇒ phát hiện `hit_at_k` bị thay bằng
+    # `recall_at_k` (AC1).
+    assert written["results"]["b0"]["recall@1"] == pytest.approx(0.25)
+    assert written["results"]["b0"]["hit@1"] == pytest.approx(0.5)
 
 
 def test_harness_doc_parts_va_truyen_cau_hoi_con(tmp_path):
@@ -1367,7 +1416,7 @@ def test_in_delta_theo_ks_khong_hardcode_recall_5(capsys):
 
 def test_in_delta_nhom_theo_ks_khong_hardcode_recall_5(capsys):
     """Δ theo nhóm cũng lấy khoá từ `ks` (không hardcode): `--k 3,10` phải có Δ
-    recall@3 cho **từng** nhóm, và không có recall@5."""
+    recall@3/hit@3 cho **từng** nhóm, và không có recall@5."""
     golds = {"q1": ("D:Điều1.Khoản1",), "q2": ("D:Điều2.Khoản1",)}
     groups = {"q1": "ref", "q2": "plain"}
     base = evaluate(
@@ -1394,7 +1443,14 @@ def test_in_delta_nhom_theo_ks_khong_hardcode_recall_5(capsys):
             for ln in delta_lines
             if ln.strip().startswith(f"{group}/")
         }
-        assert keys == {"recall@3", "recall@10", "mrr", "ndcg@10"}, group
+        assert keys == {
+            "recall@3",
+            "recall@10",
+            "hit@3",
+            "hit@10",
+            "mrr",
+            "ndcg@10",
+        }, group
 
 
 def test_cli_rerank_candidates_chi_ghi_de_khi_duoc_truyen():

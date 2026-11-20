@@ -614,6 +614,162 @@ dừng, không dùng số mới.
 5. Tệp số: `artifacts/p10-k13/<arm>-{n10,eq}.json` + ma trận `pairwise-{n10,eq}.json`; script chạy
    `~/.herdr-orch/vn-traffic-law-bot/task-k12/chay-k13.sh` (gitignored, ngoài repo).
 
+
+## 6d. `R@20` ở ngân sách chẩn đoán N=20 (19/11/2026)
+
+**Đây không phải ngân sách đăng ký.** Không mở họ Holm, không có `p` Holm, không câu nào được gọi `hơn`/`kém`, và **không**
+đổi mặc định sản phẩm (`BUDGET = 10`, `retriever.py:74`; ADR-0029 gate chỉ đọc `R@10` cùng `k`). Toàn bộ mục này là **số
+chẩn đoán**: "nếu ngân sách là 20 chunk thì bức tranh ra sao".
+
+**Chạy:** 12 lượt `--variant b2 --k 1,3,5,10,20 --depth 20` (A8: `--depth 80 --rank-by parent`), dev 255 câu, **$0 API**
+(embedding local, không Jev), dense hạ cấp **0/255** ở cả 12 arm, tổng **519 s** (11 arm chunk) + **67 s** (A8). Tệp
+`artifacts/p10-k20/<arm>-p20.json` (không nằm trong git — `/artifacts/` bị ignore; số dưới đây là bản ghi chính thức).
+`config_hash`: 11 arm chunk `d0db41ac6163d296`, A8 `592e8bc8daf86e67` — khác 12/12 so bản N=10.
+
+| arm | `R@1` | `R@3` | `R@5` | `R@10` | `R@20` | giây |
+|---|---:|---:|---:|---:|---:|---:|
+| A0 | 0,1941 | 0,3059 | 0,3725 | 0,4667 | 0,5490 | 55 |
+| A1 | 0,2176 | 0,3392 | 0,4176 | 0,5196 | 0,5941 | 47 |
+| A2 | 0,1686 | 0,2902 | 0,3529 | 0,4588 | 0,5588 | 45 |
+| **A3** | 0,2157 | **0,3941** | **0,4882** | **0,6078** | **0,7549** | 44 |
+| A3b | 0,2196 | 0,3686 | 0,4569 | 0,6020 | 0,7196 | 46 |
+| A4 | 0,1667 | 0,2941 | 0,3667 | 0,4608 | 0,5529 | 44 |
+| A5 | 0,2059 | 0,3078 | 0,3529 | 0,4471 | 0,5392 | 43 |
+| A6 | 0,1725 | 0,2961 | 0,3725 | 0,4392 | 0,5235 | 45 |
+| A7 | 0,2020 | 0,3078 | 0,3588 | 0,4647 | 0,5333 | 46 |
+| A8 | 0,1804 | 0,2745 | 0,3373 | 0,4098 | 0,5275 | 67 |
+| A9 | 0,2137 | 0,3373 | 0,4196 | 0,5353 | 0,6608 | 53 |
+| A10 | 0,1353 | 0,2529 | 0,3137 | 0,4353 | 0,5255 | 51 |
+
+**Luật đọc (bắt buộc).**
+
+1. **Không so `R@20` với `R@10` của bảng N=10 như "cải thiện".** `--depth 20` đổi `budget` (`eval_retrieval.py:729,:837`)
+   ⇒ `part_quota = ceil(budget / số phần)` đổi **5 → 10** (`retriever.py:287-294`), mà `_step_rrf` fuse RRF **riêng từng
+   phần** rồi gộp bằng `_merge_by_quota` (`:472`, `:296-323`): ở câu **2 phần**, top-10 là `p0[:5]+p1[:5]` (N=10) so với
+   `p0[:10]` (N=20) ⇒ **khác cấu hình**, không phải "nhiều ô hơn".
+2. **Đầu danh sách không đổi.** Ở **11 arm chunk**, `R@1 · R@3 · R@5` khớp tuyệt đối bản N=10 (0 câu lệch), `R@10` chỉ lệch
+   ở **câu compound**, mỗi câu **±0,5 gold** (bảng dưới). Nghĩa là ngân sách sâu hơn **không** cải thiện hit đầu, nó chỉ mở
+   thêm hạng 6–20.
+3. **`MRR` không so được giữa hai ngân sách** — danh sách dài 20 nên gold ở hạng 11–20 bắt đầu được tính (A0: 22 câu lệch,
+   chỉ 7 là compound → phần lớn là do **độ dài danh sách**, không phải `part_quota`).
+4. **A8 không cùng đơn vị** (parent, không phải chunk) và **không tái lập được ở mức câu** khi đổi ngân sách parent — xem mục
+   "A8" dưới. Cột A8 trong bảng chỉ là thông tin, **không** xếp hạng cùng 11 arm kia.
+
+### Phép kiểm tái lập ở mức câu (`R@1..R@10` so bản N=10)
+
+11 arm chunk: mọi lệch đều thuộc **40 câu `L4/compound`**, `|ΔR@10| = 0,5`, không lệch ở `k = 1, 3, 5`.
+
+| arm | #câu lệch `R@10` | trong đó compound | ΣΔ`R@10` | ΣΔ/255 |
+|---|---:|---:|---:|---:|
+| A0 | 4 | 4 | +0,0000 | 0,0000000 |
+| A1 | 5 | 5 | −0,5000 | −0,0019608 |
+| A2 | 7 | 7 | −0,5000 | −0,0019608 |
+| A3 | 15 | 15 | −3,5000 | −0,0137255 |
+| A3b | 16 | 16 | −1,0000 | −0,0039216 |
+| A4 | 6 | 6 | +0,0000 | 0,0000000 |
+| A5 | 4 | 4 | +1,0000 | +0,0039216 |
+| A6 | 2 | 2 | −1,0000 | −0,0039216 |
+| A7 | 8 | 8 | +0,0000 | 0,0000000 |
+| A9 | 12 | 12 | +2,0000 | +0,0078431 |
+| A10 | 6 | 6 | +2,0000 | +0,0078431 |
+
+`A0` tổng bằng 0 **không** phải "không đổi": 4 câu lệch **triệt tiêu** (+1,0/−1,0) — đúng cái bẫy đã làm hỏng AC3b lần đầu. `nDCG@10` của A0 cũng đổi (0,340170 → 0,340331).
+
+### A8: ngân sách parent 20 **không** là mở rộng của 10
+
+- `depth = max(budget, pool)` (`retriever.py:333` bm25, `:403` dense) ⇒ 20 parent buộc `--depth 80`, bản N=10 dùng 40 ⇒
+  **bể ứng viên gấp đôi**, RRF fuse trên tập khác ⇒ mọi hạng đổi; thêm `group_by_parent` (`eval.py:268-276`) hợp con của
+  nhiều parent hơn ⇒ tập provision mức parent đổi **ở mọi k**.
+- **Bằng chứng tách nguyên nhân (owner tự chạy):** A8 với `--depth 40 --rank-by parent --k 1,3,5,10,20` tái lập **tuyệt đối**
+  bản đã công bố — `hash 261986345de288a6`, `R@1..R@10 = 0,184314 / 0,286275 / 0,350980 / 0,435294` — và cho
+  `R@20 = 0,537255`. Vậy harness đúng; khác biệt ở `--depth 80` là **cấu trúc**, không phải lỗi.
+- Hệ quả đọc số: **A8 ở 20 parent tệ hơn 10 parent ở `R@20`** (0,527451 so 0,537255) dù bể lớn hơn ⇒ với A8, "sâu hơn"
+  **không** đồng nghĩa "tốt hơn". Không dùng cột A8 để xếp hạng.
+- `R@20` của A8 **phụ thuộc `part_quota`**: ở 40 câu compound, ghim `quota = 5` thay vì mặc định 40 làm trung bình `R@20`
+  **0,1625 → 0,1125** (8/40 câu lệch: 6 câu −0,5; 2 câu +0,5) ⇒ số A8 ở bảng là số của **cấu hình mặc định**, không bền.
+  Với A1 (chunk) thì `R@20` **bền**: 0/40 câu lệch (tập top-20 lệch 7/40 đúng 1 phần tử vì lọc trùng không tính vào hạn mức,
+  `retriever.py:313-320`, nhưng không đổi `recall`).
+
+### Quan sát (mô tả, không phán quyết)
+
+- Khoảng cách giữa các arm **nở ra theo k**: `A3` hơn `A0` +0,0216 ở `R@1` nhưng **+0,2059** ở `R@20` ⇒ khác biệt của A3
+  nằm ở "gold có trong top-20", đúng như §6c nói ở `R@1`/`R@3`.
+- Thứ tự `R@20` (11 arm chunk, A8 tách riêng vì khác đơn vị): `A3` 0,7549 > `A3b` 0,7196 > `A9` 0,6608 > `A1` 0,5941 >
+  `A2` 0,5588 > `A4` 0,5529 > `A0` 0,5490 > `A5` 0,5392 > `A7` 0,5333 > `A10` 0,5255 > `A6` 0,5235; A8 (parent) 0,5275.
+- Muốn **tuyên bố** ở ngân sách 20 thì phải mở đường đăng ký thật: thêm ngân sách thứ ba vào `REGISTERED` của
+  `scripts/pairwise_matrix.py` + ADR addendum **trước** lượt đọc. Hiện chưa làm, nên mọi so sánh ở đây là mô tả.
+
+
+## 6e. `hit@k` — "có ít nhất 1 gold trong top-k" (K12-4, 19/11/2026)
+
+**Định nghĩa.** `hit@k` = **1,0 nếu có ≥ 1 gold provision trúng trong `k` mục hạng đầu**, ngược 0,0; trung bình trên 255 câu
+= **tỉ lệ câu có ít nhất một trích dẫn đúng** trong top-k. Cùng luật trúng của `recall@k` (`hits_of`, `min_coverage`, A8 đếm
+**parent**), khác đúng một chỗ: `recall@k` là **coverage toàn bộ** gold nên câu 2 gold chỉ trúng 1 gold có `recall@10 = 0,5`
+nhưng `hit@10 = 1,0`. **`recall@k` không đổi** — đây là metric thêm, không phải định nghĩa lại.
+
+**Đăng ký.** Họ Holm mới cho `hit@10` (N=10) và `hit@k_arm` (equal-token): ADR-0033 addendum 19/11/2026, 7 → **9 họ**/ngân
+sách, `sha256(scripts/pairwise_matrix.py)` = `97d707b3…` (ADR-0032 A11.5). Equal-token dùng `hit@k_arm` chứ **không**
+`hit@10` vì `k_arm` có arm = 5/6/7/12/25 nên `hit@10` không tồn tại trong tệp (`--k 1,3,<k_arm>`).
+
+**Ba bất biến đã kiểm trên 24/24 tệp (0 vi phạm):**
+
+1. `hit@{k} = 1,0` ⟺ `recall@{k} > 0` — hai metric chỉ được khác nhau ở câu nhiều gold.
+2. `hit@{k} ≥ recall@{k}` từng câu.
+3. `hit@1` = tỉ lệ câu có `mrr == 1,0` (kiểm trên A0, A3, `rjs3a`) — nên con số `0,3176` của `rjs3a` **không** phải "tỉ lệ
+   tìm đúng đầu tiên của `recall@1`" mà đúng là `hit@1`.
+
+### RQ4, ngân sách N=10 (255 câu, `b2`)
+
+| arm | `hit@1` | `hit@3` | `hit@5` | `hit@10` | `recall@10` |
+|---|---:|---:|---:|---:|---:|
+| A0 | 0,2314 | 0,3529 | 0,4235 | 0,5176 | 0,4667 |
+| A1 | 0,2471 | 0,3804 | 0,4627 | 0,5765 | 0,5216 |
+| A2 | 0,1922 | 0,3294 | 0,3882 | 0,5059 | 0,4608 |
+| **A3** | 0,2471 | **0,4471** | **0,5451** | **0,6824** | 0,6216 |
+| A3b | 0,2549 | 0,4118 | 0,5098 | 0,6667 | 0,6059 |
+| A4 | 0,1961 | 0,3294 | 0,3961 | 0,4980 | 0,4608 |
+| A5 | 0,2392 | 0,3490 | 0,3961 | 0,4784 | 0,4431 |
+| A6 | 0,1922 | 0,3294 | 0,4118 | 0,4902 | 0,4431 |
+| A7 | 0,2353 | 0,3451 | 0,3961 | 0,5020 | 0,4647 |
+| A8 | 0,2235 | 0,3255 | 0,3961 | 0,4863 | 0,4353 |
+| A9 | 0,2588 | 0,3882 | 0,4745 | 0,5961 | 0,5275 |
+| A10 | 0,1608 | 0,2902 | 0,3608 | 0,4745 | 0,4275 |
+
+**`hit@10` so mốc A0 (p Holm, họ 55 cặp):** `A3` **+0,1647 hơn A0** (p = 0,000) · `A3b` **+0,1490 hơn** (0,000) ·
+`A9` +0,0784 (p thô 0,004 → **Holm 0,124**, không tách được) · `A1` +0,0588 (0,004 → **0,124**) · `A10` −0,0431 (p thô
+0,024 → **0,552**) · còn lại (A2, A4, A5, A6, A7) p Holm = 1,000.
+
+### Equal-token (`hit@k_arm`, họ 66 cặp)
+
+`A0` = 0,5490. **Kém A0 ở p Holm 0,000:** A2 −0,1647 · A5 −0,1608 · A4 −0,1490 · A6 −0,1412 · A7 −0,1176. Không tách
+được: `A8` +0,0667 (Holm 0,174) · `A3` 0,0000 (1,000) · `A9`/`A1` −0,0235 (1,000) · `A10` −0,0392 (0,378) · `A3b` −0,0471
+(1,000). Họ `recall@5` **vắng** ở equal-token (6/12 arm có `k_arm` không chứa 5) ⇒ ma trận equal-token in **8/9 họ** kèm lý
+do — hành vi có sẵn, không phải họ mới bị bỏ.
+
+### RQ1, cấu hình đang ship (dev 255, Jev rerank, 1 lượt $0,286)
+
+| biến thể | `hit@1` | `hit@3` | `hit@5` | `hit@10` |
+|---|---:|---:|---:|---:|
+| `rj` (không S3a) | 0,6157 | 0,7451 | 0,7882 | 0,8118 |
+| `rjs3b` | 0,6196 | 0,7412 | 0,7961 | 0,8157 |
+| **`rjs3a` (đang ship)** | **0,3176** | **0,5686** | **0,7255** | **0,8157** |
+
+Đọc: `rjs3a` **bằng** `rjs3b` ở `hit@10` (0,8157) nhưng **kém 0,30** ở `hit@1` — S3a không làm mất trích dẫn khỏi top-10,
+nó **đẩy gold xuống hạng**, đúng như kết luận MRR ở §2.1 của `bang-quyet-dinh-rq.md`.
+
+### Hai phát hiện phải đọc kèm
+
+1. **Jev không tất định giữa hai lượt gọi y hệt** (F4) — **không phải phát hiện mới**: đã ghi ở §2.1(b) của
+   `bang-quyet-dinh-rq.md`, ghi chú RQ2 và `p6-07` §5 (`mean_overlap` 0,9204, trật tự khít 3,9 % số câu, ADR-0026). K12-4
+   thêm **kiểm soát cùng input**: owner chạy lại 2 lượt cùng env, cùng 3 câu `rj` → **2/3 câu `top10` giống nhau**, 1 câu
+   lệch từ **hạng 6**, hai lượt cùng `cost 0,00189672`, `retries 0`, `degraded 0`, `noul_sha d8e253de`. Vì vậy **AC4 của K12-4 không thể "khớp tuyệt đối bản cũ"**: lượt này cho `rj` `recall@5`
+   0,7039 (cũ 0,7020), `rjs3b` 0,7118 (cũ 0,7118), `rjs3a` 0,6471 (cũ 0,6314) dù `config_hash` y nguyên. Hệ quả: mọi số
+   có Jev (RQ1–RQ3) mang **nhiễu giữa lượt**; chênh lệch nhỏ hơn nhiễu này **không** được gọi là khác biệt, và không lượt
+   chạy lại nào được dùng làm "phép kiểm tái lập" cho số Jev. Nợ P11: ghim bằng nhiều lượt + CI, hoặc cache điểm Jev theo
+   `(qid, chunk_id)`.
+2. **`hit@k` không thay `recall@k` và không được trộn hai metric trong một câu kết luận.** `hit@k` là "có ≥ 1", nên nó
+   **luôn ≥ recall@k**; báo cáo nào có `hit@k < recall@k` là sai số học.
+
 ## 7. Chưa làm / còn nợ
 
 - ~~Họ `recall@5` ở equal-token~~ — **đã đo** ở p10-fix F2 (§4.3).

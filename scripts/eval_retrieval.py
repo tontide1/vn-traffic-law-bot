@@ -504,6 +504,7 @@ def _print_metrics(
         f"{key}={mean[key]:.4f}"
         for key in (
             *[f"recall@{k}" for k in ks],
+            *[f"hit@{k}" for k in ks],
             "mrr",
             "ndcg@10",
         )
@@ -514,7 +515,12 @@ def _print_metrics(
     if baseline_result is None or name == baseline:
         return
     # Khoá Δ lấy từ `ks` như dòng điểm: `--k 3,10` phải có Δ cho recall@3.
-    for key in (*[f"recall@{k}" for k in ks], "mrr", "ndcg@10"):
+    for key in (
+        *[f"recall@{k}" for k in ks],
+        *[f"hit@{k}" for k in ks],
+        "mrr",
+        "ndcg@10",
+    ):
         if key not in mean:
             continue
         diff = E.paired_bootstrap(
@@ -571,6 +577,7 @@ def _print_groups(
             f"{key}={mean[key]:.4f}"
             for key in (
                 *[f"recall@{k}" for k in ks],
+                *[f"hit@{k}" for k in ks],
                 "mrr",
                 "ndcg@10",
             )
@@ -588,7 +595,12 @@ def _print_groups(
     for group in order:
         if group not in base_groups:
             continue
-        for key in (*[f"recall@{k}" for k in ks], "mrr", "ndcg@10"):
+        for key in (
+            *[f"recall@{k}" for k in ks],
+            *[f"hit@{k}" for k in ks],
+            "mrr",
+            "ndcg@10",
+        ):
             if key not in groups[group]["mean"]:
                 continue
             diff = E.paired_bootstrap(

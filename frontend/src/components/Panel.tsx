@@ -19,10 +19,10 @@ export function Panel({ chunks, n, onN, onClose }: Props) {
   const next = () => onN(n < chunks.length ? n + 1 : 1);
   return (
     <>
-      <div className="fixed inset-0 z-20 bg-[#2E3E58]/30 lg:hidden" onClick={onClose} role="presentation" />
+      <div className="fixed inset-0 z-20 bg-[#2E3E58]/30 min-[1184px]:hidden animate-scrim" onClick={onClose} role="presentation" />
       <aside aria-label="Nguyên văn trích dẫn"
-        className="fixed z-30 inset-x-0 bottom-0 h-[78vh] lg:static lg:z-auto lg:h-full lg:w-[540px] lg:shrink-0 lg:p-3 lg:pl-0">
-        <div className="h-full bg-surface rounded-t-2xl lg:rounded-xl border border-line-2 flex flex-col overflow-hidden shadow-xl lg:shadow-none">
+        className="fixed z-30 inset-x-0 bottom-0 h-[78vh] animate-sheet-up min-[1184px]:static min-[1184px]:z-auto min-[1184px]:h-full min-[1184px]:w-[540px] min-[1184px]:shrink-0 min-[1184px]:p-3 min-[1184px]:pl-0 min-[1184px]:animate-panel-in">
+        <div className="h-full bg-surface rounded-t-2xl min-[1184px]:rounded-xl border border-line-2 flex flex-col overflow-hidden shadow-xl min-[1184px]:shadow-none">
           <div className="h-14 px-4 sm:px-5 flex items-end justify-between border-b border-line shrink-0">
             <div className="flex items-end gap-4 sm:gap-6 text-[13.5px] font-semibold min-w-0">
               <span className="pb-3 text-ink border-b-2 border-brand-400 -mb-px whitespace-nowrap">Nguyên văn trích dẫn</span>

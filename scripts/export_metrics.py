@@ -296,6 +296,18 @@ GROUPS: tuple[Group, ...] = (
                 "nDCG@10 nhị phân trên cùng bảng",
             ),
             Cell(
+                "Hit@K",
+                DONE,
+                (
+                    _src(
+                        "docs/research/rq4-ma-tran.md",
+                        "## 6e. `hit@k`",
+                    ),
+                ),
+                "tỉ lệ câu có **ít nhất 1** gold trong top-k (khác `Recall@K` "
+                "coverage toàn bộ); họ Holm `hit@10`/`hit@k_arm` từ 19/11/2026",
+            ),
+            Cell(
                 "Multi-hop Recall",
                 DONE,
                 (_src(_P6_05, "### 06/11/2026 — cắt số theo tầng"),),

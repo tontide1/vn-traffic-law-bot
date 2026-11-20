@@ -41,4 +41,11 @@ describe("câu trả lời hiển thị như văn bản thuần (ADR-0025 lớp 
     expect(html).toMatch(/<mark[^>]*data-warn[^>]*>07 ngày<\/mark>/);
     expect(html.match(/data-warn/g)).toHaveLength(1);
   });
+
+  it("hiển thị streaming-cursor khi đang stream câu trả lời", () => {
+    const html = renderToStaticMarkup(
+      <AnswerView text="Đang sinh văn bản" chunks={[]} loi={[]} activeN={null} onCite={() => {}} streaming={true} />
+    );
+    expect(html).toContain("streaming-cursor");
+  });
 });
