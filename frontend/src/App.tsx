@@ -120,6 +120,7 @@ export function App() {
           sidebarOpen ? "w-[280px]" : "w-0"
         }`}
         aria-hidden={!sidebarOpen}
+        inert={!sidebarOpen}
       >
         <div
           className={`w-[280px] h-full shrink-0 transition-[transform,opacity] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
