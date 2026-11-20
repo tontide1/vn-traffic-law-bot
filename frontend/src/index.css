@@ -36,7 +36,8 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
   .answer .para + .para, .answer .para + .bullets, .answer .bullets + .para { margin-top: 10px; }
   .answer .bullets { list-style: disc; padding-left: 20px; }
   .answer .bullets li + li { margin-top: 6px; }
-  .cite { display: inline-flex; align-items: center; gap: 4px; vertical-align: 2px; margin: 0 2px; padding: 0 7px; height: 20px; border-radius: 4px; background: var(--cite-bg); border: 1px solid var(--cite-line); color: var(--cite-text); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
+  /* margin phải 0: nếu có 2px thì dấu chấm ngay sau chip ([n].) hở ra thành khoảng trắng lạc chỗ. */
+  .cite { display: inline-flex; align-items: center; gap: 4px; vertical-align: 2px; margin: 0 0 0 2px; padding: 0 7px; height: 20px; border-radius: 4px; background: var(--cite-bg); border: 1px solid var(--cite-line); color: var(--cite-text); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
   .cite .n { font-weight: 800; }
   .cite.is-active { background: #60A5FA; border-color: #60A5FA; color: #fff; }
   .num-warn { background: #FEF3C7; padding: 0 2px; border-radius: 3px; color: #92400E; font-weight: 700; text-decoration: underline dotted #D97706; text-underline-offset: 3px; }

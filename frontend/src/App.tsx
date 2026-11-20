@@ -9,6 +9,7 @@ import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { TurnView } from "./components/TurnView";
 import { type Account, fetchConversations, fetchMe, fetchTurns, logout } from "./lib/account";
+import { displayOrder } from "./lib/answerText";
 import { loadHistory, saveHistory } from "./lib/history";
 import { postChat } from "./lib/sse";
 import { abortTurn, applyEvent, historyPayload, httpErrorReason, newTurn } from "./lib/turn";
@@ -171,7 +172,7 @@ export function App() {
           </div>
         )}
       </main>
-      {panel && panelTurn && <Panel chunks={panelTurn.chunks} n={panel.n} onN={(n) => setPanel({ ...panel, n })} onClose={() => setPanel(null)} />}
+      {panel && panelTurn && <Panel chunks={panelTurn.chunks} n={panel.n} onN={(n) => setPanel({ ...panel, n })} onClose={() => setPanel(null)} order={displayOrder(panelTurn.text, panelTurn.chunks.length)} />}
       {guide && <GuideModal onClose={() => setGuide(false)} />}
       {accountModal && !account && <AuthModal onClose={() => setAccountModal(false)} onDone={(a) => { setAccountModal(false); void enter(a); }} />}
       {accountModal && account && <SettingsModal account={account} onClose={() => setAccountModal(false)}

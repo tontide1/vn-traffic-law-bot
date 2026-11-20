@@ -1,4 +1,5 @@
 import { CalendarCheck, ChevronLeft, ChevronRight, Copy, Info, X } from "lucide-react";
+import type { DisplayOrder } from "../lib/answerText";
 import { formatDate, hieuLucLabel, splitSoHieu } from "../lib/format";
 import type { Chunk } from "../lib/types";
 import { SoonBadge, SOON } from "./ui";
@@ -8,15 +9,19 @@ export function Address({ c }: { c: Chunk }) {
   return <>{a}{code && <span className="code">{code}</span>}{b}</>;
 }
 
-interface Props { chunks: Chunk[]; n: number; onN: (n: number) => void; onClose: () => void }
+interface Props { chunks: Chunk[]; n: number; onN: (n: number) => void; onClose: () => void; order: DisplayOrder }
 
 /** Panel nguyên văn: desktop = cột phải; mobile = sheet trượt từ dưới (cùng một phần tử, đổi class theo breakpoint). */
-export function Panel({ chunks, n, onN, onClose }: Props) {
+export function Panel({ chunks, n, onN, onClose, order }: Props) {
   const c = chunks[n - 1];
   if (!c) return null;
   const date = formatDate(c.ngay_hieu_luc);
-  const prev = () => onN(n > 1 ? n - 1 : chunks.length);
-  const next = () => onN(n < chunks.length ? n + 1 : 1);
+  // Lướt theo thứ tự HIỂN THỊ để số trong pager luôn tăng/giảm liền 1..N, không nhảy theo số nội bộ.
+  const at = order.byDisp.indexOf(n);
+  const step = (delta: number) => onN(order.byDisp[(at + delta + order.byDisp.length) % order.byDisp.length]);
+  const prev = () => step(-1);
+  const next = () => step(1);
+  const show = order.disp.get(n) ?? n;
   return (
     <>
       <div className="fixed inset-0 z-20 bg-[#2E3E58]/30 min-[1184px]:hidden animate-scrim" onClick={onClose} role="presentation" />
@@ -30,14 +35,14 @@ export function Panel({ chunks, n, onN, onClose }: Props) {
             </div>
             <div className="pb-2.5 flex items-center gap-1 text-ink-faint shrink-0">
               <button type="button" onClick={prev} aria-label="Trích dẫn trước" className="w-7 h-7 rounded-lg border border-line flex items-center justify-center"><ChevronLeft className="w-4 h-4" /></button>
-              <span className="text-[12px] font-semibold text-ink-mute px-1">{n} / {chunks.length}</span>
+              <span className="text-[12px] font-semibold text-ink-mute px-1">{show} / {chunks.length}</span>
               <button type="button" onClick={next} aria-label="Trích dẫn sau" className="w-7 h-7 rounded-lg border border-line flex items-center justify-center"><ChevronRight className="w-4 h-4" /></button>
               <button type="button" onClick={onClose} title="Đóng" aria-label="Đóng" className="ml-2 w-7 h-7 rounded-lg flex items-center justify-center"><X className="w-4 h-4" /></button>
             </div>
           </div>
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 flex flex-col gap-4 min-w-0">
             <div>
-              <div className="flex items-center gap-2"><span className="cite is-active"><span className="n">{n}</span></span><span className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-faint">Địa chỉ pháp lý</span></div>
+              <div className="flex items-center gap-2"><span className="cite is-active"><span className="n">{show}</span></span><span className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-faint">Địa chỉ pháp lý</span></div>
               <h2 className="mt-2 text-[17px] font-bold text-ink leading-snug"><Address c={c} /></h2>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                 <span className="status"><span className="dot" />{hieuLucLabel(c.hieu_luc)}</span>

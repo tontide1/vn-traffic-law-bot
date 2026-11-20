@@ -278,13 +278,13 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 ### Inputs / Fields
 
 - **Style:** cao 40px, bo 12px, nền `--surface-2`, viền 1px `--line`, chữ 14px `--ink`, placeholder `--ink-ghost`.
-- **Composer:** khối nền `--surface`, viền `--line-3`, bo 12px, padding 12–16px; textarea 2 dòng, 14,5px medium, không viền riêng; hàng dưới chứa nút phụ "Sắp có" bên trái và nút gửi tròn bên phải.
+- **Composer:** khối nền `--surface`, viền `--line-3`, bo 12px, padding 12–16px; textarea 2 dòng, 14,5px medium, không viền riêng, chừa `padding-right` (48px / 112px khi đang tạo) cho nút hành động; nút gửi tròn nằm **trong** khung ở góc dưới phải và nút "Dừng tạo" thay đúng chỗ đó; dải nút phụ "Sắp có" đặt ngay **trên** khung (ngoài khối), giữ nguyên disabled + tooltip "(SẮP CÓ)" (đổi chỗ 21/11/2026, hàng trong khung làm khung cao thêm 56px).
 - **Focus:** viền đổi sang `--brand-400`; không đổi bóng, không đổi nền.
 - **Error / Disabled:** lỗi dùng chữ `--err`/`#B42318` 12–13px ngay dưới field, không viền đỏ toàn khối; disabled thì nền `--surface-2` và `cursor-not-allowed`.
 
 ### Navigation
 
-- **Sidebar:** nền `--surface`, divider phải 1px `--line`; tên sản phẩm `.sidebar-brand` **một dòng** 13,5px/700 `--ink`, tracking −0,015em, `white-space: nowrap` + ellipsis (không dùng `<br>`); nhãn nhóm ngày 12,5px semibold `--ink-faint`; mục 13,5px, cao ~36px, bo 12px; mục đang chọn nền `--brand-50`, viền `--brand-200`, chữ `--ink` semibold, icon `--brand-400`.
+- **Sidebar:** nền `--paper` (trùng nền dot-grid khu chat, không `--surface` trắng — chốt 21/11/2026), divider phải 1px `--line`; tên sản phẩm `.sidebar-brand` **một dòng** 13,5px/700 `--ink`, tracking −0,015em, `white-space: nowrap` + ellipsis (không dùng `<br>`); nhãn nhóm ngày 12,5px semibold `--ink-faint`; mục 13,5px, cao ~36px, bo 12px; mục đang chọn nền `--paper` (hoà nền, chỉ còn viền) viền `--brand-200`, chữ `--ink` semibold, icon `--brand-400`.
 - **Topbar:** không nền, không viền dưới; chỉ tiêu đề + cụm nút ghost.
 - **Tabs (panel):** nhãn 13,5px semibold; tab đang mở chữ `--ink` + gạch chân 2px `--brand-400`; tab chưa có (Toàn văn) hiện mờ `--ink-ghost` kèm badge "Sắp có".
 
@@ -294,7 +294,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 - **Câu hỏi mẫu** (`.home-suggest`, trang chủ): danh sách phẳng 3 hàng, **không nhãn nhóm** (bỏ "XỬ PHẠT VI PHẠM" / "THỦ TỤC & PHẠT NGUỘI" — craft-floor ban kicker/eyebrow trên heading). Hàng là `button` bo 8px, viền 1px `--line`, nền `--surface`, padding 8/12, cách nhau 6px, chữ 13,5px/500 `--ink-soft`; nhãn phải "Hỏi thử" 12px/600 `--brand-500`; hover đổi viền `--line-3` + chữ `--ink`; focus `outline: 2px solid --brand-400`.
 - **Hàng "Cuộc trò chuyện mới" + tìm kiếm** (`.new-chat-row`, sidebar): một khối cao 40px, bo 12px, nền `--brand-400`; CTA `.new-chat-btn` chiếm `flex: 1` (14px/600 trắng, icon `Plus` 16px stroke 2.5, padding ngang 14px); segment search `.new-chat-search-btn` rộng 40px, ngăn bằng `border-left: 1px rgba(255,255,255,0.35)`, icon `Search` 16px trắng `opacity: .8`. Search là stub: `disabled` + wrapper `title` "(SẮP CÓ)" + `cursor: not-allowed`, **không có hover** vì control không tương tác.
 - **Callout** (`Notice`): khối bo 12px, viền 1px, 3 tông — `plain` (surface + line-3), `soft` (surface-2 + line-3), `warn` (warn-wash + warn-line, tiêu đề `warn-ink`, thân `warn-body`); icon 20px bên trái, tiêu đề semibold, thân 13,5px.
-- **Tiến trình 5 bước** (Phân tích › Tra cứu › Bằng chứng › Viết câu trả lời › Kiểm tra trích dẫn): bước xong dùng `--ok` + icon check, bước đang chạy là pill nền `--brand-50`, viền `--brand-200`, chữ `--brand-600` kèm spinner, bước chưa tới là `--ink-ghost`.
+- **Tiến trình 5 bước** (Phân tích › Tra cứu › Bằng chứng › Viết câu trả lời › Kiểm tra trích dẫn): bước xong dùng `--ok` + icon check, bước đang chạy là pill nền `--brand-50`, viền `--brand-200`, chữ `--brand-600` kèm spinner, bước chưa tới là `--ink-ghost`. Thanh **chỉ hiện khi đang xử lý hoặc lỗi**; màn đã trả lời khớp mockup 03 — hết thanh bước, chỉ còn dòng "Đã kiểm tra N trích dẫn với nguyên văn" (đổi 21/11/2026, bỏ badge "✓ Hoàn tất").
 - **Skeleton:** nền `--line`, bo 6px, `pulse-soft` 1,6s ease-in-out (opacity 1 → 0,55). Đây là animation duy nhất ngoài spinner.
 - **Nguyên văn** (`.hl`): nền `--cite-bg`, viền 1px `--cite-line` đủ bốn cạnh, bo 12px, padding 10px/12px, chữ 13,5px/1,75 `--ink`, `overflow-wrap: anywhere`. Rằng đây là nguyên văn do panel nói (tab "Nguyên văn trích dẫn" + địa chỉ pháp lý ngay trên khối), không do một thanh màu bên cạnh.
 - **Con số chưa đối chiếu** (`.num-warn`): nền `#FEF3C7`, chữ `#92400E`, gạch chân chấm `#D97706`, weight 700.

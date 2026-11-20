@@ -24,6 +24,25 @@ const OK_TEXT = "Kết luận: Người điều khiển xe máy vượt đèn đ
 const WARN_TEXT = "Kết luận: Vượt đèn đỏ bằng xe máy bị phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng [1].\nChi tiết:\n- Người vi phạm có thể bị tạm giữ phương tiện đến 07 ngày trước khi ra quyết định xử phạt [3].";
 const WARN_LOI = [{ kind: "con_so_khong_khop", sentence: 2, start: WARN_TEXT.indexOf("07 ngày"), end: WARN_TEXT.indexOf("07 ngày") + 7, text: "07 ngày" }];
 
+// Ca lỗ hổng số (chỉ để test hiển thị): 10 chunk, câu trả lời chỉ trích [5] [6] [8] ⇒ chip 1,2,4 nếu
+// render theo số nội bộ. Backend thật đánh `[n]` = thứ tự chunk trong bảng bằng chứng (turn.py).
+const GAP_CHUNKS = [
+  chunk(1, { dia_chi: "Điều 1 Nghị định 168/2024/NĐ-CP", dieu: "Điều 1", noi_dung: "Điều 1. Phạm vi điều chỉnh..." }),
+  chunk(2, { dia_chi: "Điều 2 Nghị định 168/2024/NĐ-CP", dieu: "Điều 2", noi_dung: "Điều 2. Giải thích từ ngữ..." }),
+  chunk(3, { dia_chi: "Điều 3 Nghị định 168/2024/NĐ-CP", dieu: "Điều 3", noi_dung: "Điều 3. Nguyên tắc xử phạt..." }),
+  chunk(4, { dia_chi: "Điều 4 Nghị định 168/2024/NĐ-CP", dieu: "Điều 4", noi_dung: "Điều 4. Thời hiệu xử phạt..." }),
+  chunk(5, { dia_chi: "Điểm c khoản 7 Điều 7 Nghị định 168/2024/NĐ-CP", dieu: "Điều 7", khoan: "Khoản 7", diem: "Điểm c",
+    noi_dung: "7. Phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng đối với người điều khiển xe thực hiện một trong các hành vi vi phạm sau đây:\nc) Không chấp hành hiệu lệnh của đèn tín hiệu giao thông;" }),
+  chunk(6, { dia_chi: "Điểm b khoản 13 Điều 7 Nghị định 168/2024/NĐ-CP", dieu: "Điều 7", khoan: "Khoản 13", diem: "Điểm b",
+    noi_dung: "13. Ngoài việc bị phạt tiền, người điều khiển xe thực hiện hành vi vi phạm còn bị trừ điểm giấy phép lái xe như sau:\nb) Thực hiện hành vi quy định tại điểm c khoản 7 Điều này bị trừ điểm giấy phép lái xe 04 điểm;" }),
+  chunk(7, { dia_chi: "Điều 8 Nghị định 168/2024/NĐ-CP", dieu: "Điều 8", noi_dung: "Điều 8. Các hành vi vi phạm khác..." }),
+  chunk(8, { dia_chi: "Điểm b khoản 9 Điều 6 Nghị định 168/2024/NĐ-CP", dieu: "Điều 6", khoan: "Khoản 9", diem: "Điểm b",
+    noi_dung: "9. Phạt tiền từ 18.000.000 đồng đến 20.000.000 đồng đối với người điều khiển xe thực hiện một trong các hành vi vi phạm sau đây:\nb) Không chấp hành hiệu lệnh của đèn tín hiệu giao thông;" }),
+  chunk(9, { dia_chi: "Điều 9 Nghị định 168/2024/NĐ-CP", dieu: "Điều 9", noi_dung: "Điều 9. Trả hồ sơ..." }),
+  chunk(10, { dia_chi: "Điều 10 Nghị định 168/2024/NĐ-CP", dieu: "Điều 10", noi_dung: "Điều 10. Hiệu lực thi hành..." }),
+];
+const GAP_TEXT = "Kết luận: Người điều khiển xe máy vượt đèn đỏ bị phạt tiền từ 4.000.000 đồng đến 6.000.000 đồng [5] và bị trừ 04 điểm giấy phép lái xe [6].\nChi tiết:\n- Nếu bạn lái ô tô, cùng hành vi này bị phạt từ 18.000.000 đồng đến 20.000.000 đồng [8].";
+
 const ev = (name, data) => ({ name, data });
 const head = (degraded = false) => [
   ev("analyzing", {}), ev("retrieving", {}),
@@ -44,6 +63,12 @@ function scenario(q) {
   if (s.includes("không đạt cổng")) return [...head(), ev("refusal", { text: "", status: "refusal", reason: "khong_dat_cong" }), done("refusal", 104)];
   if (s.includes("cảnh báo")) return [...head(), ev("generating", { lan: 2, retry: true, loi: WARN_LOI }), ev("checking", { lan: 2 }),
     ev("answer", { text: WARN_TEXT, status: "answer_warning", degraded: false, loi: WARN_LOI }), done("answer_warning", 105)];
+  if (s.includes("đánh số")) return [
+    ev("analyzing", {}), ev("retrieving", {}),
+    ev("evidence", { chunks: GAP_CHUNKS, ghi_chu: [], degraded: false, degraded_reason: null }),
+    ev("generating", { lan: 1, retry: false, loi: [] }), ev("checking", { lan: 1 }),
+    ev("answer", { text: GAP_TEXT, status: "answer", degraded: false, loi: [] }), done("answer", 107),
+  ];
   if (s.includes("hạn chế")) return [...head(true), ev("answer", { text: OK_TEXT.split("\n").slice(0, 3).join("\n"), status: "answer", degraded: true, loi: [] }), done("answer", 106)];
   return [...head(), ev("answer", { text: OK_TEXT, status: "answer", degraded: false, loi: [] }), done("answer")];
 }

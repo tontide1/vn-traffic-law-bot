@@ -17,7 +17,8 @@ interface Props {
 
 export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAccount }: Props) {
   return (
-    <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-surface border-r border-line flex flex-col">
+    // Nền sidebar = --paper (trùng nền dot-grid khu chat, không "trắng tinh"): chủ dự án chốt 21/11.
+    <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-paper border-r border-line flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
         <div className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -38,7 +39,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
               <span className="text-[12.5px] font-semibold text-ink-faint px-2">{label}</span>
               {items.map((c) => (
                 <button key={c.id} type="button" onClick={() => onOpen(c.id)}
-                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left ${c.id === activeId ? "bg-brand-50 border border-brand-200 text-ink font-semibold" : "text-ink-mute"}`}>
+                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left ${c.id === activeId ? "bg-paper border border-brand-200 text-ink font-semibold" : "text-ink-mute"}`}>
                   <MessageSquare className={`w-4 h-4 shrink-0 ${c.id === activeId ? "text-brand-400" : "text-ink-ghost"}`} /><span className="truncate">{c.title}</span>
                 </button>
               ))}
