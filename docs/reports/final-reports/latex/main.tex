@@ -1,0 +1,967 @@
+% !TEX program = xelatex
+% Graduation report template (IUH, Faculty of Information Technology), converted
+% from "Mau bao cao KLTN_DS.docx" (2026 template, Data Science major).
+%
+% Build:
+%   tectonic -X compile main.tex          (Arch, static binary in ~/.local/bin)
+%   latexmk -xelatex main.tex             (TeX Live)
+% XeTeX/LuaTeX is required by fontspec; do NOT use pdflatex.
+%
+% Placeholders to replace: student names, report title, major, supervisor, year.
+% The school's guidance text is kept verbatim in chapters 1-5.
+
+\documentclass[12pt,a4paper,oneside]{extreport}
+
+\usepackage{fontspec}
+% The school requires Times New Roman; fall back to Liberation Serif
+% (metric-compatible, so the layout barely changes).
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{Liberation Serif}}
+
+\usepackage[a4paper,top=3cm,bottom=3cm,left=3.5cm,right=2cm,
+  headheight=24pt,headsep=0.6cm,footskip=1.1cm]{geometry}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+\definecolor{iuhblue}{HTML}{5B9BD5}
+
+% --- Base font: Times New Roman 13 pt, 1.5 line spacing, no first-line indent ---
+% extsizes has no 13 pt option, so load the 12 pt class and redefine \normalsize.
+\makeatletter
+\renewcommand\normalsize{%
+  \@setfontsize\normalsize{13}{15.6}%
+  \abovedisplayskip 13\p@ \@plus3\p@ \@minus6\p@
+  \abovedisplayshortskip \z@ \@plus3\p@
+  \belowdisplayshortskip 6.5\p@ \@plus3.5\p@ \@minus3\p@
+  \belowdisplayskip \abovedisplayskip
+  \let\@listi\@listI}
+\makeatother
+\linespread{1.5}
+\normalsize
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\setlength{\emergencystretch}{3em}
+% Never hyphenate Vietnamese words (a hyphen inside a syllable is meaningless).
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+% --- Numbering and heading formats -----------------------------------------
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\renewcommand{\thechapter}{\arabic{chapter}}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+
+\titleformat{\chapter}[block]
+  {\centering\normalfont\bfseries\linespread{1.15}\fontsize{14}{16.8}\selectfont}
+  {CHƯƠNG \thechapter}{1.5em}{}
+\titlespacing*{\chapter}{0pt}{-26pt}{24pt}
+
+\titleformat{\section}
+  {\normalfont\bfseries\linespread{1.15}\fontsize{13}{15.6}\selectfont}
+  {\thesection}{1em}{}
+\titlespacing*{\section}{1cm}{6pt}{12pt}
+
+\titleformat{\subsection}
+  {\normalfont\bfseries\itshape\linespread{1.15}\fontsize{13}{15.6}\selectfont}
+  {\thesubsection}{1em}{}
+\titlespacing*{\subsection}{1cm}{6pt}{12pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\itshape\linespread{1.15}\fontsize{13}{15.6}\selectfont}
+  {\thesubsubsection}{1em}{}
+\titlespacing*{\subsubsection}{1cm}{6pt}{12pt}
+
+% Unnumbered chapter-level headings (CONTENTS, REFERENCES, APPENDIX, ...).
+\titleformat{name=\chapter,numberless}[block]
+  {\centering\normalfont\bfseries\linespread{1.15}\fontsize{14}{16.8}\selectfont}
+  {}{0pt}{}
+\titlespacing*{name=\chapter,numberless}{0pt}{-26pt}{24pt}
+
+% --- Contents, list of figures, list of tables ------------------------------
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+
+\titlecontents{chapter}[0pt]
+  {\addvspace{4pt}\linespread{1.05}\selectfont}
+  {CHƯƠNG \thecontentslabel\quad}{}
+  {\titlerule*[0.4pc]{.}\contentspage}
+\titlecontents{section}[1cm]
+  {\linespread{1.05}\selectfont}{\thecontentslabel\quad}{}
+  {\titlerule*[0.4pc]{.}\contentspage}
+\titlecontents{subsection}[2cm]
+  {\linespread{1.05}\selectfont}{\thecontentslabel\quad}{}
+  {\titlerule*[0.4pc]{.}\contentspage}
+\titlecontents{figure}[0pt]
+  {\linespread{1.05}\selectfont}{Hình~\thecontentslabel\quad}{}
+  {\titlerule*[0.4pc]{.}\contentspage}
+\titlecontents{table}[0pt]
+  {\linespread{1.05}\selectfont}{Bảng~\thecontentslabel\quad}{}
+  {\titlerule*[0.4pc]{.}\contentspage}
+
+% --- Captions: 13 pt italic, centred, numbered by chapter ------------------
+\captionsetup{font={it,stretch=1.15},labelfont=it,labelsep=space,
+  justification=centering,skip=6pt}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+\renewcommand{\theequation}{\thechapter.\arabic{equation}}
+
+% --- Lists -----------------------------------------------------------------
+\setlist[itemize]{label=\textbullet,leftmargin=0.55cm,labelsep=0.35cm,
+  topsep=2pt,partopsep=0pt,parsep=0pt,itemsep=1pt}
+\setlist[enumerate]{label=\arabic*),leftmargin=1.2cm,labelsep=0.3cm,
+  topsep=2pt,partopsep=0pt,parsep=0pt,itemsep=1pt}
+
+% --- Header/footer ---------------------------------------------------------
+\newcommand{\runninghead}{Hướng dẫn và mẫu báo cáo khóa luận tốt nghiệp năm 2026}
+\newcommand{\runningfoot}{Tên sinh viên 1 -- Tên sinh viên 2}
+\newcommand{\frontpagesetup}{%
+  \fancyhf{}%
+  \fancyfoot[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}}
+\newcommand{\mainpagesetup}{%
+  \fancyhf{}%
+  \fancyhead[L]{\runninghead}%
+  \fancyfoot[L]{\runningfoot}%
+  \fancyfoot[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0.75pt}%
+  \renewcommand{\footrulewidth}{0.75pt}}
+\newcommand{\backpagesetup}{%
+  \fancyhf{}%
+  \fancyhead[L]{\runninghead}%
+  \fancyfoot[L]{\runningfoot}%
+  \fancyfoot[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0.75pt}%
+  \renewcommand{\footrulewidth}{0.75pt}}
+
+\fancypagestyle{frontpage}{\frontpagesetup}
+\fancypagestyle{mainpage}{\mainpagesetup}
+\fancypagestyle{backpage}{\backpagesetup}
+
+% Header/footer rules use the accent colour of the Word template.
+\renewcommand{\headrule}{\hbox to\headwidth{%
+  \color{iuhblue}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{%
+  \color{iuhblue}\leaders\hrule height \footrulewidth\hfill}}
+
+% \chapter and \chapter* apply \thispagestyle{plain}; redefine "plain" per part
+% so the first page of a chapter still carries the running header/footer.
+\fancypagestyle{plain}{\frontpagesetup}
+
+\hypersetup{
+  pdftitle={Hướng dẫn và mẫu báo cáo khóa luận tốt nghiệp năm 2026},
+  pdfsubject={Khoa Công nghệ Thông tin, Trường Đại học Công nghiệp TP. Hồ Chí Minh},
+  pdfkeywords={khóa luận tốt nghiệp, khoa học dữ liệu}
+}
+
+% Dotted rules for the reviewer comment pages.
+\newcount\dotlinecount
+\newcommand{\dottedlines}[1]{%
+  \par\begingroup\setlength{\parskip}{0pt}%
+  \dotlinecount=0
+  \loop\ifnum\dotlinecount<#1
+    \par\noindent\makebox[\linewidth]{\dotfill}\vspace{0.1cm}%
+    \advance\dotlinecount by 1
+  \repeat\par\endgroup}
+
+% Sample table-of-contents lines in chapter 1 (page numbers right-aligned).
+\newcommand{\sampleentry}[3]{%
+  \par\noindent\hspace*{#1}#2\dotfill\makebox[0.7cm][r]{#3}\par}
+
+\begin{document}
+
+% =========================================================================
+% VIETNAMESE COVER
+% =========================================================================
+\begin{titlepage}
+\begin{center}
+  {\fontsize{13}{15.6}\selectfont BỘ CÔNG THƯƠNG\par}
+  \vspace{2pt}
+  {\bfseries\fontsize{14}{16.8}\selectfont
+    TRƯỜNG ĐẠI HỌC CÔNG NGHIỆP TP. HỒ CHÍ MINH\par}
+  \vspace{2pt}
+  {\bfseries\fontsize{14}{16.8}\selectfont KHOA CÔNG NGHỆ THÔNG TIN\par}
+  \vspace{1.3cm}
+  \includegraphics[width=8.5cm]{hinh/logo-iuh.png}\par
+  \vspace{1.5cm}
+  {\bfseries\fontsize{14}{16.8}\selectfont HỌ VÀ TÊN SINH VIÊN 1\par}
+  \vspace{6pt}
+  {\bfseries\fontsize{14}{16.8}\selectfont HỌ VÀ TÊN SINH VIÊN 2\par}
+  \vspace{1.5cm}
+  {\bfseries\linespread{1.15}\fontsize{20}{24}\selectfont
+    HƯỚNG DẪN VÀ MẪU BÁO CÁO\\[6pt]
+    KHÓA LUẬN TỐT NGHIỆP NĂM 2026\par}
+  \vspace{1.4cm}
+  {\bfseries\fontsize{13}{15.6}\selectfont Ngành: Khoa học dữ liệu\par}
+  \vspace{1.3cm}
+  {\bfseries\fontsize{14}{16.8}\selectfont
+    Giảng viên hướng dẫn: TS. Họ và Tên GVHD\par}
+  \vfill
+  {\fontsize{12}{14}\selectfont
+    THÀNH PHỐ HỒ CHÍ MINH, THÁNG 12 NĂM 2026\par}
+\end{center}
+\end{titlepage}
+
+% =========================================================================
+% ENGLISH COVER
+% =========================================================================
+\begin{titlepage}
+\noindent\makebox[\textwidth][c]{%
+\fbox{%
+\begin{minipage}[c][\dimexpr\textheight-3pt\relax][s]{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+\centering
+\vspace*{0.4cm}
+{\bfseries\fontsize{14}{16.8}\selectfont
+  INDUSTRIAL UNIVERSITY OF HO CHI MINH CITY\par}
+\vspace{2pt}
+{\bfseries\fontsize{14}{16.8}\selectfont
+  FACULTY OF INFORMATION TECHNOLOGY\par}
+\vspace{1.3cm}
+\includegraphics[width=8.5cm]{hinh/logo-iuh.png}\par
+\vspace{1.4cm}
+{\bfseries\fontsize{14}{16.8}\selectfont FULLNAME OF THE FIRST STUDENT\par}
+\vspace{6pt}
+{\bfseries\fontsize{14}{16.8}\selectfont FULLNAME OF THE SECOND STUDENT\par}
+\vspace{1.4cm}
+{\bfseries\linespread{1.15}\fontsize{20}{24}\selectfont
+  GUIDANCE AND SAMPLE OF THE\\[6pt]
+  GRADUATION REPORT IN 2026\par}
+\vspace{1.3cm}
+{\bfseries\fontsize{13}{15.6}\selectfont Major: Data Science\par}
+\vspace{1.3cm}
+{\bfseries\fontsize{14}{16.8}\selectfont
+  Supervisor: Dr. Full name of supervisor\par}
+\vfill
+{\fontsize{12}{14}\selectfont
+  HO CHI MINH CITY -- DECEMBER 2026\par}
+\vspace*{0.4cm}
+\end{minipage}}}
+\end{titlepage}
+
+% =========================================================================
+% FRONT MATTER: roman page numbers
+% =========================================================================
+\clearpage
+\pagenumbering{roman}
+\pagestyle{frontpage}
+
+% --- ABSTRACT (English) ----------------------------------------------------
+\clearpage
+{\centering\bfseries\fontsize{14}{16.8}\selectfont
+  GUIDANCE AND SAMPLE OF THE GRADUATION REPORT IN 2020\par}
+\vspace{7pt}
+{\centering\bfseries\fontsize{14}{16.8}\selectfont ABSTRACT\par}
+\vspace{24pt}
+
+Trang tóm tắt (Abstract) đề tài bằng tiếng Anh, trình bày trong một trang A4,
+gồm Tên đề tài, tóm tắt ngắn gọn nội dung và từ khóa. Toàn bộ nội dung của
+trang này được viết bằng tiếng Anh.
+
+Nội dung tóm tắt ngắn gọn đề tài bao gồm các đoạn văn bằng tiếng Anh mô tả
+khái quát toàn bộ đề tài, có thể gồm các phần như:
+
+\begin{itemize}
+  \item Bối cảnh, thực trạng, lý do chọn đề tài,
+  \item Nêu vấn đề cần giải quyết,
+  \item Giải pháp và phương pháp thực hiện,
+  \item Các kết quả thực hiện,
+  \item Đánh giá kết luận và hướng phát triển.
+\end{itemize}
+
+Phía cuối của trang tóm tắt là từ khóa (keywords) liệt kê các từ khóa chính
+của đề tài.
+
+\par\vspace{0.6cm}
+\textbf{Keywords: system analysis and design, e-commerce, data analysis,
+database management, information security, API.}
+
+% --- TÓM TẮT (Vietnamese abstract) ------------------------------------------
+\chapter*{TÓM TẮT}
+
+Trang tóm tắt đề tài bằng tiếng Việt, trình bày trong một trang A4, gồm Tên đề
+tài, tóm tắt ngắn gọn nội dung và từ khóa. Toàn bộ nội dung của trang này được
+viết bằng tiếng Việt.
+
+Nội dung tóm tắt ngắn gọn đề tài bao gồm các đoạn văn mô tả khái quát toàn bộ
+đề tài, có thể gồm các phần như:
+
+\begin{itemize}
+  \item Bối cảnh, thực trạng, lý do chọn đề tài,
+  \item Nêu vấn đề cần giải quyết,
+  \item Giải pháp và phương pháp thực hiện,
+  \item Các kết quả thực hiện,
+  \item Đánh giá kết luận và hướng phát triển.
+\end{itemize}
+
+Phía cuối của trang tóm tắt là từ khóa liệt kê các từ khóa chính của đề tài.
+
+\par\vspace{0.6cm}
+\textbf{Keywords: Phân tích và thiết kế hệ thống, thương mại điện tử, phân tích
+dữ liệu, quản trị cơ sở dữ liệu, an toàn thông tin, API.}
+
+% --- ACKNOWLEDGEMENTS ------------------------------------------------------
+\chapter*{LỜI CẢM ƠN}
+Viết nội dung cảm ơn
+\vfill
+\begin{flushright}
+  \textbf{Người thực hiện đề tài}
+\end{flushright}
+
+% --- SUPERVISOR'S COMMENTS ------------------------------------------------
+\chapter*{NHẬN XÉT CỦA GIÁO VIÊN HƯỚNG DẪN}
+\dottedlines{17}
+\vfill
+\begin{flushright}
+  TP. Hồ Chí Minh, ngày…. Tháng …. năm…….\\[4pt]
+  \hspace*{1.2cm}CHỮ KÝ CỦA GIẢNG VIÊN
+\end{flushright}
+
+% --- REVIEWER 1 COMMENTS ---------------------------------------------------
+\chapter*{NHẬN XÉT CỦA GIÁO VIÊN PHẢN BIỆN 1}
+\dottedlines{17}
+\vfill
+\begin{flushright}
+  TP. Hồ Chí Minh, ngày…. Tháng …. năm…….\\[4pt]
+  \hspace*{1.2cm}CHỮ KÝ CỦA GIẢNG VIÊN
+\end{flushright}
+
+% --- REVIEWER 2 COMMENTS ---------------------------------------------------
+\chapter*{NHẬN XÉT CỦA GIÁO VIÊN PHẢN BIỆN 2}
+\dottedlines{17}
+\vfill
+\begin{flushright}
+  TP. Hồ Chí Minh, ngày…. Tháng …. năm…….\\[4pt]
+  \hspace*{1.2cm}CHỮ KÝ CỦA GIẢNG VIÊN
+\end{flushright}
+
+% --- CONTENTS ---------------------------------------------------------------
+\tableofcontents
+
+% --- LIST OF FIGURES ---------------------------------------------------------
+\listoffigures
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+
+% --- LIST OF TABLES ----------------------------------------------------------
+\listoftables
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+
+% --- ABBREVIATIONS ----------------------------------------------------------
+\chapter*{DANH MỤC CÁC THUẬT NGỮ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC THUẬT NGỮ VIẾT TẮT}
+
+\begingroup
+\linespread{1}\selectfont
+\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{3.1cm}|X|>{\raggedright\arraybackslash}p{4.3cm}|}
+\hline
+\textbf{Từ viết tắt} & \multicolumn{1}{c|}{\textbf{Từ đầy đủ}} & \textbf{Nghĩa} \\
+\hline
+UI & User Interface & Giao diện người dùng \\
+\hline
+HTML & HyperText Markup Language & Ngôn ngữ siêu văn bản \\
+\hline
+CSS & Cascading Style Sheets & Ngôn ngữ tạo phong cách cho trang web \\
+\hline
+JS & JavaScript & Là một ngôn ngữ lập trình thông dịch \\
+\hline
+PHP & Personal Home Page & Ngôn ngữ lập trình kịch bản \\
+\hline
+DBMS & Database Management System & Hệ quản trị cơ sở dữ liệu \\
+\hline
+CRUD & Create -- Read -- Update -- Delete & Tạo -- Đọc -- Cập nhật -- Xóa \\
+\hline
+AI & Artificial Intelligence & Trí tuệ nhân tạo \\
+\hline
+MVC & Model -- View -- Controller & Mô hình kiến trúc phần mềm gồm Model -- View -- Controller \\
+\hline
+API & Application Programming Interface & Giao diện lập trình ứng dụng \\
+\hline
+& & \\
+\hline
+\end{tabularx}
+\endgroup
+
+% =========================================================================
+% MAIN MATTER: arabic page numbers from 1
+% =========================================================================
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{mainpage}
+\fancypagestyle{plain}{\mainpagesetup}
+
+\chapter{GIỚI THIỆU}
+
+Mỗi nhóm khóa luận phải thực hiện một quyển báo cáo khóa luận bao gồm các
+thành phần cơ bản theo đúng hình thức trình bày do Khoa yêu cầu.
+
+\section{Thành phần}
+
+Về cơ bản một quyển báo cáo khóa luận gồm các phần cơ bản sau:
+
+\begin{enumerate}
+  \item Bìa tiếng Việt
+  \item Bìa tiếng Anh
+  \item Trang Abstract tiếng Anh và Keywords
+  \item Trang Abstract tiếng Việt và từ khóa
+  \item Trang lời cảm ơn
+  \item Trang Nhận xét và đánh giá của Giáo viên hướng dẫn
+  \item Trang Nhận xét và đánh giá của Giáo viên phản biện
+  \item Trang Mục lục
+  \item Trang Mục lục hình ảnh
+  \item Trang Danh mục bảng biểu
+  \item Trang Danh mục từ viết tắt
+  \item Nội dung báo cáo
+  \item Tài liệu tham khảo
+  \item Phụ lục
+\end{enumerate}
+
+\section{Nội dung báo cáo}
+
+Nội dung của báo cáo tùy theo mỗi đề tài, có thể gồm các phần như sau:
+
+\begingroup
+\setlength{\parskip}{0pt}
+\linespread{1.2}\selectfont
+\sampleentry{0pt}{Chương 1. GIỚI THIỆU}{1}
+\sampleentry{1cm}{1.1. ...}{1}
+\sampleentry{2cm}{1.1.1. ...}{2}
+\sampleentry{2cm}{1.1.2. ...}{7}
+\sampleentry{1cm}{1.2. ...}{}
+\sampleentry{0pt}{Chương 2. CƠ SỞ LÝ THUYẾT}{12}
+\sampleentry{1cm}{2.1. ...}{12}
+\sampleentry{2cm}{2.1.1. ...}{15}
+\sampleentry{2cm}{2.1.2. ...}{20}
+\sampleentry{1cm}{2.2. ...}{}
+\sampleentry{0pt}{Chương 3. PHÂN TÍCH YÊU CẦU}{21}
+\sampleentry{1cm}{3.1. ...}{21}
+\sampleentry{2cm}{3.1.1. ...}{25}
+\sampleentry{2cm}{3.1.2. ...}{33}
+\sampleentry{1cm}{3.2. ...}{}
+\sampleentry{0pt}{Chương 4. THIẾT KẾ HỆ THỐNG}{35}
+\sampleentry{1cm}{4.1. ...}{35}
+\sampleentry{2cm}{4.1.1. ...}{45}
+\sampleentry{2cm}{4.1.2. ...}{48}
+\sampleentry{1cm}{4.2. ...}{}
+\sampleentry{0pt}{Chương 5. GIẢI PHÁP CÔNG NGHỆ (NẾU CÓ)}{51}
+\sampleentry{1cm}{5.1. ...}{51}
+\sampleentry{2cm}{5.1.1. ...}{55}
+\sampleentry{2cm}{5.1.2. ...}{58}
+\sampleentry{1cm}{5.2. ...}{}
+\sampleentry{0pt}{Chương 6. HIỆN THỰC VÀ TRIỂN KHAI}{61}
+\sampleentry{1cm}{6.1. ...}{61}
+\sampleentry{2cm}{6.1.1. ...}{65}
+\sampleentry{2cm}{6.1.2. ...}{68}
+\sampleentry{1cm}{6.2. ...}{}
+\sampleentry{0pt}{Chương 7. ĐÁNH GIÁ VÀ THẢO LUẬN}{71}
+\sampleentry{1cm}{7.1. ...}{71}
+\sampleentry{2cm}{7.1.1. ...}{75}
+\sampleentry{2cm}{7.1.2. ...}{78}
+\sampleentry{1cm}{7.2. ...}{}
+\sampleentry{0pt}{Chương 8. KẾT LUẬN}{81}
+\sampleentry{1cm}{8.1. ...}{81}
+\sampleentry{2cm}{8.1.1. ...}{85}
+\sampleentry{2cm}{8.1.2. ...}{88}
+\sampleentry{1cm}{8.2. ...}{}
+\sampleentry{0pt}{TÀI LIỆU THAM KHẢO}{}
+\sampleentry{0pt}{PHỤ LỤC}{}
+\endgroup
+
+\section{Hình thức trình bày}
+
+Bản báo cáo khóa luận tốt nghiệp khi đã bảo vệ thành công phải đóng bìa cứng,
+in chữ nhũ màu vàng, nền màu xanh, gáy ghi ĐẦY ĐỦ thông tin để nộp lưu trữ.
+
+\begin{itemize}
+  \item Top: Họ và tên sinh viên, MSSV
+  \item Middle: Tên đề tài
+  \item Bottom: năm thực hiện
+\end{itemize}
+
+Toàn bộ báo cáo khóa luận tốt nghiệp (trang bìa, trang giới thiệu… phụ lục)
+phải được thực hiện trên cùng một file word.
+
+Soạn thảo văn bản: báo cáo được trình bày trên một mặt giấy trắng khổ A4
+(210x297 mm), báo cáo sử dụng font chữ Times New Roman cỡ 13 của hệ soạn thảo
+Winword hoặc tương đương; mật độ chữ bình thường, dãn dòng đặt ở chế độ 1,5
+lines; lề trên 3cm; lề dưới 3cm; lề trái 3,5cm; lề phải 2cm.
+
+Số trang: được đánh bên phải, phía dưới mỗi trang giấy bắt đầu từ trang số 1
+tính từ phần nội dung báo cáo khóa luận tốt nghiệp, không đánh số trang phần
+phụ lục. Nếu có bảng biểu, hình vẽ trình bày theo chiều ngang khổ giấy thì đầu
+bảng là lề trái của trang.
+
+Header thể hiện thông tin khóa khóa luận tốt nghiệp, footer thể hiện thông tin
+sinh viên thực hiện khóa khóa luận tốt nghiệp.
+
+Tiểu mục: Các tiểu mục của báo cáo được trình bày và đánh số thành nhóm số,
+nhiều nhất gồm bốn chữ số với số thứ nhất là chỉ số chương. Tại mỗi mục, tiểu
+mục phải có ít nhất là 2 tiểu mục.
+
+Bảng, hình vẽ, công thức: Việc đánh số bảng, hình vẽ, công thức gắn với số
+chương (ví dụ Hình 3.4 có nghĩa là hình thứ 4 trong chương 3). Tiêu đề của bảng
+biểu ghi phía trên bảng, canh giữa, tiêu đề của hình vẽ ghi phía dưới hình,
+canh giữa, cỡ chữ phải bằng cỡ chữ sử dụng trong văn bản báo cáo, số công thức
+để trong ngoặc đơn và canh phải. Trong trường hợp công thức dài hơn một dòng
+thì số công thức được đánh ở dòng dưới canh phải.
+
+Viết tắt: Chỉ viết tắt những từ, cụm từ hoặc thuật ngữ được sử dụng nhiều lần
+trong báo cáo. Viết tắt sau lần viết đầy đủ thứ nhất và chữ viết tắt để trong
+ngoặc đơn. Nếu báo cáo có nhiều hơn 10 chữ viết tắt thì phải có bảng danh mục
+các chữ viết tắt (xếp theo thứ tự A, B, C) ở phần đầu báo cáo.
+
+Phụ lục của báo cáo: Phần này bao gồm những nội dung cần thiết nhằm minh họa
+hoặc bổ trợ cho nội dung báo cáo, như: chương trình tính, kết quả khảo sát trên
+mô hình số, các số liệu, mẫu biểu, tranh ảnh... Phụ lục không được đánh số
+trang, không được dày hơn phần chính của báo cáo.
+
+Mục lục: Mục lục chỉ đưa đến nhóm tiểu mục thứ 3 (tức là đến 3 chữ số).
+
+\chapter{ĐỊNH DẠNG}
+
+Tên chương sử dụng kiểu định dạng (Style) \emph{\textbf{Heading 1}} với các
+thông số: kiểu chữ \emph{(font) Times New Roman,} cỡ 14, in đậm, sử dụng chữ in
+hoa, \emph{Spacing Before: 24 pt, Spacing After: 24 pt, Line spacing: 1.15
+lines}, không thụt đầu dòng đoạn văn, căn lề trái. Tên chương được đánh số theo
+thứ tự \textbf{CHƯƠNG 1, CHƯƠNG 2,} \ldots{}
+
+\section{Tiểu mục thứ nhất}
+
+Tên tiểu mục thứ nhất sử dụng kiểu định dạng \emph{(Style) \textbf{Heading 2}}
+với các thông số: kiểu chữ \emph{(font) Times New Roman,} cỡ 13, in đậm và
+đứng, \emph{Spacing Before: 6 pt, Spacing After: 12 pt, Line spacing: 1.15
+lines}, không thụt đầu dòng đoạn văn, căn lề trái. Tên tiểu mục thứ nhất được
+đánh số theo thứ tự \textbf{1.1, 1.2,} \ldots{}
+
+\subsection{Tiểu mục thứ hai}
+
+Tên tiểu mục thứ hai sử dụng kiểu định dạng \emph{(Style) \textbf{Heading 3}}
+với các thông số: kiểu chữ \emph{(font) Times New Roman,} cỡ 13, in đậm và
+nghiêng, \emph{Spacing Before: 6 pt, Spacing After: 12 pt, Line spacing: 1.15
+lines}, không thụt đầu hàng, canh lề trái. Tên tiểu mục thứ hai được đánh số
+theo thứ tự \emph{\textbf{1.1.1, 1.1.2,}} \ldots{}
+
+\subsubsection{Tiểu mục thứ ba}
+
+Tên tiểu mục thứ ba sử dụng kiểu định dạng \emph{(Style) \textbf{Heading 4}}
+với các thông số: kiểu chữ \emph{(font) Times New Roman,} cỡ 13, in nghiêng,
+\emph{Spacing Before: 6 pt, Spacing After: 12 pt, Line spacing: 1.15 lines},
+không thụt đầu dòng đoạn văn, căn lề trái. Tên tiểu mục thứ ba được đánh số
+theo thứ tự \emph{1.1.1.1, 1.1.1.2,} \ldots{}
+
+Việc đánh số các tiểu mục sử dụng tối đa 4 chữ số.
+
+\section{Nội dung}
+
+Các phần nội dung sử dụng kiểu định dạng \emph{(Style) \textbf{Content}} với
+các thông số: kiểu chữ \emph{(font) Times New Roman,} cỡ 13, \emph{Spacing
+Before: 10pt, Spacing After: 0 pt, Line spacing: 1.5 lines}, không thụt đầu
+dòng đoạn văn và căn lề hai bên.
+
+\section{Chú thích (caption) cho các hình, bảng biểu và công thức}
+
+Chú thích \emph{(caption)} cho các hình, bảng biểu và công thức sử dụng kiểu
+định dạng \emph{(Style) \textbf{Caption}} với các thông số: kiểu chữ
+\emph{(font) Times New Roman,} cỡ 13, \emph{Spacing Before: 6 pt, Spacing
+After: 12 pt, Line spacing: 1.15 lines}, không thụt đầu dòng đoạn văn và căn lề
+chính giữa.
+
+\begin{center}
+  \includegraphics[width=8.5cm]{hinh/logo-iuh.png}
+  \captionof{figure}{Hình minh họa}
+\end{center}
+
+Hình (bao gồm hình vẽ, hình chụp, đồ thị, lưu đồ, \ldots), bảng biểu, công thức
+cần có chú thích \emph{(caption)}. Các chú thích này được tạo ra bằng chức năng
+\emph{Insert Caption} (trong tab \emph{References}) để dễ dàng quản lý và thay
+đổi thứ tự.
+
+\begin{center}
+  \captionof{table}{Bảng minh họa}
+  \begin{tabularx}{\textwidth}{|X|X|X|}
+    \hline
+     & & \\
+    \hline
+     & & \\
+    \hline
+  \end{tabularx}
+\end{center}
+
+Các hình, bảng biểu phải được trình bày trong một trang (ngoại trừ các bảng dài
+hơn một trang), không để ngắt trang xảy ra ở giữa hình, bảng biểu. Để tránh
+việc ngắt trang này, có thể sử dụng một \emph{Text box} (với \emph{layout} có
+\emph{Wrapping style} là \emph{Inline with text)} để chứa các hình, bảng biểu
+cùng với các chú thích.
+
+\section{Các danh mục}
+
+Các danh mục hình ảnh, bảng biểu, \ldots{} sử dụng kiểu định dạng (\emph{Style})
+Normal với các thông số: kiểu chữ \emph{(font) Times New Roman,} cỡ 13,
+\emph{Spacing Before: 0 pt, Spacing After: 0 pt, Line spacing: 1.15 lines.}
+
+\section{Bullet}
+
+Các bullet sử dụng kiểu định dạng \emph{(Style) \textbf{Bullet}} với các thông
+số: kiểu chữ \emph{(font) Times New Roman,} cỡ 13, \emph{Spacing Before: 0 pt,
+Spacing After: 0 pt, Line spacing: 1.5 lines}, không thụt đầu dòng đoạn văn và
+canh lề trái.
+
+\section{Các đề mục khác}
+
+Các đề mục không được đề cập ở trên có thể dùng định dạng tùy ý nhưng phải là
+kiểu chữ \emph{(font) Times New Roman} cỡ tối đa là 13, tối thiểu là 10 và phải
+thống nhất. Ví dụ các bảng biểu có nhiều nội dung có thể dùng cỡ chữ 10.
+
+\chapter{TRÌNH TỰ THỰC HIỆN KHÓA LUẬN}
+
+Để thực hiện tốt đề tài khóa luận tốt nghiệp, sinh viên cần biết và thực hiện
+đúng các trình tự, dựa vào đó có thể báo cáo tiến độ với giảng viên hướng dẫn.
+Các báo cáo tiến độ có thể theo tuần hoặc theo tiến độ riêng linh động của các
+nhóm. Giảng viên hướng dẫn sẽ ghi chú, nhận xét, góp ý cho từng công đoạn cũng
+như theo dõi và đánh giá quá trình thực hiện của các nhóm.
+
+\section{Liên hệ}
+
+Sinh viên chủ động liên hệ với GVHD, viết email rành mạch, đầy đủ các thành
+phần, liên hệ và báo cáo thường xudyên công việc đã làm và dự định các bước
+tiếp theo.
+
+\subsection{Hướng đề tài}
+
+Chọn hướng đề tài rõ ràng, thuyết phục; đề xuất tên đề tài phù hợp; điểm cộng
+cho những ý tưởng sáng tạo, mới mẻ. GVHD quyết định hướng đề tài.
+
+\subsection{Kế hoạch}
+
+Lên kế hoạch thực hiện đề tài gồm: Mô tả đề tài, các thành phần, tính năng, dự
+trù trang thiết bị, trình tự thực hiện, và phân công nhiệm vụ trong nhóm.
+
+\section{Mô phỏng/Kết quả}
+
+Trình bày ý tưởng về mô hình, mô phỏng hoặc kết quả nghiên cứu; Mô hình gọn
+gàng, khoa học, sáng tạo, chắc chắn và vệ sinh là điểm cộng.
+
+\subsection{Sơ đồ hệ thống}
+
+Vẽ sơ đồ khối cho đề tài gồm các khối thành phần chính và các kết nối giữa các
+thành phần thể hiện rõ sự kết nối và tính hệ thống của đề tài.
+
+\subsection{Mô hình}
+
+Trình bày sơ bộ về mô hình/mô phỏng/kết quả hiện có để GVHD nhận xét góp ý nhằm
+điều chỉnh, sửa chữa, phát triển cho phù hợp và đủ tiêu chuẩn.
+
+\subsection{Báo cáo mô phỏng/Kết quả}
+
+Báo cáo kết quả mô hình/mô phỏng/kết quả cho GVHD sau khi đã điều chỉnh, đảm
+bảo mô hình/mô phỏng/kết quả đủ chuẩn hoặc có tiềm năng hoàn thành.
+
+\subsection{Hoàn thiện mô phỏng/Kết quả}
+
+Chỉnh sửa lại mô hình/mô phỏng/kết quả theo nhận xét, góp ý của GVHD, các sáng
+kiến là điểm cộng; Hoàn thành cơ bản mô phỏng/mô hình/kết quả.
+
+\subsection{Đề cương}
+
+Lên đề cương cho cuốn khóa luận gồm các chương, mục chính; Tất cả các định
+dạng, quy chuẩn của cuốn báo cáo khóa luận theo đúng mẫu của Khoa.
+
+\section{Viết khóa luận}
+
+Viết nội dung cho cuốn báo cáo của khóa luận theo đề cương và theo mẫu báo cáo
+khóa luận của Khoa; Có thể gửi bản mềm sơ bộ để GVHD góp ý.
+
+\subsection{Tài liệu tham khảo}
+
+Lên danh mục tài liệu tham khảo và trình bày danh mục tài liệu tham khảo theo
+đúng hướng dẫn của Khoa, chú ý trích dẫn và tránh copy/đạo văn.
+
+\subsection{Mã nguồn/Sơ đồ/Hình/Bảng biểu}
+
+Toàn bộ mã nguồn của đề tài cần được sắp xếp rõ ràng, để chuẩn bị nộp cho GVHD
+và Khoa khi tốt nghiệp; Soạn các sơ đồ, hình ảnh, bảng biểu cho luận văn.
+
+\subsection{Cuốn báo cáo}
+
+Gửi sơ bộ cho GVHD bản mềm hiện có của cuốn báo cáo để GVHD nhận xét, góp ý và
+nắm tiến độ làm việc của đề tài.
+
+\subsection{Slide/Poster}
+
+Soạn slide báo cáo để chuẩn bị báo cáo với GVHD; Slide cần súc tích, nêu bật
+được các ý tưởng, nội dung chính của đề tài. Có thể thiết kế poster đồng thời.
+
+\section{Báo cáo GVHD:}
+
+Báo cáo chính thức đề tài với GVHD; In cuốn báo cáo bản nháp, bìa gương hoặc
+giấy bình thường chứ chưa phải bản cuối bìa cứng.
+
+\subsection{Giảng viên phản biện}
+
+Các đề tài đủ tiêu chuẩn sẽ được phép liên hệ với các giảng viên phản biện.
+
+\subsection{Hoàn thiện cuốn báo cáo}
+
+Hoàn thiện lại cuốn báo cáo theo nhận xét, góp ý của giảng viên phản biện.
+
+\subsection{Poster:}
+
+Các đề tài sẽ được lựa chọn được báo cáo hội đồng bằng slide hoặc báo cáo bằng
+poster; Các nhóm báo cáo bằng poster có thể dựa vào slide để thiết kế poster.
+
+\section{Báo cáo hội đồng/poster}
+
+Báo cáo chính thức trước hội đồng hoặc báo cáo poster tùy theo quyết định của
+GVHD.
+
+\subsection{Chỉnh sửa, in, nộp chính thức}
+
+Điều chỉnh lần cuối, gửi GVHD trước khi in bìa cứng, xin chữ ký và nộp cho
+Khoa/Bộ môn đúng hạn.
+
+\chapter{BỐ CỤC}
+
+Bố cục được xây dựng từ đề cương của đề tài gồm các mục lớn sau đó phân ra
+thành các mục nhỏ trước khi tiến hành viết khóa luận. Chương này sẽ đưa ra một
+vài thành phần chính của luận văn để tham khảo. Sinh viên tùy theo đề tài mà
+đặt tên chương mục phù hợp.
+
+\section{Giới thiệu}
+
+Chương đầu tiên của Khóa luận giới thiệu về toàn bộ đề tài, gồm đặt vấn đề,
+thuận lợi và khó khăn, ưu nhược điểm của các phương pháp hoặc giải pháp hiện
+tại, nội dung chính của đề tài, phương pháp, giải pháp của đề tài, kết quả thực
+hiện và sơ lược kết luận, hướng phát triển.
+
+\section{Nền tảng/Cơ sở lý thuyết}
+
+Là chương tóm tắt các vấn đề lý thuyết cơ sở liên quan đến đề tài cũng như thảo
+luận, đánh giá về các đề tài gần đây.
+
+\section{Phân tích yêu cầu}
+
+Là chương phân tích các yêu cầu của đề tài, mô hình hóa yêu cầu.
+
+\section{Thiết kế hệ thống}
+
+Là chương thiết kế hệ thống, mô hình hóa kiến trúc và các thiết kế hệ thống.
+
+\section{Giải pháp công nghệ (nếu có)}
+
+Nếu đề tài có cải tiến hoặc đề xuất giải pháp công nghệ thì mô tả rõ giải pháp.
+
+\section{Hiện thực và Triển khai}
+
+Trình bày cụ thể việc hiện thực và triển khai các giải pháp.
+
+\section{Đánh giá và thảo luận}
+
+\begin{itemize}
+  \item Kiểm thử hệ thống và phân tích những đóng góp, những mặt mạnh yếu của
+        hệ thống.
+  \item Đo lường, so sánh, phân tích, đánh giá về một hoặc một vài giải pháp
+        công nghệ (nếu có)
+\end{itemize}
+
+\section{Kết luận}
+
+Đưa ra kết luận, những điều làm được, chưa làm được, phân tích tổng quan về đề
+tài, ưu nhược điểm, hạn chế và hướng phát triển của đề tài.
+
+\chapter{BÁO CÁO POSTER}
+
+Báo cáo poster được thiết kế trên phần mềm (sinh viên tự chọn phù hợp) và in
+trên khổ giấy A0 (nên chọn in màu) có các nội dung chính:
+
+1. Phần header: Thông tin tên trường, Khoa, bộ môn và logo nếu có.
+
+2. Phần thông tin chung: tên đề tài, thông tin sinh viên thực hiện (họ tên, lớp,
+Mã SV ...), GVHD (ghi rõ học hàm học vị), mô tả vắn tắt về đề tài, kết quả thực
+hiện và khả năng ứng dụng (nếu có).
+
+3. Phần nội dung: trình bày ngắn gọn, cô đọng các nội dung chính sau:
+
+\begin{itemize}
+  \item Đặt vấn đề/lý do chọn đề tài;
+  \item Mục tiêu đề tài;
+  \item Kế hoạch thực hiện;
+  \item Phương pháp nghiên cứu, giải quyết vấn đề đặt ra;
+  \item Kết quả (lý thuyết và thực nghiệm) và thảo luận;
+  \item Kết luận, kiến nghị, đề xuất (nếu có);
+  \item Tài liệu tham khảo chính.
+\end{itemize}
+
+4. Phần footer: thông tin liên hệ (điện thoại, email) và các thông tin khác.
+
+\textbf{Lưu ý:}
+
+Ngoài 4 nội dung liệt kê bên trên, SV có thể bổ sung các nội dung khác phù hợp
+với đề tài thực hiện.
+
+SV tự thiết kế, trình bày và lựa chọn bố cục phù hợp. Nên có hình ảnh, đồ thị,
+sơ đồ, bảng biểu minh họa. (hạn chế chữ quá nhiều)
+
+Mỗi nhóm chỉ trình bày trong 1 trang A0
+
+% =========================================================================
+% BACK MATTER: page numbers continue (the Word template hides them here)
+% =========================================================================
+\clearpage
+\pagestyle{backpage}
+\fancypagestyle{plain}{\backpagesetup}
+
+\chapter*{TÀI LIỆU THAM KHẢO}
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+
+Tài liệu tham khảo được xếp theo nhóm ngôn ngữ với thứ tự tiếng: Việt, Anh,
+Pháp, Đức, Nga, Trung, Nhật; giữ nguyên văn tiếng nước ngoài, không phiên dịch.
+Những tài liệu trình bày với thứ tiếng có ít người biết có thể thêm phần dịch
+tiếng Việt kèm theo.
+
+Danh mục tài liệu tham khảo được xếp theo thứ tự bảng chữ cái (alphabet) về họ
+hoặc tên tác giả theo thông lệ từng nước:
+
+\begin{itemize}
+  \item Tác giả là người nước ngoài: xếp thứ tự bảng chữ cái đối với họ;
+  \item Tác giả là người Việt Nam: xếp thứ tự bảng chữ cái theo tên, không đảo
+        tên trước họ;
+  \item Tài liệu không có tên tác giả: xếp thứ tự theo bảng chữ cái đối với từ
+        đầu tiên của tên cơ quan đã ấn hành tài liệu, ví dụ: Viện Khoa học Việt
+        nam xếp vào vần V, Trung tâm Chọn Giống Lúa vần T,..
+\end{itemize}
+
+Nếu tài liệu tham khảo là bài báo đăng ở tạp chí, bài viết trong kỷ yếu hay một
+cuốn sách thì ghi theo thứ tự và đầy đủ các mục sau đây:
+
+\begin{itemize}
+  \item tên các tác giả (có dấu phẩy ngăn cách giữa các tên tác giả)
+  \item (năm công bố), (đặt trong ngoặc đơn, có dấu phẩy sau ngoặc đơn)
+  \item ``tên bài báo'', (trong ngoặc kép, không in nghiêng, dấu phẩy ngay sau
+        đóng ngoặc kép)
+  \item tên tạp chí (in nghiêng, cuối tên không có dấu phẩy) hoặc tên sách, (in
+        nghiêng, dấu phẩy cuối tên)
+  \item tập (không có dấu ngăn cách)
+  \item (số), (đặt trong ngoặc đơn, dấu phẩy sau ngoặc đơn)
+  \item các số trang. (gạch ngang giữa hai chữ số, và dấu chấm để kết thúc)
+\end{itemize}
+
+Nếu tài liệu tham khảo là sách, BCKH, báo cáo ghi đầy đủ các thông tin sau:
+
+\begin{itemize}
+  \item tên các tác giả hoặc cơ quan ban hành (có dấu phẩy ngăn cách giữa các
+        tên)
+  \item (năm xuất bản), (đặt trong ngoặc đơn, dấu phẩy sau ngoặc đơn)
+  \item tên sách, BCKH hoặc báo cáo, (in nghiêng, dấu phẩy cuối tên)
+  \item nhà xuất bản, (dấu phẩy cuối tên nhà xuất bản)
+  \item nơi xuất bản. (có dấu chấm kết thúc mục tài liệu)
+\end{itemize}
+
+Nếu tài liệu tham khảo là trang web ghi đầy đủ các thông tin sau:
+
+\begin{itemize}
+  \item tên trang web (có dấu phẩy ngăn cách giữa các tên)
+  \item (tháng-năm xuất bản), (đặt trong ngoặc đơn, dấu phẩy sau ngoặc đơn)
+  \item địa chỉ trang web (không cần dấu chấm kết thúc) (thí dụ: mục 16 PL trình
+        bày dưới đây)
+\end{itemize}
+
+Khi nội dung tài liệu vượt quá một dòng, những dòng tiếp sau cần phải lùi vào
+1cm so với dòng đầu tiên để làm rõ mục tài liệu tham khảo. Sau đây là thí dụ về
+cách trình bày trang tài liệu tham khảo:
+
+\par\vspace{0.4cm}
+Ví dụ
+
+\begingroup
+\setlength{\parskip}{0pt}
+\linespread{1.2}\selectfont
+\begin{center}\bfseries\fontsize{14}{16.8}\selectfont TÀI LIỆU THAM KHẢO\end{center}
+\vspace{6pt}
+
+Tiếng Việt
+
+\newcommand{\refentry}[1]{\par\noindent\hangindent=1cm\hangafter=1 #1\par\vspace{4pt}}
+\refentry{[1]. Trần Văn Anh, Nguyễn Phan Khôi (2011), ``Giải thuật Di truyền
+  trong Khám phá luật kết hợp'', Tạp chí Tin học Tập IX (2), tr. 25-37.}
+\refentry{...}
+\refentry{[5]. Hoàng Vũ Long (2001), Phân tích độ ổn định của kết cấu đập bê
+  tông trong điều kiện có động đất ở Việt nam, BCKH Tiến sĩ Cơ học, Trường Đại
+  học Kỹ thuật Công nghệ, Đà Lạt.}
+\refentry{...}
+
+Tiếng Anh
+
+\refentry{[11]. Jeffrey Inman, Russell S. Winer, Rosellina F. (2009), ``The
+  Interplay among Category Characteristics, Customer Characteristics and
+  Customer Activities on in-Store Decision Making'', Jour. of Marketing,
+  Vol.73 (2), pp.19-29.}
+\refentry{...}
+\refentry{[15]. Suhas V. Patankar (1998), Numerical Heat Transfer and Fluid
+  Flow, McGraw-Hill Book Company, Washington, New York, USA.}
+\refentry{[16]. National Center for Bio-technology (Oct. 2005),
+  \url{http://www.ncbi.nlm.nih.gov}}
+\endgroup
+
+% --- APPENDIX ---------------------------------------------------------------
+\chapter*{PHỤ LỤC}
+\addcontentsline{toc}{chapter}{PHỤ LỤC}
+
+Phần phụ lục bao gồm những bổ sung hỗ trợ cho nội dung báo cáo khóa luận như:
+số liệu, biểu mẫu, mã chương trình, hình ảnh, tài liệu minh chứng, kết quả kiểm
+tra đạo v… nhằm làm rõ các nghiên cứu đã trình bày trong phần nội dung. Các
+tính toán đã trình bày tóm tắt trong phần nội dung phải được trình bày chi tiết
+trong phần phụ lục này.
+
+% --- WORK LOG ---------------------------------------------------------------
+\chapter*{NHẬT KÍ LÀM VIỆC}
+\addcontentsline{toc}{chapter}{NHẬT KÍ LÀM VIỆC}
+
+\textbf{Đề tài: Hướng dẫn và mẫu báo cáo khóa luận tốt nghiệp năm 2020}
+
+\textbf{Giảng viên hướng dẫn: TS. Tên đầy đủ GVHD}
+
+\textbf{Ngày bắt đầu: \ldots/\ldots/\ldots{}}
+
+\begingroup
+\renewcommand{\arraystretch}{1.6}
+\fontsize{11}{13}\selectfont
+\linespread{1}\selectfont
+\noindent
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.85cm}|>{\centering\arraybackslash}p{1.9cm}|>{\centering\arraybackslash}p{2.5cm}|>{\centering\arraybackslash}X|>{\centering\arraybackslash}p{2.75cm}|}
+\hline
+\textbf{Tuần} & \textbf{Từ ngày} & \textbf{Đến ngày} &
+\textbf{Ngày báo cáo GVHD} & \textbf{Tóm tắt công việc đã thực hiện} &
+\textbf{Nhận xét của GVHD} \\
+\hline
+1 & & & & & \\ \hline
+2 & & & & & \\ \hline
+3 & & & & & \\ \hline
+4 & & & & & \\ \hline
+5 & & & & & \\ \hline
+6 & & & & & \\ \hline
+7 & & & & & \\ \hline
+8 & & & & & \\ \hline
+9 & & & & & \\ \hline
+10 & & & & & \\ \hline
+11 & & & & & \\ \hline
+12 & & & & & \\ \hline
+13 & & & & & \\ \hline
+14 & & & & & \\ \hline
+15 & & & & & \\ \hline
+\end{tabularx}
+\endgroup
+
+\end{document}
