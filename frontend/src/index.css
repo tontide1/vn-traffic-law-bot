@@ -4,9 +4,9 @@
 
 /* Token màu: sáng = v6 blue pastel; tối = cùng tỷ lệ 90/10 (nguồn: docs/mockup/src/shell.css). */
 :root {
-  --paper: #DCE1E7; --surface: #E0E3E8; --surface-2: #D8DEE6; --dot: #CAD3E1;
+  --paper: #FAFCFE; --surface: #FFFFFF; --surface-2: #F5F9FD; --dot: #E3EBF6;
   --ink: #2E3E58; --ink-soft: #4A5A72; --ink-mute: #68788E; --ink-faint: #8296A9; --ink-ghost: #AEBDCC; --ink-body: #34445E;
-  --line: #D2DAE5; --line-2: #CAD3E1; --line-3: #BECDE0;
+  --line: #EDF3FB; --line-2: #E3EBF6; --line-3: #D5E3F5;
   --brand-50: #F2F7FE; --brand-100: #E7F0FC; --brand-200: #DCE8FA; --brand-400: #60A5FA; --brand-500: #4D94F2; --brand-600: #3B7DD8;
   --cite-bg: #EAF2FE; --cite-line: #D3E4FB; --cite-text: #3B7DD8;
   --warn-bg: #FFFBEB; --warn-line: #FDE68A; --warn-title: #92400E; --warn-text: #A16207;
