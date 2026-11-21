@@ -4,13 +4,12 @@ import { AdminTabs } from "./components/AdminTabs";
 import { LoginScreen } from "./components/LoginScreen";
 import { setSessionExpiredHandler, ApiError } from "./lib/api";
 import { endSession, readSession, type AdminSession } from "./lib/session";
+import { ADMIN_THEME_KEY, applyTheme, switchTheme } from "../lib/theme";
 
-const THEME_KEY = "tlc.theme";
-
-/** Chỉ đọc tông màu người dùng đã chọn trong app chat (cùng origin); ứng dụng quản trị không tự đổi. */
+/** Theme riêng của app quản trị, độc lập với app chat (không đồng bộ chéo). */
 const savedTheme = () => {
   try {
-    const saved = localStorage.getItem(THEME_KEY);
+    const saved = localStorage.getItem(ADMIN_THEME_KEY);
     if (saved === "dark" || saved === "light") return saved;
   } catch {}
   // jsdom (test) không có matchMedia: thiếu thì coi như giao diện sáng.
@@ -22,8 +21,11 @@ export function AdminApp() {
   const [checking, setChecking] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<AdminTab>("accounts");
+  const [dark, setDark] = useState(() => savedTheme() === "dark");
 
-  useEffect(() => { document.documentElement.dataset.theme = savedTheme(); }, []);
+  useEffect(() => { applyTheme(dark, ADMIN_THEME_KEY); }, [dark]);
+  // Toggle theme riêng của admin (lib/theme), không đụng khóa của app chat.
+  const onTheme = (e: { clientX: number; clientY: number }) => { const next = !dark; switchTheme(e, next, ADMIN_THEME_KEY); setDark(next); };
   useEffect(() => {
     setSessionExpiredHandler(() => setSession(null));
     return () => setSessionExpiredHandler(null);
@@ -48,7 +50,7 @@ export function AdminApp() {
   }, []);
 
   if (checking) {
-    return <p className="min-h-dvh flex items-center justify-center text-[13.5px] text-ink-soft">Đang kiểm tra phiên…</p>;
+    return <p className="min-h-dvh flex items-center justify-center text-[14px] text-ink-soft">Đang kiểm tra phiên…</p>;
   }
   if (!session)
     return (
@@ -62,7 +64,7 @@ export function AdminApp() {
       />
     );
   return (
-    <AdminShell email={session.email} tab={tab} onTab={setTab} onLogout={logout}>
+    <AdminShell email={session.email} tab={tab} onTab={setTab} onLogout={logout} dark={dark} onTheme={onTheme}>
       <AdminTabs tab={tab} me={session.email} role={session.role} />
     </AdminShell>
   );

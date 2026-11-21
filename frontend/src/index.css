@@ -14,8 +14,8 @@
 }
 [data-theme="dark"] {
   --paper: #0F1520; --surface: #161D2A; --surface-2: #1B2331; --dot: #1E2735;
-  --ink: #E6ECF5; --ink-soft: #C3CEDD; --ink-mute: #9AA8BC; --ink-faint: #7C8AA0; --ink-ghost: #566377; --ink-body: #D3DCE8;
-  --line: #222B3A; --line-2: #2A3446; --line-3: #33405A;
+  --ink: #F4F8FD; --ink-soft: #D6DFEA; --ink-mute: #B4C1D4; --ink-faint: #93A3B8; --ink-ghost: #6B7A90; --ink-body: #E2E9F2;
+  --line: #2C3850; --line-2: #3A4A63; --line-3: #46587A;
   --brand-50: #17263B; --brand-100: #1C2F4A; --brand-200: #26406A; --brand-400: #60A5FA; --brand-500: #7DB5FB; --brand-600: #93C2FC;
   --cite-bg: #1A2A42; --cite-line: #2A4369; --cite-text: #93C2FC;
   --warn-bg: #2A2312; --warn-line: #5C4A17; --warn-title: #FCD34D; --warn-text: #E5C158;
@@ -118,3 +118,16 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes panelIn { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* Chuyển theme light/dark: wipe tròn từ điểm bấm (View Transitions API) thay vì để từng
+   phần tử fade màu riêng (nguồn chớp trắng). Snapshot cũ tắt ngay, snapshot mới mở dần. */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) {
+  animation: theme-wipe 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 0%));
+}
+@keyframes theme-wipe {
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%)); }
+}
+/* Tắt transition màu riêng lẻ trong lúc wipe: mọi phần tử đổi ngay theo token mới. */
+.vt-off, .vt-off *, .vt-off *::before, .vt-off *::after { transition: none !important; }

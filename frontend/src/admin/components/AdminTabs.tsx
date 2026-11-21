@@ -7,12 +7,12 @@ import {
 import { ApiError } from "../lib/api";
 import type { AdminTab } from "./AdminShell";
 
-const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[13.5px] text-ink outline-none focus:border-brand-400";
-const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
+const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[14px] text-ink outline-none focus:border-brand-400";
+const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 const danger = `${btn} border-[#B42318] text-[#B42318]`;
 // Không `whitespace-nowrap`: header và ô Thao tác phải được xuống hàng để bảng không ép
 // container vượt khung và sinh thanh cuộn ngang (bảng Tài khoản cần ~1300px nếu bắt buộc 1 hàng).
-const th = "text-left font-semibold text-ink-faint px-3 py-2";
+const th = "text-left font-semibold text-ink-mute px-3 py-2";
 const td = "px-3 py-2 align-top text-ink-soft";
 
 const message = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "Không tải được dữ liệu, hãy thử lại.");
@@ -45,8 +45,8 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
 
 function Status({ error, empty, loading }: { error: string | null; empty: boolean; loading: boolean }) {
   if (error) return <p role="alert" className="text-[#B42318]">{error}</p>;
-  if (loading) return <p className="text-ink-faint">Đang tải…</p>;
-  if (empty) return <p className="text-ink-faint">Chưa có dữ liệu.</p>;
+  if (loading) return <p className="text-ink-mute">Đang tải…</p>;
+  if (empty) return <p className="text-ink-mute">Chưa có dữ liệu.</p>;
   return null;
 }
 
@@ -128,12 +128,12 @@ function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admi
                       <td className={td}>{usd(a.usage?.cost_usd ?? 0)}</td>
                       <td className={td}>
                         {a.usage?.last_active_at ? when(a.usage.last_active_at) : "—"}
-                        {a.usage?.last_status && <span className="text-ink-faint"> · {a.usage.last_status}</span>}
+                        {a.usage?.last_status && <span className="text-ink-mute"> · {a.usage.last_status}</span>}
                       </td>
                       <td className={td}>{when(a.created_at)}</td>
                       <td className={`${td} relative flex flex-wrap items-center gap-2`}>
                         {!isSuper ? (
-                          <span className="text-ink-faint text-[12.5px]">Chỉ xem</span>
+                          <span className="text-ink-mute text-[13px]">Chỉ xem</span>
                         ) : self ? (
                           <button
                             type="button"
@@ -151,7 +151,7 @@ function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admi
                               <>
                                 <select
                                   aria-label="Vai"
-                                  className="h-8 px-2 rounded-lg border border-line bg-surface-2 text-ink text-[12.5px] font-semibold outline-none focus:border-brand-400"
+                                  className="h-8 px-2 rounded-lg border border-line bg-surface-2 text-ink text-[13px] font-semibold outline-none focus:border-brand-400"
                                   value={accountRole}
                                   onChange={(e) => {
                                     const nextRole = e.target.value as "admin" | "super_admin";
@@ -315,7 +315,7 @@ function TracesTab() {
       {detail && (
         <div className="flex flex-col gap-2">
           <h2 className="font-bold text-ink">Trace #{detail.id}</h2>
-          <pre className="max-h-[420px] overflow-auto p-3 rounded-xl bg-surface-2 border border-line text-[12px] text-ink-soft whitespace-pre-wrap break-all">
+          <pre className="max-h-[420px] overflow-auto p-3 rounded-xl bg-surface-2 border border-line text-[13px] text-ink-soft whitespace-pre-wrap break-all">
             {JSON.stringify(detail.detail, null, 2)}
           </pre>
         </div>
@@ -358,7 +358,7 @@ function CostTab() {
   const { data, error } = useLoad<DailyCost[]>(dailyCost, []);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-faint">Theo ngày giờ Việt Nam, 30 ngày gần nhất có lượt hỏi.</p>
+      <p className="text-ink-mute">Theo ngày giờ Việt Nam, 30 ngày gần nhất có lượt hỏi.</p>
       <Status error={error} empty={!!data && !data.length} loading={!data && !error} />
       {data && data.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-line">
@@ -412,21 +412,21 @@ function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admi
               ? <span className="font-semibold">{data.masked} · version {data.version}</span>
               : <span className="font-semibold text-[#B42318]">chưa cấu hình</span>}
           </p>
-          <p className="text-ink-faint">
+          <p className="text-ink-mute">
             Nguồn: {data.source === "db" ? "cơ sở dữ liệu" : data.source === "env" ? "biến môi trường (dự phòng)" : "—"}
             {data.env_fallback ? " · có OPENROUTER_API_KEY trong môi trường" : ""}
           </p>
-          <p className="text-ink-faint">
+          <p className="text-ink-mute">
             Jev: {data.jev.enabled ? "đang bật" : "đang tắt"} — {data.jev.reason} · model {data.jev.model}
           </p>
           {data.jev.warning && <p role="alert" className="text-[#B42318]">{data.jev.warning}</p>}
-          {data.updated_by && <p className="text-ink-faint">Người đặt gần nhất: {data.updated_by} · {data.updated_at ? when(data.updated_at) : "—"}</p>}
+          {data.updated_by && <p className="text-ink-mute">Người đặt gần nhất: {data.updated_by} · {data.updated_at ? when(data.updated_at) : "—"}</p>}
           {data.reason && <p role="alert" className="text-[#B42318]">{data.reason}</p>}
         </div>
       )}
       {isSuper ? (
         <>
-          <p className="text-ink-faint">
+          <p className="text-ink-mute">
             Khoá lưu mã hoá trong PostgreSQL; giao diện chỉ hiển thị bản che. Dán khoá mới để thay thế, áp dụng ngay không cần restart.
           </p>
           <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
@@ -446,7 +446,7 @@ function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admi
           </form>
         </>
       ) : (
-        <p className="text-ink-faint">
+        <p className="text-ink-mute">
           Chỉ super_admin mới có quyền thay đổi khoá OpenRouter.
         </p>
       )}
