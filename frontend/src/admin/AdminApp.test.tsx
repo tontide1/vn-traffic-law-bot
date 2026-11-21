@@ -30,9 +30,22 @@ const ACCOUNT_ROW = { id: 1, email: ADMIN.email, is_admin: true, role: "super_ad
 const OTHER_ROW = { id: 2, email: "other@example.com", is_admin: false, role: "user" as const, locked: false, created_at: "2026-11-02T02:00:00Z" };
 
 /** Dữ liệu tối thiểu để tab Tài khoản (tab mặc định) render xong. */
+const EMPTY_STATS = {
+  days: [],
+  totals: {
+    turns: 0, cost_usd: 0, guests: 0, accounts: 0,
+    by_status: { answer: 0, answer_warning: 0, refusal: 0, xa_giao: 0, error: 0, budget: 0 },
+    latency_p50_ms: null, latency_p95_ms: null,
+    tokens: { prompt: 0, completion: 0, cached: 0, reasoning: 0 },
+    cost_unknown: 0, degraded: 0, feedback_up: 0, feedback_down: 0,
+  },
+};
+
 const emptyTabs = (method: string, url: string): Response | null => {
   if (method === "GET" && url === "/api/admin/accounts") return reply(200, []);
   if (method === "GET" && url === "/api/admin/usage") return reply(200, []);
+  // Số liệu biểu đồ: 401 ở đây sẽ bị hiểu là hết phiên và đá về màn đăng nhập.
+  if (method === "GET" && url.startsWith("/api/admin/stats/daily")) return reply(200, EMPTY_STATS);
   return null;
 };
 
@@ -203,7 +216,16 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
   it("chuyển tab không dựng lại ứng dụng (không đọc lại phiên)", async () => {
     const sent = stub((method, url) => {
       if (url === "/api/admin/accounts") return reply(200, [ACCOUNT_ROW]);
-      if (url === "/api/admin/cost/daily") return reply(200, [{ day: "2026-11-10", turns: 4, cost_usd: 0.0421 }]);
+      if (url.startsWith("/api/admin/stats/daily")) {
+        const day = {
+          day: "2026-11-10", turns: 4, cost_usd: 0.0421, guests: 4, accounts: 0,
+          by_status: { answer: 4, answer_warning: 0, refusal: 0, xa_giao: 0, error: 0, budget: 0 },
+          latency_p50_ms: 1000, latency_p95_ms: 2000,
+          tokens: { prompt: 10, completion: 5, cached: 0, reasoning: 0 },
+          cost_unknown: 0, degraded: 0, feedback_up: 0, feedback_down: 0,
+        };
+        return reply(200, { days: [day], totals: { ...day, day: undefined } });
+      }
       return emptyTabs(method, url) ?? reply(200, ADMIN);
     });
     render(<AdminApp />);
@@ -211,7 +233,9 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Chi phí" }));
 
-    expect(await screen.findByText("10/11/2026")).toBeTruthy();
+    expect(await screen.findByText("Tổng chi phí")).toBeTruthy();
+    const table = screen.getByText("Bảng 30 ngày").closest("details") as HTMLDetailsElement;
+    expect(within(table).getByText("10/11/2026")).toBeTruthy();
     expect(sent.filter((c) => c.url === "/api/admin/session")).toHaveLength(1);
   });
 });

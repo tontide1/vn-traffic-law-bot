@@ -13,6 +13,7 @@ export default {
         line: { DEFAULT: "var(--line)", 2: "var(--line-2)", 3: "var(--line-3)" },
         paper: "var(--paper)",
         surface: { DEFAULT: "var(--surface)", 2: "var(--surface-2)" },
+        st: { answer: "var(--st-answer)", warning: "var(--st-warning)", refusal: "var(--st-refusal)", "xa-giao": "var(--st-xa-giao)", error: "var(--st-error)", budget: "var(--st-budget)" },
       },
     },
   },

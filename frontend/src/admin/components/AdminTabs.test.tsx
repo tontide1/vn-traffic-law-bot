@@ -19,6 +19,53 @@ const TRACES = [
     degraded: false, cost_usd: 0.012, latency_ms: 1500, cau_hoi: "Điều 7?",
   },
 ];
+// Chi tiết trace mang đủ hình dạng thật của `detail`: `ms` (waterfall), `analyzer.usage` +
+// `generations[].usage` (token), `chi_phi` (chi phí).
+const TRACE_DETAIL = {
+  ...TRACES[0],
+  detail: {
+    marker: "chi-tiet-json",
+    ms: { analyzer: 120, retrieval: 30, jev: 900, generator: 4000, check: 200, total: 5600 },
+    analyzer: { usage: { prompt_tokens: 300, completion_tokens: 30, cost: 0.0001 } },
+    generations: [
+      {
+        usage: {
+          prompt_tokens: 5000, completion_tokens: 800, cost: 0.01,
+          prompt_tokens_details: { cached_tokens: 1000 },
+          completion_tokens_details: { reasoning_tokens: 120 },
+        },
+      },
+    ],
+    jev: { cost_usd: 0.0004 },
+    chi_phi: { total_usd: 0.0105, cost_unknown: false },
+  },
+};
+/** Hai ngày: một ngày rảnh rỗi và một ngày có refusal + đánh giá chưa tốt. */
+const STATS = {
+  days: [
+    {
+      day: "2026-11-09", turns: 2, cost_usd: 0.005, guests: 2, accounts: 0,
+      by_status: { answer: 2, answer_warning: 0, refusal: 0, xa_giao: 0, error: 0, budget: 0 },
+      latency_p50_ms: 1200, latency_p95_ms: 2400,
+      tokens: { prompt: 100, completion: 10, cached: 0, reasoning: 0 },
+      cost_unknown: 0, degraded: 0, feedback_up: 0, feedback_down: 0,
+    },
+    {
+      day: "2026-11-10", turns: 4, cost_usd: 0.0421, guests: 3, accounts: 1,
+      by_status: { answer: 3, answer_warning: 0, refusal: 1, xa_giao: 0, error: 0, budget: 0 },
+      latency_p50_ms: 1500, latency_p95_ms: 3000,
+      tokens: { prompt: 900, completion: 90, cached: 400, reasoning: 50 },
+      cost_unknown: 1, degraded: 0, feedback_up: 0, feedback_down: 1,
+    },
+  ],
+  totals: {
+    turns: 6, cost_usd: 0.0471, guests: 5, accounts: 1,
+    by_status: { answer: 5, answer_warning: 0, refusal: 1, xa_giao: 0, error: 0, budget: 0 },
+    latency_p50_ms: 1400, latency_p95_ms: 2900,
+    tokens: { prompt: 1000, completion: 100, cached: 400, reasoning: 50 },
+    cost_unknown: 1, degraded: 0, feedback_up: 0, feedback_down: 1,
+  },
+};
 const FEEDBACK = [
   { id: 3, trace_id: 9, rating: -1, note: "Thiếu căn cứ", created_at: "2026-11-10T04:00:00Z", status: "answer", intent: null, cau_hoi: "Điều 7?" },
 ];
@@ -53,14 +100,18 @@ const adminApi = (fail: Record<string, Response> = {}) => (method: string, url: 
   if (path === "/api/admin/accounts") return ACCOUNTS;
   if (path === "/api/admin/usage") return USAGE;
   if (path === "/api/admin/traces") return TRACES;
-  if (path === "/api/admin/traces/9") return { ...TRACES[0], detail: { marker: "chi-tiet-json" } };
+  if (path === "/api/admin/traces/9") return TRACE_DETAIL;
   if (path === "/api/admin/feedback") return FEEDBACK;
   if (path === "/api/admin/cost/daily") return DAILY;
+  if (path === "/api/admin/stats/daily") return STATS;
   if (path === "/api/admin/settings/openrouter-key") return KEY;
   throw new Error(`call lạ: ${method} ${url}`);
 };
 
-const row = (email: string) => screen.getByText(email).closest("tr") as HTMLTableRowElement;
+// Bảng tài khoản là bảng duy nhất của tab này; email còn xuất hiện trong xếp hạng (BarList)
+// nên phải scope theo bảng mới lấy đúng dòng.
+const row = (email: string) =>
+  within(screen.getByRole("table")).getByText(email).closest("tr") as HTMLTableRowElement;
 const action = (email: string, name: string) =>
   within(row(email)).getByRole<HTMLButtonElement>("button", { name });
 
@@ -169,12 +220,57 @@ describe("các tab đọc dữ liệu của phiên quản trị", () => {
     expect(screen.getByText("#9")).toBeTruthy();
   });
 
-  it("Chi phí: bảng theo ngày, ngày Việt Nam và tiền 4 chữ số thập phân", async () => {
+  it("Chi phí: KPI cả kỳ + hai biểu đồ, bảng theo ngày nằm trong khối gập", async () => {
     stub(adminApi());
     render(<AdminTabs tab="cost" me={ME} />);
 
-    expect((await screen.findByText("10/11/2026")).textContent).toBe("10/11/2026");
-    expect(screen.getByText("$0.0421")).toBeTruthy();
+    expect(await screen.findByText("Tổng chi phí")).toBeTruthy();
+    expect(screen.getByText("$0.0471")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Chi phí theo ngày trong 30 ngày" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Số lượt hỏi theo ngày trong 30 ngày" })).toBeTruthy();
+
+    // Bảng cũ vẫn còn nguyên thông tin, chỉ bị gập lại.
+    const table = screen.getByText("Bảng 30 ngày").closest("details") as HTMLDetailsElement;
+    expect(within(table).getByText("10/11/2026")).toBeTruthy();
+    expect(within(table).getByText("$0.0421")).toBeTruthy();
+  });
+
+  it("Trace: chỉ số sức khoẻ trước bảng, waterfall + token khi mở một trace", async () => {
+    stub(adminApi());
+    render(<AdminTabs tab="traces" me={ME} />);
+
+    expect(await screen.findByText("Tỉ lệ trả lời")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Số lượt theo ngày, chia theo trạng thái trả lời" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Độ trễ trung vị và bách phân vị 95 theo ngày" })).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Điều 7?").closest("tr") as HTMLTableRowElement);
+
+    // 5600 ms tổng − 5250 ms các bước = phần dư hiện thành "Khác".
+    expect(await screen.findByText("Khác (ngoài bước đo)")).toBeTruthy();
+    expect(screen.getByText("Sinh câu trả lời #1")).toBeTruthy();
+    // Jev có mặt ở cả waterfall (một bước) và bảng token (một lần gọi).
+    expect(screen.getAllByText("Jev (lọc lại)").length).toBe(2);
+  });
+
+  it("Feedback: tỉ lệ hữu ích + biểu đồ đánh giá theo ngày", async () => {
+    stub(adminApi());
+    render(<AdminTabs tab="feedback" me={ME} />);
+
+    expect(await screen.findByText("Tỉ lệ hữu ích")).toBeTruthy();
+    expect(screen.getByText("0 hữu ích / 1 chưa tốt · 30 ngày")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Số đánh giá theo ngày, chia hữu ích và chưa tốt" })).toBeTruthy();
+  });
+
+  it("Tài khoản: KPI quy mô + xếp hạng tài khoản dùng nhiều nhất", async () => {
+    stub(adminApi());
+    render(<AdminTabs tab="accounts" me={ME} role="super_admin" />);
+
+    expect(await screen.findByText("Lượt có tài khoản")).toBeTruthy();
+    // Nhãn KPI hiện ngay từ lần paint đầu (giá trị "—"), số đến sau khi `stats` về ⇒ phải chờ.
+    expect(await screen.findByText("16,7%")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Số lượt hỏi theo ngày, chia tài khoản và guest" })).toBeTruthy();
+    const ranking = screen.getByRole("list", { name: "Xếp hạng tài khoản theo số lượt trong 30 ngày" });
+    expect(within(ranking).getByText("user@example.com")).toBeTruthy();
   });
 
   it("Cấu hình: role='admin' mặc định không render form lưu khoá mới", async () => {
@@ -206,7 +302,7 @@ describe("các tab đọc dữ liệu của phiên quản trị", () => {
   });
 
   it("403 khi tải tab ⇒ thông báo lý do, không trắng trang", async () => {
-    stub(adminApi({ "/api/admin/cost/daily": json({ detail: "Chỉ admin được truy cập" }, 403) }));
+    stub(adminApi({ "/api/admin/stats/daily": json({ detail: "Chỉ admin được truy cập" }, 403) }));
     render(<AdminTabs tab="cost" me={ME} />);
 
     expect((await screen.findByRole("alert")).textContent).toBe("Chỉ admin được truy cập");

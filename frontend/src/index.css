@@ -11,6 +11,9 @@
   --cite-bg: #EAF2FE; --cite-line: #D3E4FB; --cite-text: #3B7DD8;
   --warn-bg: #FFFBEB; --warn-line: #FDE68A; --warn-title: #92400E; --warn-text: #A16207;
   --ok: #15803D; --err: #DC2626;
+  /* Màu trạng thái của trace, chỉ dùng cho dữ liệu biểu đồ quản trị (không dùng làm màu chữ
+     trên nền trắng). Một khoá cho mỗi value của `traces.status`. */
+  --st-answer: #3B82F6; --st-warning: #D97706; --st-refusal: #94A3B8; --st-xa-giao: #0D9488; --st-error: #DC2626; --st-budget: #7C3AED;
 }
 [data-theme="dark"] {
   --paper: #0F1520; --surface: #161D2A; --surface-2: #1B2331; --dot: #1E2735;
@@ -20,6 +23,7 @@
   --cite-bg: #1A2A42; --cite-line: #2A4369; --cite-text: #93C2FC;
   --warn-bg: #2A2312; --warn-line: #5C4A17; --warn-title: #FCD34D; --warn-text: #E5C158;
   --ok: #4ADE80; --err: #F87171;
+  --st-answer: #60A5FA; --st-warning: #FBBF24; --st-refusal: #94A3B8; --st-xa-giao: #2DD4BF; --st-error: #F87171; --st-budget: #A78BFA;
 }
 
 * { box-sizing: border-box; }
