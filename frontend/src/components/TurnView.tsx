@@ -244,31 +244,30 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
             )}
             <AnswerView text={displayedText} chunks={t.chunks} loi={t.loi} activeN={activeN} onCite={onCite} streaming={isTyping} />
             {!isTyping && cited.length > 0 && (
-              <section className="rounded-xl bg-surface border border-line-3 dark:border-line-3 shadow-sm p-4 animate-slide-up">
-                <div className="flex items-center justify-between pb-3 border-b border-line-2">
+              <section className="animate-slide-up bg-transparent">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5 text-[13.5px] font-bold text-ink">
                     <span className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800/60 flex items-center justify-center text-brand-500 shrink-0">
                       <Scale className="w-4 h-4" />
                     </span>
                     <span>Căn cứ pháp lý</span>
                   </div>
-                  <span className="text-[11.5px] font-semibold text-ink-mute bg-surface-2 px-2.5 py-0.5 rounded-full border border-line-2">
+                  <span className="text-[11.5px] font-semibold text-ink-faint">
                     {cited.length} điều khoản
                   </span>
                 </div>
-                <ul className="mt-2 flex flex-col divide-y divide-line-2 text-[13px]">
+                <ul className="mt-2 flex flex-col gap-1.5 text-[13px] list-disc pl-5 marker:text-ink-ghost">
                   {cited.map((n) => { const c = t.chunks[n - 1]; return (
-                    <li key={n} className="py-2.5 first:pt-2.5 last:pb-1">
-                      <button type="button" onClick={() => onCite(n)} className="w-full flex items-start sm:items-center gap-3 text-left group rounded-lg p-1.5 -mx-1.5 hover:bg-brand-50/50 dark:hover:bg-brand-950/30 transition-colors">
-                        <Cite n={order.disp.get(n) ?? n} /><span className="flex-1 min-w-0 text-ink font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"><Address c={c} /></span>
-                        {mismatch.has(n) && <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[11px] font-semibold"><TriangleAlert className="w-3 h-3" />con số chưa khớp</span>}
-                        <ChevronRight className="w-4 h-4 shrink-0 text-ink-ghost group-hover:text-brand-500 dark:group-hover:text-brand-400 transition-colors" />
+                    <li key={n}>
+                      <button type="button" onClick={() => onCite(n)} className="w-full text-left group rounded-md hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
+                        <span className="text-ink font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"><Address c={c} /></span>
+                        {mismatch.has(n) && <span className="ml-2 shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[11px] font-semibold"><TriangleAlert className="w-3 h-3" />con số chưa khớp</span>}
                       </button>
-                      {noteLine(c) && <p className="mt-1 ml-9 text-[12px] text-ink-faint">{noteLine(c)}</p>}
+                      {noteLine(c) && <p className="mt-0.5 text-[12px] text-ink-faint">{noteLine(c)}</p>}
                     </li>); })}
                 </ul>
                 {extraNotes.map((g) => (
-                  <div key={g} className="mt-3 pt-2.5 border-t border-line-2 text-[12px] text-ink-faint flex items-center gap-1.5">
+                  <div key={g} className="mt-2 text-[12px] text-ink-faint flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
                     <span>Ghi chú hiệu lực: {g}</span>
                   </div>
