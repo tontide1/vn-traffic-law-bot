@@ -12,7 +12,7 @@ export function GuideModal({ onClose }: { onClose: () => void }) {
           </div>
           <button type="button" onClick={onClose} aria-label="Đóng" className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-faint"><X className="w-4 h-4" /></button>
         </div>
-        <div className="px-5 sm:px-6 py-5 flex flex-col gap-5 text-[13.5px] leading-relaxed text-ink-soft overflow-y-auto">
+        <div className="px-5 sm:px-6 py-5 flex flex-col gap-5 text-[14px] leading-relaxed text-ink-soft overflow-y-auto">
           <section className="flex gap-3">
             <Compass className="w-5 h-5 text-ink-faint shrink-0 mt-0.5" />
             <div><h3 className="font-bold text-ink">Trợ lý trả lời được gì</h3>
@@ -38,7 +38,7 @@ export function GuideModal({ onClose }: { onClose: () => void }) {
           </section>
           <section className="flex gap-3 rounded-xl bg-surface-2 border border-line p-3">
             <Info className="w-4 h-4 text-ink-faint shrink-0 mt-0.5" />
-            <p className="text-[12.5px]">Thông tin chỉ mang tính tham khảo và không thay thế tư vấn pháp lý. Với vụ việc cụ thể, hãy liên hệ cơ quan có thẩm quyền hoặc luật sư. Câu hỏi của bạn được lưu để cải thiện chất lượng trả lời; với tài khoản, câu hỏi gắn với email của bạn. Dữ liệu được xoá sau khi bảo vệ đồ án, địa chỉ IP chỉ lưu dạng băm.</p>
+            <p className="text-[13px]">Thông tin chỉ mang tính tham khảo và không thay thế tư vấn pháp lý. Với vụ việc cụ thể, hãy liên hệ cơ quan có thẩm quyền hoặc luật sư. Câu hỏi của bạn được lưu để cải thiện chất lượng trả lời; với tài khoản, câu hỏi gắn với email của bạn. Dữ liệu được xoá sau khi bảo vệ đồ án, địa chỉ IP chỉ lưu dạng băm.</p>
           </section>
         </div>
         <div className="px-5 sm:px-6 py-4 border-t border-line flex justify-end">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { type CorpusDocument, listDocuments, trangThaiLabel } from "../lib/documents";
 
-const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold";
+const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[13px] font-semibold";
 const th = "text-left font-semibold text-ink-faint px-3 py-2 whitespace-nowrap";
 const td = "px-3 py-2 align-top text-ink-soft";
 
@@ -16,7 +16,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
   }, []);
 
   return (
-    <div className="max-w-[960px] mx-auto w-full px-4 sm:px-6 pt-4 pb-8 flex flex-col gap-4 text-[13.5px]">
+    <div className="max-w-[960px] mx-auto w-full px-4 sm:px-6 pt-4 pb-8 flex flex-col gap-4 text-[14px]">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[18px] font-extrabold text-ink">Văn bản pháp luật</h1>
         <button type="button" onClick={onBack} className={btn}>Về trò chuyện</button>

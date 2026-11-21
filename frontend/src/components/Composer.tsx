@@ -20,7 +20,7 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
     onSend(q);
     setV("");
   };
-  const soon = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-surface-2 text-[12px] font-medium text-ink-ghost whitespace-nowrap";
+  const soon = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-surface-2 text-[13px] font-medium text-ink-ghost whitespace-nowrap";
   return (
     <>
       {/* Dải nút "Sắp có" đặt ngay trên khung gõ (ngoài khung) — markup SoonButton giữ nguyên, chỉ đổi vị trí
@@ -34,7 +34,7 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
           value={v} rows={rowsFor(v)} disabled={locked} placeholder={placeholder} aria-label="Câu hỏi"
           onChange={(e) => setV(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
-          className={`w-full resize-none bg-transparent outline-none text-[14.5px] font-medium text-ink placeholder:text-ink-ghost disabled:cursor-not-allowed ${busy ? "pr-28" : "pr-12"}`}
+          className={`w-full resize-none bg-transparent outline-none text-[14px] font-medium text-ink placeholder:text-ink-ghost disabled:cursor-not-allowed ${busy ? "pr-28" : "pr-12"}`}
         />
         {busy ? (
           <button type="button" onClick={onStop} className="absolute right-3 bottom-3 sm:right-4 sm:bottom-4 h-10 pl-3 pr-4 rounded-lg bg-ink text-paper text-[13px] font-semibold flex items-center gap-2">
@@ -48,7 +48,7 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
         )}
       </div>
       {note && (
-        <p className="mt-2.5 flex items-start justify-center gap-1.5 text-[12px] leading-[1.55] text-ink-soft text-center">
+        <p className="mt-2.5 flex items-start justify-center gap-1.5 text-[13px] leading-[1.55] text-ink-soft text-center">
           <Info className="w-3.5 h-3.5 text-ink-ghost shrink-0 mt-px" />
           <span>Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.</span>
         </p>

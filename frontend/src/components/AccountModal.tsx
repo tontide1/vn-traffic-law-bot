@@ -45,7 +45,7 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
 
   return (
     <Shell title={mode === "login" ? "Đăng nhập" : "Tạo tài khoản"} onClose={onClose}>
-      <form onSubmit={submit} className="px-5 pb-5 flex flex-col gap-3 text-[13.5px]">
+      <form onSubmit={submit} className="px-5 pb-5 flex flex-col gap-3 text-[14px]">
         <p className="text-ink-mute">Lịch sử hội thoại của tài khoản được lưu trên máy chủ. Lịch sử khách trong trình duyệt này không được chuyển sang.</p>
         <label className="flex flex-col gap-1 text-ink-soft font-semibold">Email
           <input className={input} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -84,7 +84,7 @@ export function SettingsModal({ account, onClose, onLogout }: { account: Account
 
   return (
     <Shell title="Cài đặt" onClose={onClose}>
-      <form onSubmit={submit} className="px-5 pb-4 flex flex-col gap-3 text-[13.5px]">
+      <form onSubmit={submit} className="px-5 pb-4 flex flex-col gap-3 text-[14px]">
         <p className="text-ink-mute">Đăng nhập với <b className="text-ink">{account.email}</b></p>
         <h3 className="font-bold text-ink">Đổi mật khẩu</h3>
         <label className="flex flex-col gap-1 text-ink-soft font-semibold">Mật khẩu hiện tại

@@ -2,7 +2,7 @@ import { BookOpen, ChevronDown, CircleHelp, Menu, Moon, PanelLeftClose, PanelLef
 interface Props { title: string | null; dark: boolean; onGuide: () => void; onTheme: () => void; onMenu: () => void; onDocuments: () => void; sidebarOpen?: boolean; onSidebar?: () => void }
 
 export function Topbar({ title, dark, onGuide, onTheme, onMenu, onDocuments, sidebarOpen, onSidebar }: Props) {
-  const btn = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-line-2 bg-surface/90 text-[12.5px] font-semibold text-ink-mute";
+  const btn = "inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-line-2 bg-surface/90 text-[13px] font-semibold text-ink-mute";
   return (
     <header className="h-14 px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10">
       <div className="flex items-center gap-2 min-w-0">
