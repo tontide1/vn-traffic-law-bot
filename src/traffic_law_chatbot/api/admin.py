@@ -309,6 +309,20 @@ def cost_daily(
     return db_app.cost_by_day(_db(request), days=days)
 
 
+@router.get("/stats/daily")
+def stats_daily(
+    request: Request, days: int = Query(default=30, ge=1, le=365)
+) -> dict:
+    """Số liệu gộp cho biểu đồ của trang quản trị: `days` ngày lịch liên tiếp + tổng kỳ.
+
+    Đọc-only. Khác `/cost/daily` (chỉ ngày có lượt, để đọc bảng): hàm này trả cả ngày 0
+    lượt và percentile độ trễ, token, tỉ trọng guest/tài khoản, feedback theo ngày.
+    """
+    return db_app.stats_daily(_db(request), days=days)
+
+
+
+
 # ---- Cấu hình: khoá OpenRouter (vé p8/03) ----
 
 

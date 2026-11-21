@@ -15,6 +15,7 @@ import httpx
 import psycopg
 import pytest
 from httpx import ASGITransport
+from psycopg.types.json import Jsonb
 
 from test_api_sse import TEST_PRIMARY_MODEL, TEST_SECRET
 from test_db_corpus import _connect
@@ -647,6 +648,135 @@ def test_tu_bao_ve_super_admin_va_chuyen_doi_vai_tro(conn, retriever):
             )
             assert promote_super.status_code == 200
             assert promote_super.json()["role"] == "super_admin"
+
+    asyncio.run(_go())
+
+
+def test_stats_daily_gop_theo_ngay_cho_bieu_do(conn, retriever):
+    """Số liệu biểu đồ: seed lùi 300 ngày rồi khẳng định số tuyệt đối của dòng ngày đó.
+
+    Ngày lùi xa nằm ngoài mọi dữ liệu thật, nên dòng đó chỉ chứa dữ liệu test ⇒ kiểm
+    được cả percentile và token, thứ không thể khẳng định bằng "lớn hơn 0" trên dòng
+    hôm nay.
+    """
+    app = _app(conn, retriever)
+    admin_email = _email()
+    _admin(conn, admin_email)
+
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT ((now() - interval '300 days')"
+            " AT TIME ZONE 'Asia/Ho_Chi_Minh')::date"
+        )
+        day = cur.fetchone()[0].isoformat()
+        # Một lượt đủ dữ liệu: analyzer + một lần sinh có token cache/reasoning.
+        cur.execute(
+            "INSERT INTO traces (created_at, status, latency_ms, cost_usd, detail)"
+            " VALUES (now() - interval '300 days', 'answer', 1000, 0.5, %s)"
+            " RETURNING id",
+            (
+                Jsonb(
+                    {
+                        "analyzer": {
+                            "usage": {"prompt_tokens": 100, "completion_tokens": 10}
+                        },
+                        "generations": [
+                            {
+                                "usage": {
+                                    "prompt_tokens": 900,
+                                    "completion_tokens": 90,
+                                    "prompt_tokens_details": {"cached_tokens": 400},
+                                    "completion_tokens_details": {
+                                        "reasoning_tokens": 50
+                                    },
+                                }
+                            }
+                        ],
+                        "chi_phi": {"cost_unknown": False},
+                    }
+                ),
+            ),
+        )
+        answered_with_account = cur.fetchone()[0]
+        # Ba lượt còn lại: guest, một refusal báo chi phí không xác định, một error
+        # `latency_ms = 0` để chứng minh percentile bỏ nó.
+        cur.execute(
+            "INSERT INTO traces (created_at, status, latency_ms, cost_usd, detail)"
+            " VALUES (now() - interval '300 days', 'answer', 3000, 0.25, '{}'),"
+            " (now() - interval '300 days', 'refusal', 500, 0.125, %s),"
+            " (now() - interval '300 days', 'error', 0, 0, '{}')",
+            (Jsonb({"chi_phi": {"cost_unknown": True}}),),
+        )
+        cur.execute(
+            "UPDATE traces SET account_id = (SELECT id FROM accounts WHERE email = %s)"
+            " WHERE id = %s",
+            (admin_email, answered_with_account),
+        )
+    db_app.add_feedback(conn, answered_with_account, 1)
+
+    async def _go():
+        async with _client(app) as admin:
+            # Chưa đăng nhập: quyền chạy trước mọi thứ khác.
+            assert (await admin.get("/api/admin/stats/daily")).status_code == 401
+            await _admin_login(admin, admin_email)
+            r = await admin.get("/api/admin/stats/daily", params={"days": 365})
+            assert r.status_code == 200, r.text
+            body = r.json()
+            days, totals = body["days"], body["totals"]
+
+            assert len(days) == 365
+            assert [d["day"] for d in days] == sorted(d["day"] for d in days)
+            assert days[-1]["day"] == datetime.now(
+                ZoneInfo("Asia/Ho_Chi_Minh")
+            ).date().isoformat()
+            # Ngày không có lượt vẫn có dòng 0 (biểu đồ không nối tắt lỗ hổng).
+            assert any(d["turns"] == 0 for d in days)
+
+            [row] = [d for d in days if d["day"] == day]
+            assert row["turns"] == 4
+            assert row["cost_usd"] == pytest.approx(0.875)
+            assert row["guests"] == 3 and row["accounts"] == 1
+            assert row["by_status"] == {
+                "answer": 2,
+                "answer_warning": 0,
+                "refusal": 1,
+                "xa_giao": 0,
+                "error": 1,
+                "budget": 0,
+            }
+            # Token = analyzer + generations; `error` không có detail nên không góp.
+            assert row["tokens"] == {
+                "prompt": 1000,
+                "completion": 100,
+                "cached": 400,
+                "reasoning": 50,
+            }
+            # p50/p95 bỏ lượt `latency_ms = 0`; 0.95 của [500, 1000, 3000] = 2800.
+            assert row["latency_p50_ms"] == 1000
+            assert row["latency_p95_ms"] == 2800
+            assert row["cost_unknown"] == 1
+            # Feedback tính theo ngày NGƯỜI DÙNG BẤM ĐÁNH GIÁ (`feedback.created_at`),
+            # không theo ngày của trace: đánh giá hôm nay về lượt cũ là tín hiệu hôm nay
+            # (và vì vậy mới đọc được ngay khi người dùng bấm).
+            assert row["feedback_up"] == 0 and row["feedback_down"] == 0
+            assert days[-1]["feedback_up"] == 1
+
+            # Tổng kỳ là tổng thật của các ngày, không phải trung bình của từng ngày.
+            assert totals["turns"] == sum(d["turns"] for d in days)
+            assert totals["cost_usd"] == pytest.approx(
+                sum(d["cost_usd"] for d in days)
+            )
+            assert totals["by_status"] == {
+                s: sum(d["by_status"][s] for d in days)
+                for s in totals["by_status"]
+            }
+            assert totals["feedback_up"] == 1
+
+            for bad in (0, 366):
+                bad_res = await admin.get(
+                    "/api/admin/stats/daily", params={"days": bad}
+                )
+                assert bad_res.status_code == 422, bad
 
     asyncio.run(_go())
 
