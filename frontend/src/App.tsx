@@ -52,15 +52,19 @@ export function App() {
       try { localStorage.setItem(THEME_KEY, next ? "dark" : "light"); } catch {}
       setDark(next);
     };
-    const vt = (document as unknown as { startViewTransition?: (update: () => void) => { finished: Promise<void> } }).startViewTransition;
+    // Gọi dạng method trên document: tách ra biến rồi gọi trần sẽ ném TypeError Illegal invocation.
+    const doc = document as unknown as Document & { startViewTransition?(update: () => void): { finished: Promise<void> } };
     const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!vt || reduce) { apply(); return; }
+    if (!doc.startViewTransition || reduce) { apply(); return; }
     const r = Math.hypot(Math.max(e.clientX, window.innerWidth - e.clientX), Math.max(e.clientY, window.innerHeight - e.clientY));
     root.style.setProperty("--vt-x", `${e.clientX}px`);
     root.style.setProperty("--vt-y", `${e.clientY}px`);
     root.style.setProperty("--vt-r", `${r}px`);
     root.classList.add("vt-off");
-    vt(apply).finished.then(() => root.classList.remove("vt-off"), () => root.classList.remove("vt-off"));
+    const off = () => root.classList.remove("vt-off");
+    try {
+      doc.startViewTransition(apply).finished.then(off, off);
+    } catch { apply(); off(); }
   };
   useEffect(() => { try { localStorage.setItem(SIDEBAR_KEY, sidebarOpen ? "1" : "0"); } catch {} }, [sidebarOpen]);
   // Tài khoản: lịch sử ở PG, không ghi đè lịch sử khách trong localStorage (spec: không đồng bộ).
