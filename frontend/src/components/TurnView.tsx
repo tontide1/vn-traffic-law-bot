@@ -24,7 +24,7 @@ function Progress({ step, failed }: { step: Turn["step"]; failed: boolean }) {
   const active = step === "evidence" ? 3 : cur;
   const shown = failed ? STEPS.slice(0, Math.max(active, 0) + 1) : STEPS;
   return (
-    <div className="p-2.5 sm:px-3.5 rounded-xl border shadow-sm border-line-3 dark:border-line-3 transition-all duration-[380ms] bg-surface">
+    <div className="px-1 py-1 bg-transparent transition-all duration-[380ms]">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] font-semibold" aria-label="Tiến trình">
         {shown.map(([k, label], i) => {
           const done = i < active, here = i === active;
