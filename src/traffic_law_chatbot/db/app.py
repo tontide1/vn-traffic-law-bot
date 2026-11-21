@@ -4,6 +4,8 @@ Không commit: transaction do caller quản lý. `ip_hmac` là HMAC của IP gue
 secret server, tính ở tầng ứng dụng; module này không bao giờ nhận IP thô.
 """
 
+from datetime import timedelta
+
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -78,6 +80,28 @@ def add_feedback(conn, trace_id: int, rating: int, note: str | None = None) -> i
             "INSERT INTO feedback (trace_id, rating, note) VALUES (%s, %s, %s)"
             " RETURNING id",
             (trace_id, rating, note),
+        )
+        return cur.fetchone()[0]
+
+
+def add_citation_report(
+    conn,
+    trace_id: int,
+    chunk_id: str,
+    reason: str,
+    note: str | None,
+    address: str | None,
+) -> int:
+    """Báo lỗi một trích dẫn cụ thể của lượt (migration 007: `feedback.kind`).
+
+    Trùng `(trace_id, chunk_id)` ném `psycopg.errors.UniqueViolation` — tầng API đổi
+    thành 409 để người dùng bấm lại không sinh thêm dòng.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO feedback (trace_id, kind, chunk_id, reason, note, address)"
+            " VALUES (%s, 'citation', %s, %s, %s, %s) RETURNING id",
+            (trace_id, chunk_id, reason, note, address),
         )
         return cur.fetchone()[0]
 
@@ -187,12 +211,39 @@ def add_turn(
         )
 
 
-def conversations_of(conn, account_id: int) -> list[dict]:
+def conversations_of(conn, account_id: int, q: str | None = None) -> list[dict]:
+    """Hội thoại của tài khoản, mới nhất trước; `q` khác rỗng thì lọc theo từ khoá.
+
+    `q` khớp tiêu đề **hoặc** nội dung tin nhắn, không phân biệt dấu (`unaccent`, nên
+    gõ "khong doi mu" vẫn khớp "không đội mũ"). Mỗi hội thoại trả tối đa một tin nhắn
+    khớp (`match_*`) để UI dựng snippet; dùng `strpos` thay `LIKE` để không phải escape
+    `%` trong câu SQL.
+    """
     with conn.cursor(row_factory=dict_row) as cur:
+        if not q:
+            cur.execute(
+                "SELECT id, title, updated_at FROM conversations"
+                " WHERE account_id = %s ORDER BY updated_at DESC",
+                (account_id,),
+            )
+            return list(cur.fetchall())
         cur.execute(
-            "SELECT id, title, updated_at FROM conversations WHERE account_id = %s"
-            " ORDER BY updated_at DESC",
-            (account_id,),
+            "SELECT c.id, c.title, c.updated_at,"
+            " strpos(unaccent(lower(COALESCE(c.title, ''))), unaccent(lower(%s))) > 0"
+            "   AS title_hit,"
+            " m.trace_id AS match_trace_id, m.role AS match_role,"
+            " m.content AS match_content"
+            " FROM conversations c"
+            " LEFT JOIN LATERAL ("
+            "   SELECT x.trace_id, x.role, x.content FROM messages x"
+            "   WHERE x.conversation_id = c.id"
+            "     AND strpos(unaccent(lower(x.content)), unaccent(lower(%s))) > 0"
+            "   ORDER BY x.id LIMIT 1"
+            " ) m ON TRUE"
+            " WHERE c.account_id = %s AND (m.content IS NOT NULL OR"
+            "   strpos(unaccent(lower(COALESCE(c.title, ''))), unaccent(lower(%s))) > 0)"
+            " ORDER BY c.updated_at DESC",
+            (q, q, account_id, q),
         )
         return list(cur.fetchall())
 
@@ -377,7 +428,8 @@ def list_traces(conn, *, status: str | None, limit: int, offset: int) -> list[di
 def list_feedback(conn, *, limit: int, offset: int) -> list[dict]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
-            "SELECT f.id, f.trace_id, f.rating, f.note, f.created_at,"
+            "SELECT f.id, f.trace_id, f.kind, f.rating, f.note, f.chunk_id, f.reason,"
+            " f.address, f.created_at,"
             " t.status, t.intent, t.detail->>'cau_hoi_tho' AS cau_hoi"
             " FROM feedback f JOIN traces t ON t.id = f.trace_id"
             " ORDER BY f.id DESC LIMIT %s OFFSET %s",
@@ -396,3 +448,131 @@ def cost_by_day(conn, *, days: int) -> list[dict]:
             (days,),
         )
         return list(cur.fetchall())
+
+
+# Sáu trạng thái của `traces.status` (migration 002), thứ tự cố định: client đọc
+# `by_status` theo đúng các khoá này.
+TRACE_STATUSES = ("answer", "answer_warning", "refusal", "xa_giao", "error", "budget")
+
+# Lượt `error`/`budget` nhảy ra trước khi có đường trả lời (`latency_ms` = 0 ở phần lớn
+# ca), để chung trong percentile sẽ kéo p50 xuống một cách giả tạo.
+_LATENCY_FILTER = "status NOT IN ('error', 'budget') AND latency_ms > 0"
+
+
+def _token_sum(field: str) -> str:
+    """SQL token của một lượt: lần gọi analyzer + mọi lần sinh.
+
+    `field` là đường dẫn trong object `usage` của OpenRouter, viết bằng dấu chấm
+    (`prompt_tokens`, `prompt_tokens_details.cached_tokens`,
+    `completion_tokens_details.reasoning_tokens`) — chỉ nhận hằng trong module này.
+    Jev (System One) chỉ trả `cost_usd`, không có `usage`, nên không góp token — đừng
+    suy token từ chi phí.
+    """
+    parts = field.split(".")
+    path = "".join(f"->'{p}'" for p in parts[:-1]) + f"->>'{parts[-1]}'"
+    return (
+        f"COALESCE((detail->'analyzer'->'usage'{path})::bigint, 0)"
+        f" + COALESCE((SELECT sum(COALESCE((g->'usage'{path})::bigint, 0))"
+        f" FROM jsonb_array_elements(COALESCE(detail->'generations', '[]'::jsonb))"
+        " g), 0)"
+    )
+
+
+_STATS_SQL = (
+    "WITH t AS ("
+    " SELECT (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day,"
+    "   status, account_id, cost_usd, latency_ms, degraded,"
+    "   COALESCE((detail->'chi_phi'->>'cost_unknown')::boolean, FALSE) AS cost_unknown,"
+    f"   {_token_sum('prompt_tokens')} AS prompt_tokens,"
+    f"   {_token_sum('completion_tokens')} AS completion_tokens,"
+    f"   {_token_sum('prompt_tokens_details.cached_tokens')} AS cached_tokens,"
+    f"   {_token_sum('completion_tokens_details.reasoning_tokens')}"
+    " AS reasoning_tokens"
+    " FROM traces WHERE created_at >= now() - make_interval(days => %s)"
+    ")"
+    " SELECT day, COUNT(*)::int AS turns,"
+    "   COALESCE(SUM(cost_usd), 0)::float8 AS cost_usd,"
+    "   COUNT(*) FILTER (WHERE account_id IS NULL)::int AS guests,"
+    "   COUNT(*) FILTER (WHERE account_id IS NOT NULL)::int AS accounts,"
+    + "".join(
+        f"   COUNT(*) FILTER (WHERE status = '{s}')::int AS s_{s},"
+        for s in TRACE_STATUSES
+    )
+    + "   COUNT(*) FILTER (WHERE cost_unknown)::int AS cost_unknown,"
+    "   COUNT(*) FILTER (WHERE degraded)::int AS degraded,"
+    "   COALESCE(SUM(prompt_tokens), 0)::bigint AS prompt_tokens,"
+    "   COALESCE(SUM(completion_tokens), 0)::bigint AS completion_tokens,"
+    "   COALESCE(SUM(cached_tokens), 0)::bigint AS cached_tokens,"
+    "   COALESCE(SUM(reasoning_tokens), 0)::bigint AS reasoning_tokens,"
+    "   ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY latency_ms)"
+    f"     FILTER (WHERE {_LATENCY_FILTER}))::int AS latency_p50_ms,"
+    "   ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms)"
+    f"     FILTER (WHERE {_LATENCY_FILTER}))::int AS latency_p95_ms"
+    " FROM t GROUP BY GROUPING SETS ((day), ()) ORDER BY day NULLS LAST"
+)
+
+_FEEDBACK_SQL = (
+    "SELECT (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day,"
+    " COUNT(*) FILTER (WHERE rating = 1)::int AS up,"
+    " COUNT(*) FILTER (WHERE rating = -1)::int AS down"
+    " FROM feedback WHERE created_at >= now() - make_interval(days => %s)"
+    " GROUP BY day"
+)
+
+
+def _stats_row(row: dict | None, feedback: dict | None) -> dict:
+    """Một dòng số liệu; `None` (ngày không có lượt) đọc thành 0, không phải null."""
+    row = row or {}
+    feedback = feedback or {}
+    return {
+        "turns": row.get("turns", 0),
+        "cost_usd": row.get("cost_usd", 0.0),
+        "guests": row.get("guests", 0),
+        "accounts": row.get("accounts", 0),
+        "by_status": {s: row.get(f"s_{s}", 0) for s in TRACE_STATUSES},
+        "latency_p50_ms": row.get("latency_p50_ms"),
+        "latency_p95_ms": row.get("latency_p95_ms"),
+        "tokens": {
+            "prompt": row.get("prompt_tokens", 0),
+            "completion": row.get("completion_tokens", 0),
+            "cached": row.get("cached_tokens", 0),
+            "reasoning": row.get("reasoning_tokens", 0),
+        },
+        "cost_unknown": row.get("cost_unknown", 0),
+        "degraded": row.get("degraded", 0),
+        "feedback_up": feedback.get("up", 0),
+        "feedback_down": feedback.get("down", 0),
+    }
+
+
+def stats_daily(conn, *, days: int) -> dict:
+    """Số liệu gộp cho biểu đồ quản trị: `days` ngày lịch liên tiếp (giờ VN) + tổng.
+
+    Ngày **không có lượt vẫn có dòng 0** — biểu đồ nối tắt qua lỗ hổng thời gian là
+    biểu đồ nói dối. Tổng kỳ tính bằng `GROUPING SETS` trên cùng một truy vấn, nên
+    p50/p95 của tổng kỳ là percentile thật, không phải trung bình của percentile ngày.
+
+    Khác `cost_by_day` (chỉ ngày có lượt, mới nhất trước): hàm này cho cửa sổ cố định,
+    cũ nhất trước, để vẽ trục thời gian.
+    """
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS today")
+        today = cur.fetchone()["today"]
+        cur.execute(_STATS_SQL, (days,))
+        rows = list(cur.fetchall())
+        cur.execute(_FEEDBACK_SQL, (days,))
+        feedback = {r["day"]: r for r in cur.fetchall()}
+
+    totals_row = next(r for r in rows if r["day"] is None)
+    by_day = {r["day"]: r for r in rows if r["day"] is not None}
+    totals = _stats_row(
+        totals_row, {"up": sum(f["up"] for f in feedback.values()),
+                     "down": sum(f["down"] for f in feedback.values())},
+    )
+    days_out = []
+    for offset in range(days - 1, -1, -1):
+        day = today - timedelta(days=offset)
+        days_out.append(
+            {"day": day.isoformat(), **_stats_row(by_day.get(day), feedback.get(day))}
+        )
+    return {"days": days_out, "totals": totals}

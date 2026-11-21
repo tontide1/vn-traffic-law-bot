@@ -48,6 +48,7 @@ from traffic_law_chatbot.retrieval.chunk_index import (
     ChunkIndex,
     provision_status,
 )
+from traffic_law_chatbot.retrieval.fold import fold_diacritics
 from traffic_law_chatbot.retrieval.tokenizer import tokenize
 
 __all__ = [
@@ -1292,6 +1293,8 @@ class Retriever:
         self.provisions = provisions
         self.relations = relations
         self._index = ChunkIndex.build(chunks)
+        # Chỉ dựng khi có truy vấn gõ không dấu (xem `lookup`); ~8 MB cho corpus hiện tại.
+        self._folded: list[str] | None = None
 
     @classmethod
     def build(
@@ -1335,6 +1338,45 @@ class Retriever:
             provisions=_read_rows(directory / "provisions.jsonl"),
             relations=_read_rows(directory / "relations.jsonl"),
         )
+
+    def lookup(self, query: str, k: int = 20) -> list[tuple[dict, float]]:
+        """Tra cứu văn bản cho người đọc: BM25 trên **cùng** chỉ mục của chat.
+
+        Chỉ mục đã lọc điều hết hiệu lực (`chunk_index.apply_status`) nên kết quả tra
+        cứu không bao giờ là điều đã bị bãi bỏ — giống hệt thứ chat được phép trích.
+
+        Tokenizer giữ dấu, nên từ khoá gõ **không dấu** không khớp token nào (BM25 vẫn
+        trả về ứng viên rác nhờ các âm tiết trùng tình cờ) — nhận biết bằng việc bỏ dấu
+        truy vấn không đổi gì, rồi đi thẳng sang lần quét đã bỏ dấu.
+        """
+        query = query.strip()
+        if not query:
+            return []
+        if fold_diacritics(query) != query.lower():
+            hits = self._index.search(query, k=k)
+            if hits:
+                return hits
+        return self._folded_scan(query, k)
+
+    def _folded_scan(self, query: str, k: int) -> list[tuple[dict, float]]:
+        """Quét tuyến tính trên chunk đã bỏ dấu (đường dự phòng cho truy vấn không dấu).
+
+        Bắt buộc **mọi** token phải có mặt, xếp theo tổng tần suất: đo trên corpus thật
+        (21/11/2026) cách này cho đúng thứ tự như truy vấn có dấu, còn xếp theo số lần
+        khớp chuỗi con thì kém.
+        """
+        tokens = fold_diacritics(query).split()
+        if not tokens:
+            return []
+        if self._folded is None:
+            self._folded = [fold_diacritics(chunk["text"]) for chunk in self._index.chunks]
+        scored: list[tuple[dict, float]] = []
+        for chunk, text in zip(self._index.chunks, self._folded):
+            counts = [text.count(token) for token in tokens]
+            if all(count > 0 for count in counts):
+                scored.append((chunk, sum(counts) / len(tokens)))
+        scored.sort(key=lambda pair: -pair[1])
+        return scored[:k]
 
     def search(self, query: Query, config: VariantConfig | None = None) -> Evidence:
         """Chạy các bước của `config` theo thứ tự, cắt đúng N chunk, trả Bằng chứng."""

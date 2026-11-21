@@ -10,6 +10,7 @@ import asyncio
 import httpx
 import pytest
 from httpx import ASGITransport
+from urllib.parse import quote
 
 from test_api_sse import TEST_PRIMARY_MODEL, TEST_SECRET
 from test_db_corpus import _connect
@@ -59,3 +60,51 @@ def test_guest_thay_day_du_van_ban_cua_bang_documents(conn):
     assert set(rows[0]) == {"doc_id", "so_hieu", "ten", "trang_thai"}
     # Văn bản có tiêu đề rỗng trong bảng phải vẫn có tên hiển thị.
     assert all(row["ten"].strip() for row in rows)
+
+
+def test_toan_van_mot_van_ban_doc_tu_bang_provisions(conn):
+    """Tab "Toàn văn": đúng văn bản, đúng thứ tự `doc_order`, 404 khi không có."""
+    app = create_app(
+        retriever=None,
+        db_conn=conn,
+        guest_ip_secret=TEST_SECRET,
+        llm_model=TEST_PRIMARY_MODEL,
+        jwt_secret=b"k" * 32,
+    )
+    doc_id, expected_count = conn.execute(
+        "SELECT doc_id, count(*) FROM provisions GROUP BY doc_id"
+        " ORDER BY count(*) DESC LIMIT 1"
+    ).fetchone()
+    expected_ids = [
+        row[0]
+        for row in conn.execute(
+            "SELECT id FROM provisions WHERE doc_id = %s ORDER BY doc_order", (doc_id,)
+        ).fetchall()
+    ]
+
+    async def _go():
+        async with httpx.AsyncClient(
+            transport=ASGITransport(app=app), base_url="https://test"
+        ) as guest:
+            found = await guest.get("/api/documents/" + quote(doc_id, safe=""))
+            missing = await guest.get("/api/documents/khong-co-van-ban-nay")
+            return found, missing
+
+    found, missing = asyncio.run(_go())
+
+    assert found.status_code == 200
+    body = found.json()
+    assert set(body) == {"document", "provisions"}
+    assert body["document"]["doc_id"] == doc_id
+    assert {
+        "doc_id",
+        "so_hieu",
+        "ten",
+        "trang_thai",
+        "ngay_hieu_luc",
+        "ghi_chu",
+    } == set(body["document"])
+    assert len(body["provisions"]) == expected_count
+    assert [p["id"] for p in body["provisions"]] == expected_ids
+    assert set(body["provisions"][0]) == {"id", "address", "kind", "text", "status"}
+    assert missing.status_code == 404

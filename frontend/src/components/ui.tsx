@@ -1,20 +1,5 @@
 import type { ReactNode } from "react";
 
-export const SOON = "(SẮP CÓ)";
-
-export const SoonBadge = () => (
-  <span className="text-[12px] font-bold uppercase tracking-wide text-ink-faint bg-line px-1.5 py-px rounded-md">Sắp có</span>
-);
-
-/** Nút của chức năng chưa có backend: disabled + tooltip "(SẮP CÓ)". Bọc span để tooltip hiện cả khi button disabled. */
-export function SoonButton({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <span title={SOON} className="inline-flex" data-soon>
-      <button type="button" disabled aria-disabled className={`cursor-not-allowed opacity-80 ${className}`}>{children}</button>
-    </span>
-  );
-}
-
 export function Logo({ size = 88, compact = false }: { size?: number; compact?: boolean }) {
   // Bản nhỏ: viewBox 40 thay vì 68 để đèn và thân lớn hơn; bỏ tick phụ dưới 1px.
   if (compact) {

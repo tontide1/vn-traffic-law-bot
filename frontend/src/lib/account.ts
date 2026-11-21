@@ -28,6 +28,14 @@ export async function fetchConversations(): Promise<Conversation[]> {
   return list.map((c) => ({ id: String(c.id), serverId: c.id, title: c.title, updatedAt: Date.parse(c.updated_at), turns: [] }));
 }
 
+/** Kết quả tìm kiếm hội thoại; `match.field` cho biết khớp ở đâu, `trace_id` để cuộn tới lượt. */
+export interface ConversationMatch { field: "title" | "question" | "answer"; content: string; trace_id: number | null }
+export interface ConversationSearchHit { id: number; title: string | null; updated_at: string; match: ConversationMatch | null }
+
+/** Tìm trong tiêu đề + nội dung tin nhắn, không phân biệt dấu; cần đăng nhập. */
+export const searchConversations = (q: string) =>
+  call<ConversationSearchHit[]>("GET", `/api/conversations?q=${encodeURIComponent(q)}`);
+
 interface ServerTurn { question: string; payload: { events: [SseEvent["event"], unknown][] } | null }
 
 /** Dựng lại lượt bằng cách phát lại các sự kiện SSE đã lưu. */

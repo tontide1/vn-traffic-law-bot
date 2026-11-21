@@ -7,8 +7,9 @@ const box = () => screen.getByLabelText("Câu hỏi") as HTMLTextAreaElement;
 
 const setup = () => {
   const onSend = vi.fn();
-  render(<Composer placeholder="Hỏi gì đó" busy={false} locked={false} onSend={onSend} onStop={() => {}} note={false} />);
-  return { onSend };
+  const onLookup = vi.fn();
+  render(<Composer placeholder="Hỏi gì đó" busy={false} locked={false} onSend={onSend} onStop={() => {}} onLookup={onLookup} note={false} />);
+  return { onSend, onLookup };
 };
 
 afterEach(cleanup);
@@ -46,5 +47,17 @@ describe("Composer cao dần theo nội dung (ticket p9-05)", () => {
 
     fireEvent.keyDown(box(), { key: "Enter" });
     expect(onSend).toHaveBeenCalledWith("dòng một");
+  });
+});
+
+describe("Nút tra cứu văn bản trên khung gõ (ticket p4-11)", () => {
+  it("bấm được và gọi onLookup", () => {
+    const { onLookup } = setup();
+    const nut = screen.getByRole("button", { name: "Tra cứu văn bản" }) as HTMLButtonElement;
+
+    expect(nut.disabled).toBe(false);
+    fireEvent.click(nut);
+
+    expect(onLookup).toHaveBeenCalledTimes(1);
   });
 });

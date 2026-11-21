@@ -11,6 +11,9 @@
   --cite-bg: #EAF2FE; --cite-line: #D3E4FB; --cite-text: #3B7DD8;
   --warn-bg: #FFFBEB; --warn-line: #FDE68A; --warn-title: #92400E; --warn-text: #A16207;
   --ok: #15803D; --err: #DC2626;
+  /* Màu trạng thái của trace, chỉ dùng cho dữ liệu biểu đồ quản trị (không dùng làm màu chữ
+     trên nền trắng). Một khoá cho mỗi value của `traces.status`. */
+  --st-answer: #3B82F6; --st-warning: #D97706; --st-refusal: #94A3B8; --st-xa-giao: #0D9488; --st-error: #DC2626; --st-budget: #7C3AED;
 }
 [data-theme="dark"] {
   --paper: #0F1520; --surface: #161D2A; --surface-2: #1B2331; --dot: #1E2735;
@@ -20,6 +23,7 @@
   --cite-bg: #1A2A42; --cite-line: #2A4369; --cite-text: #93C2FC;
   --warn-bg: #2A2312; --warn-line: #5C4A17; --warn-title: #FCD34D; --warn-text: #E5C158;
   --ok: #4ADE80; --err: #F87171;
+  --st-answer: #60A5FA; --st-warning: #FBBF24; --st-refusal: #94A3B8; --st-xa-giao: #2DD4BF; --st-error: #F87171; --st-budget: #A78BFA;
 }
 
 * { box-sizing: border-box; }
@@ -58,13 +62,15 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
   .sidebar-brand { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em; }
   /* Chat sidebar dùng 16px; admin dùng chung 14px (sidebar 240px, ellipsis khi thiếu chỗ). */
   .sidebar-brand-lg { font-size: 16px; line-height: 1.25; }
-  /* Hàng "Cuộc trò chuyện mới" + icon search (stub, chưa có backend) chung một khối; search vẫn disabled +
-     tooltip "(SẮP CÓ)" nên không phản hồi hover. */
+  /* Hàng "Cuộc trò chuyện mới" + nút tìm kiếm chung một khối; tìm kiếm mở ô nhập tại chỗ
+     trong cùng khối nên nút là một segment của nút chính (nền trong suốt, vạch ngăn trắng). */
   .new-chat-row { display: flex; align-items: stretch; width: 100%; height: 40px; border-radius: 12px; background: var(--brand-400); overflow: hidden; }
   .new-chat-btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex: 1; min-width: 0; padding: 0 14px; border: 0; background: transparent; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .new-chat-btn:focus-visible { outline: 2px solid var(--brand-600); outline-offset: -4px; }
   .new-chat-search { display: inline-flex; }
-  .new-chat-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; opacity: 0.8; cursor: not-allowed; }
+  .new-chat-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; cursor: pointer; }
+  .new-chat-search-btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .new-chat-search-btn:focus-visible { outline: 2px solid var(--brand-600); outline-offset: -4px; }
   .skeleton { background: var(--line); border-radius: 6px; animation: pulse-soft 1.6s infinite ease-in-out; }
 
   /* Hoạt ảnh con trỏ nhấp nháy khi chatbot đang sinh câu trả lời */

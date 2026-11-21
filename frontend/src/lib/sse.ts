@@ -120,3 +120,16 @@ export async function postFeedback(traceId: number, rating: 1 | -1, note?: strin
   });
   if (!res.ok) throw new ApiError(res.status, "feedback");
 }
+
+/** Mã lý do trích dẫn sai — phải khớp `CitationReportRequest.reason` của backend. */
+export type CitationReason = "sai_so_hieu" | "sai_dieu_khoan" | "noi_dung_lech" | "het_hieu_luc";
+
+/** Báo lỗi một trích dẫn của lượt; 409 = đã báo lỗi trích dẫn này rồi. */
+export async function postCitationReport(traceId: number, chunkId: string, reason: CitationReason, note?: string): Promise<void> {
+  const res = await fetch("/api/citation-reports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ trace_id: traceId, chunk_id: chunkId, reason, note: note || null }),
+  });
+  if (!res.ok) throw new ApiError(res.status, "citation-report");
+}

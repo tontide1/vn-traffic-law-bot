@@ -12,10 +12,10 @@ export interface AdminTrace {
 }
 export interface AdminTraceDetail { id: number; created_at: string; status: string; cost_usd: number; latency_ms: number; detail: unknown }
 export interface AdminFeedback {
-  id: number; trace_id: number; rating: 1 | -1; note: string | null; created_at: string;
+  id: number; trace_id: number; kind: "rating" | "citation"; rating: 1 | -1 | null; note: string | null;
+  chunk_id: string | null; reason: string | null; address: string | null; created_at: string;
   status: string; intent: string | null; cau_hoi: string | null;
 }
-export interface DailyCost { day: string; turns: number; cost_usd: number }
 // Usage 30 ngày theo tài khoản (vé p8/04): tài khoản chưa hỏi vẫn có dòng 0/0.
 export interface AdminUsage {
   account_id: number; email: string; turns: number; cost_usd: number;
@@ -46,7 +46,6 @@ export const listTraces = (status: string, offset: number) =>
   call<AdminTrace[]>("GET", `/api/admin/traces?${page(offset, status ? { status } : {})}`);
 export const getTrace = (id: number) => call<AdminTraceDetail>("GET", `/api/admin/traces/${id}`);
 export const listFeedback = (offset: number) => call<AdminFeedback[]>("GET", `/api/admin/feedback?${page(offset)}`);
-export const dailyCost = () => call<DailyCost[]>("GET", "/api/admin/cost/daily");
 
 export const getKeyStatus = () => call<KeyStatus>("GET", "/api/admin/settings/openrouter-key");
 export const saveKey = (key: string) => call<KeySaved>("PUT", "/api/admin/settings/openrouter-key", { key });

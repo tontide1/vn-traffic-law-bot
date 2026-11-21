@@ -4,7 +4,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Turn } from "../lib/types";
 import { TurnView } from "./TurnView";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** Mock `fetch`: ghi lại call của lệnh ghi để khẳng định endpoint và body. */
+const stub = (status = 204, body: unknown = null) => {
+  const sent: { url: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) => {
+    sent.push({ url, body: init.body ? JSON.parse(String(init.body)) : null });
+    return Promise.resolve(
+      body == null
+        ? new Response(null, { status })
+        : new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
+    );
+  });
+  return sent;
+};
 
 const mockTurn: Turn = {
   id: "turn-1",
@@ -41,6 +58,11 @@ const mockTurn: Turn = {
   errStep: null,
 };
 
+const twoChunks: Turn = {
+  ...mockTurn,
+  chunks: [mockTurn.chunks[0], { ...mockTurn.chunks[0], n: 2, chunk_id: "c-2", dia_chi: "Điều 18 Khoản 2" }],
+};
+
 describe("TurnView", () => {
   it("màn đã trả lời khớp mockup 03: hết thanh 5 bước, chỉ còn dòng xác nhận trích dẫn", () => {
     const { container } = render(
@@ -74,6 +96,71 @@ describe("TurnView", () => {
 
     expect(container.querySelectorAll("[data-step]").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Đã tìm thấy 1 điều khoản liên quan/i })).toBeTruthy();
+  });
+
+  it("báo lỗi trích dẫn: gửi đúng trích dẫn đã chọn rồi thay form bằng lời cảm ơn", async () => {
+    const sent = stub();
+    render(
+      <TurnView
+        t={twoChunks}
+        activeN={null}
+        onCite={vi.fn()}
+        onRetry={vi.fn()}
+        onAsk={vi.fn()}
+        onRated={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Báo lỗi trích dẫn" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Trích dẫn" }), { target: { value: "c-2" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Lý do" }), { target: { value: "noi_dung_lech" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Ghi chú báo lỗi trích dẫn" }), { target: { value: "  Sai nguyên văn  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Gửi báo lỗi" }));
+
+    expect(await screen.findByText("Cảm ơn bạn đã báo lỗi trích dẫn.")).toBeTruthy();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toBe("/api/citation-reports");
+    expect(sent[0].body).toEqual({ trace_id: 101, chunk_id: "c-2", reason: "noi_dung_lech", note: "Sai nguyên văn" });
+    // Gửi xong không còn form và không gửi lại được
+    expect(screen.queryByRole("button", { name: "Gửi báo lỗi" })).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Báo lỗi trích dẫn" }).disabled).toBe(true);
+  });
+
+  it("báo lỗi trích dẫn: 409 hiện thông điệp đã báo rồi", async () => {
+    stub(409, { detail: "đã báo lỗi" });
+    render(
+      <TurnView
+        t={mockTurn}
+        activeN={null}
+        onCite={vi.fn()}
+        onRetry={vi.fn()}
+        onAsk={vi.fn()}
+        onRated={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Báo lỗi trích dẫn" }));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi báo lỗi" }));
+
+    expect(await screen.findByText("Bạn đã báo lỗi cho trích dẫn này rồi.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gửi báo lỗi" })).toBeNull();
+  });
+
+  it("không có trace hoặc không có trích dẫn thì nút báo lỗi bị tắt", () => {
+    render(
+      <TurnView
+        t={{ ...mockTurn, traceId: null }}
+        activeN={null}
+        onCite={vi.fn()}
+        onRetry={vi.fn()}
+        onAsk={vi.fn()}
+        onRated={vi.fn()}
+      />
+    );
+
+    const btn = screen.getByRole<HTMLButtonElement>("button", { name: "Báo lỗi trích dẫn" });
+    expect(btn.disabled).toBe(true);
+    expect(btn.title).toBe("Chưa báo lỗi được cho câu này");
   });
 
   it("renders EvidenceList collapsed by default and expands on click", () => {

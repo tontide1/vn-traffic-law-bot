@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator
 
 __all__ = [
     "AdminFlag",
     "ChatRequest",
+    "CitationReportRequest",
     "Credentials",
     "FeedbackRequest",
     "LockRequest",
@@ -51,6 +52,25 @@ class FeedbackRequest(BaseModel):
         Field(description="Đánh giá: 1 (hài lòng) hoặc -1 (không hài lòng)"),
     ]
     note: str | None = Field(default=None, description="Ghi chú chi tiết tuỳ chọn")
+
+
+class CitationReportRequest(BaseModel):
+    """Báo lỗi một trích dẫn cụ thể của lượt (vé "Báo lỗi trích dẫn").
+
+    `chunk_id` phải là một trích dẫn thật của trace — tầng API đối chiếu với evidence
+    đã lưu, không tin danh sách client gửi lên.
+    """
+
+    trace_id: int = Field(..., description="ID trace của lượt chứa trích dẫn")
+    chunk_id: str = Field(
+        ..., min_length=1, max_length=200, description="ID chunk bị báo lỗi"
+    )
+    reason: Literal["sai_so_hieu", "sai_dieu_khoan", "noi_dung_lech", "het_hieu_luc"] = Field(
+        ..., description="Lý do trích dẫn sai"
+    )
+    note: str | None = Field(
+        default=None, max_length=500, description="Ghi chú chi tiết tuỳ chọn"
+    )
 
 
 # Mật khẩu có trần độ dài vì mỗi lần băm scrypt tốn CPU/bộ nhớ.

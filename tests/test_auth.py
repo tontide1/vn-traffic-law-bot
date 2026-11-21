@@ -326,3 +326,72 @@ def test_gioi_han_dang_nhap_theo_ip_khong_khoa_vinh_vien(conn, retriever, monkey
         assert again.status_code == 200
 
     _run(conn, retriever, scenario)
+
+
+def test_tim_kiem_hoi_thoai_theo_tieu_de_va_noi_dung_khong_dau(conn, retriever):
+    """`GET /api/conversations?q=`: khớp tiêu đề + nội dung tin nhắn, bỏ dấu, chỉ trong
+    tài khoản của người hỏi (trả kèm `match` để UI dựng snippet và cuộn tới lượt)."""
+    email = _email()
+
+    async def scenario(c: httpx.AsyncClient):
+        await c.post("/api/auth/register", json=_creds(email))
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM accounts WHERE email = %s", (email,))
+            account_id = cur.fetchone()[0]
+            cur.execute(
+                "INSERT INTO conversations (account_id, title) VALUES (%s, %s)"
+                " RETURNING id",
+                (account_id, "Phạt nồng độ cồn"),
+            )
+            conv_question = cur.fetchone()[0]
+            cur.execute(
+                "INSERT INTO messages (conversation_id, role, content)"
+                " VALUES (%s, 'user', %s)",
+                (conv_question, "Không đội mũ bảo hiểm bị phạt bao nhiêu tiền?"),
+            )
+            cur.execute(
+                "INSERT INTO messages (conversation_id, role, content)"
+                " VALUES (%s, 'assistant', %s)",
+                (conv_question, "Người đi mô tô không đội mũ bảo hiểm bị phạt tiền."),
+            )
+            cur.execute(
+                "INSERT INTO conversations (account_id, title) VALUES (%s, %s)"
+                " RETURNING id",
+                (account_id, "Đăng ký xe lần đầu"),
+            )
+            conv_title = cur.fetchone()[0]
+            # Tài khoản khác có hội thoại trùng từ khoá: không được lộ sang người hỏi.
+            cur.execute(
+                "INSERT INTO accounts (email, password_hash) VALUES (%s, %s) RETURNING id",
+                (_email(), "khong-dung-de-dang-nhap"),
+            )
+            other_id = cur.fetchone()[0]
+            cur.execute(
+                "INSERT INTO conversations (account_id, title) VALUES (%s, %s)",
+                (other_id, "Không đội mũ bảo hiểm của người khác"),
+            )
+
+        by_content = (
+            await c.get("/api/conversations", params={"q": "khong doi mu bao hiem"})
+        ).json()
+        assert [row["id"] for row in by_content] == [conv_question]
+        match = by_content[0]["match"]
+        assert match["field"] == "question"
+        assert match["trace_id"] is None
+        assert "Không đội mũ bảo hiểm" in match["content"]
+
+        by_title = (
+            await c.get("/api/conversations", params={"q": "dang ky xe"})
+        ).json()
+        assert [row["id"] for row in by_title] == [conv_title]
+        assert by_title[0]["match"] == {
+            "field": "title",
+            "content": "Đăng ký xe lần đầu",
+            "trace_id": None,
+        }
+
+        everything = (await c.get("/api/conversations")).json()
+        assert {row["id"] for row in everything} == {conv_question, conv_title}
+        assert all(row["match"] is None for row in everything)
+
+    _run(conn, retriever, scenario)

@@ -151,7 +151,7 @@ Chiều sâu đến từ **phân tầng bề mặt**, không từ đổ bóng: `
 - Nền chấm mờ 22px, bề mặt phẳng, viền 1px thay cho đổ bóng.
 - Một màu nhấn duy nhất (Signal Sky) dùng cho hành động, lựa chọn và trích dẫn.
 - Chữ là nội dung: câu trả lời 15px/1.8, tối đa 70ch; UI 13,5px; nhãn 11px in hoa.
-- Trạng thái luôn nói thật: thiếu backend thì hiện "Sắp có", thiếu căn cứ thì tô vàng, không đạt kiểm tra thì không hiển thị câu trả lời.
+- Trạng thái luôn nói thật: thiếu căn cứ thì tô vàng, không đạt kiểm tra thì không hiển thị câu trả lời, nút nào không bấm được thì nói rõ vì sao (từ 21/11/2026 không còn nhãn "Sắp có" — bốn chỗ stub cũ đã có chức năng thật).
 - Sáng/tối là hai bộ giá trị của cùng một bảng biến, không phải hai giao diện.
 
 ## Colors
@@ -278,7 +278,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 ### Inputs / Fields
 
 - **Style:** cao 40px, bo 12px, nền `--surface-2`, viền 1px `--line`, chữ 14px `--ink`, placeholder `--ink-ghost`.
-- **Composer:** khối nền `--surface`, viền `--line-3`, bo 12px, padding 12–16px; textarea 2 dòng, 14,5px medium, không viền riêng, chừa `padding-right` (48px / 112px khi đang tạo) cho nút hành động; nút gửi tròn nằm **trong** khung ở góc dưới phải và nút "Dừng tạo" thay đúng chỗ đó; dải nút phụ "Sắp có" đặt ngay **trên** khung (ngoài khối), giữ nguyên disabled + tooltip "(SẮP CÓ)" (đổi chỗ 21/11/2026, hàng trong khung làm khung cao thêm 56px).
+- **Composer:** khối nền `--surface`, viền `--line-3`, bo 12px, padding 12–16px; textarea 2 dòng, 14,5px medium, không viền riêng, chừa `padding-right` (48px / 112px khi đang tạo) cho nút hành động; nút gửi tròn nằm **trong** khung ở góc dưới phải và nút "Dừng tạo" thay đúng chỗ đó; dải nút phụ đặt ngay **trên** khung (ngoài khối; hàng trong khung làm khung cao thêm 56px — đổi chỗ 21/11/2026). Nút "Tra cứu văn bản" là nút phụ thật: viền `--line-3`, chữ `--ink-mute`, hover đổi `--ink`, mở trang tra cứu văn bản (không còn disabled).
 - **Focus:** viền đổi sang `--brand-400`; không đổi bóng, không đổi nền.
 - **Error / Disabled:** lỗi dùng chữ `--err`/`#B42318` 12–13px ngay dưới field, không viền đỏ toàn khối; disabled thì nền `--surface-2` và `cursor-not-allowed`.
 
@@ -286,7 +286,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 
 - **Sidebar:** nền `--paper` (trùng nền dot-grid khu chat, không `--surface` trắng — chốt 21/11/2026), divider phải 1px `--line`; tên sản phẩm `.sidebar-brand` **một dòng** 13,5px/700 `--ink`, tracking −0,015em, `white-space: nowrap` + ellipsis (không dùng `<br>`); nhãn nhóm ngày 12,5px semibold `--ink-faint`; mục 13,5px, cao ~36px, bo 12px; mục đang chọn nền `--paper` (hoà nền, chỉ còn viền) viền `--brand-200`, chữ `--ink` semibold, icon `--brand-400`.
 - **Topbar:** không nền, không viền dưới; chỉ tiêu đề + cụm nút ghost.
-- **Tabs (panel):** nhãn 13,5px semibold; tab đang mở chữ `--ink` + gạch chân 2px `--brand-400`; tab chưa có (Toàn văn) hiện mờ `--ink-ghost` kèm badge "Sắp có".
+- **Tabs (panel):** nhãn 13,5px semibold; tab đang mở chữ `--ink` + gạch chân 2px `--brand-400`, tab còn lại `--ink-mute`. Hai tab đều bấm được: "Nguyên văn trích dẫn" (chunk đang chọn + pager) và "Toàn văn" (nạp cả văn bản một lần theo `doc_id`, cuộn tới điều đang trích, điều bị sửa đổi/bãi bỏ có nhãn hiệu lực).
 
 ### Trạng thái & phản hồi (signature)
 
@@ -298,7 +298,8 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 - **Skeleton:** nền `--line`, bo 6px, `pulse-soft` 1,6s ease-in-out (opacity 1 → 0,55). Đây là animation duy nhất ngoài spinner.
 - **Nguyên văn** (`.hl`): nền `--cite-bg`, viền 1px `--cite-line` đủ bốn cạnh, bo 12px, padding 10px/12px, chữ 13,5px/1,75 `--ink`, `overflow-wrap: anywhere`. Rằng đây là nguyên văn do panel nói (tab "Nguyên văn trích dẫn" + địa chỉ pháp lý ngay trên khối), không do một thanh màu bên cạnh.
 - **Con số chưa đối chiếu** (`.num-warn`): nền `#FEF3C7`, chữ `#92400E`, gạch chân chấm `#D97706`, weight 700.
-- **Chức năng chưa có** (`SoonButton` + `SoonBadge`): luôn hiện, luôn disabled, bọc `span` để tooltip "(SẮP CÓ)" vẫn hoạt động khi button disabled; badge 8,5px in hoa nền `--line`.
+- **Tìm kiếm hội thoại** (sidebar): icon kính lúp trong `.new-chat-row` mở ô nhập tại chỗ (cùng khối 40px, nền `--brand-400`; input nền `--surface`, chữ `--ink`), debounce 250ms, tối thiểu 2 ký tự; kết quả một dòng mỗi hội thoại: tiêu đề + snippet quanh chỗ khớp (phần khớp `--brand-100`), Esc/× đóng và trả lại danh sách theo ngày. Khách lọc trên lịch sử `localStorage`, tài khoản gọi `GET /api/conversations?q=`.
+- **Trang tra cứu văn bản** (`DocumentsView`): ô tìm ở đầu trang, dưới 2 ký tự hiện danh sách văn bản đầy đủ (3 cột như cũ); từ 2 ký tự hiện kết quả BM25 nhóm theo văn bản (số hiệu, tên, địa chỉ pháp lý, snippet tô sáng), bấm một kết quả mở toàn văn và cuộn tới điều khớp.
 
 ## Do's and Don'ts
 
@@ -308,7 +309,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 - **Do** dùng Signal Sky cho đúng một vai trò mỗi khối: hành động chính, mục đang chọn, hoặc trích dẫn đang mở.
 - **Do** tách khối bằng bậc nền và viền (`--surface-2`, `--line-2`, `--line-3`) trước khi nghĩ tới bóng.
 - **Do** giữ thân câu trả lời ở 15px/1.8, tối đa 70ch, và bật `tabular-nums` cho mọi con số.
-- **Do** nói thật về giới hạn: chức năng thiếu backend dùng `SoonButton` + "Sắp có"; câu trả lời không đạt kiểm tra trích dẫn thì không hiển thị, kèm lý do.
+- **Do** nói thật về giới hạn: nút không bấm được thì `disabled` + `title` nói rõ vì sao (không dùng nhãn "Sắp có" nữa); câu trả lời không đạt kiểm tra trích dẫn thì không hiển thị, kèm lý do.
 - **Do** viết mọi nhãn, `aria-label`, thông báo lỗi bằng tiếng Việt, giọng trung tính.
 
 ### Don't:

@@ -18,7 +18,7 @@ from typing import Any
 
 import jwt
 import psycopg
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 
 from traffic_law_chatbot.api import config
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip
@@ -387,12 +387,37 @@ def change_password(body: PasswordChange, request: Request) -> dict:
 
 
 @router.get("/conversations")
-def list_conversations(request: Request) -> list[dict]:
+def list_conversations(
+    request: Request, q: str | None = Query(default=None, max_length=200)
+) -> list[dict]:
+    """Hội thoại của tài khoản; `q` khớp tiêu đề hoặc nội dung tin nhắn (bỏ dấu).
+
+    Khi có `q`, mỗi phần tử mang thêm `match` để UI dựng snippet và cuộn tới lượt:
+    `content` là tin nhắn khớp đầu tiên (hoặc tiêu đề), `trace_id` của lượt đó (NULL khi
+    khớp tiêu đề) để frontend tìm đúng lượt sau khi nạp.
+    """
     account = _require_account(request)
-    return [
-        {"id": c["id"], "title": c["title"], "updated_at": c["updated_at"].isoformat()}
-        for c in db_app.conversations_of(_db(request), account["id"])
-    ]
+    rows = db_app.conversations_of(_db(request), account["id"], q=(q or "").strip() or None)
+    out = []
+    for row in rows:
+        match = None
+        if row.get("match_content") is not None:
+            match = {
+                "field": "question" if row["match_role"] == "user" else "answer",
+                "content": row["match_content"],
+                "trace_id": row["match_trace_id"],
+            }
+        elif row.get("title_hit"):
+            match = {"field": "title", "content": row["title"] or "", "trace_id": None}
+        out.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "updated_at": row["updated_at"].isoformat(),
+                "match": match,
+            }
+        )
+    return out
 
 
 @router.get("/conversations/{conversation_id}")

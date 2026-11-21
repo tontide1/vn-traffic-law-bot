@@ -43,7 +43,7 @@ from traffic_law_chatbot.api import (
 )
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
-from traffic_law_chatbot.api.schemas import ChatRequest, FeedbackRequest
+from traffic_law_chatbot.api.schemas import ChatRequest, CitationReportRequest, FeedbackRequest
 from traffic_law_chatbot.db import app as db_app
 from traffic_law_chatbot.db import migrate
 from traffic_law_chatbot.db.dsn import dsn_from_env
@@ -648,6 +648,57 @@ def create_app(
             if acquired:
                 sem.release()
             raise
+
+    @app.post("/api/citation-reports")
+    async def submit_citation_report(report: CitationReportRequest) -> dict[str, Any]:
+        """Báo lỗi một trích dẫn: ghi vào `feedback` với `kind = 'citation'` (migration 007).
+
+        Không cần đăng nhập (như `/api/feedback`): guest cũng có trace_id của lượt mình
+        vừa hỏi. `chunk_id` phải nằm trong evidence **đã lưu của trace** — đây là chỗ
+        chặn báo lỗi bịa hoặc báo lỗi trích dẫn của lượt người khác.
+        """
+        conn = app.state.db_conn
+        if conn is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Dịch vụ cơ sở dữ liệu không khả dụng",
+            )
+        trace = db_app.trace_by_id(conn, report.trace_id)
+        if trace is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Không tìm thấy lượt hỏi để báo lỗi",
+            )
+        chunks = (trace.get("detail") or {}).get("chunks") or []
+        cited = next(
+            (c for c in chunks if c.get("chunk_id") == report.chunk_id), None
+        )
+        if cited is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Trích dẫn không thuộc lượt hỏi này",
+            )
+        try:
+            feedback_id = db_app.add_citation_report(
+                conn,
+                report.trace_id,
+                report.chunk_id,
+                report.reason,
+                report.note,
+                cited.get("dia_chi"),
+            )
+        except psycopg.errors.UniqueViolation as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Bạn đã báo lỗi cho trích dẫn này rồi",
+            ) from exc
+        except Exception as exc:
+            logger.warning("Ghi báo lỗi trích dẫn vào DB thất bại: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Không thể lưu báo lỗi trích dẫn",
+            ) from exc
+        return {"status": "ok", "feedback_id": feedback_id}
 
     @app.post("/api/feedback")
     async def submit_feedback(fb_req: FeedbackRequest) -> dict[str, Any]:

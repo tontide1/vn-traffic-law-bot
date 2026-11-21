@@ -27,6 +27,7 @@ import uuid
 import httpx
 from httpx import ASGITransport
 from llm_fake import llm_json
+import psycopg
 import pytest
 
 from test_db_corpus import _connect
@@ -69,12 +70,17 @@ def _parse_sse(text: str) -> list[tuple[str, dict[str, Any]]]:
 
 
 class _MockDBConn:
-    """Mock database connection để kiểm tra trace và feedback."""
+    """Mock database connection để kiểm tra trace, feedback và báo lỗi trích dẫn."""
 
-    def __init__(self, *, raise_on_insert: bool = False) -> None:
+    def __init__(
+        self, *, raise_on_insert: bool = False, unique_on_citation: bool = False
+    ) -> None:
         self.traces: list[dict[str, Any]] = []
         self.feedback: list[dict[str, Any]] = []
         self.raise_on_insert = raise_on_insert
+        self.unique_on_citation = unique_on_citation
+        self._row: Any = None
+        self._has_row = False
 
     def cursor(self, *args: Any, **kwargs: Any):
         class _Cursor:
@@ -88,6 +94,7 @@ class _MockDBConn:
                 pass
 
             def execute(self, query: str, params: Any = None):
+                self.parent._has_row = False
                 if self.parent.raise_on_insert:
                     raise RuntimeError("Lỗi mô phỏng ghi CSDL")
 
@@ -106,6 +113,25 @@ class _MockDBConn:
                             else params[7],
                         }
                     )
+                elif "INSERT INTO feedback (trace_id, kind" in query:
+                    duplicate = any(
+                        row.get("trace_id") == params[0]
+                        and row.get("chunk_id") == params[1]
+                        for row in self.parent.feedback
+                    )
+                    if duplicate and self.parent.unique_on_citation:
+                        raise psycopg.errors.UniqueViolation("trùng báo lỗi")
+                    self.parent.feedback.append(
+                        {
+                            "id": len(self.parent.feedback) + 1,
+                            "trace_id": params[0],
+                            "kind": "citation",
+                            "chunk_id": params[1],
+                            "reason": params[2],
+                            "note": params[3],
+                            "address": params[4],
+                        }
+                    )
                 elif "INSERT INTO feedback" in query:
                     self.parent.feedback.append(
                         {
@@ -115,8 +141,15 @@ class _MockDBConn:
                             "note": params[2],
                         }
                     )
+                elif "FROM traces WHERE id" in query:
+                    self.parent._has_row = True
+                    self.parent._row = next(
+                        (t for t in self.parent.traces if t["id"] == params[0]), None
+                    )
 
             def fetchone(self):
+                if self.parent._has_row:
+                    return self.parent._row
                 return (len(self.parent.traces) or 1,)
 
         return _Cursor(self)
@@ -1013,6 +1046,88 @@ def test_feedback_endpoint_va_loi():
                 json={"trace_id": 999999, "rating": 1},
             )
             assert res_err.status_code == 400
+
+    asyncio.run(_test())
+
+
+def test_bao_loi_trich_dan_chi_nhan_chunk_cua_dung_trace():
+    """Báo lỗi trích dẫn: chunk phải thuộc evidence của trace, trùng thì 409."""
+
+    cited = {
+        "chunk_id": "c-1",
+        "step": "bm25",
+        "rank": 1,
+        "dia_chi": "Khoản 4 Điều 9 Nghị định 168/2024/NĐ-CP",
+    }
+
+    async def _test():
+        db = _MockDBConn(unique_on_citation=True)
+        db.traces.append({"id": 4, "detail": {"chunks": [dict(cited)]}})
+        retriever = Retriever.build(sources={})
+        app = create_app(
+            retriever=retriever,
+            db_conn=db,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+
+        async with httpx.AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            body = {
+                "trace_id": 4,
+                "chunk_id": "c-1",
+                "reason": "sai_dieu_khoan",
+                "note": "sai khoản",
+            }
+            ok = await client.post("/api/citation-reports", json=body)
+            assert ok.status_code == 200, ok.text
+            [row] = db.feedback
+            assert row["kind"] == "citation"
+            assert row["reason"] == "sai_dieu_khoan"
+            # Địa chỉ do server chép từ trace, không lấy từ client.
+            assert row["address"] == cited["dia_chi"]
+
+            # Bấm lại: unique (trace_id, chunk_id) ⇒ 409, không sinh dòng thứ hai.
+            dup = await client.post("/api/citation-reports", json=body)
+            assert dup.status_code == 409
+            assert dup.json()["detail"] == "Bạn đã báo lỗi cho trích dẫn này rồi"
+            assert len(db.feedback) == 1
+
+            # Chunk không nằm trong evidence của lượt ⇒ 400, nói rõ lý do (không được rơi
+            # vào nhánh lỗi ghi DB chung, nếu không test sẽ xanh nhờ lỗi khác).
+            not_cited = {**body, "chunk_id": "c-999"}
+            refused = await client.post("/api/citation-reports", json=not_cited)
+            assert refused.status_code == 400
+            assert refused.json()["detail"] == "Trích dẫn không thuộc lượt hỏi này"
+
+            # Trace không tồn tại ⇒ 400.
+            missing = {**body, "trace_id": 99}
+            gone = await client.post("/api/citation-reports", json=missing)
+            assert gone.status_code == 400
+            assert gone.json()["detail"] == "Không tìm thấy lượt hỏi để báo lỗi"
+            assert len(db.feedback) == 1
+
+            # Lý do ngoài danh sách ⇒ 422 (Pydantic), không ghi gì thêm.
+            bad = {**body, "reason": "bi_xao"}
+            assert (
+                await client.post("/api/citation-reports", json=bad)
+            ).status_code == 422
+            assert len(db.feedback) == 1
+
+        # Không có DB ⇒ 503 (như /api/feedback).
+        no_db = create_app(
+            retriever=retriever,
+            db_conn=None,
+            guest_ip_secret=TEST_SECRET,
+            llm_model=TEST_PRIMARY_MODEL,
+        )
+        async with httpx.AsyncClient(
+            transport=ASGITransport(app=no_db), base_url="http://test"
+        ) as client:
+            assert (
+                await client.post("/api/citation-reports", json=body)
+            ).status_code == 503
 
     asyncio.run(_test())
 

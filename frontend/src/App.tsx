@@ -35,6 +35,7 @@ export function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [accountModal, setAccountModal] = useState(false);
   const [view, setView] = useState<"chat" | "documents">("chat");
+  const [focusTrace, setFocusTrace] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -56,6 +57,14 @@ export function App() {
 
   const active = convs.find((c) => c.id === activeId) ?? null;
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [active?.turns]);
+  // Cuộn tới lượt vừa mở từ kết quả tìm kiếm; khai báo sau effect cuộn đáy để thắng khi turns vừa nạp xong.
+  useEffect(() => {
+    if (focusTrace == null) return;
+    const el = document.querySelector(`[data-turn-trace="${focusTrace}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: "start" });
+    setFocusTrace(null);
+  }, [focusTrace, active?.turns]);
 
   const patchTurn = useCallback((cid: string, tid: string, fn: (t: Turn) => Turn) =>
     setConvs((cs) => cs.map((c) => c.id !== cid ? c : { ...c, updatedAt: Date.now(), turns: c.turns.map((t) => t.id === tid ? fn(t) : t) })), []);
@@ -110,7 +119,12 @@ export function App() {
       fetchTurns(c.serverId).then((turns) => setConvs((cs) => cs.map((x) => x.id === id ? { ...x, turns } : x))).catch(() => {});
     }
   };
-  const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open}
+  // `id` có thể là id hội thoại trên máy chủ (tài khoản) hoặc id local (khách).
+  const openAt = (id: string, traceId: number | null) => {
+    setFocusTrace(traceId);
+    open(id);
+  };
+  const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open} onOpenAt={openAt}
     onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
 
   return (
@@ -148,21 +162,23 @@ export function App() {
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
               <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-4 pb-6 flex flex-col gap-6">
                 {active.turns.map((t) => (
-                  <TurnView key={t.id} t={t} activeN={panel?.turnId === t.id ? panel.n : null}
-                    onCite={(n) => setPanel({ turnId: t.id, n })} onRetry={send} onAsk={send} onRated={(r) => rate(t.id, r)} />
+                  <div key={t.id} data-turn-trace={t.traceId ?? undefined}>
+                    <TurnView t={t} activeN={panel?.turnId === t.id ? panel.n : null}
+                      onCite={(n) => setPanel({ turnId: t.id, n })} onRetry={send} onAsk={send} onRated={(r) => rate(t.id, r)} />
+                  </div>
                 ))}
                 <div ref={bottomRef} />
               </div>
             </div>
             <div className="shrink-0 px-4 sm:px-6 pb-4 max-w-[1000px] mx-auto w-full">
-              <Composer placeholder={locked ? "Tạm ngừng nhận câu hỏi đến hết hôm nay" : "Hỏi tiếp về luật giao thông…"} busy={busy} locked={!!locked} onSend={send} onStop={() => abortRef.current?.abort()} />
+              <Composer placeholder={locked ? "Tạm ngừng nhận câu hỏi đến hết hôm nay" : "Hỏi tiếp về luật giao thông…"} busy={busy} locked={!!locked} onSend={send} onStop={() => abortRef.current?.abort()} onLookup={() => setView("documents")} />
             </div>
           </>
         ) : (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
             <div className="flex flex-col items-center px-4 sm:px-6 max-w-[1000px] mx-auto w-full pb-6">
               <Home onAsk={send} disabled={busy} composer={
-                <Composer placeholder="Bạn muốn hỏi gì về luật giao thông?" busy={busy} locked={false} onSend={send} onStop={() => abortRef.current?.abort()} note={false} />} />
+                <Composer placeholder="Bạn muốn hỏi gì về luật giao thông?" busy={busy} locked={false} onSend={send} onStop={() => abortRef.current?.abort()} onLookup={() => setView("documents")} note={false} />} />
               <p className="home-note">
                 <span className="claim">Chatbot là một AI và có thể mắc sai sót.</span>
                 <span className="facts">Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý.</span>

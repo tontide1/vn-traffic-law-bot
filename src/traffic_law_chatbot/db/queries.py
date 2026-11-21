@@ -46,3 +46,28 @@ def list_documents(conn) -> list[dict]:
             " status AS trang_thai FROM documents ORDER BY doc_id"
         )
         return list(cur.fetchall())
+
+
+def document_with_provisions(conn, doc_id: str) -> dict | None:
+    """Một văn bản + toàn bộ provision của nó theo thứ tự văn bản (tab "Toàn văn").
+
+    Trả `None` nếu `doc_id` không có trong Bản corpus. `provisions.status` là trạng thái
+    hiệu lực của **provision** (`live`/`amended`/`repealed`), khác `documents.status`.
+    """
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT doc_id, number AS so_hieu,"
+            " COALESCE(NULLIF(btrim(title), ''), label) AS ten,"
+            " status AS trang_thai, effective AS ngay_hieu_luc,"
+            " status_note AS ghi_chu FROM documents WHERE doc_id = %s",
+            (doc_id,),
+        )
+        document = cur.fetchone()
+        if document is None:
+            return None
+        cur.execute(
+            "SELECT id, address, kind, text, status FROM provisions"
+            " WHERE doc_id = %s ORDER BY doc_order",
+            (doc_id,),
+        )
+        return {"document": document, "provisions": list(cur.fetchall())}

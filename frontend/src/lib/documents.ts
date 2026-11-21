@@ -14,3 +14,24 @@ const TRANG_THAI: Record<string, string> = {
 export const trangThaiLabel = (s: string) => TRANG_THAI[s] ?? s;
 
 export const listDocuments = () => call<CorpusDocument[]>("GET", "/api/documents");
+
+// `id`/`address` NULL với dòng không có địa chỉ pháp lý (preamble, phụ lục): hiển thị thì bỏ
+// trống, không được coi là chuỗi.
+export interface DocumentProvision { id: string | null; address: string | null; kind: string; text: string; status: string | null }
+export interface DocumentDetail {
+  document: { doc_id: string; so_hieu: string; ten: string; trang_thai: string | null; ngay_hieu_luc: string | null; ghi_chu: string | null };
+  provisions: DocumentProvision[];
+}
+export interface LookupHit {
+  doc_id: string; so_hieu: string | null; ten: string | null; dia_chi: string;
+  dieu: string | null; khoan: string | null; diem: string | null;
+  hieu_luc: string | null; snippet: string; score: number;
+}
+
+/** Toàn văn một văn bản; `doc_id` chứa dấu `/` nên phải mã hoá vào path. */
+export const fetchDocument = (docId: string) =>
+  call<DocumentDetail>("GET", `/api/documents/${encodeURIComponent(docId)}`);
+
+/** Tra cứu điều/khoản theo từ khoá (BM25 của bộ truy hồi); `q` dưới 2 ký tự trả rỗng. */
+export const searchDocuments = (q: string) =>
+  call<LookupHit[]>("GET", `/api/documents/search?q=${encodeURIComponent(q)}`);

@@ -1,12 +1,11 @@
-import { Check, ChevronDown, ChevronRight, CircleAlert, CircleX, Circle, Compass, Copy, FileSearch, Flag, Hourglass, Loader2, Moon, RotateCcw, Scale, ShieldCheck, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, CircleAlert, CircleX, Circle, Compass, Copy, FileSearch, Hourglass, Loader2, Moon, RotateCcw, Scale, ShieldCheck, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { answerForCopy, citedNumbers, displayOrder, errorCiteN } from "../lib/answerText";
 import { formatDate } from "../lib/format";
-import { postFeedback } from "../lib/sse";
+import { ApiError, postCitationReport, postFeedback, type CitationReason } from "../lib/sse";
 import type { Chunk, Turn } from "../lib/types";
 import { AnswerView } from "./AnswerView";
 import { Address } from "./Panel";
-import { SoonBadge, SOON } from "./ui";
 
 // Câu chữ cố định do UI render (backend gửi text="" cho từ chối / xã giao / hết ngân sách).
 export const XA_GIAO = "Xin chào! Mình là trợ lý luật giao thông đường bộ. Bạn cứ hỏi về mức phạt, giấy phép lái xe, đăng ký xe… mình sẽ tra cứu và dẫn nguyên văn điều khoản.";
@@ -55,6 +54,14 @@ function Progress({ step, failed }: { step: Turn["step"]; failed: boolean }) {
     </div>
   );
 }
+
+// Nhãn hiển thị của mã lý do trích dẫn sai; mã phải khớp `CitationReason` (admin có bảng riêng vì hai app không import chéo).
+const CITATION_REASONS: [CitationReason, string][] = [
+  ["sai_so_hieu", "Sai số hiệu văn bản"],
+  ["sai_dieu_khoan", "Sai điều, khoản"],
+  ["noi_dung_lech", "Nội dung không khớp nguyên văn"],
+  ["het_hieu_luc", "Văn bản đã hết hiệu lực"],
+];
 
 const Cite = ({ n }: { n: number }) => <span className="cite"><span className="n">{n}</span></span>;
 const noteLine = (c: Chunk) => [formatDate(c.ngay_hieu_luc) && `Hiệu lực từ ${formatDate(c.ngay_hieu_luc)}`, c.ghi_chu.length && `Ghi chú hiệu lực: ${c.ghi_chu.join(" ")}`].filter(Boolean).join(" · ");
@@ -124,12 +131,30 @@ function Feedback({ t, onRated }: { t: Turn; onRated: (r: 1 | -1) => void }) {
   const [note, setNote] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "ok" | "err">("idle");
   const [copied, setCopied] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportChunk, setReportChunk] = useState(t.chunks[0]?.chunk_id ?? "");
+  const [reportReason, setReportReason] = useState<CitationReason>(CITATION_REASONS[0][0]);
+  const [reportNote, setReportNote] = useState("");
+  const [reportState, setReportState] = useState<"idle" | "sending" | "ok" | "dup" | "err">("idle");
   const noTrace = t.traceId == null;
+  const canReport = t.traceId != null && t.chunks.length > 0;
+  const reportDone = reportState === "ok" || reportState === "dup";
   const btn = "w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-40";
   const send = async () => {
     if (pick == null || t.traceId == null) return;
     setState("sending");
     try { await postFeedback(t.traceId, pick, note.trim()); setState("ok"); onRated(pick); } catch { setState("err"); }
+  };
+  const sendReport = async () => {
+    const traceId = t.traceId;
+    if (traceId == null) return;
+    setReportState("sending");
+    try {
+      await postCitationReport(traceId, reportChunk, reportReason, reportNote.trim());
+      setReportState("ok");
+    } catch (err) {
+      setReportState(err instanceof ApiError && err.status === 409 ? "dup" : "err");
+    }
   };
   return (
     <div className="flex flex-col gap-2">
@@ -138,9 +163,26 @@ function Feedback({ t, onRated }: { t: Turn; onRated: (r: 1 | -1) => void }) {
         <button type="button" disabled={noTrace || t.rating != null} title={noTrace ? "Chưa gửi đánh giá được cho câu này" : "Câu trả lời chưa tốt"} aria-label="Chưa tốt" aria-pressed={(t.rating ?? pick) === -1} onClick={() => setPick(-1)} className={`${btn} ${(t.rating ?? pick) === -1 ? "text-brand-500 bg-brand-50" : ""}`}><ThumbsDown className="w-4 h-4" /></button>
         <button type="button" aria-label="Sao chép câu trả lời" title={copied ? "Đã sao chép" : "Sao chép"} onClick={() => { navigator.clipboard?.writeText(answerForCopy(t.text, t.chunks.length)); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={btn}><Copy className="w-4 h-4" /></button>
         <span className="w-px h-4 bg-line-2 mx-1" />
-        <span title={SOON} data-soon><button type="button" disabled className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-[13px] font-medium cursor-not-allowed opacity-60"><Flag className="w-3.5 h-3.5" />Báo lỗi trích dẫn <SoonBadge /></button></span>
+        <button type="button" aria-label="Báo lỗi trích dẫn" aria-expanded={reportOpen && !reportDone} disabled={!canReport || reportDone} title={canReport ? "Báo lỗi trích dẫn sai" : "Chưa báo lỗi được cho câu này"} onClick={() => setReportOpen(!reportOpen)} className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-[13px] font-medium disabled:opacity-40 disabled:cursor-not-allowed">Báo lỗi trích dẫn</button>
         {t.rating != null && <span className="text-[13px] ml-1">Cảm ơn bạn đã đánh giá.</span>}
       </div>
+      {reportOpen && !reportDone && (
+        <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <select value={reportChunk} onChange={(e) => setReportChunk(e.target.value)} aria-label="Trích dẫn" className="h-9 px-3 rounded-lg border border-line-3 bg-surface text-[13px] text-ink outline-none max-w-[260px]">
+            {t.chunks.map((c) => <option key={c.chunk_id} value={c.chunk_id}>{`${c.n}. ${c.dia_chi}`}</option>)}
+          </select>
+          <select value={reportReason} onChange={(e) => setReportReason(e.target.value as CitationReason)} aria-label="Lý do" className="h-9 px-3 rounded-lg border border-line-3 bg-surface text-[13px] text-ink outline-none">
+            {CITATION_REASONS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select>
+          <input value={reportNote} onChange={(e) => setReportNote(e.target.value)} maxLength={500} placeholder="Ghi chú (tuỳ chọn)" aria-label="Ghi chú báo lỗi trích dẫn"
+            className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-line-3 bg-surface text-[13px] text-ink outline-none" />
+          <button type="button" onClick={sendReport} disabled={reportState === "sending"} className="h-9 px-4 rounded-lg bg-brand-400 text-white text-[13px] font-semibold disabled:opacity-60">Gửi báo lỗi</button>
+          <button type="button" onClick={() => setReportOpen(false)} className="h-9 px-3 rounded-lg border border-line-3 text-[13px] font-semibold text-ink">Huỷ</button>
+          {reportState === "err" && <span role="alert" className="text-[13px] text-err">Không gửi được, thử lại.</span>}
+        </div>
+      )}
+      {reportState === "ok" && <p role="status" className="text-[13px] text-ink-mute">Cảm ơn bạn đã báo lỗi trích dẫn.</p>}
+      {reportState === "dup" && <p role="status" className="text-[13px] text-ink-mute">Bạn đã báo lỗi cho trích dẫn này rồi.</p>}
       {pick != null && t.rating == null && (
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Ghi chú (tuỳ chọn)" aria-label="Ghi chú đánh giá"

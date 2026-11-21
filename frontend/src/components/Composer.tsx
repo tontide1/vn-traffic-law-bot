@@ -1,7 +1,6 @@
 import { ArrowUp, Info, Search } from "lucide-react";
 import { useState } from "react";
 import { rowsFor } from "../lib/composer";
-import { SoonBadge, SoonButton } from "./ui";
 
 interface Props {
   placeholder: string;
@@ -9,10 +8,12 @@ interface Props {
   locked: boolean;
   onSend: (q: string) => void;
   onStop: () => void;
+  /** Mở trang tra cứu văn bản pháp luật. */
+  onLookup: () => void;
   note?: boolean;
 }
 
-export function Composer({ placeholder, busy, locked, onSend, onStop, note = true }: Props) {
+export function Composer({ placeholder, busy, locked, onSend, onStop, onLookup, note = true }: Props) {
   const [v, setV] = useState("");
   const submit = () => {
     const q = v.trim();
@@ -20,13 +21,13 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
     onSend(q);
     setV("");
   };
-  const soon = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-surface-2 text-[13px] font-medium text-ink-ghost whitespace-nowrap";
+  // Nút phụ, không phải hành động chính: viền nhạt + chữ ink-mute, đổi màu khi hover.
+  const lookup = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line-3 bg-surface text-[13px] font-semibold text-ink-mute hover:border-line-2 hover:text-ink whitespace-nowrap";
   return (
     <>
-      {/* Dải nút "Sắp có" đặt ngay trên khung gõ (ngoài khung) — markup SoonButton giữ nguyên, chỉ đổi vị trí
-          để khung input thấp hơn (chủ dự án chọn 21/11). */}
+      {/* Dải nút phụ đặt ngay trên khung gõ (ngoài khung) để khung input thấp hơn (chủ dự án chọn 21/11). */}
       <div className="flex items-center gap-2 min-w-0 flex-wrap mb-2">
-        <SoonButton className={soon}><Search className="w-3.5 h-3.5" /><span>Tra cứu văn bản</span><SoonBadge /></SoonButton>
+        <button type="button" onClick={onLookup} className={lookup}><Search className="w-3.5 h-3.5" /><span>Tra cứu văn bản</span></button>
       </div>
       <div className={`relative w-full rounded-xl border border-line-3 p-3 sm:p-4 ${locked ? "bg-surface-2" : "bg-surface"}`}>
         <textarea
