@@ -30,7 +30,7 @@ function Progress({ step, failed }: { step: Turn["step"]; failed: boolean }) {
           const done = i < active, here = i === active;
           return (
             <li key={k} className="inline-flex items-center gap-1.5 transition-all duration-[350ms]" data-step={k}>
-              {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-ghost transition-colors duration-[350ms]" />}
+              {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-ink-faint transition-colors duration-[350ms]" />}
               {failed && here ? (
                 <span className="inline-flex items-center gap-1.5 text-ink animate-pop-in">
                   <CircleX className="w-4 h-4 text-err" />{label}
@@ -44,8 +44,8 @@ function Progress({ step, failed }: { step: Turn["step"]; failed: boolean }) {
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />{label}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-ink-mute/70 dark:text-ink-faint transition-colors duration-[350ms]">
-                  <Circle className="w-3.5 h-3.5 text-ink-ghost" />{label}
+                <span className="inline-flex items-center gap-1.5 text-ink-mute dark:text-ink-faint transition-colors duration-[350ms]">
+                  <Circle className="w-3.5 h-3.5 text-ink-faint" />{label}
                 </span>
               )}
             </li>
@@ -76,7 +76,7 @@ function EvidenceList({ chunks, order, onOpen }: { chunks: Chunk[]; order: Retur
           </span>
           <span>Đã tìm thấy {chunks.length} điều khoản liên quan</span>
         </div>
-        <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink-faint group-hover:text-ink-mute transition-colors">
+        <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink-mute group-hover:text-ink transition-colors">
           <span>{expanded ? "Thu gọn" : "Bấm để xem"}</span>
           <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
         </div>
@@ -94,7 +94,7 @@ function EvidenceList({ chunks, order, onOpen }: { chunks: Chunk[]; order: Retur
                 <div className="min-w-0">
                   <p className="text-[13.5px] font-semibold text-ink"><Address c={c} /></p>
                   <p className="text-[12.5px] text-ink-mute line-clamp-2">{c.noi_dung}</p>
-                  {noteLine(c) && <p className="mt-1 text-[11.5px] text-ink-faint">{noteLine(c)}</p>}
+                  {noteLine(c) && <p className="mt-1 text-[11.5px] text-ink-mute">{noteLine(c)}</p>}
                 </div>
               </button>
             </li>
@@ -133,7 +133,7 @@ function Feedback({ t, onRated }: { t: Turn; onRated: (r: 1 | -1) => void }) {
   };
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1 text-ink-faint flex-wrap">
+      <div className="flex items-center gap-1 text-ink-mute flex-wrap">
         <button type="button" disabled={noTrace || t.rating != null} title={noTrace ? "Chưa gửi đánh giá được cho câu này" : "Câu trả lời hữu ích"} aria-label="Hữu ích" aria-pressed={(t.rating ?? pick) === 1} onClick={() => setPick(1)} className={`${btn} ${(t.rating ?? pick) === 1 ? "text-brand-500 bg-brand-50" : ""}`}><ThumbsUp className="w-4 h-4" /></button>
         <button type="button" disabled={noTrace || t.rating != null} title={noTrace ? "Chưa gửi đánh giá được cho câu này" : "Câu trả lời chưa tốt"} aria-label="Chưa tốt" aria-pressed={(t.rating ?? pick) === -1} onClick={() => setPick(-1)} className={`${btn} ${(t.rating ?? pick) === -1 ? "text-brand-500 bg-brand-50" : ""}`}><ThumbsDown className="w-4 h-4" /></button>
         <button type="button" aria-label="Sao chép câu trả lời" title={copied ? "Đã sao chép" : "Sao chép"} onClick={() => { navigator.clipboard?.writeText(answerForCopy(t.text, t.chunks.length)); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={btn}><Copy className="w-4 h-4" /></button>
@@ -219,7 +219,7 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
         {/* 2. Skeleton khi đang xử lý câu hỏi */}
         {pending && t.step !== null && (
           <div className="flex flex-col gap-2.5 animate-slide-down">
-            <p className="text-[12.5px] text-ink-faint flex items-center gap-1.5">
+            <p className="text-[12.5px] text-ink-mute flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-brand-400 animate-ping inline-block" />
               {t.step === "checking"
                 ? "Đang kiểm tra các trích dẫn với nguyên văn…"
@@ -252,22 +252,22 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
                     </span>
                     <span>Căn cứ pháp lý</span>
                   </div>
-                  <span className="text-[11.5px] font-semibold text-ink-faint">
+                  <span className="text-[11.5px] font-semibold text-ink-mute">
                     {cited.length} điều khoản
                   </span>
                 </div>
-                <ul className="mt-2 flex flex-col gap-1.5 text-[13px] list-disc pl-5 marker:text-ink-ghost">
+                <ul className="mt-2 flex flex-col gap-1.5 text-[13px] list-disc pl-5 marker:text-ink-faint">
                   {cited.map((n) => { const c = t.chunks[n - 1]; return (
                     <li key={n}>
                       <button type="button" onClick={() => onCite(n)} className="w-full text-left group rounded-md hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
                         <span className="text-ink font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"><Address c={c} /></span>
                         {mismatch.has(n) && <span className="ml-2 shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[11px] font-semibold"><TriangleAlert className="w-3 h-3" />con số chưa khớp</span>}
                       </button>
-                      {noteLine(c) && <p className="mt-0.5 text-[12px] text-ink-faint">{noteLine(c)}</p>}
+                      {noteLine(c) && <p className="mt-0.5 text-[12px] text-ink-mute">{noteLine(c)}</p>}
                     </li>); })}
                 </ul>
                 {extraNotes.map((g) => (
-                  <div key={g} className="mt-2 text-[12px] text-ink-faint flex items-center gap-1.5">
+                  <div key={g} className="mt-2 text-[12px] text-ink-mute flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shrink-0" />
                     <span>Ghi chú hiệu lực: {g}</span>
                   </div>
@@ -285,36 +285,36 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
         {t.status === "xa_giao" && <p className="answer">{XA_GIAO}</p>}
 
         {t.status === "refusal" && (t.refusalReason === "vuot_tran_do_dai"
-          ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Câu hỏi hơi dài">Bạn hãy rút gọn câu hỏi, mỗi lần hỏi một vấn đề nhé.</Notice>
+          ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-mute" />} title="Câu hỏi hơi dài">Bạn hãy rút gọn câu hỏi, mỗi lần hỏi một vấn đề nhé.</Notice>
           : t.refusalReason === "khong_dat_cong"
-          ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Mình chưa đưa ra được câu trả lời đủ tin cậy">Câu trả lời chưa đạt kiểm tra trích dẫn nên mình không hiển thị. Bạn thử nêu rõ loại xe và hành vi rồi hỏi lại nhé.</Notice>
+          ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-mute" />} title="Mình chưa đưa ra được câu trả lời đủ tin cậy">Câu trả lời chưa đạt kiểm tra trích dẫn nên mình không hiển thị. Bạn thử nêu rõ loại xe và hành vi rồi hỏi lại nhé.</Notice>
           : t.refusalReason === "injection"
           // Không nói lý do chặn: báo "bị nghi injection" là gợi ý cho người dò cách lách.
-          ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Mình không xử lý được yêu cầu này">Bạn hãy hỏi trực tiếp một câu về luật giao thông đường bộ, ví dụ mức phạt một hành vi hoặc thủ tục giấy phép lái xe.</Notice>
+          ? <Notice icon={<CircleAlert className="w-5 h-5 text-ink-mute" />} title="Mình không xử lý được yêu cầu này">Bạn hãy hỏi trực tiếp một câu về luật giao thông đường bộ, ví dụ mức phạt một hành vi hoặc thủ tục giấy phép lái xe.</Notice>
           : (
             <>
               <div className="rounded-xl bg-surface/90 border border-line p-4 flex gap-3">
-                <Compass className="w-5 h-5 text-ink-faint shrink-0 mt-1" />
+                <Compass className="w-5 h-5 text-ink-mute shrink-0 mt-1" />
                 <div className="text-[14.5px] leading-[1.75]" style={{ color: "var(--ink-body)" }}>
                   <p className="font-semibold text-ink">Câu hỏi này nằm ngoài phạm vi của trợ lý</p>
                   <p className="mt-1">Trợ lý chỉ trả lời các câu hỏi về <b className="text-ink">luật giao thông đường bộ Việt Nam</b> — luật, nghị định, thông tư về quy tắc giao thông, xử phạt vi phạm, giấy phép lái xe và trừ điểm, đăng ký xe, đào tạo sát hạch, vận tải đường bộ.</p>
                 </div>
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-ink-faint mb-2">Bạn có thể hỏi</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-ink-mute mb-2">Bạn có thể hỏi</p>
                 <div className="flex flex-wrap gap-2">{BAN_CO_THE_HOI.map((q) => <button key={q} type="button" onClick={() => onAsk(q)} className="px-3 py-2 rounded-xl border border-line bg-surface/90 text-[13px] font-medium text-ink-soft text-left">{q}</button>)}</div>
               </div>
             </>
           ))}
 
-        {t.status === "budget" && <Notice role="status" icon={<Moon className="w-5 h-5 text-ink-faint" />} title="Trợ lý tạm ngừng nhận câu hỏi đến hết hôm nay">Hệ thống đã đạt giới hạn sử dụng trong ngày. Bạn vẫn xem được các cuộc trò chuyện cũ. Vui lòng quay lại vào ngày mai.</Notice>}
+        {t.status === "budget" && <Notice role="status" icon={<Moon className="w-5 h-5 text-ink-mute" />} title="Trợ lý tạm ngừng nhận câu hỏi đến hết hôm nay">Hệ thống đã đạt giới hạn sử dụng trong ngày. Bạn vẫn xem được các cuộc trò chuyện cũ. Vui lòng quay lại vào ngày mai.</Notice>}
 
         {t.status === "error" && (t.errorReason === "busy"
-          ? <Notice icon={<Hourglass className="w-5 h-5 text-ink-faint" />} title="Hệ thống đang bận" action={retry}>Đang có nhiều người hỏi cùng lúc. Vui lòng thử lại sau ít phút.</Notice>
+          ? <Notice icon={<Hourglass className="w-5 h-5 text-ink-mute" />} title="Hệ thống đang bận" action={retry}>Đang có nhiều người hỏi cùng lúc. Vui lòng thử lại sau ít phút.</Notice>
           : t.errorReason === "limit"
-          ? <Notice icon={<Hourglass className="w-5 h-5 text-ink-faint" />} title="Bạn đã hết lượt hỏi">Khách bị giới hạn số câu mỗi giờ, tài khoản giới hạn số câu mỗi ngày. Vui lòng quay lại sau.</Notice>
+          ? <Notice icon={<Hourglass className="w-5 h-5 text-ink-mute" />} title="Bạn đã hết lượt hỏi">Khách bị giới hạn số câu mỗi giờ, tài khoản giới hạn số câu mỗi ngày. Vui lòng quay lại sau.</Notice>
           : t.errorReason === "da_dung"
-          ? <Notice role="status" icon={<CircleAlert className="w-5 h-5 text-ink-faint" />} title="Bạn đã dừng câu trả lời" action={retry} />
+          ? <Notice role="status" icon={<CircleAlert className="w-5 h-5 text-ink-mute" />} title="Bạn đã dừng câu trả lời" action={retry} />
           : t.errorReason === "mat_ket_noi"
           ? <Notice icon={<CircleAlert className="w-5 h-5 text-err" />} title="Mất kết nối với máy chủ" action={retry}>Chưa nhận được câu trả lời. Bạn có thể gửi lại câu hỏi.</Notice>
           : t.errorReason === "timeout"
