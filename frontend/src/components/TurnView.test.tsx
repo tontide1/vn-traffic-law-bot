@@ -42,8 +42,8 @@ const mockTurn: Turn = {
 };
 
 describe("TurnView", () => {
-  it("renders progress with blue-toned completion badge", () => {
-    render(
+  it("màn đã trả lời khớp mockup 03: hết thanh 5 bước, chỉ còn dòng xác nhận trích dẫn", () => {
+    const { container } = render(
       <TurnView
         t={mockTurn}
         activeN={null}
@@ -54,8 +54,26 @@ describe("TurnView", () => {
       />
     );
 
-    expect(screen.getByText("✓ Hoàn tất")).toBeTruthy();
-    expect(screen.getByText("Phân tích")).toBeTruthy();
+    expect(container.querySelectorAll("[data-step]")).toHaveLength(0);
+    expect(screen.queryByText("✓ Hoàn tất")).toBeNull();
+    expect(screen.queryByText("Phân tích")).toBeNull();
+    expect(screen.getByText("Đã kiểm tra 1 trích dẫn với nguyên văn")).toBeTruthy();
+  });
+
+  it("đang xử lý: thanh 5 bước vẫn hiện và bằng chứng hiện ngay khi có (p4/08)", () => {
+    const { container } = render(
+      <TurnView
+        t={{ ...mockTurn, status: "pending", step: "checking", text: "" }}
+        activeN={null}
+        onCite={vi.fn()}
+        onRetry={vi.fn()}
+        onAsk={vi.fn()}
+        onRated={vi.fn()}
+      />
+    );
+
+    expect(container.querySelectorAll("[data-step]").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Đã tìm thấy 1 điều khoản liên quan/i })).toBeTruthy();
   });
 
   it("renders EvidenceList collapsed by default and expands on click", () => {

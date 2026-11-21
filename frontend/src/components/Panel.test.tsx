@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Panel } from "./Panel";
+import { displayOrder } from "../lib/answerText";
 import type { Chunk } from "../lib/types";
 
 const mockChunks: Chunk[] = [
@@ -47,7 +48,7 @@ describe("panel nguyên văn trích dẫn", () => {
     let currentN = 1;
 
     render(
-      <Panel chunks={mockChunks} n={currentN} onN={(n) => { currentN = n; }} onClose={() => { closed = true; }} />
+      <Panel chunks={mockChunks} n={currentN} onN={(n) => { currentN = n; }} onClose={() => { closed = true; }} order={displayOrder("", mockChunks.length)} />
     );
 
     expect(screen.getByText("Nội dung trích dẫn thứ nhất")).toBeTruthy();

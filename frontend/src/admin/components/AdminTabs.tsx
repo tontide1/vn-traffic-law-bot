@@ -10,7 +10,9 @@ import type { AdminTab } from "./AdminShell";
 const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[13.5px] text-ink outline-none focus:border-brand-400";
 const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[12.5px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 const danger = `${btn} border-[#B42318] text-[#B42318]`;
-const th = "text-left font-semibold text-ink-faint px-3 py-2 whitespace-nowrap";
+// Không `whitespace-nowrap`: header và ô Thao tác phải được xuống hàng để bảng không ép
+// container vượt khung và sinh thanh cuộn ngang (bảng Tài khoản cần ~1300px nếu bắt buộc 1 hàng).
+const th = "text-left font-semibold text-ink-faint px-3 py-2";
 const td = "px-3 py-2 align-top text-ink-soft";
 
 const message = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "Không tải được dữ liệu, hãy thử lại.");
@@ -129,7 +131,7 @@ function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admi
                         {a.usage?.last_status && <span className="text-ink-faint"> · {a.usage.last_status}</span>}
                       </td>
                       <td className={td}>{when(a.created_at)}</td>
-                      <td className={`${td} relative flex items-center gap-2 whitespace-nowrap`}>
+                      <td className={`${td} relative flex flex-wrap items-center gap-2`}>
                         {!isSuper ? (
                           <span className="text-ink-faint text-[12.5px]">Chỉ xem</span>
                         ) : self ? (

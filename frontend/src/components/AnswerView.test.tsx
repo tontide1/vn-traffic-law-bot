@@ -27,6 +27,24 @@ describe("câu trả lời hiển thị như văn bản thuần (ADR-0025 lớp 
     expect(html).toContain("[9]");
   });
 
+  it("chip hiển thị số theo thứ tự xuất hiện, data-cite giữ số nội bộ để mở panel đúng chunk", () => {
+    const html = render("Áp dụng Điều 6 [2], trước đó Điều 7 [1] và [99] ngoài bảng.");
+    // Người đọc thấy 1,2 theo thứ tự xuất hiện…
+    expect([...html.matchAll(/<span class="n">(\d+)<\/span>/g)].map((m) => m[1])).toEqual(["1", "2"]);
+    // …nhưng data-cite vẫn là số chunk nội bộ (5,6,8 trong ca lỗ hổng số sẽ không còn nhảy cóc).
+    expect([...html.matchAll(/data-cite="(\d+)"/g)].map((m) => m[1])).toEqual(["2", "1"]);
+    expect(html).toContain("[99]");
+  });
+
+  it("in đậm con số pháp lý (tiền, đầu khoảng tiền, điểm, ngày) bằng <b>, chữ thường không bị đậm", () => {
+    const html = render("Phạt từ 400.000 đến 600.000 đồng và 04 điểm trong 07 ngày [1].");
+    expect(html).toContain("<b>400.000</b>");
+    expect(html).toContain("<b>600.000 đồng</b>");
+    expect(html).toContain("<b>04 điểm</b>");
+    expect(html).toContain("<b>07 ngày</b>");
+    expect(html).not.toContain("<b>Phạt");
+  });
+
   it("giữ xuống dòng và gạch đầu dòng", () => {
     const html = render("Kết luận: A [1].\nChi tiết:\n- ý một [1]\n- ý hai [2]");
     expect(html.match(/<li>/g)).toHaveLength(2);

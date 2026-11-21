@@ -54,16 +54,15 @@ export function LoginScreen({
     <div className="min-h-dvh bg-dot-grid flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-[380px] flex flex-col gap-6">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-ink flex items-center justify-center"><Brand /></div>
+          <div className="w-11 h-11 rounded-xl bg-ink flex items-center justify-center shrink-0"><Brand /></div>
           <div className="flex flex-col min-w-0">
-            <span className="sidebar-brand">Trợ lý luật giao thông</span>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-ink-soft leading-tight">Quản trị</span>
+            <span className="text-[22px] font-extrabold text-ink leading-tight tracking-[-0.015em]">Trợ lý luật giao thông</span>
+            <span className="text-[14px] font-bold uppercase tracking-[0.08em] text-ink-soft leading-tight">Quản trị</span>
           </div>
         </div>
         <form onSubmit={submit} aria-label="Đăng nhập quản trị" className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-3">
           <h1 className="text-[19px] font-extrabold text-ink">Đăng nhập quản trị</h1>
           {notice && <p role="alert" className="text-[13px] text-[#B42318]">{notice}</p>}
-          <p className="text-[13px] text-ink-soft">Phiên quản trị sống 8 giờ và tách khỏi phiên chat trong cùng trình duyệt.</p>
           <label className={label}>Email
             <input className={input} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
@@ -73,9 +72,6 @@ export function LoginScreen({
           {error && <p role="alert" className="text-[13px] text-[#B42318]">{error}</p>}
           <button type="submit" disabled={busy} className={primary}>Đăng nhập</button>
         </form>
-        <p className="text-[12px] leading-[1.55] text-ink-soft">
-          Trang dành cho người vận hành sản phẩm. Người tra cứu luật dùng ứng dụng chat ở trang chính.
-        </p>
       </div>
     </div>
   );
