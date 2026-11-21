@@ -181,6 +181,25 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     expect(within(otherRow).getByRole("button", { name: "Khoá" })).toBeTruthy();
   });
 
+  it("nút theme admin độc lập: sang dark chỉ ghi khóa admin, không đụng khóa chat", async () => {
+    localStorage.clear();
+    document.documentElement.dataset.theme = "light";
+    stub((method, url) => {
+      if (url === "/api/admin/session") return method === "POST" ? reply(200, ADMIN) : reply(401, { detail: "Chưa đăng nhập" });
+      return emptyTabs(method, url) ?? reply(401);
+    });
+    render(<AdminApp />);
+    await loginHeading();
+    fillAndSubmit();
+    await nav();
+
+    fireEvent.click(screen.getByRole("button", { name: "Chuyển chế độ giao diện" }));
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("tlc.admin-theme")).toBe("dark");
+    expect(localStorage.getItem("tlc.theme")).toBeNull();
+  });
+
   it("chuyển tab không dựng lại ứng dụng (không đọc lại phiên)", async () => {
     const sent = stub((method, url) => {
       if (url === "/api/admin/accounts") return reply(200, [ACCOUNT_ROW]);

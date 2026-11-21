@@ -1,4 +1,4 @@
-import { LogOut, Menu, MessageSquare, PanelLeftClose, ScrollText, Settings, ShieldCheck, Users, Wallet } from "lucide-react";
+import { LogOut, Menu, MessageSquare, Moon, PanelLeftClose, ScrollText, Settings, ShieldCheck, Sun, Users, Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
 
@@ -18,10 +18,12 @@ interface Props {
   tab: AdminTab;
   onTab: (tab: AdminTab) => void;
   onLogout: () => void;
+  dark: boolean;
+  onTheme: (e: { clientX: number; clientY: number }) => void;
   children?: ReactNode;
 }
 
-export function AdminShell({ email, tab, onTab, onLogout, children }: Props) {
+export function AdminShell({ email, tab, onTab, onLogout, dark, onTheme, children }: Props) {
   const [menu, setMenu] = useState(false);
   const title = ADMIN_TABS.find(([key]) => key === tab)?.[1] ?? "";
 
@@ -78,7 +80,11 @@ export function AdminShell({ email, tab, onTab, onLogout, children }: Props) {
         <header className="h-14 px-3 sm:px-6 flex items-center gap-2 shrink-0">
           <button type="button" onClick={() => setMenu(true)} aria-label="Mở thanh bên"
             className="lg:hidden w-9 h-9 shrink-0 rounded-xl border border-line-2 bg-surface/90 text-ink-mute flex items-center justify-center"><Menu className="w-4 h-4" /></button>
-          <h1 className="text-[15px] font-semibold text-ink truncate">{title}</h1>
+          <h1 className="text-[15px] font-semibold text-ink truncate flex-1 min-w-0">{title}</h1>
+          <div className="ml-auto shrink-0 flex items-center gap-2">
+            <button type="button" onClick={onTheme} aria-label="Chuyển chế độ giao diện" title="Chuyển chế độ giao diện"
+              className="w-9 h-9 shrink-0 rounded-xl border border-line-2 bg-surface/90 text-ink-faint flex items-center justify-center">{dark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}</button>
+          </div>
         </header>
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 pb-6">
           <div className="w-full">{children ?? <p className="text-[14px] text-ink-soft">Chưa có nội dung.</p>}</div>

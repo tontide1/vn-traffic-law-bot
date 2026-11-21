@@ -9,13 +9,13 @@ import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { TurnView } from "./components/TurnView";
 import { type Account, fetchConversations, fetchMe, fetchTurns, logout } from "./lib/account";
+import { THEME_KEY, applyTheme, switchTheme } from "./lib/theme";
 import { displayOrder } from "./lib/answerText";
 import { loadHistory, saveHistory } from "./lib/history";
 import { postChat } from "./lib/sse";
 import { abortTurn, applyEvent, historyPayload, httpErrorReason, newTurn } from "./lib/turn";
 import type { Conversation, Turn } from "./lib/types";
 
-const THEME_KEY = "tlc.theme";
 const SIDEBAR_KEY = "tlc.sidebar";
 const initialTheme = () => { try { return localStorage.getItem(THEME_KEY) === "dark"; } catch { return false; } };
 const initialSidebar = () => { try { return localStorage.getItem(SIDEBAR_KEY) !== "0"; } catch { return true; } };
@@ -38,34 +38,9 @@ export function App() {
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch {}
-  }, [dark]);
-  // Chuyển theme: wipe tròn từ điểm bấm (View Transitions API) + tắt transition màu riêng lẻ
-  // trong lúc đổi để không fade/chớp trắng. Không hỗ trợ hoặc giảm chuyển động: đổi ngay.
-  const switchTheme = (e: { clientX: number; clientY: number }) => {
-    const next = !dark;
-    const root = document.documentElement;
-    const apply = () => {
-      root.dataset.theme = next ? "dark" : "light";
-      try { localStorage.setItem(THEME_KEY, next ? "dark" : "light"); } catch {}
-      setDark(next);
-    };
-    // Gọi dạng method trên document: tách ra biến rồi gọi trần sẽ ném TypeError Illegal invocation.
-    const doc = document as unknown as Document & { startViewTransition?(update: () => void): { finished: Promise<void> } };
-    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!doc.startViewTransition || reduce) { apply(); return; }
-    const r = Math.hypot(Math.max(e.clientX, window.innerWidth - e.clientX), Math.max(e.clientY, window.innerHeight - e.clientY));
-    root.style.setProperty("--vt-x", `${e.clientX}px`);
-    root.style.setProperty("--vt-y", `${e.clientY}px`);
-    root.style.setProperty("--vt-r", `${r}px`);
-    root.classList.add("vt-off");
-    const off = () => root.classList.remove("vt-off");
-    try {
-      doc.startViewTransition(apply).finished.then(off, off);
-    } catch { apply(); off(); }
-  };
+  useEffect(() => { applyTheme(dark); }, [dark]);
+  // Wipe tròn từ điểm bấm (lib/theme); state đổi ở đây, DOM/storage trong helper.
+  const onTheme = (e: { clientX: number; clientY: number }) => { const next = !dark; switchTheme(e, next); setDark(next); };
   useEffect(() => { try { localStorage.setItem(SIDEBAR_KEY, sidebarOpen ? "1" : "0"); } catch {} }, [sidebarOpen]);
   // Tài khoản: lịch sử ở PG, không ghi đè lịch sử khách trong localStorage (spec: không đồng bộ).
   useEffect(() => { if (!busy && !account) saveHistory(convs); }, [convs, busy, account]);
@@ -162,7 +137,7 @@ export function App() {
         </div>
       )}
       <main className="flex-1 h-full flex flex-col bg-dot-grid min-w-0 transition-[all] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
-        <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={switchTheme} onMenu={() => setMenu(true)}
+        <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={onTheme} onMenu={() => setMenu(true)}
           onDocuments={() => { setView("documents"); setPanel(null); setMenu(false); }} sidebarOpen={sidebarOpen} onSidebar={() => setSidebarOpen((v) => !v)} />
         {view === "documents" ? (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
