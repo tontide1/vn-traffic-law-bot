@@ -18,7 +18,7 @@ interface Props {
 export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAccount }: Props) {
   return (
     // Nền sidebar = --paper (trùng nền dot-grid khu chat, không "trắng tinh"): chủ dự án chốt 21/11.
-    <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-paper border-r-[1.5px] border-line flex flex-col">
+    <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-paper border-r-2 border-line flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
         <div className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -39,7 +39,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
               <span className="text-[13px] font-semibold text-ink-faint px-2">{label}</span>
               {items.map((c) => (
                 <button key={c.id} type="button" onClick={() => onOpen(c.id)}
-                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left ${c.id === activeId ? "bg-paper border-[1.5px] border-brand-200 text-ink font-semibold" : "text-ink-mute"}`}>
+                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left ${c.id === activeId ? "bg-paper border-2 border-brand-200 text-ink font-semibold" : "text-ink-mute"}`}>
                   <MessageSquare className={`w-4 h-4 shrink-0 ${c.id === activeId ? "text-brand-400" : "text-ink-ghost"}`} /><span className="truncate">{c.title}</span>
                 </button>
               ))}
@@ -47,8 +47,8 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onClose, onAcc
           ))}
         </nav>
       </div>
-      <div className="p-3 border-t-[1.5px] border-line flex flex-col gap-1.5">
-        <button type="button" onClick={onAccount} className="w-full flex items-center justify-between p-2.5 rounded-xl bg-surface-2 border-[1.5px] border-line text-left">
+      <div className="p-3 border-t-2 border-line flex flex-col gap-1.5">
+        <button type="button" onClick={onAccount} className="w-full flex items-center justify-between p-2.5 rounded-xl bg-surface-2 border-2 border-line text-left">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
             <div className="flex flex-col min-w-0"><span className="text-[13px] font-bold text-ink leading-tight truncate">{account ? account.email : "Khách"}</span>
