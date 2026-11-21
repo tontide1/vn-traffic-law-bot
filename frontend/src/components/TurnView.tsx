@@ -245,13 +245,11 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
             <AnswerView text={displayedText} chunks={t.chunks} loi={t.loi} activeN={activeN} onCite={onCite} streaming={isTyping} />
             {!isTyping && cited.length > 0 && (
               <section className="animate-slide-up bg-transparent">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5 text-[14px] font-bold text-ink">
-                    <span className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800/60 flex items-center justify-center text-brand-500 shrink-0">
-                      <Scale className="w-4 h-4" />
-                    </span>
-                    <span>Căn cứ pháp lý</span>
-                  </div>
+                <div className="flex items-center gap-2.5 text-[14px] font-bold text-ink">
+                  <span className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800/60 flex items-center justify-center text-brand-500 shrink-0">
+                    <Scale className="w-4 h-4" />
+                  </span>
+                  <span>Căn cứ pháp lý</span>
                   <span className="text-[12px] font-semibold text-ink-mute">
                     {cited.length} điều khoản
                   </span>
