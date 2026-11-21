@@ -16,7 +16,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
   }, []);
 
   return (
-    <div className="max-w-[960px] mx-auto w-full px-4 sm:px-6 pt-4 pb-8 flex flex-col gap-4 text-[14px]">
+    <div className="w-full px-4 sm:px-6 pt-4 pb-8 flex flex-col gap-4 text-[14px]">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[18px] font-extrabold text-ink">Văn bản pháp luật</h1>
         <button type="button" onClick={onBack} className={btn}>Về trò chuyện</button>
