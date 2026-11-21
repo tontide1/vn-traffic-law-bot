@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export const SOON = "(SẮP CÓ)";
 
 export const SoonBadge = () => (
-  <span className="text-[8.5px] font-bold uppercase tracking-wide text-ink-faint bg-line px-1.5 py-px rounded-md">Sắp có</span>
+  <span className="text-[12px] font-bold uppercase tracking-wide text-ink-faint bg-line px-1.5 py-px rounded-md">Sắp có</span>
 );
 
 /** Nút của chức năng chưa có backend: disabled + tooltip "(SẮP CÓ)". Bọc span để tooltip hiện cả khi button disabled. */
