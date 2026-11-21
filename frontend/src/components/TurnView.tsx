@@ -63,7 +63,7 @@ function EvidenceList({ chunks, order, onOpen }: { chunks: Chunk[]; order: Retur
   const [expanded, setExpanded] = useState(false);
   // Sắp theo số hiển thị: chip trong danh sách lúc nào cũng 1..N liền mạch, không nhảy số nội bộ.
   return (
-    <section className="rounded-xl bg-surface border border-line-3 dark:border-line-3 shadow-sm p-3.5 sm:p-4 transition-all duration-[380ms]">
+    <section className="rounded-xl bg-brand-50 border border-line-3 dark:border-line-3 shadow-sm p-3.5 sm:p-4 transition-all duration-[380ms]">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -201,7 +201,7 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
 
   return (
     <>
-      <div className="self-end max-w-[85%] px-4 py-3 rounded-xl rounded-br-md bg-surface border border-line-3 dark:border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-sm" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
+      <div className="self-end max-w-[85%] px-4 py-3 rounded-xl rounded-br-md bg-brand-100 border border-line-3 dark:border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-sm" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
       <article className="flex flex-col gap-4 min-w-0">
         {mode && <Notice role="status" tone="soft" icon={<span className="block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#F5B93B]" />} title="Đang tra cứu ở chế độ hạn chế, kết quả có thể thiếu">Một phần hệ thống tra cứu tạm thời không khả dụng. Các điều khoản bên dưới vẫn được kiểm tra với nguyên văn.</Notice>}
         {t.status === "answer_warning" && <Notice tone="warn" icon={<TriangleAlert className="w-5 h-5" style={{ color: "#D97706" }} />} title="Một số con số chưa đối chiếu được với văn bản trích dẫn">Hãy kiểm tra nguyên văn ở panel bên phải. Con số chưa đối chiếu được tô <span className="num-warn">màu vàng</span>.</Notice>}
