@@ -48,7 +48,7 @@ export function AdminApp() {
   }, []);
 
   if (checking) {
-    return <p className="min-h-dvh flex items-center justify-center text-[13.5px] text-ink-soft">Đang kiểm tra phiên…</p>;
+    return <p className="min-h-dvh flex items-center justify-center text-[14px] text-ink-soft">Đang kiểm tra phiên…</p>;
   }
   if (!session)
     return (
