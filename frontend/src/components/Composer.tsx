@@ -1,4 +1,4 @@
-import { ArrowUp, Info, Paperclip, Search } from "lucide-react";
+import { ArrowUp, Info, Search } from "lucide-react";
 import { useState } from "react";
 import { rowsFor } from "../lib/composer";
 import { SoonBadge, SoonButton } from "./ui";
@@ -26,7 +26,6 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
       {/* Dải nút "Sắp có" đặt ngay trên khung gõ (ngoài khung) — markup SoonButton giữ nguyên, chỉ đổi vị trí
           để khung input thấp hơn (chủ dự án chọn 21/11). */}
       <div className="flex items-center gap-2 min-w-0 flex-wrap mb-2">
-        <SoonButton className={soon}><Paperclip className="w-3.5 h-3.5" /><span>Đính kèm ảnh/biên bản</span><SoonBadge /></SoonButton>
         <SoonButton className={soon}><Search className="w-3.5 h-3.5" /><span>Tra cứu văn bản</span><SoonBadge /></SoonButton>
       </div>
       <div className={`relative w-full rounded-xl border border-line-3 p-3 sm:p-4 ${locked ? "bg-surface-2" : "bg-surface"}`}>
