@@ -42,6 +42,26 @@ export function App() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch {}
   }, [dark]);
+  // Chuyển theme: wipe tròn từ điểm bấm (View Transitions API) + tắt transition màu riêng lẻ
+  // trong lúc đổi để không fade/chớp trắng. Không hỗ trợ hoặc giảm chuyển động: đổi ngay.
+  const switchTheme = (e: { clientX: number; clientY: number }) => {
+    const next = !dark;
+    const root = document.documentElement;
+    const apply = () => {
+      root.dataset.theme = next ? "dark" : "light";
+      try { localStorage.setItem(THEME_KEY, next ? "dark" : "light"); } catch {}
+      setDark(next);
+    };
+    const vt = (document as unknown as { startViewTransition?: (update: () => void) => { finished: Promise<void> } }).startViewTransition;
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!vt || reduce) { apply(); return; }
+    const r = Math.hypot(Math.max(e.clientX, window.innerWidth - e.clientX), Math.max(e.clientY, window.innerHeight - e.clientY));
+    root.style.setProperty("--vt-x", `${e.clientX}px`);
+    root.style.setProperty("--vt-y", `${e.clientY}px`);
+    root.style.setProperty("--vt-r", `${r}px`);
+    root.classList.add("vt-off");
+    vt(apply).finished.then(() => root.classList.remove("vt-off"), () => root.classList.remove("vt-off"));
+  };
   useEffect(() => { try { localStorage.setItem(SIDEBAR_KEY, sidebarOpen ? "1" : "0"); } catch {} }, [sidebarOpen]);
   // Tài khoản: lịch sử ở PG, không ghi đè lịch sử khách trong localStorage (spec: không đồng bộ).
   useEffect(() => { if (!busy && !account) saveHistory(convs); }, [convs, busy, account]);
@@ -138,7 +158,7 @@ export function App() {
         </div>
       )}
       <main className="flex-1 h-full flex flex-col bg-dot-grid min-w-0 transition-[all] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
-        <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={() => setDark((d) => !d)} onMenu={() => setMenu(true)}
+        <Topbar title={active?.title ?? null} dark={dark} onGuide={() => setGuide(true)} onTheme={switchTheme} onMenu={() => setMenu(true)}
           onDocuments={() => { setView("documents"); setPanel(null); setMenu(false); }} sidebarOpen={sidebarOpen} onSidebar={() => setSidebarOpen((v) => !v)} />
         {view === "documents" ? (
           <div className="flex-1 overflow-y-auto overflow-x-hidden">
