@@ -5,7 +5,7 @@ import { newTurn } from "../lib/turn";
 import type { Conversation } from "../lib/types";
 import { Sidebar } from "./Sidebar";
 
-const props = { list: [], activeId: null, account: null, onNew: () => {}, onOpen: () => {}, onOpenAt: () => {}, onClose: () => {}, onAccount: () => {} };
+const props = { list: [], activeId: null, account: null, onNew: () => {}, onOpen: () => {}, onOpenAt: () => {}, onClose: () => {}, onLogin: () => {}, onProfile: () => {}, onSettings: () => {}, onHelp: () => {}, onLogout: () => {} };
 const ACCOUNT = { email: "user@example.com", is_admin: false };
 
 const HITS = [{
@@ -47,8 +47,47 @@ describe("thanh bên của ứng dụng chat (ticket p9-04)", () => {
     expect(screen.queryByText("Quản trị")).toBeNull();
     expect(screen.getByText("admin@example.com")).toBeTruthy();
     expect(screen.getByText("Cuộc trò chuyện mới")).toBeTruthy();
-    expect(screen.getByText("Cài đặt")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Lịch sử hội thoại" })).toBeTruthy();
+    // Hàng "Cài đặt" riêng đã bỏ: chỉ còn trong menu tài khoản.
+    expect(screen.queryByText("Cài đặt")).toBeNull();
+  });
+
+  // Trước đây cả khối tài khoản và hàng "Cài đặt" đều mở hộp đổi mật khẩu, người dùng tưởng email là
+  // lối vào cài đặt. Hợp đồng mới: khối tài khoản mở menu, mỗi mục gọi đúng một việc.
+  it("bấm khối tài khoản mở menu Hồ sơ / Cài đặt / Trợ giúp / Đăng xuất, mỗi mục gọi đúng handler", () => {
+    const calls: string[] = [];
+    render(<Sidebar {...props} account={ACCOUNT}
+      onProfile={() => calls.push("profile")} onSettings={() => calls.push("settings")}
+      onHelp={() => calls.push("help")} onLogout={() => calls.push("logout")} onLogin={() => calls.push("login")} />);
+
+    const trigger = screen.getByRole("button", { name: /user@example\.com/ });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("menu", { name: "Tài khoản" })).toBeTruthy();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    for (const [label, expected] of [["Hồ sơ", "profile"], ["Cài đặt", "settings"], ["Trợ giúp", "help"], ["Đăng xuất", "logout"]] as const) {
+      fireEvent.click(screen.getByRole("menuitem", { name: label }));
+      expect(calls.at(-1)).toBe(expected);
+      fireEvent.click(trigger); // mở lại cho mục kế tiếp
+    }
+    expect(calls).toEqual(["profile", "settings", "help", "logout"]);
+  });
+
+  it("menu tài khoản đóng bằng Escape", () => {
+    render(<Sidebar {...props} account={ACCOUNT} />);
+    fireEvent.click(screen.getByRole("button", { name: /user@example\.com/ }));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("khách bấm khối tài khoản thì mở đăng nhập, không có menu", () => {
+    const onLogin = vi.fn();
+    render(<Sidebar {...props} onLogin={onLogin} />);
+    fireEvent.click(screen.getByRole("button", { name: /Khách/ }));
+    expect(onLogin).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("có nút đóng thanh bên khi ở mobile drawer", () => {

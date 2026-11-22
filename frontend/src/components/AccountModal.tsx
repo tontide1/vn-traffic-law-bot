@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { UserRound, X } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { changePassword, login, register, type Account } from "../lib/account";
 import { ApiError } from "../lib/sse";
@@ -27,11 +27,17 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const registering = mode === "register";
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (registering && confirm !== password) {
+      setError("Mật khẩu nhập lại không khớp.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -50,19 +56,45 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
         <label className="flex flex-col gap-1 text-ink-soft font-semibold">Email
           <input className={input} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="flex flex-col gap-1 text-ink-soft font-semibold">Mật khẩu
-          <input className={input} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} maxLength={128}
+          <input className={input} type="password" autoComplete={registering ? "new-password" : "current-password"} required minLength={8} maxLength={128}
             value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        {registering && (
+          // Gõ sai mật khẩu ở bước đăng ký là mất luôn tài khoản vừa tạo, nên chặn ngay tại form.
+          <label className="flex flex-col gap-1 text-ink-soft font-semibold">Nhập lại mật khẩu
+            <input className={input} type="password" autoComplete="new-password" required minLength={8} maxLength={128}
+              aria-invalid={confirm.length > 0 && confirm !== password}
+              value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
+        )}
         {error && <p role="alert" className="text-[13px] text-[#B42318]">{error}</p>}
-        <button type="submit" disabled={busy} className={primary}>{mode === "login" ? "Đăng nhập" : "Đăng ký"}</button>
-        <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(null); }} className="text-brand-500 font-semibold">
-          {mode === "login" ? "Chưa có tài khoản? Đăng ký" : "Đã có tài khoản? Đăng nhập"}</button>
+        <button type="submit" disabled={busy} className={primary}>{registering ? "Đăng ký" : "Đăng nhập"}</button>
+        <button type="button" onClick={() => { setMode(registering ? "login" : "register"); setConfirm(""); setError(null); }} className="text-brand-500 font-semibold">
+          {registering ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"}</button>
       </form>
     </Shell>
   );
 }
 
-export function SettingsModal({ account, onClose, onLogout }: { account: Account; onClose: () => void; onLogout: () => void }) {
-  const [oldPw, setOldPw] = useState("");
+export function ProfileModal({ account, onClose }: { account: Account; onClose: () => void }) {
+  return (
+    <Shell title="Hồ sơ" onClose={onClose}>
+      <div className="px-5 pb-5 flex flex-col gap-3 text-[14px]">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 shrink-0 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center"><UserRound className="w-5 h-5" /></div>
+          <div className="min-w-0">
+            <p className="font-bold text-ink truncate">{account.email}</p>
+            <p className="text-[13px] text-ink-mute">{account.is_admin ? "Quản trị viên" : "Tài khoản người dùng"}</p>
+          </div>
+        </div>
+        <p className="text-ink-mute">Lịch sử hội thoại của tài khoản được lưu trên máy chủ, không đồng bộ với lịch sử khách trong trình duyệt.</p>
+      </div>
+      <div className="px-5 py-4 border-t border-line flex justify-end">
+        <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border border-line text-ink text-[14px] font-semibold">Đóng</button>
+      </div>
+    </Shell>
+  );
+}
+
+export function SettingsModal({ account, onClose, onLogout }: { account: Account; onClose: () => void; onLogout: () => void }) {  const [oldPw, setOldPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);

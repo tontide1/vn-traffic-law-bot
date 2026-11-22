@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AuthModal, SettingsModal } from "./components/AccountModal";
+import { AuthModal, ProfileModal, SettingsModal } from "./components/AccountModal";
 import { Composer } from "./components/Composer";
 import { DocumentsView } from "./components/DocumentsView";
 import { GuideModal } from "./components/GuideModal";
@@ -33,7 +33,9 @@ export function App() {
   const [dark, setDark] = useState(initialTheme);
   const [sidebarOpen, setSidebarOpen] = useState(initialSidebar);
   const [account, setAccount] = useState<Account | null>(null);
-  const [accountModal, setAccountModal] = useState(false);
+  const [authModal, setAuthModal] = useState(false);
+  const [profileModal, setProfileModal] = useState(false);
+  const [settingsModal, setSettingsModal] = useState(false);
   const [view, setView] = useState<"chat" | "documents">("chat");
   const [focusTrace, setFocusTrace] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -124,8 +126,15 @@ export function App() {
     setFocusTrace(traceId);
     open(id);
   };
-  const sidebar = <Sidebar list={convs} activeId={activeId} account={account} onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open} onOpenAt={openAt}
-    onClose={() => setMenu(false)} onAccount={() => { setAccountModal(true); setMenu(false); }} />;
+  const signOut = () => logout().catch(() => {}).finally(() => void enter(null));
+  const sidebar = <Sidebar list={convs} activeId={activeId} account={account}
+    onNew={() => { setView("chat"); setActiveId(null); setPanel(null); setMenu(false); }} onOpen={open} onOpenAt={openAt}
+    onClose={() => setMenu(false)}
+    onLogin={() => { setAuthModal(true); setMenu(false); }}
+    onProfile={() => { setProfileModal(true); setMenu(false); }}
+    onSettings={() => { setSettingsModal(true); setMenu(false); }}
+    onHelp={() => { setGuide(true); setMenu(false); }}
+    onLogout={() => { setMenu(false); signOut(); }} />;
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex">
@@ -190,9 +199,10 @@ export function App() {
       </main>
       {panel && panelTurn && <Panel chunks={panelTurn.chunks} n={panel.n} onN={(n) => setPanel({ ...panel, n })} onClose={() => setPanel(null)} order={displayOrder(panelTurn.text, panelTurn.chunks.length)} />}
       {guide && <GuideModal onClose={() => setGuide(false)} />}
-      {accountModal && !account && <AuthModal onClose={() => setAccountModal(false)} onDone={(a) => { setAccountModal(false); void enter(a); }} />}
-      {accountModal && account && <SettingsModal account={account} onClose={() => setAccountModal(false)}
-        onLogout={() => { setAccountModal(false); logout().catch(() => {}).finally(() => void enter(null)); }} />}
+      {authModal && !account && <AuthModal onClose={() => setAuthModal(false)} onDone={(a) => { setAuthModal(false); void enter(a); }} />}
+      {profileModal && account && <ProfileModal account={account} onClose={() => setProfileModal(false)} />}
+      {settingsModal && account && <SettingsModal account={account} onClose={() => setSettingsModal(false)}
+        onLogout={() => { setSettingsModal(false); signOut(); }} />}
     </div>
   );
 }

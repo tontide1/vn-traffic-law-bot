@@ -1,5 +1,5 @@
-import { ChevronRight, MessageSquare, PanelLeftClose, Plus, Search, Settings, User, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, CircleHelp, CircleUser, LogOut, MessageSquare, PanelLeftClose, Plus, Search, Settings, User, X, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { groupByDay } from "../lib/history";
 import { type Account, type ConversationSearchHit, searchConversations } from "../lib/account";
 import { type Snippet, foldVietnamese, snippetAround } from "../lib/search";
@@ -18,8 +18,12 @@ interface Props {
   /** Mở hội thoại và cuộn tới lượt có `traceId` (null = không cuộn). */
   onOpenAt: (id: string, traceId: number | null) => void;
   onClose: () => void;
-  /** Guest: mở đăng nhập; tài khoản: mở Cài đặt. */
-  onAccount: () => void;
+  /** Khách: mở form đăng nhập (khách không có menu tài khoản). */
+  onLogin: () => void;
+  onProfile: () => void;
+  onSettings: () => void;
+  onHelp: () => void;
+  onLogout: () => void;
 }
 
 interface ResultRow {
@@ -35,6 +39,13 @@ interface ResultRow {
 
 const Snip = ({ s }: { s: Snippet }) => (
   <>{s.before}<mark className="bg-mark text-ink rounded-sm">{s.hit}</mark>{s.after}</>
+);
+
+const MenuItem = ({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) => (
+  <button type="button" role="menuitem" onClick={onClick}
+    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-semibold text-ink-soft hover:bg-surface-2 hover:text-ink">
+    <Icon className="w-4 h-4 shrink-0" />{label}
+  </button>
 );
 
 /** Khách: lọc local vì chưa có lịch sử trên máy chủ; cùng phép bỏ dấu với `unaccent` của PG. */
@@ -71,13 +82,33 @@ function serverRows(hits: ConversationSearchHit[], list: Conversation[], q: stri
   });
 }
 
-export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onClose, onAccount }: Props) {
+export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onClose, onLogin, onProfile, onSettings, onHelp, onLogout }: Props) {
   const [searching, setSearching] = useState(false);
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ConversationSearchHit[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Menu tài khoản thay cho hàng "Cài đặt" riêng: trước đây cả khối tài khoản và hàng Cài đặt đều mở
+  // đúng một hộp đổi mật khẩu nên người dùng tưởng email là lối vào cài đặt.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!menuRef.current?.contains(t) && !triggerRef.current?.contains(t)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setMenuOpen(false); triggerRef.current?.focus(); }
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [menuOpen]);
+  // Mở menu thì đưa tiêu điểm vào mục đầu: menu là lớp nổi nên Tab/Enter phải dùng được ngay.
+  useEffect(() => { if (menuOpen) menuRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus(); }, [menuOpen]);
 
   useEffect(() => {
     if (!searching) return;
@@ -175,21 +206,36 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
           ))}
         </nav>
       </div>
-      <div className="p-3 border-t-2 border-line flex flex-col gap-1.5">
-        <button type="button" onClick={onAccount} className="w-full flex items-center justify-between p-2.5 rounded-xl bg-brand-50 border-2 border-line text-left">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
-            <div className="flex flex-col min-w-0"><span className="text-[13px] font-bold text-ink leading-tight truncate">{account ? account.email : "Khách"}</span>
-              <span className="text-[12px] text-ink-mute leading-tight">{account ? "Lịch sử lưu trên máy chủ" : "Đăng nhập để lưu lịch sử"}</span></div>
-          </div>
-          <ChevronRight className="w-4 h-4 shrink-0 text-ink-ghost" />
-        </button>
-        <span title={account ? undefined : "Đăng nhập để đổi mật khẩu"} className="block">
-          <button type="button" disabled={!account} onClick={onAccount} className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-ink-mute text-[13px] font-semibold disabled:cursor-not-allowed">
-            <div className="flex items-center gap-2.5"><Settings className="w-4 h-4 text-ink-faint" /><span>Cài đặt</span></div>
-            <ChevronRight className="w-4 h-4 text-ink-ghost" />
+      <div className="p-3 border-t-2 border-line">
+        <div className="relative">
+          {menuOpen && account && (
+            <div ref={menuRef} role="menu" aria-label="Tài khoản"
+              className="absolute bottom-full left-0 right-0 mb-2 p-1.5 bg-surface border border-line-2 rounded-xl shadow-xl animate-slide-up">
+              <div className="flex items-center gap-2.5 px-2.5 pt-1.5 pb-2.5 mb-1 border-b border-line">
+                <div className="w-8 h-8 shrink-0 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center"><User className="w-4 h-4" /></div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[13px] font-bold text-ink leading-tight truncate">{account.email}</span>
+                  <span className="text-[12px] text-ink-mute leading-tight">{account.is_admin ? "Quản trị viên" : "Lịch sử lưu trên máy chủ"}</span>
+                </div>
+              </div>
+              <MenuItem icon={CircleUser} label="Hồ sơ" onClick={() => { setMenuOpen(false); onProfile(); }} />
+              <MenuItem icon={Settings} label="Cài đặt" onClick={() => { setMenuOpen(false); onSettings(); }} />
+              <MenuItem icon={CircleHelp} label="Trợ giúp" onClick={() => { setMenuOpen(false); onHelp(); }} />
+              <div className="my-1 border-t border-line" />
+              <MenuItem icon={LogOut} label="Đăng xuất" onClick={() => { setMenuOpen(false); onLogout(); }} />
+            </div>
+          )}
+          <button ref={triggerRef} type="button" aria-haspopup={account ? "menu" : undefined} aria-expanded={account ? menuOpen : undefined}
+            onClick={() => { if (account) setMenuOpen((v) => !v); else onLogin(); }}
+            className="w-full flex items-center justify-between p-2.5 rounded-xl bg-brand-50 border-2 border-line text-left">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
+              <div className="flex flex-col min-w-0"><span className="text-[13px] font-bold text-ink leading-tight truncate">{account ? account.email : "Khách"}</span>
+                <span className="text-[12px] text-ink-mute leading-tight">{account ? "Lịch sử lưu trên máy chủ" : "Đăng nhập để lưu lịch sử"}</span></div>
+            </div>
+            <ChevronRight className={`w-4 h-4 shrink-0 text-ink-ghost transition-transform duration-200 ${menuOpen ? "-rotate-90" : ""}`} />
           </button>
-        </span>
+        </div>
       </div>
     </aside>
   );
