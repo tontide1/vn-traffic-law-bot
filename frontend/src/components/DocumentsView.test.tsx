@@ -92,7 +92,7 @@ describe("trang văn bản pháp luật (P4-11)", () => {
 
     expect(screen.getByText(/Căn cứ Luật Trật tự/)).toBeTruthy();
     expect(screen.getByText("Chương I")).toBeTruthy();
-    expect(screen.getByText("Điều 7")).toBeTruthy();
+    expect(screen.getByText(/Điều 7\. Xử phạt/)).toBeTruthy();
   });
 
   it("bấm một dòng bảng mở panel phải với toàn văn; ✕ đóng về bảng", async () => {
@@ -129,5 +129,69 @@ describe("trang văn bản pháp luật (P4-11)", () => {
 
     fireEvent.click(within(panel).getByRole("button", { name: "Đóng chi tiết" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("toàn văn chỉ đánh dấu điều bị bãi bỏ/sửa đổi, không lặp \"Còn hiệu lực\" ở mọi dòng", async () => {
+    // 31.181/32.040 dòng mang sẵn `con_hieu_luc`: hiện mặc định thì mỗi dòng một nhãn lặp.
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", (url: string) => {
+      const body = url === "/api/documents"
+        ? [{ doc_id: "100/2019/NĐ-CP", so_hieu: "100/2019/NĐ-CP", ten: "Nghị định 100/2019/NĐ-CP", trang_thai: "in-force" }]
+        : {
+            document: { doc_id: "100/2019/NĐ-CP", so_hieu: "100/2019/NĐ-CP", ten: "Nghị định 100/2019/NĐ-CP", trang_thai: "in-force", ngay_hieu_luc: "2020-01-01", ghi_chu: null },
+            provisions: [
+              { id: null, address: null, kind: "preamble", text: "Căn cứ Luật Giao thông đường bộ;", status: "con_hieu_luc" },
+              { id: "a", address: "Điều 5", kind: "article", text: "Điều 5. Xử phạt người điều khiển xe ô tô", status: "con_hieu_luc" },
+              { id: "b", address: "Khoản 1", kind: "clause", text: "1. Phạt tiền từ 6.000.000 đồng.", status: "con_hieu_luc" },
+              { id: "c", address: "Khoản 2", kind: "clause", text: "2. Tước quyền sử dụng giấy phép.", status: "bi_bai_bo" },
+            ],
+          };
+      return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
+    });
+    render(<DocumentsView onBack={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getByText("Nghị định 100/2019/NĐ-CP").closest("tr") as HTMLTableRowElement);
+    await settle();
+
+    const panel = screen.getByRole("dialog");
+    expect(within(panel).queryByText("Còn hiệu lực")).toBeNull();
+    expect(within(panel).getByText("Đã bị bãi bỏ")).toBeTruthy();
+    // Nhãn "Khoản 2" không in riêng vì câu đã bắt đầu bằng "2." — không lặp địa chỉ.
+    expect(within(panel).queryByText("Khoản 2")).toBeNull();
+  });
+
+  it("tách nhãn Chương/Mục và loại văn bản bị parser dán dính trong text", async () => {
+    // Dữ liệu thật: "Chương INHỮNG QUY ĐỊNH CHUNG", "Mục 1\u00a0VI PHẠM…", "NGHỊ ĐỊNHQuy định…".
+    vi.useFakeTimers();
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal("fetch", (url: string) => {
+      const body = url === "/api/documents"
+        ? [{ doc_id: "168/2024/NĐ-CP", so_hieu: "168/2024/NĐ-CP", ten: "Nghị định 168/2024/NĐ-CP", trang_thai: "in-force" }]
+        : {
+            document: { doc_id: "168/2024/NĐ-CP", so_hieu: "168/2024/NĐ-CP", ten: "Nghị định 168/2024/NĐ-CP", trang_thai: "in-force", ngay_hieu_luc: null, ghi_chu: null },
+            provisions: [
+              { id: null, address: null, kind: "preamble", text: "NGHỊ ĐỊNHQuy định xử phạt vi phạm hành chính", status: "con_hieu_luc" },
+              { id: null, address: "Chương I", kind: "chapter", text: "Chương INHỮNG QUY ĐỊNH CHUNG", status: "con_hieu_luc" },
+              { id: null, address: "Mục 1", kind: "section", text: "Mục 1\u00a0VI PHẠM QUY ĐỊNH", status: "con_hieu_luc" },
+              { id: "a", address: "Điều 1", kind: "article", text: "Điều 1. Phạm vi điều chỉnh", status: "con_hieu_luc" },
+            ],
+          };
+      return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
+    });
+    render(<DocumentsView onBack={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getByText("Nghị định 168/2024/NĐ-CP").closest("tr") as HTMLTableRowElement);
+    await settle();
+
+    const panel = screen.getByRole("dialog");
+    expect(within(panel).getByText("NGHỊ ĐỊNH")).toBeTruthy();
+    expect(within(panel).getByText("Quy định xử phạt vi phạm hành chính")).toBeTruthy();
+    expect(within(panel).getByText("Chương I")).toBeTruthy();
+    expect(within(panel).getByText("NHỮNG QUY ĐỊNH CHUNG")).toBeTruthy();
+    expect(within(panel).getByText("Mục 1")).toBeTruthy();
+    expect(within(panel).getByText("VI PHẠM QUY ĐỊNH")).toBeTruthy();
+    // Không còn chuỗi dán dính.
+    expect(within(panel).queryByText(/NGHỊ ĐỊNHQuy định/)).toBeNull();
+    expect(within(panel).queryByText(/Chương INHỮNG/)).toBeNull();
   });
 });

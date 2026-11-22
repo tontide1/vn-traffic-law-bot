@@ -5,7 +5,7 @@ import { Brand } from "./Brand";
 
 const input = "h-10 px-3 rounded-xl bg-surface-2 border border-line text-[14px] text-ink outline-none focus:border-brand-400";
 const label = "flex flex-col gap-1 text-[13px] font-semibold text-ink-soft";
-const primary = "h-10 px-5 rounded-xl bg-brand-400 text-white text-[14px] font-semibold disabled:opacity-60";
+const primary = "h-10 px-5 rounded-xl bg-brand-700 text-white text-[14px] font-semibold disabled:opacity-60";
 
 /** Không hiện `detail` của backend ở màn đăng nhập: thông điệp không được tiết lộ tài khoản có tồn tại. */
 const errorText = (e: unknown) => {

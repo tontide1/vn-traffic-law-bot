@@ -76,8 +76,9 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
   const next = () => step(1);
   const show = order.disp.get(n) ?? n;
 
+  // Không `truncate`: nhãn tab bị cắt thành "Nguyên văn trích…" ở 375px; tablist cuộn ngang thay vì cắt chữ.
   const tabClass = (t: Tab) =>
-    `pb-3 truncate ${tab === t ? "text-ink border-b-2 border-brand-400 -mb-px" : "text-ink-mute"}`;
+    `pb-3 whitespace-nowrap shrink-0 ${tab === t ? "text-ink border-b-2 border-brand-400 -mb-px" : "text-ink-mute"}`;
 
   const doc = entry?.state === "ok" ? entry.detail.document : null;
   const docDate = formatDate(doc?.ngay_hieu_luc ?? null);
@@ -88,16 +89,19 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
 
   return (
     <>
-      <div className="fixed inset-0 z-20 bg-[#2E3E58]/30 min-[1184px]:hidden animate-scrim" onClick={onClose} role="presentation" />
+      <div className="fixed inset-0 z-20 bg-[#2E3E58]/30 min-[1280px]:hidden animate-scrim" onClick={onClose} role="presentation" />
       <aside aria-label="Nguyên văn trích dẫn"
-        className="fixed z-30 inset-x-0 bottom-0 h-[78vh] animate-sheet-up min-[1184px]:static min-[1184px]:z-auto min-[1184px]:h-full min-[1184px]:w-[540px] min-[1184px]:shrink-0 min-[1184px]:p-3 min-[1184px]:pl-0 min-[1184px]:animate-panel-in">
-        <div className="h-full bg-surface rounded-t-2xl min-[1184px]:rounded-xl border border-line-2 flex flex-col overflow-hidden shadow-xl min-[1184px]:shadow-none">
+        className="fixed z-30 inset-x-0 bottom-0 h-[78vh] animate-sheet-up min-[1280px]:static min-[1280px]:z-auto min-[1280px]:h-full min-[1280px]:w-[min(540px,42vw)] min-[1280px]:shrink-0 min-[1280px]:p-3 min-[1280px]:pl-0 min-[1280px]:animate-panel-in">
+        <div className="h-full bg-surface rounded-t-2xl min-[1280px]:rounded-xl border border-line-2 flex flex-col overflow-hidden shadow-xl min-[1280px]:shadow-none">
           <div className="h-14 px-4 sm:px-5 flex items-end justify-between border-b border-line shrink-0">
-            <div role="tablist" aria-label="Chế độ xem panel" className="flex items-end gap-3 sm:gap-6 text-[14px] font-semibold min-w-0">
-              <button type="button" role="tab" aria-selected={tab === "trich_dan"} onClick={() => setTab("trich_dan")} className={tabClass("trich_dan")}>Nguyên văn trích dẫn</button>
+            <div role="tablist" aria-label="Chế độ xem panel" className="flex items-end gap-3 sm:gap-6 text-[14px] font-semibold min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button type="button" role="tab" aria-selected={tab === "trich_dan"} aria-label="Nguyên văn trích dẫn" onClick={() => setTab("trich_dan")} className={tabClass("trich_dan")}>
+                <span aria-hidden="true" className="sm:hidden">Trích dẫn</span>
+                <span aria-hidden="true" className="hidden sm:inline">Nguyên văn trích dẫn</span>
+              </button>
               <button type="button" role="tab" aria-selected={tab === "toan_van"} onClick={() => setTab("toan_van")} className={tabClass("toan_van")}>Toàn văn</button>
             </div>
-            <div className="pb-2.5 flex items-center gap-1 text-ink-faint shrink-0">
+            <div className="pb-2.5 flex items-center gap-1 text-ink-mute shrink-0">
               {tab === "trich_dan" && (
                 <>
                   <button type="button" onClick={prev} aria-label="Trích dẫn trước" className="w-7 h-7 rounded-lg border border-line flex items-center justify-center"><ChevronLeft className="w-4 h-4" /></button>
@@ -112,7 +116,7 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
             {tab === "trich_dan" ? (
               <>
                 <div>
-                  <div className="flex items-center gap-2"><span className="cite is-active"><span className="n">{show}</span></span><span className="text-[12px] font-semibold uppercase tracking-wider text-ink-faint">Địa chỉ pháp lý</span></div>
+                  <div className="flex items-center gap-2"><span className="cite is-active"><span className="n">{show}</span></span><span className="text-[12px] font-semibold uppercase tracking-wider text-ink-mute">Địa chỉ pháp lý</span></div>
                   <h2 className="mt-2 text-[17px] font-bold text-ink leading-snug"><Address c={c} /></h2>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                     <span className="status"><span className="dot" />{hieuLucLabel(c.hieu_luc)}</span>
@@ -131,7 +135,7 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
               <>
                 {doc && (
                   <div>
-                    <div className="text-[12px] font-semibold uppercase tracking-wider text-ink-faint">Toàn văn văn bản</div>
+                    <div className="text-[12px] font-semibold uppercase tracking-wider text-ink-mute">Toàn văn văn bản</div>
                     <h2 className="mt-1 text-[15px] font-bold text-ink leading-snug">{doc.so_hieu} · {doc.ten}</h2>
                     {docMeta && <div className="mt-1 text-[13px] text-ink-mute">{docMeta}</div>}
                   </div>
@@ -150,9 +154,9 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
                     return (
                       <div key={`${p.id ?? p.kind}:${i}`} ref={i === scrollIdx ? scrollRef : undefined}
                         className={`border-l-2 pl-2.5 pr-2 ${lit ? "rounded-lg bg-brand-50 border-brand-400 py-1.5" : "border-transparent"}`}>
-                        {p.address && p.address !== prevAddress && <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{p.address}</div>}
+                        {p.address && p.address !== prevAddress && <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-mute">{p.address}</div>}
                         <p className="whitespace-pre-wrap" style={{ overflowWrap: "anywhere" }}>{p.text}</p>
-                        {p.status && p.status !== "con_hieu_luc" && <div className="mt-0.5 text-[12px] font-semibold text-ink-faint">{hieuLucLabel(p.status)}</div>}
+                        {p.status && p.status !== "con_hieu_luc" && <div className="mt-0.5 text-[12px] font-semibold text-ink-mute">{hieuLucLabel(p.status)}</div>}
                       </div>
                     );
                   })}
@@ -160,8 +164,8 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
               </>
             )}
           </div>
-          <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-line flex items-center justify-end text-[13px] text-ink-faint">
-            <button type="button" onClick={() => navigator.clipboard?.writeText(`${c.dia_chi}\n${c.noi_dung}`)} className="inline-flex items-center gap-1.5"><Copy className="w-3.5 h-3.5" />Sao chép trích dẫn</button>
+          <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-line flex items-center justify-end text-[13px] text-ink-mute">
+            <button type="button" onClick={() => navigator.clipboard?.writeText(`${c.dia_chi}\n${c.noi_dung}`)} className="inline-flex items-center gap-1.5 min-h-[24px]"><Copy className="w-3.5 h-3.5" />Sao chép trích dẫn</button>
           </div>
         </div>
       </aside>

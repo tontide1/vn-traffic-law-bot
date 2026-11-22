@@ -4,7 +4,7 @@ import { changePassword, login, register, type Account } from "../lib/account";
 import { ApiError } from "../lib/sse";
 
 const input = "h-10 px-3 rounded-xl bg-surface-2 border border-line text-[14px] text-ink outline-none focus:border-brand-400";
-const primary = "h-10 px-5 rounded-xl bg-brand-400 text-white text-[14px] font-semibold disabled:opacity-60";
+const primary = "h-10 px-5 rounded-xl bg-brand-700 text-white text-[14px] font-semibold disabled:opacity-60";
 
 const message = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "Không kết nối được máy chủ, hãy thử lại.");
 

@@ -9,9 +9,46 @@ import { SidePanel } from "./SidePanel";
 
 const MIN_Q = 2;
 const DEBOUNCE_MS = 250;
+const HEADING_KINDS = new Set(["chapter", "section"]);
+
+/** Nhãn "Chương I"/"Mục 1" nằm dính ngay đầu `text` (parser không tách):
+ * "Chương INHỮNG QUY ĐỊNH CHUNG", "Mục 1\u00a0VI PHẠM…" (238/238 dòng khớp). */
+const LABEL_RE = /^(Chương|Mục|Phần)\s+([IVXL]+|\d+)\s*[.:]?\s*/i;
+/** Loại văn bản dán liền tiêu đề: "NGHỊ ĐỊNHQuy định xử phạt…" (2/1.323 dòng preamble). */
+const DOC_TYPES = [
+  "THÔNG TƯ LIÊN TỊCH", "THÔNG TƯ", "NGHỊ ĐỊNH", "NGHỊ QUYẾT", "QUYẾT ĐỊNH",
+  "BỘ LUẬT", "LUẬT", "PHÁP LỆNH", "CHỈ THỊ", "QUY CHẾ", "THÔNG BÁO",
+];
+
+const chuanHoa = (s: string) => s.replace(/\u00a0/g, " ");
+
+/** Tách nhãn Chương/Mục khỏi tiêu đề đã dính trong text; nhãn in hoa lại cho đều (3 dòng
+ * trong kho lưu "CHƯƠNG V" còn `address` là "Chương V"). */
+function tachNhan(text: string): { nhan: string | null; tieuDe: string } {
+  const t = chuanHoa(text).trim();
+  const m = LABEL_RE.exec(t);
+  if (!m) return { nhan: null, tieuDe: t };
+  const tu = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+  return { nhan: `${tu} ${m[2].toUpperCase()}`, tieuDe: t.slice(m[0].length).trim() };
+}
+
+function tachLoai(text: string): { loai: string | null; con: string } {
+  const t = chuanHoa(text).trim();
+  for (const p of DOC_TYPES) {
+    if (t.startsWith(p) && t.length > p.length && !/\s/.test(t[p.length])) {
+      return { loai: p, con: t.slice(p.length).trim() };
+    }
+  }
+  return { loai: null, con: t };
+}
+
+/** Nhãn hiệu lực chỉ có nghĩa khi điều khoản bị sửa đổi/bãi bỏ; "Còn hiệu lực" là
+ * mặc định của 31.181/32.040 dòng nên hiện ra chỉ thành nhiễu lặp ở mọi dòng. */
+const canhBao = (status: string | null) =>
+  status === "bi_sua_doi" || status === "bi_bai_bo" ? hieuLucLabel(status) : null;
 
 const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[13px] font-semibold";
-const th = "text-left font-semibold text-ink-faint px-3 py-2 whitespace-nowrap";
+const th = "text-left font-semibold text-ink-mute px-3 py-2 whitespace-nowrap";
 const td = "px-3 py-2 align-top text-ink-soft";
 
 interface DocGroup { doc_id: string; so_hieu: string; ten: string; hits: LookupHit[] }
@@ -102,7 +139,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
 
   /** Toàn văn một văn bản trong panel phải; cả bảng và kết quả tìm kiếm đều mở bằng cách này. */
   const detailPanel = detail || detailLoading || detailError ? (
-    <SidePanel title={detail?.document.ten ?? "Đang tải văn bản…"} onClose={closeDetail}
+    <SidePanel wide title={detail?.document.ten ?? "Đang tải văn bản…"} onClose={closeDetail}
       meta={detail && (
         <>
           <span className="font-mono">{detail.document.so_hieu}</span>
@@ -110,22 +147,50 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
           {formatDate(detail.document.ngay_hieu_luc) ? ` · Hiệu lực từ ${formatDate(detail.document.ngay_hieu_luc)}` : ""}
         </>
       )}>
-      {detailLoading && <p className="text-ink-faint">Đang tải văn bản…</p>}
+      {detailLoading && <p className="text-ink-mute">Đang tải văn bản…</p>}
       {detailError && <p role="alert" className="text-[#B42318]">Không tải được văn bản này, hãy thử lại.</p>}
       {detail && (
         <>
-          {detail.provisions.length === 0 && <p className="text-ink-faint">Văn bản chưa có điều khoản nào trong kho dữ liệu.</p>}
-          <div className="flex flex-col divide-y divide-line">
-            {detail.provisions.map((p, i) => (
+          {detail.provisions.length === 0 && <p className="text-ink-mute">Văn bản chưa có điều khoản nào trong kho dữ liệu.</p>}
+          <div className="flex flex-col">
+            {detail.provisions.map((p, i) => {
               // `id` NULL ở 44 dòng của một văn bản (preamble) nên không dùng làm key/ref.
-              <div key={`${p.id ?? p.kind}:${i}`} ref={(el) => { provRefs.current[i] = el; }} className="py-3 flex flex-col gap-1">
-                <div className="flex flex-wrap items-baseline gap-2">
-                  {p.address && <span className="font-semibold text-ink">{p.address}</span>}
-                  {p.status && <span className="text-[12px] font-semibold text-ink-faint">{hieuLucLabel(p.status)}</span>}
+              const key = `${p.id ?? p.kind}:${i}`;
+              const ref = (el: HTMLDivElement | null) => { provRefs.current[i] = el; };
+              const chip = canhBao(p.status);
+              const nhan = chip && <p className="mt-0.5 text-[12px] font-semibold text-[#B54708]">{chip}</p>;
+
+              if (HEADING_KINDS.has(p.kind)) {
+                const h = tachNhan(p.text);
+                return (
+                  <div key={key} ref={ref} className="mt-6 flex flex-col items-center first:mt-0">
+                    <p className="text-[13px] font-bold uppercase tracking-wide text-ink">{h.nhan ?? p.address}</p>
+                    {h.tieuDe && <p className="mt-1 text-center text-[14px] font-semibold text-ink whitespace-pre-wrap">{h.tieuDe}</p>}
+                    {nhan}
+                  </div>
+                );
+              }
+
+              if (p.kind === "preamble") {
+                const { loai, con } = tachLoai(p.text);
+                return (
+                  <div key={key} ref={ref} className="mt-1.5 first:mt-0">
+                    {loai && <p className="text-center text-[15px] font-bold uppercase text-ink">{loai}</p>}
+                    <p className={`whitespace-pre-wrap text-ink-soft ${loai ? "mt-1 text-center font-semibold text-ink" : ""}`}>{con}</p>
+                    {nhan}
+                  </div>
+                );
+              }
+
+              // Địa chỉ của clause/item/content chỉ là nhãn khối cha (19 giá trị "Điểm a" cho 5.948
+              // dòng) còn câu chữ đã tự mang số thứ tự ("2. …", "a) …") ⇒ không in lại.
+              return (
+                <div key={key} ref={ref} className={p.kind === "article" ? "mt-4" : "mt-1.5"}>
+                  <p className={`whitespace-pre-wrap ${p.kind === "article" ? "font-semibold text-ink text-[14px]" : "text-ink-soft"}`}>{p.text}</p>
+                  {nhan}
                 </div>
-                <p className="text-ink-soft whitespace-pre-wrap">{p.text}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
@@ -149,15 +214,15 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
           />
           {query.length >= MIN_Q ? (
             <>
-              {hitsLoading && <p className="text-ink-faint">Đang tra cứu…</p>}
+              {hitsLoading && <p className="text-ink-mute">Đang tra cứu…</p>}
               {!hitsLoading && hitsError && <p role="alert" className="text-[#B42318]">Không tra cứu được, hãy thử lại.</p>}
-              {!hitsLoading && !hitsError && groups.length === 0 && <p className="text-ink-faint">Không tìm thấy điều khoản nào khớp.</p>}
+              {!hitsLoading && !hitsError && groups.length === 0 && <p className="text-ink-mute">Không tìm thấy điều khoản nào khớp.</p>}
               {!hitsLoading && groups.length > 0 && (
                 <div className="flex flex-col gap-3">
                   {groups.map((g) => (
                     <section key={g.doc_id} className="rounded-xl border border-line bg-surface overflow-hidden">
                       <div className="px-3 py-2 border-b border-line bg-surface-2 flex flex-col gap-0.5">
-                        <span className="font-mono text-[13px] text-ink-faint">{g.so_hieu}</span>
+                        <span className="font-mono text-[13px] text-ink-mute">{g.so_hieu}</span>
                         <span className="font-semibold text-ink">{g.ten}</span>
                       </div>
                       <div className="flex flex-col divide-y divide-line">
@@ -168,7 +233,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
                               className="px-3 py-2.5 text-left flex flex-col gap-0.5 hover:bg-surface-2">
                               <span className="flex flex-wrap items-baseline gap-2">
                                 <span className="font-semibold text-ink">{h.dia_chi}</span>
-                                {h.hieu_luc && <span className="text-[12px] font-semibold text-ink-faint">{hieuLucLabel(h.hieu_luc)}</span>}
+                                {canhBao(h.hieu_luc) && <span className="text-[12px] font-semibold text-[#B54708]">{canhBao(h.hieu_luc)}</span>}
                               </span>
                               <span className="text-[13px] text-ink-mute line-clamp-2">{snip ? <Snip s={snip} /> : h.snippet}</span>
                             </button>
@@ -183,8 +248,8 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
           ) : (
             <>
               {docsError && <p role="alert" className="text-[#B42318]">Không tải được danh sách văn bản, hãy thử lại.</p>}
-              {!docsError && !docs && <p className="text-ink-faint">Đang tải…</p>}
-              {docs && docs.length === 0 && <p className="text-ink-faint">Chưa có văn bản nào.</p>}
+              {!docsError && !docs && <p className="text-ink-mute">Đang tải…</p>}
+              {docs && docs.length === 0 && <p className="text-ink-mute">Chưa có văn bản nào.</p>}
               {docs && docs.length > 0 && (
                 <div className="overflow-x-auto rounded-xl border border-line bg-surface">
                   <table className="w-full min-w-[560px] border-collapse">

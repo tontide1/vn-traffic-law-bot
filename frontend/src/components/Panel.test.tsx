@@ -87,7 +87,17 @@ afterEach(() => {
 });
 
 describe("panel nguyên văn trích dẫn", () => {
-  it("hiển thị trích dẫn và kích hoạt đóng qua nút hoặc scrim với breakpoint overlay <=1183px", () => {
+  // Nhãn hẹp ở 375px đổi thành "Trích dẫn" nhưng tên a11y phải giữ nguyên: test và screen reader
+  // đều bám tên, không bám chữ hiển thị.
+  it("giữ tên tab ổn định dù nhãn hẹp đổi chữ", () => {
+    render(
+      <Panel chunks={mockChunks} n={1} onN={() => {}} onClose={() => {}} order={displayOrder("", mockChunks.length)} />
+    );
+    expect(screen.getByRole("tab", { name: "Nguyên văn trích dẫn" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Toàn văn" })).toBeTruthy();
+  });
+
+  it("hiển thị trích dẫn và kích hoạt đóng qua nút hoặc scrim với breakpoint overlay <=1279px", () => {
     let closed = false;
     let currentN = 1;
 
@@ -99,10 +109,10 @@ describe("panel nguyên văn trích dẫn", () => {
     expect(screen.getByText("1 / 2")).toBeTruthy();
 
     const scrim = screen.getByRole("presentation");
-    expect(scrim.className).toContain("min-[1184px]:hidden");
+    expect(scrim.className).toContain("min-[1280px]:hidden");
 
     const aside = screen.getByRole("complementary", { name: "Nguyên văn trích dẫn" });
-    expect(aside.className).toContain("min-[1184px]:static");
+    expect(aside.className).toContain("min-[1280px]:static");
 
     fireEvent.click(screen.getByRole("button", { name: "Trích dẫn sau" }));
     expect(currentN).toBe(2);

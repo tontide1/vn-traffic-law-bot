@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { Logo } from "./ui";
 
 // Câu gợi ý lấy từ dev set (docs/gold/devset-v1-colloquial.jsonl), giữ nhóm theo chủ đề trong dự liệu nhưng UI
@@ -23,7 +24,7 @@ export function Home({ onAsk, disabled, composer }: { onAsk: (q: string) => void
         {GROUPS.flatMap(([, qs]) => qs).slice(0, 3).map((q) => (
           <button key={q} type="button" disabled={disabled} onClick={() => onAsk(q)} className="qrow">
             <span className="qtext">{q}</span>
-            <span className="qhint">Hỏi thử</span>
+            <ArrowUpRight className="w-4 h-4 ml-auto shrink-0 text-ink-ghost" aria-hidden />
           </button>
         ))}
       </div>

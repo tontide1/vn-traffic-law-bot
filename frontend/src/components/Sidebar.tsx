@@ -143,11 +143,11 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
           </div>
         )}
         <nav className="mt-2 flex-1 overflow-y-auto pr-1 flex flex-col gap-4 text-[14px]" aria-label="Lịch sử hội thoại">
-          {searching && query.length < MIN_Q && <span className="text-[13px] text-ink-faint px-2">Gõ ít nhất {MIN_Q} ký tự.</span>}
+          {searching && query.length < MIN_Q && <span className="text-[13px] text-ink-mute px-2">Gõ ít nhất {MIN_Q} ký tự.</span>}
           {searching && query.length >= MIN_Q && (loading ? (
-            <span className="text-[13px] text-ink-faint px-2">Đang tìm…</span>
+            <span className="text-[13px] text-ink-mute px-2">Đang tìm…</span>
           ) : rows.length === 0 ? (
-            <span className="text-[13px] text-ink-faint px-2">{failed ? "Không tìm được hội thoại, hãy thử lại." : "Không tìm thấy hội thoại nào."}</span>
+            <span className="text-[13px] text-ink-mute px-2">{failed ? "Không tìm được hội thoại, hãy thử lại." : "Không tìm thấy hội thoại nào."}</span>
           ) : (
             <div className="flex flex-col gap-1">
               {rows.map((r) => (
@@ -156,7 +156,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
                   <MessageSquare className="w-4 h-4 shrink-0 mt-0.5 text-ink-ghost" />
                   <span className="min-w-0 flex flex-col gap-0.5">
                     <span className="truncate font-semibold text-ink">{r.titleHit ? <Snip s={r.titleHit} /> : r.title}</span>
-                    {r.bodyHit && <span className="text-[13px] text-ink-faint line-clamp-2"><Snip s={r.bodyHit} /></span>}
+                    {r.bodyHit && <span className="text-[13px] text-ink-mute line-clamp-2"><Snip s={r.bodyHit} /></span>}
                   </span>
                 </button>
               ))}
@@ -164,7 +164,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
           ))}
           {(!searching || query.length < MIN_Q) && groupByDay(list).map(([label, items]) => (
             <div key={label} className="flex flex-col gap-1">
-              <span className="text-[13px] font-semibold text-ink-faint px-2">{label}</span>
+              <span className="text-[13px] font-semibold text-ink-mute px-2">{label}</span>
               {items.map((c) => (
                 <button key={c.id} type="button" onClick={() => onOpen(c.id)}
                   className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left ${c.id === activeId ? "bg-brand-50 border-2 border-brand-200 text-ink font-semibold" : "text-ink-mute"}`}>
@@ -180,7 +180,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
             <div className="flex flex-col min-w-0"><span className="text-[13px] font-bold text-ink leading-tight truncate">{account ? account.email : "Khách"}</span>
-              <span className="text-[12px] text-ink-faint leading-tight">{account ? "Lịch sử lưu trên máy chủ" : "Đăng nhập để lưu lịch sử"}</span></div>
+              <span className="text-[12px] text-ink-mute leading-tight">{account ? "Lịch sử lưu trên máy chủ" : "Đăng nhập để lưu lịch sử"}</span></div>
           </div>
           <ChevronRight className="w-4 h-4 shrink-0 text-ink-ghost" />
         </button>

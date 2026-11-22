@@ -176,7 +176,7 @@ function Feedback({ t, onRated }: { t: Turn; onRated: (r: 1 | -1) => void }) {
           </select>
           <input value={reportNote} onChange={(e) => setReportNote(e.target.value)} maxLength={500} placeholder="Ghi chú (tuỳ chọn)" aria-label="Ghi chú báo lỗi trích dẫn"
             className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-line-3 bg-surface text-[13px] text-ink outline-none" />
-          <button type="button" onClick={sendReport} disabled={reportState === "sending"} className="h-9 px-4 rounded-lg bg-brand-400 text-white text-[13px] font-semibold disabled:opacity-60">Gửi báo lỗi</button>
+          <button type="button" onClick={sendReport} disabled={reportState === "sending"} className="h-9 px-4 rounded-lg bg-brand-700 text-white text-[13px] font-semibold disabled:opacity-60">Gửi báo lỗi</button>
           <button type="button" onClick={() => setReportOpen(false)} className="h-9 px-3 rounded-lg border border-line-3 text-[13px] font-semibold text-ink">Huỷ</button>
           {reportState === "err" && <span role="alert" className="text-[13px] text-err">Không gửi được, thử lại.</span>}
         </div>
@@ -187,7 +187,7 @@ function Feedback({ t, onRated }: { t: Turn; onRated: (r: 1 | -1) => void }) {
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Ghi chú (tuỳ chọn)" aria-label="Ghi chú đánh giá"
             className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-line-3 bg-surface text-[13px] text-ink outline-none" />
-          <button type="button" onClick={send} disabled={state === "sending"} className="h-9 px-4 rounded-lg bg-brand-400 text-white text-[13px] font-semibold disabled:opacity-60">Gửi đánh giá</button>
+          <button type="button" onClick={send} disabled={state === "sending"} className="h-9 px-4 rounded-lg bg-brand-700 text-white text-[13px] font-semibold disabled:opacity-60">Gửi đánh giá</button>
           {state === "err" && <span role="alert" className="text-[13px] text-err">Không gửi được, thử lại.</span>}
         </div>
       )}
@@ -243,8 +243,10 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
 
   return (
     <>
-      <div className="self-end max-w-[85%] px-4 py-3 rounded-xl rounded-br-md bg-brand-100 border border-line-3 dark:border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-sm" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
-      <article className="flex flex-col gap-4 min-w-0">
+      {/* Chat 2 phía: câu hỏi là bong bóng bên phải (thu hẹp để thấy rõ nó là "của mình"), câu trả lời là khối
+          bên trái, hở mép phải. mt-4 đủ để dòng "Đã kiểm tra …" không dính vào bong bóng. */}
+      <div className="self-end max-w-[min(85%,560px)] px-4 py-3 rounded-xl rounded-br-md bg-brand-100 border border-line-3 dark:border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-sm" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
+      <article className="mt-4 flex flex-col gap-4 min-w-0 w-full max-w-[860px] self-start">
         {mode && <Notice role="status" tone="soft" icon={<span className="block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#F5B93B]" />} title="Đang tra cứu ở chế độ hạn chế, kết quả có thể thiếu">Một phần hệ thống tra cứu tạm thời không khả dụng. Các điều khoản bên dưới vẫn được kiểm tra với nguyên văn.</Notice>}
         {t.status === "answer_warning" && <Notice tone="warn" icon={<TriangleAlert className="w-5 h-5" style={{ color: "#D97706" }} />} title="Một số con số chưa đối chiếu được với văn bản trích dẫn">Hãy kiểm tra nguyên văn ở panel bên phải. Con số chưa đối chiếu được tô <span className="num-warn">màu vàng</span>.</Notice>}
 
@@ -299,7 +301,7 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
                 <ul className="mt-2 flex flex-col gap-1.5 text-[13px] list-disc pl-5 marker:text-ink-faint">
                   {cited.map((n) => { const c = t.chunks[n - 1]; return (
                     <li key={n}>
-                      <button type="button" onClick={() => onCite(n)} className="w-full text-left group rounded-md hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
+                      <button type="button" onClick={() => onCite(n)} className="w-full text-left group rounded-md py-1 hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
                         <span className="text-ink font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"><Address c={c} /></span>
                         {mismatch.has(n) && <span className="ml-2 shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[12px] font-semibold"><TriangleAlert className="w-3 h-3" />con số chưa khớp</span>}
                       </button>

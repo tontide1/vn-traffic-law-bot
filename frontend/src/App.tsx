@@ -162,7 +162,8 @@ export function App() {
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
               <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-4 pb-6 flex flex-col gap-6">
                 {active.turns.map((t) => (
-                  <div key={t.id} data-turn-trace={t.traceId ?? undefined}>
+                  // flex-col: `self-end` của bong bóng câu hỏi chỉ có tác dụng khi lượt là flex container.
+                  <div key={t.id} data-turn-trace={t.traceId ?? undefined} className="flex flex-col">
                     <TurnView t={t} activeN={panel?.turnId === t.id ? panel.n : null}
                       onCite={(n) => setPanel({ turnId: t.id, n })} onRetry={send} onAsk={send} onRated={(r) => rate(t.id, r)} />
                   </div>

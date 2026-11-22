@@ -42,7 +42,7 @@ export function GuideModal({ onClose }: { onClose: () => void }) {
           </section>
         </div>
         <div className="px-5 sm:px-6 py-4 border-t border-line flex justify-end">
-          <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl bg-brand-400 text-white text-[14px] font-semibold">Đã hiểu</button>
+          <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl bg-brand-700 text-white text-[14px] font-semibold">Đã hiểu</button>
         </div>
       </div>
     </div>

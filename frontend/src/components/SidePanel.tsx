@@ -6,11 +6,14 @@ import { useEffect, useRef, type ReactNode } from "react";
 export function SidePanel({
   title,
   meta,
+  wide = false,
   onClose,
   children,
 }: {
   title: ReactNode;
   meta?: ReactNode;
+  /** Văn bản pháp luật đọc dài: panel rộng hơn để đỡ gãy dòng. */
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -27,7 +30,7 @@ export function SidePanel({
   return (
     <div className="fixed inset-0 z-40">
       <div className="absolute inset-0 bg-[#2E3E58]/30" onClick={onClose} role="presentation" />
-      <aside role="dialog" aria-label={typeof title === "string" ? title : undefined} className="absolute inset-y-0 right-0 flex w-full flex-col border-l border-line bg-surface shadow-[0_8px_40px_rgb(0_0_0/0.12)] sm:w-[34rem]">
+      <aside role="dialog" aria-label={typeof title === "string" ? title : undefined} className={`absolute inset-y-0 right-0 flex w-full flex-col border-l border-line bg-surface shadow-[0_8px_40px_rgb(0_0_0/0.12)] ${wide ? "sm:w-[44rem]" : "sm:w-[34rem]"}`}>
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 pb-4 pt-5">
           <div className="min-w-0">
             <h2 className="truncate text-[16px] font-bold text-ink">{title}</h2>
