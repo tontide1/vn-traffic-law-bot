@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthModal } from "./AccountModal";
+import { AuthModal, ProfileModal } from "./AccountModal";
+import type { Account } from "../lib/account";
 
 afterEach(() => {
   cleanup();
@@ -59,5 +60,54 @@ describe("form tài khoản", () => {
     expect(screen.getByLabelText("Nhập lại mật khẩu")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Đã có tài khoản? Đăng nhập" }));
     expect(screen.queryByLabelText("Nhập lại mật khẩu")).toBeNull();
+  });
+});
+
+const stubProfile = (saved: Account) => {
+  const sent: { url: string; method: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    sent.push({ url: String(url), method: init?.method ?? "GET", body: init?.body ? JSON.parse(String(init.body)) : null });
+    return Promise.resolve(new Response(JSON.stringify(saved), { status: 200, headers: { "Content-Type": "application/json" } }));
+  });
+  return sent;
+};
+
+const account: Account = { email: "a@b.co", is_admin: false, display_name: "Tài cũ" };
+
+describe("hồ sơ", () => {
+  // Hợp đồng: hồ sơ chỉ gửi tên hiển thị (email là định danh đăng nhập) và trả tài khoản đã lưu
+  // ngược lên App, để khối tài khoản ở sidebar đổi tên ngay mà không phải tải lại trang.
+  it("lưu tên hiển thị mới và báo tài khoản đã lưu lên trên", async () => {
+    const sent = stubProfile({ ...account, display_name: "Tài mới" });
+    const onSaved = vi.fn();
+    render(<ProfileModal account={account} onClose={() => {}} onSaved={onSaved} />);
+
+    fireEvent.change(screen.getByLabelText(/Tên hiển thị/), { target: { value: "  Tài mới  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(sent).toEqual([{ url: "/api/auth/me", method: "PATCH", body: { display_name: "Tài mới" } }]);
+    expect(onSaved.mock.calls[0][0]).toMatchObject({ email: "a@b.co", display_name: "Tài mới" });
+  });
+
+  // Xoá trống = trả về email, nên phải gửi được chuỗi rỗng chứ không chặn ở client.
+  it("xoá trống tên hiển thị vẫn gửi lên", async () => {
+    const sent = stubProfile({ ...account, display_name: null });
+    const onSaved = vi.fn();
+    render(<ProfileModal account={account} onClose={() => {}} onSaved={onSaved} />);
+
+    fireEvent.change(screen.getByLabelText(/Tên hiển thị/), { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(sent[0].body).toEqual({ display_name: "" });
+    expect(onSaved.mock.calls[0][0].display_name).toBeNull();
+  });
+
+  // Bấm Lưu khi chưa sửa gì là một lượt ghi vô nghĩa; nút phải khoá.
+  it("chưa sửa gì thì nút Lưu khoá", () => {
+    stubProfile(account);
+    render(<ProfileModal account={account} onClose={() => {}} onSaved={() => {}} />);
+    expect((screen.getByRole("button", { name: "Lưu" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

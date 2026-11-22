@@ -50,6 +50,8 @@ describe("thanh bên của ứng dụng chat (ticket p9-04)", () => {
     expect(screen.getByRole("navigation", { name: "Lịch sử hội thoại" })).toBeTruthy();
     // Hàng "Cài đặt" riêng đã bỏ: chỉ còn trong menu tài khoản.
     expect(screen.queryByText("Cài đặt")).toBeNull();
+    // Đã đăng nhập thì khối tài khoản chỉ hiện email, không lặp nhãn "Lịch sử lưu trên máy chủ".
+    expect(screen.queryByText("Lịch sử lưu trên máy chủ")).toBeNull();
   });
 
   // Trước đây cả khối tài khoản và hàng "Cài đặt" đều mở hộp đổi mật khẩu, người dùng tưởng email là
@@ -85,6 +87,8 @@ describe("thanh bên của ứng dụng chat (ticket p9-04)", () => {
   it("khách bấm khối tài khoản thì mở đăng nhập, không có menu", () => {
     const onLogin = vi.fn();
     render(<Sidebar {...props} onLogin={onLogin} />);
+    // Khách mới cần lời mời đăng nhập.
+    expect(screen.getByText("Đăng nhập để lưu lịch sử")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Khách/ }));
     expect(onLogin).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();

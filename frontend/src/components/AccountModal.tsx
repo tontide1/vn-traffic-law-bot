@@ -1,6 +1,7 @@
 import { UserRound, X } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { changePassword, login, register, type Account } from "../lib/account";
+import { changePassword, login, register, updateProfile, type Account } from "../lib/account";
+import { formatDate } from "../lib/format";
 import { ApiError } from "../lib/sse";
 
 const input = "h-10 px-3 rounded-xl bg-surface-2 border border-line text-[14px] text-ink outline-none focus:border-brand-400";
@@ -74,27 +75,62 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
   );
 }
 
-export function ProfileModal({ account, onClose }: { account: Account; onClose: () => void }) {
+export function ProfileModal({ account, onClose, onSaved }: { account: Account; onClose: () => void; onSaved: (a: Account) => void }) {
+  const [name, setName] = useState(account.display_name ?? "");
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const saved = account.display_name ?? "";
+  const changed = name.trim() !== saved.trim();
+  const created = formatDate(account.created_at ?? null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setNote(null);
+    try {
+      const updated = await updateProfile(name.trim());
+      onSaved(updated);
+      setName(updated.display_name ?? "");
+      setNote({ ok: true, text: "Đã lưu tên hiển thị." });
+    } catch (err) {
+      setNote({ ok: false, text: err instanceof ApiError && err.status === 422 ? "Tên hiển thị tối đa 40 ký tự." : message(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Shell title="Hồ sơ" onClose={onClose}>
-      <div className="px-5 pb-5 flex flex-col gap-3 text-[14px]">
+      <form onSubmit={submit} className="px-5 pb-4 flex flex-col gap-3 text-[14px]">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 shrink-0 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center"><UserRound className="w-5 h-5" /></div>
           <div className="min-w-0">
-            <p className="font-bold text-ink truncate">{account.email}</p>
-            <p className="text-[13px] text-ink-mute">{account.is_admin ? "Quản trị viên" : "Tài khoản người dùng"}</p>
+            <p className="font-bold text-ink truncate">{account.display_name || account.email}</p>
+            <p className="text-[13px] text-ink-mute leading-snug">{account.is_admin ? "Quản trị viên" : "Tài khoản người dùng"}{created ? ` · Tham gia ${created}` : ""}</p>
           </div>
         </div>
-        <p className="text-ink-mute">Lịch sử hội thoại của tài khoản được lưu trên máy chủ, không đồng bộ với lịch sử khách trong trình duyệt.</p>
-      </div>
-      <div className="px-5 py-4 border-t border-line flex justify-end">
-        <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border border-line text-ink text-[14px] font-semibold">Đóng</button>
-      </div>
+        <label className="flex flex-col gap-1 text-ink-soft font-semibold">Tên hiển thị
+          <input className={input} type="text" maxLength={40} placeholder={account.email} value={name}
+            onChange={(e) => setName(e.target.value)} />
+          <span className="text-[13px] font-normal text-ink-mute">Để trống thì hiển thị email.</span></label>
+        <div className="flex flex-col gap-1">
+          <span className="text-ink-soft font-semibold">Email</span>
+          <span className="text-ink break-all">{account.email}</span>
+          {/* Email là định danh đăng nhập (API hồ sơ không nhận trường này) nên chỉ đọc. */}
+          <span className="text-[13px] text-ink-mute">Email dùng để đăng nhập nên không sửa được.</span>
+        </div>
+        {note && <p role="status" className={`text-[13px] ${note.ok ? "text-[#15803D]" : "text-[#B42318]"}`}>{note.text}</p>}
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border border-line text-ink text-[14px] font-semibold">Đóng</button>
+          <button type="submit" disabled={busy || !changed} className={primary}>{busy ? "Đang lưu…" : "Lưu"}</button>
+        </div>
+      </form>
     </Shell>
   );
 }
 
-export function SettingsModal({ account, onClose, onLogout }: { account: Account; onClose: () => void; onLogout: () => void }) {  const [oldPw, setOldPw] = useState("");
+export function SettingsModal({ account, onClose, onLogout }: { account: Account; onClose: () => void; onLogout: () => void }) {
+  const [oldPw, setOldPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);

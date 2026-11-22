@@ -86,7 +86,10 @@ def test_dang_ky_dang_nhap_doi_mat_khau_dang_xuat(conn, retriever):
         cookie = r.headers["set-cookie"]
         assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
         me = (await c.get("/api/auth/me")).json()
-        assert me == {"email": email, "is_admin": False, "role": "user"}
+        assert me["email"] == email
+        assert me["is_admin"] is False and me["role"] == "user"
+        # Hồ sơ: chưa đặt tên hiển thị thì NULL, có ngày tạo.
+        assert me["display_name"] is None and me["created_at"]
 
         dup = await c.post(
             "/api/auth/register", json=_creds(email.upper())
@@ -113,6 +116,33 @@ def test_dang_ky_dang_nhap_doi_mat_khau_dang_xuat(conn, retriever):
         )
         assert new.status_code == 200
         assert (await c.get("/api/auth/me")).status_code == 200
+
+    _run(conn, retriever, scenario)
+
+
+def test_ho_so_doi_ten_hien_thi(conn, retriever):
+    email = _email()
+
+    async def scenario(c: httpx.AsyncClient):
+        anon = await c.patch("/api/auth/me", json={"display_name": "Tài"})
+        assert anon.status_code == 401
+
+        assert (await c.post("/api/auth/register", json=_creds(email))).status_code == 201
+
+        up = await c.patch("/api/auth/me", json={"display_name": "  Tài  "})
+        assert up.status_code == 200
+        assert up.json()["display_name"] == "Tài"  # cắt khoảng trắng hai đầu
+        assert (await c.get("/api/auth/me")).json()["display_name"] == "Tài"
+
+        # Chuỗi rỗng/toàn khoảng trắng = xoá tên, UI rơi về email.
+        blank = await c.patch("/api/auth/me", json={"display_name": "   "})
+        assert blank.status_code == 200 and blank.json()["display_name"] is None
+
+        too_long = await c.patch("/api/auth/me", json={"display_name": "x" * 41})
+        assert too_long.status_code == 422
+        # Email là định danh đăng nhập: không nằm trong hợp đồng của hồ sơ.
+        still = (await c.patch("/api/auth/me", json={"email": "khac@example.vn"})).json()
+        assert still["email"] == email
 
     _run(conn, retriever, scenario)
 
@@ -192,11 +222,10 @@ def test_seed_admin_tao_admin_dang_nhap_duoc(conn, retriever, monkeypatch):
 
         async def scenario(c: httpx.AsyncClient):
             r = await c.post("/api/auth/login", json=_creds(email))
-            assert r.json() == {
-                "email": email,
-                "is_admin": True,
-                "role": "super_admin",
-            }
+            body = r.json()
+            assert body["email"] == email
+            assert body["is_admin"] is True and body["role"] == "super_admin"
+            assert body["display_name"] is None and body["created_at"]
 
         _run(conn, retriever, scenario)
     finally:

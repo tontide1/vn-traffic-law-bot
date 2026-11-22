@@ -3,7 +3,14 @@ import { ApiError } from "./sse";
 import { abortTurn, applyEvent, newTurn } from "./turn";
 import type { Conversation, SseEvent, Turn } from "./types";
 
-export interface Account { email: string; is_admin: boolean }
+export interface Account {
+  email: string;
+  is_admin: boolean;
+  role?: "user" | "admin" | "super_admin";
+  /** Tên người dùng tự đặt trong hồ sơ; null = chưa đặt, UI rơi về email. */
+  display_name?: string | null;
+  created_at?: string | null;
+}
 
 export async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -20,6 +27,8 @@ export const fetchMe = () => call<Account>("GET", "/api/auth/me").catch(() => nu
 export const login = (email: string, password: string) => call<Account>("POST", "/api/auth/login", { email, password });
 export const register = (email: string, password: string) => call<Account>("POST", "/api/auth/register", { email, password });
 export const logout = () => call<unknown>("POST", "/api/auth/logout");
+/** Cập nhật hồ sơ; chuỗi rỗng = xoá tên hiển thị. Email không đổi được ở đây. */
+export const updateProfile = (display_name: string) => call<Account>("PATCH", "/api/auth/me", { display_name });
 export const changePassword = (old_password: string, new_password: string) =>
   call<unknown>("POST", "/api/auth/password", { old_password, new_password });
 

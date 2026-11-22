@@ -200,7 +200,7 @@ export function App() {
       {panel && panelTurn && <Panel chunks={panelTurn.chunks} n={panel.n} onN={(n) => setPanel({ ...panel, n })} onClose={() => setPanel(null)} order={displayOrder(panelTurn.text, panelTurn.chunks.length)} />}
       {guide && <GuideModal onClose={() => setGuide(false)} />}
       {authModal && !account && <AuthModal onClose={() => setAuthModal(false)} onDone={(a) => { setAuthModal(false); void enter(a); }} />}
-      {profileModal && account && <ProfileModal account={account} onClose={() => setProfileModal(false)} />}
+      {profileModal && account && <ProfileModal account={account} onClose={() => setProfileModal(false)} onSaved={setAccount} />}
       {settingsModal && account && <SettingsModal account={account} onClose={() => setSettingsModal(false)}
         onLogout={() => { setSettingsModal(false); signOut(); }} />}
     </div>

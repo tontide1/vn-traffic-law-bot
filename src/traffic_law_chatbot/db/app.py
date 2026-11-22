@@ -133,6 +133,15 @@ def account_by_id(conn, account_id: int) -> dict | None:
         return cur.fetchone()
 
 
+def set_display_name(conn, account_id: int, display_name: str | None) -> None:
+    """Đặt tên hiển thị; `None` = chưa đặt tên (UI rơi về email)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE accounts SET display_name = %s WHERE id = %s",
+            (display_name, account_id),
+        )
+
+
 def set_password(conn, account_id: int, password_hash: str) -> None:
     with conn.cursor() as cur:
         cur.execute(

@@ -22,7 +22,11 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 
 from traffic_law_chatbot.api import config
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip
-from traffic_law_chatbot.api.schemas import Credentials, PasswordChange
+from traffic_law_chatbot.api.schemas import (
+    Credentials,
+    PasswordChange,
+    ProfileUpdate,
+)
 from traffic_law_chatbot.db import app as db_app
 
 __all__ = [
@@ -259,10 +263,13 @@ def _require_account(request: Request) -> dict:
 
 def public_account(account: dict) -> dict:
     role = account.get("role") or ("admin" if account.get("is_admin") else "user")
+    created = account.get("created_at")
     return {
         "email": account["email"],
         "is_admin": account["is_admin"],
         "role": role,
+        "display_name": account.get("display_name"),
+        "created_at": created.isoformat() if created is not None else None,
     }
 
 
@@ -372,6 +379,15 @@ def logout(response: Response) -> dict:
 @router.get("/auth/me")
 def me(request: Request) -> dict:
     return public_account(_require_account(request))
+
+
+@router.patch("/auth/me")
+def update_profile(body: ProfileUpdate, request: Request) -> dict:
+    """Cập nhật tên hiển thị. Email là định danh đăng nhập nên không nhận ở đây."""
+    account = _require_account(request)
+    name = body.display_name.strip() or None
+    db_app.set_display_name(_db(request), account["id"], name)
+    return public_account({**account, "display_name": name})
 
 
 @router.post("/auth/password")

@@ -89,6 +89,12 @@ class PasswordChange(BaseModel):
     new_password: Password
 
 
+class ProfileUpdate(BaseModel):
+    """Tên hiển thị trong hồ sơ. Chuỗi rỗng = xoá tên, UI rơi về email."""
+
+    display_name: str = Field(default="", max_length=40)
+
+
 class LockRequest(BaseModel):
     locked: bool
 

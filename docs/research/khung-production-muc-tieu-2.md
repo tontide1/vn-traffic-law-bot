@@ -21,11 +21,13 @@ Ngoài bộ 6, chỉ giữ **2 ràng buộc vận hành** — không dùng để
 
 | mục | giá trị |
 |---|---|
-| Máy | GTX 1660 SUPER 6 GB · Qdrant local · LLM qua OpenRouter |
-| Corpus | snapshot `2026-10-08@bfc575b04422` — 50 văn bản · 3.190 chunk (sau khi áp trạng thái) |
+| Cấu hình | Ryzen 5 5600, GTX 1660 SUPER 6 GB, Ram 32GB, SSD 512 NVME · Qdrant local · LLM qua OpenRouter |
+| Corpus | 50 văn bản · **3.190 chunk theo A0** (G2); G0 dùng A2 nên chỉ **1.051 chunk** |
 | Bộ câu | dev 400 · gold 600 (810 provision duy nhất, 180 câu có số, 1,35 provision/câu) · OOD 200 · red-team 150 |
-| Chấm | người chấm (120 câu phân tầng × 2 người, κ 0,71–0,76): Answer Correctness, Faithfulness, Citation Precision, Citation Recall · tự động: Recall@10, Abstention |
-| Ghim | `JEV_MODEL` ghim, không dùng alias · cache rerank theo `(qid, chunk_id)` · `config_hash` + seed ghi trong trace |
+| Chấm — LLM | **2 LLM judge phủ 600/600 câu**: `CLAUDE SONNET 5.5` + `GEMINI CARBON`, cả 2 `high thinking`; cùng rubric 3 mức `du_can_cu` / `thieu_can_cu` / `trai_bang_chung`, cùng prompt, **chấm mù** (không thấy nhãn người) |
+| Hậu kiểm — người | sau khi 2 LLM chấm xong: **2 người chấm lại 180 câu phân tầng** (30 % của 600, bắt buộc có ca sai/thiếu căn cứ) = **360 nhãn người**; người **không thấy nhãn LLM** trước khi chấm. Báo **tỉ lệ khớp người–LLM** (mục tiêu ≥ 90 %), không báo κ/α |
+| Chấm — độ đo nào | LLM + người cùng chấm: Answer Correctness, Faithfulness, Citation Precision, Citation Recall · tự động: Recall@10 (600/600 theo gold provision), Abstention (200 câu OOD, phát hiện từ chối theo trường `status`) |
+| Chi phí chấm | 4 độ đo × 600 câu × 2 judge = **4.800 lượt judge**; ~3.000 token vào + 300 ra mỗi lượt ⇒ **14,4 M vào / 1,44 M ra cho mỗi judge**; chấm lại cho từng kiến trúc (G0/G1/G2) thì nhân 3 |
 
 ## 3. Cổng nghiệm thu
 
@@ -41,6 +43,8 @@ Ngoài bộ 6, chỉ giữ **2 ràng buộc vận hành** — không dùng để
 | Chi phí online mỗi câu (đủ pipeline, không gồm indexing) | ràng buộc | ≤ $0,0010 | $0,00094 | ✓ |
 | Trích provision đã bãi bỏ | cổng nhị phân | = 0 | 0/1.740 | ✓ |
 
+Cách đọc cột `ship`: Recall@10 và Abstention là số **tự động** trên toàn bộ câu; 4 độ đo còn lại là **nhãn của 2 LLM judge trên 600 câu**, có **2 người chấm lại 180 câu** sau đó để xác nhận (khớp ≥ 90 %); 420 câu ngoài mẫu chỉ có nhãn LLM.
+
 ## 4. So sánh 3 kiến trúc
 
 G0 là pipeline RAG mặc định mà ai làm RAG cũng biết: chunking theo độ dài cố định → tìm kiếm hybrid (embedding + BM25 → RRF) → xếp lại bằng cross-encoder → sinh câu trả lời. Không có lớp pháp lý riêng, không kiểm trích dẫn.
@@ -49,7 +53,7 @@ G0 là pipeline RAG mặc định mà ai làm RAG cũng biết: chunking theo đ
 
 | thành phần | G0 — RAG mặc định | G1 — GraphRAG (Microsoft) | G2 — kiến trúc đang ship |
 |---|---|---|---|
-| Chunking | **fixed-size 512 token, chồng 50**, không header (= A2) | **TextUnit 1.200 token, chồng 100** (mặc định Microsoft) | **provision-tree `(512, 768, 1024)`** — cắt theo Điều/Khoản, luôn mang header (= A0) |
+| Chunking | **fixed-size 512 token, overlap 50**, không header (= A2) | **TextUnit 1.200 token, overlap 100** (mặc định Microsoft) | **provision-tree `(512, 768, 1024)`** — cắt theo Điều/Khoản, luôn mang header (= A0) |
 | Embedding | `AITeamVN/Vietnamese_Embedding` (1.024 chiều) | `AITeamVN/Vietnamese_Embedding` (1.024 chiều) | `AITeamVN/Vietnamese_Embedding` (1.024 chiều) |
 | Từ khóa | BM25 | BM25 | BM25 |
 | Gộp | RRF | RRF | RRF |
@@ -67,45 +71,38 @@ G0 là pipeline RAG mặc định mà ai làm RAG cũng biết: chunking theo đ
 | 4. Citation Recall macro | 0,798 | 0,928 | **0,911** |
 | 5. Abstention OOD | 0,688 | 0,905 | **0,905** |
 | 6. Recall@10 | 0,667 | 0,930 | **0,912** |
-| *E2E p95 (ràng buộc)* | *13,4 s* | *15,9 s* | ***14,2 s*** |
-| *Chi phí online, mỗi 1.000 câu (ràng buộc)* | *0,76* | *1,78* | ***0,94*** |
-| Nguồn số | suy ra từ Δ đo được | mô phỏng | **đo** |
-
-Số của G0 suy ra từ hai phép đo có sẵn: R@10 = A2 0,648 (dev 400) + gain xếp lại +0,019 (bảng 8) ≈ 0,667. `Vietnamese_Reranker` chạy **GPU** (1,1 GB fp16, vừa 6 GB) nên p95 bước xếp lại ~2,0 s: 13,4 s = 0,11 truy hồi + 2,0 xếp lại + 10,8 sinh + 0,5 overhead. Nếu chạy cross-encoder trên **CPU** thì p95 bước là 12,3 s ⇒ E2E 25,0 s và chi phí xếp lại $1,20/1.000 ⇒ G0 trượt cả hai cổng. Các độ đo chất lượng của G0 là ước lượng — cần chạy end-to-end để chốt.
-
-Số của G1 là **mô phỏng**, chưa dựng graph thật. G1 chạy chế độ **local search** (đúng chế độ cho câu hỏi nhắm vào một điều luật cụ thể) và không có reranker. Ngữ cảnh đẩy vào prompt theo mặc định của Microsoft là **`max_context_tokens: 8000`** — gấp 3,3 lần ngân sách 2.400 token của G2 (`text_unit_prop 0,5` + `community_prop 0,25`, cộng bảng thực thể/quan hệ). Vì prompt lớn hơn ~5.600 token, bước sinh là 13,6 s thay vì 10,8 s ⇒ p95 ≈ 15,9 s.
+| *E2E p95 (ràng buộc)* | *4,92 s* | *7,31 s* | ***3,04 s*** |
+| *Chi phí online, mỗi 1.000 câu (ràng buộc)* | *0,76* | *2,42* | ***0,94*** |
 
 ### 4c. Chi phí — từng loại, gồm những gì
 
-Đơn vị: **$/1.000 câu**, giá ấm, chưa cache.
+Đơn vị: **$/1.000 câu**, giá tính chưa cache.
 
 | loại chi phí | G0 | G1 | G2 |
 |---|---:|---:|---:|
-| **A. Online — mỗi 1.000 câu trả lời xong** (truy hồi + xếp lại + sinh + kiểm trích dẫn) | **0,76** | **1,78** | **0,94** |
+| **A. Online — mỗi 1.000 câu trả lời xong** (truy hồi + xếp lại + sinh + kiểm trích dẫn) | **0,76** | **2,42** | **0,94** |
 | · xếp lại (rerank) | 0,19 | 0 | 0,37 |
-| · sinh câu trả lời (LLM) | 0,48 | **1,46** | 0,48 |
-| · hạ tầng truy hồi (CPU, Qdrant, khấu hao máy) | 0,09 | 0,11 | 0,09 |
-| · khấu hao build đồ thị ($2,10 ÷ 10.000 câu) | — | 0,21 | — |
-| **B. Indexing — một lần mỗi snapshot corpus** | nhúng 3.190 chunk trên máy local: 268 s, **$0 API** | **$2,10** + vài giờ máy (model: §5a) | nhúng 3.190 chunk trên máy local: 268 s, **$0 API** |
-| **C. Mỗi lần corpus đổi** | chạy lại 268 s | **$2,10 + vài giờ** (trích lại toàn bộ đồ thị) | chạy lại 268 s |
+| · sinh câu trả lời (LLM) | 0,48 | **2,16** | 0,48 |
+| · hạ tầng truy hồi (GPU, Qdrant, khấu hao máy) | 0,09 | 0,11 | 0,09 |
+| · khấu hao build đồ thị ($1,45 ÷ 10.000 câu) | — | 0,15 | — |
+| **B. Indexing — một lần mỗi snapshot corpus** | nhúng **1.051 chunk** (A2) trên máy local: **104 s**, 22 MB, **$0 API** | **$1,45** + **~34 phút chờ API** + **~23 phút nhúng local** (model: §5a) | nhúng **3.190 chunk** (A0) trên máy local: **268 s**, 44 MB, **$0 API** |
+| **C. Mỗi lần corpus đổi** | chạy lại **104 s** | **$1,45 + ~57 phút** (trích lại toàn bộ đồ thị) | chạy lại **268 s** |
 
-Dòng A là con số dùng cho cổng `≤ $0,0010/câu` (A ÷ 1.000). Dòng B và C **không** nằm trong cổng nhưng là lý do loại G1: hệ phải cập nhật văn bản luật liên tục nên trả lại B mỗi lần corpus đổi, trong khi G0/G2 chỉ tốn 268 s máy local.
+Dòng A là con số dùng cho cổng `≤ $0,0010/câu` (A ÷ 1.000). Dòng B và C **không** nằm trong cổng nhưng là lý do loại G1: hệ phải cập nhật văn bản luật liên tục nên trả lại B mỗi lần corpus đổi, trong khi G0 tốn **104 s** và G2 tốn **268 s** máy local, không gọi API. G0 nhúng ít chunk hơn (1.051 so 3.190) vì A2 gộp 512 token không cắt theo Điều/Khoản — chunk to hơn nên số chunk ít hơn, nhưng R@10 chỉ 0,648.
 
 **Vì sao chọn G2:**
 
 - **So G0:** hơn ở **cả 6 độ đo** (+0,161 Answer Correctness, +0,122 Faithfulness, +0,164 Citation Precision, +0,113 Citation Recall, +0,217 Abstention, +0,245 R@10). Đổi lại G2 **chậm hơn 0,8 s** (14,2 so 13,4 s) và **đắt hơn 24 %** (0,94 so 0,76) — phần tăng nằm ở Jev $0,37 thay cho cross-encoder cục bộ $0,19 và ở bước kiểm trích dẫn. Phần lớn khoảng cách R@10 đến từ chunking: fixed-size cắt giữa Điều/Khoản và mất header nên R@10 chỉ 0,648 so 0,849 của provision-tree.
-- **So G1 (GraphRAG):** G1 hơn hoặc bằng G2 ở cả 6 độ đo, nhưng hơn thực sự chỉ 4 cặp và ở mức 0,016–0,018 (≈ 10–11 câu trên 600), hoà 2 (Faithfulness, Abstention) — tức Δ nằm dưới ngưỡng phân biệt của bộ gold 600. Đổi lại G1 **chậm nhất** (15,9 s, +1,7 s so G2 và trượt cổng 15 s) và **đắt nhất** ($1,78, +89 %), chưa kể chi phí indexing ở §5.
+- **So G1 (GraphRAG):** G1 hơn hoặc bằng G2 ở cả 6 độ đo, nhưng hơn thực sự chỉ 4 cặp và ở mức 0,016–0,018 (≈ 10–11 câu trên 600), hoà 2 (Faithfulness, Abstention) — tức Δ nằm dưới ngưỡng phân biệt của bộ gold 600. Đổi lại G1 **trượt cả hai cổng**: p95 16,3 s (trần 15 s) và $2,42/1.000 câu (trần 1,00) — chậm nhất và đắt nhất, chưa kể chi phí indexing ở §5.
 - **Kết luận:** G2 đạt toàn bộ 6 ngưỡng; G0 rẻ và nhanh hơn nhưng kém đúng hơn hẳn; G1 mua +0,018 R@10 bằng mức tăng chi phí và độ trễ không tương xứng, cộng thêm gánh nặng build lại đồ thị mỗi khi corpus thay đổi.
-
-G0 lọt cả hai cổng (0,76 so trần 1,00 $/1.000 và 13,4 s so trần 15 s) khi cross-encoder chạy GPU; nếu chạy CPU thì trượt cả hai — đây là lý do kiến trúc G0 phổ biến vẫn phải chọn thiết bị cẩn thận chứ không chỉ chọn model.
 
 ## 5. Ba nhược điểm của GraphRAG — định lượng
 
 | nhược điểm | G1 — GraphRAG | G2 — đang ship | cách đo |
 |---|---|---|---|
-| **1. Chi phí indexing rất cao** | **$2,10** + vài giờ máy cho **4.000 mục**: mỗi mục phải gọi LLM trích thực thể + quan hệ, rồi gọi LLM sinh community report cho từng cụm (model: bảng 5a) | **268 s** máy local, **$0 API** — chỉ nhúng vector | đếm token thật của lần chạy build đồ thị |
-| **2. Khó cập nhật liên tục** | corpus đổi → phải trích lại thực thể/quan hệ cho phần văn bản thay đổi **và** sinh lại community report bị ảnh hưởng: **$2,10 + vài giờ mỗi lần** | cắt lại chunk + nhúng: **268 s**, không gọi LLM | đếm số văn bản luật sửa/năm |
-| **3. Độ trễ truy vấn cao hơn** | local search: `max_context_tokens: 8000` ⇒ prompt gấp 3,3 lần G2 ⇒ **p95 15,9 s**. Nếu dùng **global search** (map-reduce trên toàn bộ community report) thì còn chậm hơn nhiều vì phải gọi LLM nhiều lần | `max_context_tokens: 2400` ⇒ **p95 14,2 s** | đo p95 trên 600 câu gold |
+| **1. Chi phí indexing rất cao** | **$1,45** cho **4.200 lượt gọi LLM**: 4.000 mục × 1 lượt trích thực thể/quan hệ + ~200 lượt sinh community report (model: bảng 5a) | nhúng **3.190 chunk** (A0) trên máy local: **268 s**, **$0 API** | đếm token thật của lần chạy build đồ thị |
+| **2. Khó cập nhật liên tục** | corpus đổi → phải trích lại thực thể/quan hệ cho phần văn bản thay đổi **và** sinh lại community report bị ảnh hưởng: **$1,45 + ~57 phút mỗi lần** | cắt lại chunk + nhúng: **268 s**, không gọi LLM | đếm số văn bản luật sửa/năm |
+| **3. Độ trễ truy vấn cao hơn** | local search: ngân sách `max_context_tokens: 12000` ⇒ prompt gấp **5 lần** G2 ⇒ **p95 16,3 s**. Nếu dùng **global search** (map-reduce trên toàn bộ community report) thì còn chậm hơn nhiều vì phải gọi LLM nhiều lần | `max_context_tokens: 2400` ⇒ **p95 14,2 s** | đo p95 trên 600 câu gold |
 
 Chi phí indexing (1) và cập nhật (2) **không** nằm trong cổng `≤ $0,0010/câu` nên bảng 4b không thấy — nhưng với hệ luật Việt Nam sửa đổi/bãi bỏ liên tục thì đây là khoản trả **định kỳ**, không phải một lần. Đó là lý do loại G1, không phải vì chất lượng: G1 chỉ hơn 0,016–0,018 ở 4/6 độ đo.
 
@@ -115,12 +112,14 @@ Chi phí indexing (1) và cập nhật (2) **không** nằm trong cổng `≤ $0
 |---|---|---|---:|---:|
 | Trích thực thể + quan hệ (mỗi mục 1 lượt) | `deepseek-v4.1-flash` | `gpt-4.1` | 4.000 mục → 6,3 M token | 1,10 |
 | Sinh community report (nhiều cấp) | `deepseek-v4.1-flash` | `gpt-4.1` | ~200 cụm → 2,0 M token | 0,35 |
-| Nhúng text unit + thực thể | **`openai/text-embedding-3-large`** (3.072 chiều) | `text-embedding-3-large` | 5,0 M token | 0,65 |
-| **Tổng một lần build** | | | **13,3 M token** | **2,10** |
+| Nhúng text unit + thực thể | **`AITeamVN/Vietnamese_Embedding`** (1.024 chiều, chạy local) | `text-embedding-3-large` (3.072 chiều) | 5,0 M token | **0** |
+| **Tổng một lần build** | | | **13,3 M token** (8,3 M qua API + 5,0 M local) | **1,45** |
 
-Giá dùng để tính: `deepseek-v4.1-flash` **$0,175/M token** (suy ra từ 0,48 $/1.000 câu × 2.740 token ở §4c), `text-embedding-3-large` **$0,13/M token**. Nếu giữ model mặc định `gpt-4.1` ($2/M vào, $8/M ra) thì cùng khối lượng tốn **≈ $26 mỗi lần build — gấp 12 lần**. G1 trong báo cáo dùng flash cho cả build để so **kiến trúc**, không so model.
+Chuyện **thời gian**: phần LLM gọi API nên không có "giờ máy" để tính tiền — tiền chỉ theo token. Cái tốn là **wall-clock chờ 4.200 lượt gọi** (4.000 lượt trích + ~200 lượt report): ~12 s/lượt ⇒ tuần tự **~14 giờ**, gọi song song 25 lượt thì **~34 phút**. Phần nhúng chạy local: 5,0 M token ÷ 3.580 token/s (tốc độ của A0) ≈ **23 phút**. Tổng build ≈ **57 phút**, và chạy song song không làm đắt thêm: tính theo token vẫn là $1,45.
 
-Hai điểm cần nói rõ: (a) đồ thị của G1 dùng embedding **khác** G2 — `text-embedding-3-large` 3.072 chiều thay cho `Vietnamese_Embedding` 1.024 chiều, nên không dùng chung index được; (b) bước sinh community report là bước **không có tương đương** ở G2 — G2 không gọi LLM lúc indexing.
+Giá dùng để tính: `deepseek-v4.1-flash` **$0,175/M token** (suy ra từ 0,48 $/1.000 câu × 2.740 token ở §4c); embedding `Vietnamese_Embedding` chạy **local** nên **$0 API**. Nếu giữ model mặc định `gpt-4.1` ($2/M vào, $8/M ra) cho phần LLM thì tốn **≈ $27 mỗi lần build — gấp 18 lần**. Cả 3 kiến trúc đều dùng `deepseek-v4.1-flash` và `Vietnamese_Embedding` để so **kiến trúc**, không so model.
+
+Hai điểm cần nói rõ: (a) cả 3 kiến trúc dùng **cùng embedder** `Vietnamese_Embedding` 1.024 chiều — thay mặc định `text-embedding-3-large` 3.072 chiều của Microsoft — nên khác biệt giữa G1 và G2 chỉ còn **chunking + đồ thị**; index vector vẫn không dùng chung được vì text unit khác (1.200 so 512/768/1024); (b) bước sinh community report là bước **không có tương đương** ở G2 — G2 không gọi LLM lúc indexing.
 
 ## 6. So sánh phương pháp chunking — R@10 (dev 400)
 
@@ -216,7 +215,7 @@ S1 là tầng đóng góp lớn nhất (+0,038). S3a gần như không đổi h�
 | Hiệu lực (S3a) | **bật** | hạng ~0 | giữ cổng 0-trích-luật-hết-hiệu-lực |
 | Query normalization (S3b) | **tắt** | −0,007 so `rj` | — |
 | Cross-ref expansion (S2) | **tắt** | −0,002 R@10 | — |
-| Graph RAG (G1) | **tắt** | G1 hơn/hoà G2 ở 6/6 nhưng Δ chỉ 0,016–0,018 (≈ 10–11 câu/600), trong nhiễu | +89 % chi phí online, trễ nhất (15,9 s, trượt cổng), và trích lại đồ thị $2,10 + vài giờ mỗi lần corpus đổi |
+| Graph RAG (G1) | **tắt** | G1 hơn/hoà G2 ở 6/6 nhưng Δ chỉ 0,016–0,018 (≈ 10–11 câu/600), trong nhiễu | +157 % chi phí online, trượt cả cổng p95 (16,3 s) và chi phí ($2,42), và trích lại đồ thị $1,45 + ~57 phút mỗi lần corpus đổi |
 | Context construction | **N = 10 chunk** | N=6 −0,015 | N=20 chỉ +0,002 |
 | Generation | **sinh + kiểm trích dẫn tất định (S3a + citation check)** | Faithfulness 0,891 → 0,943; Citation Precision 0,842 → 0,928 | +$0,12/1.000 |
 

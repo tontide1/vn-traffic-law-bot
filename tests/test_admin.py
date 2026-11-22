@@ -495,19 +495,20 @@ def test_admin_chi_doc_bi_chan_403_o_5_endpoint_ghi(conn, retriever):
             await _admin_login(reader, reader_email)
             # Phiên của admin chỉ đọc trả đúng role='admin'
             sess = (await reader.get("/api/admin/session")).json()
-            assert sess == {
-                "email": reader_email,
-                "is_admin": True,
-                "role": "admin",
-            }
+            assert (sess["email"], sess["is_admin"], sess["role"]) == (
+                reader_email,
+                True,
+                "admin",
+            )
+            assert "display_name" in sess and "created_at" in sess
             # Phiên của super_admin trả đúng role='super_admin'
             await _admin_login(super_cli, super_email)
             super_sess = (await super_cli.get("/api/admin/session")).json()
-            assert super_sess == {
-                "email": super_email,
-                "is_admin": True,
-                "role": "super_admin",
-            }
+            assert (super_sess["email"], super_sess["is_admin"], super_sess["role"]) == (
+                super_email,
+                True,
+                "super_admin",
+            )
             accounts = (await reader.get("/api/admin/accounts")).json()
             reader_acc = next(a for a in accounts if a["email"] == reader_email)
             assert reader_acc["role"] == "admin" and reader_acc["is_admin"] is True

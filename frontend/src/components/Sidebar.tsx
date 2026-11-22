@@ -214,8 +214,9 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
               <div className="flex items-center gap-2.5 px-2.5 pt-1.5 pb-2.5 mb-1 border-b border-line">
                 <div className="w-8 h-8 shrink-0 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center"><User className="w-4 h-4" /></div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[13px] font-bold text-ink leading-tight truncate">{account.email}</span>
-                  <span className="text-[12px] text-ink-mute leading-tight">{account.is_admin ? "Quản trị viên" : "Lịch sử lưu trên máy chủ"}</span>
+                  <span className="text-[13px] font-bold text-ink leading-tight truncate">{account.display_name || account.email}</span>
+                  {account.display_name && <span className="text-[12px] text-ink-mute leading-tight truncate">{account.email}</span>}
+                  {!account.display_name && account.is_admin && <span className="text-[12px] text-ink-mute leading-tight">Quản trị viên</span>}
                 </div>
               </div>
               <MenuItem icon={CircleUser} label="Hồ sơ" onClick={() => { setMenuOpen(false); onProfile(); }} />
@@ -230,8 +231,11 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
             className="w-full flex items-center justify-between p-2.5 rounded-xl bg-brand-50 border-2 border-line text-left">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
-              <div className="flex flex-col min-w-0"><span className="text-[13px] font-bold text-ink leading-tight truncate">{account ? account.email : "Khách"}</span>
-                <span className="text-[12px] text-ink-mute leading-tight">{account ? "Lịch sử lưu trên máy chủ" : "Đăng nhập để lưu lịch sử"}</span></div>
+              <div className="flex flex-col min-w-0" title={account?.email}>
+                <span className="text-[13px] font-bold text-ink leading-tight truncate">{account ? account.display_name || account.email : "Khách"}</span>
+                {/* Đã đăng nhập thì chỉ cần email: nhãn "Lịch sử lưu trên máy chủ" lặp lại một sự thật mặc định. */}
+                {!account && <span className="text-[12px] text-ink-mute leading-tight">Đăng nhập để lưu lịch sử</span>}
+              </div>
             </div>
             <ChevronRight className={`w-4 h-4 shrink-0 text-ink-ghost transition-transform duration-200 ${menuOpen ? "-rotate-90" : ""}`} />
           </button>
