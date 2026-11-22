@@ -113,6 +113,11 @@ const adminApi = (fail: Record<string, Response> = {}) => (method: string, url: 
 // nên phải scope theo bảng mới lấy đúng dòng.
 const row = (email: string) =>
   within(screen.getByRole("table")).getByText(email).closest("tr") as HTMLTableRowElement;
+// Thao tác ghi nằm trong menu ⋯ của dòng (phương án A): mở menu rồi lấy mục.
+const openMenu = async (email: string) => {
+  fireEvent.click(within(row(email)).getByRole("button", { name: `Thao tác với ${email}` }));
+  return await screen.findByRole("menu");
+};
 const action = (email: string, name: string) =>
   within(row(email)).getByRole<HTMLButtonElement>("button", { name });
 
@@ -136,15 +141,16 @@ describe("tab Tài khoản", () => {
     // Vẫn có nút đặt mật khẩu tạm
     expect(within(myRow).getByRole("button", { name: "Đặt mật khẩu tạm" })).toBeTruthy();
 
-    // Dòng của người khác (user@example.com): không aria-disabled, bấm được các thao tác
-    const other = action("user@example.com", "Xoá");
-    expect(other.disabled).toBe(false);
-    expect(action("user@example.com", "Cấp quyền").disabled).toBe(false);
+    // Dòng của người khác (user@example.com, đang khoá): menu thao tác có các mục ghi
+    const menu = await openMenu("user@example.com");
+    expect(within(menu).getByRole("menuitem", { name: "Mở khoá" })).toBeTruthy();
+    expect(within(menu).getByRole("menuitem", { name: "Cấp quyền admin" })).toBeTruthy();
+    expect(within(menu).getByRole("menuitem", { name: "Xoá tài khoản…" })).toBeTruthy();
     expect(within(row("user@example.com")).getByText("12")).toBeTruthy();
     expect(within(row("user@example.com")).getByText("$0.2500")).toBeTruthy();
 
     // Mở hàng xác nhận xoá trên dòng người khác
-    fireEvent.click(action("user@example.com", "Xoá"));
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Xoá tài khoản…" }));
     expect(screen.getByRole("button", { name: "Xoá tài khoản" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
     expect(screen.queryByRole("button", { name: "Xoá tài khoản" })).toBeNull();
@@ -195,7 +201,8 @@ describe("tab Tài khoản", () => {
     render(<AdminTabs tab="accounts" me={ME} />);
     await screen.findByText("user@example.com");
 
-    fireEvent.click(action("user@example.com", "Mở khoá"));
+    const menu = await openMenu("user@example.com");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Mở khoá" }));
 
     expect(await screen.findByRole("status")).toHaveProperty("textContent", "Đã mở khoá user@example.com.");
     expect(sent.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/accounts/2/lock"]);
@@ -213,25 +220,32 @@ describe("các tab đọc dữ liệu của phiên quản trị", () => {
     expect(screen.getByRole("heading", { name: "Trace #9" })).toBeTruthy();
   });
 
-  it("Feedback: hiện ghi chú của người đánh giá", async () => {
+  it("Feedback: bấm dòng mở panel, ghi chú của người đánh giá nằm trong panel", async () => {
     stub(adminApi());
     render(<AdminTabs tab="feedback" me={ME} />);
 
-    expect((await screen.findByText("Thiếu căn cứ")).textContent).toBe("Thiếu căn cứ");
-    expect(screen.getByText("#9")).toBeTruthy();
+    // Ghi chú đã dời vào panel, bấm theo câu hỏi của dòng rating.
+    fireEvent.click((await screen.findByText("Điều 7?")).closest("tr") as HTMLTableRowElement);
+
+    const panel = await screen.findByRole("dialog", { name: "Feedback #3" });
+    expect(within(panel).getByText("Thiếu căn cứ")).toBeTruthy();
+    expect(within(panel).getByText("#9")).toBeTruthy();
   });
 
-  it("Feedback: dòng báo lỗi trích dẫn hiện loại, địa chỉ trích dẫn và nhãn lý do", async () => {
+  it("Feedback: bảng hiện loại + nhãn lý do; địa chỉ trích dẫn đầy đủ nằm trong panel", async () => {
     stub(adminApi());
     render(<AdminTabs tab="feedback" me={ME} />);
 
     const citationRow = (await screen.findByText("Văn bản đã hết hiệu lực")).closest("tr") as HTMLTableRowElement;
     expect(within(citationRow).getByText("Báo lỗi trích dẫn")).toBeTruthy();
-    expect(within(citationRow).getByText("Điều 7 Khoản 2")).toBeTruthy();
-    // Báo lỗi trích dẫn không có xếp hạng ⇒ cột Đánh giá để trống bằng gạch
-    expect(within(citationRow).getByText("—")).toBeTruthy();
 
-    const ratingRow = row("Thiếu căn cứ");
+    fireEvent.click(citationRow);
+    const panel = await screen.findByRole("dialog", { name: "Feedback #4" });
+    expect(within(panel).getByText("Điều 7 Khoản 2")).toBeTruthy();
+    expect(within(panel).getByText("Văn bản đã hết hiệu lực.")).toBeTruthy();
+
+    // Ghi chú đã dời vào panel; định vị dòng rating theo câu hỏi của nó.
+    const ratingRow = row("Điều 7?");
     expect(within(ratingRow).getByText("Đánh giá")).toBeTruthy();
     expect(within(ratingRow).getByText("Chưa tốt")).toBeTruthy();
   });
@@ -245,8 +259,8 @@ describe("các tab đọc dữ liệu của phiên quản trị", () => {
     expect(screen.getByRole("img", { name: "Chi phí theo ngày trong 30 ngày" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "Số lượt hỏi theo ngày trong 30 ngày" })).toBeTruthy();
 
-    // Bảng cũ vẫn còn nguyên thông tin, chỉ bị gập lại.
-    const table = screen.getByText("Bảng 30 ngày").closest("details") as HTMLDetailsElement;
+    // Bảng 30 ngày là thẻ thường, sắp xếp được; thông tin theo ngày vẫn nguyên.
+    const table = screen.getByText("Bảng 30 ngày").closest("section") as HTMLElement;
     expect(within(table).getByText("10/11/2026")).toBeTruthy();
     expect(within(table).getByText("$0.0421")).toBeTruthy();
   });
@@ -321,7 +335,7 @@ describe("các tab đọc dữ liệu của phiên quản trị", () => {
     stub(adminApi({ "/api/admin/stats/daily": json({ detail: "Chỉ admin được truy cập" }, 403) }));
     render(<AdminTabs tab="cost" me={ME} />);
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Chỉ admin được truy cập");
+    expect((await screen.findByRole("alert")).textContent).toContain("Chỉ admin được truy cập");
     expect(screen.getByText(/30 ngày gần nhất/)).toBeTruthy();
   });
 });

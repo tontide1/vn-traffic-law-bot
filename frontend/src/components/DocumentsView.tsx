@@ -5,6 +5,7 @@ import {
 } from "../lib/documents";
 import { formatDate, hieuLucLabel } from "../lib/format";
 import { type Snippet, snippetAround } from "../lib/search";
+import { SidePanel } from "./SidePanel";
 
 const MIN_Q = 2;
 const DEBOUNCE_MS = 250;
@@ -95,7 +96,41 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const backToResults = () => { setDetail(null); setDetailError(false); };
+  const closeDetail = () => { setDetail(null); setDetailError(false); };
+  // Đọc trước khi JSX thu hẹp kiểu `detail` (nhánh không-detail nó là `never`).
+  const openedDocId = detail?.document.doc_id ?? null;
+
+  /** Toàn văn một văn bản trong panel phải; cả bảng và kết quả tìm kiếm đều mở bằng cách này. */
+  const detailPanel = detail || detailLoading || detailError ? (
+    <SidePanel title={detail?.document.ten ?? "Đang tải văn bản…"} onClose={closeDetail}
+      meta={detail && (
+        <>
+          <span className="font-mono">{detail.document.so_hieu}</span>
+          {" · "}{detail.document.trang_thai ? trangThaiLabel(detail.document.trang_thai) : "Chưa rõ hiệu lực"}
+          {formatDate(detail.document.ngay_hieu_luc) ? ` · Hiệu lực từ ${formatDate(detail.document.ngay_hieu_luc)}` : ""}
+        </>
+      )}>
+      {detailLoading && <p className="text-ink-faint">Đang tải văn bản…</p>}
+      {detailError && <p role="alert" className="text-[#B42318]">Không tải được văn bản này, hãy thử lại.</p>}
+      {detail && (
+        <>
+          {detail.provisions.length === 0 && <p className="text-ink-faint">Văn bản chưa có điều khoản nào trong kho dữ liệu.</p>}
+          <div className="flex flex-col divide-y divide-line">
+            {detail.provisions.map((p, i) => (
+              // `id` NULL ở 44 dòng của một văn bản (preamble) nên không dùng làm key/ref.
+              <div key={`${p.id ?? p.kind}:${i}`} ref={(el) => { provRefs.current[i] = el; }} className="py-3 flex flex-col gap-1">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  {p.address && <span className="font-semibold text-ink">{p.address}</span>}
+                  {p.status && <span className="text-[12px] font-semibold text-ink-faint">{hieuLucLabel(p.status)}</span>}
+                </div>
+                <p className="text-ink-soft whitespace-pre-wrap">{p.text}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </SidePanel>
+  ) : null;
 
   return (
     <div className="w-full px-4 sm:px-6 pt-4 pb-8 flex flex-col gap-4 text-[14px]">
@@ -104,41 +139,9 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
         <button type="button" onClick={onBack} className={btn}>Về trò chuyện</button>
       </div>
 
-      {detail || detailLoading || detailError ? (
-        <div className="flex flex-col gap-3">
-          <div>
-            <button type="button" onClick={backToResults} className={btn}>Quay lại kết quả</button>
-          </div>
-          {detailLoading && <p className="text-ink-faint">Đang tải văn bản…</p>}
-          {detailError && <p role="alert" className="text-[#B42318]">Không tải được văn bản này, hãy thử lại.</p>}
-          {detail && (
-            <article className="rounded-xl border border-line bg-surface">
-              <div className="px-3 py-2.5 border-b border-line bg-surface-2 flex flex-col gap-0.5">
-                <span className="font-mono text-[13px] text-ink-faint">{detail.document.so_hieu}</span>
-                <span className="font-semibold text-ink">{detail.document.ten}</span>
-                <span className="text-[13px] text-ink-faint">
-                  {detail.document.trang_thai ? trangThaiLabel(detail.document.trang_thai) : "Chưa rõ hiệu lực"}
-                  {formatDate(detail.document.ngay_hieu_luc) ? ` · Hiệu lực từ ${formatDate(detail.document.ngay_hieu_luc)}` : ""}
-                </span>
-              </div>
-              {detail.provisions.length === 0 && <p className="px-3 py-3 text-ink-faint">Văn bản chưa có điều khoản nào trong kho dữ liệu.</p>}
-              <div className="flex flex-col divide-y divide-line">
-                {detail.provisions.map((p, i) => (
-                  // `id` NULL ở 44 dòng của một văn bản (preamble) nên không dùng làm key/ref.
-                  <div key={`${p.id ?? p.kind}:${i}`} ref={(el) => { provRefs.current[i] = el; }} className="px-3 py-3 flex flex-col gap-1">
-                    <div className="flex flex-wrap items-baseline gap-2">
-                      {p.address && <span className="font-semibold text-ink">{p.address}</span>}
-                      {p.status && <span className="text-[12px] font-semibold text-ink-faint">{hieuLucLabel(p.status)}</span>}
-                    </div>
-                    <p className="text-ink-soft whitespace-pre-wrap">{p.text}</p>
-                  </div>
-                ))}
-              </div>
-            </article>
-          )}
-        </div>
-      ) : (
-        <>
+      {detailPanel}
+      {/* Bảng/kết quả tìm kiếm luôn ở đây; panel chi tiết đè lên trên, đóng là thấy lại. */}
+      <>
           <input
             value={text} onChange={(e) => setText(e.target.value)} aria-label="Tìm trong văn bản pháp luật"
             placeholder="Tìm theo số hiệu, điều, khoản hoặc nội dung…"
@@ -194,7 +197,8 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
                     </thead>
                     <tbody>
                       {docs.map((d) => (
-                        <tr key={d.doc_id} className="border-b border-line last:border-b-0">
+                        <tr key={d.doc_id} onClick={() => void openDetail(d.doc_id, null)}
+                          className={`border-b border-line last:border-b-0 cursor-pointer hover:bg-surface-2 ${openedDocId === d.doc_id ? "bg-brand-50" : ""}`}>
                           <td className={`${td} font-mono whitespace-nowrap`}>{d.so_hieu}</td>
                           <td className={td}>{d.ten}</td>
                           <td className={`${td} whitespace-nowrap`}>{trangThaiLabel(d.trang_thai)}</td>
@@ -206,8 +210,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
               )}
             </>
           )}
-        </>
-      )}
+      </>
     </div>
   );
 }

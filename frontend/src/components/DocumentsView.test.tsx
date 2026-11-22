@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { within } from "@testing-library/dom";
 import { DocumentsView } from "./DocumentsView";
 
 const hit = (doc_id: string, so_hieu: string, ten: string, dia_chi: string, dieu: string) => ({
@@ -92,6 +93,41 @@ describe("trang văn bản pháp luật (P4-11)", () => {
     expect(screen.getByText(/Căn cứ Luật Trật tự/)).toBeTruthy();
     expect(screen.getByText("Chương I")).toBeTruthy();
     expect(screen.getByText("Điều 7")).toBeTruthy();
-    expect(screen.getByText("Quay lại kết quả")).toBeTruthy();
+  });
+
+  it("bấm một dòng bảng mở panel phải với toàn văn; ✕ đóng về bảng", async () => {
+    vi.useFakeTimers();
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal("fetch", (url: string) => {
+      const body = url.startsWith("/api/documents/search")
+        ? HITS
+        : url === "/api/documents"
+        ? [{ doc_id: "168/2024/NĐ-CP", so_hieu: "168/2024/NĐ-CP", ten: "Nghị định 168/2024/NĐ-CP", trang_thai: "in-force" }]
+        : {
+            document: { doc_id: "168/2024/NĐ-CP", so_hieu: "168/2024/NĐ-CP", ten: "Nghị định 168/2024/NĐ-CP", trang_thai: "in-force", ngay_hieu_luc: "2025-01-01", ghi_chu: null },
+            provisions: [
+              { id: null, address: "Điều 7", kind: "article", text: "Điều 7. Xử phạt người điều khiển xe ô tô", status: "con_hieu_luc" },
+            ],
+          };
+      return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
+    });
+    render(<DocumentsView onBack={() => {}} />);
+    await settle();
+
+    // Chưa mở: bảng vẫn hiện, chưa có dialog.
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByText("Nghị định 168/2024/NĐ-CP").closest("tr") as HTMLTableRowElement);
+    await settle();
+
+    // Toàn văn nằm trong panel phải; bảng vẫn còn phía sau.
+    const panel = screen.getByRole("dialog", { name: "Nghị định 168/2024/NĐ-CP" });
+    expect(within(panel).getByText("Điều 7. Xử phạt người điều khiển xe ô tô")).toBeTruthy();
+    expect(within(panel).getByText("168/2024/NĐ-CP")).toBeTruthy();
+    expect(screen.getByRole("table")).toBeTruthy();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Đóng chi tiết" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

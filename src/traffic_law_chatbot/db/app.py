@@ -68,8 +68,15 @@ def insert_trace(
 
 
 def trace_by_id(conn, trace_id: int) -> dict | None:
+    # `cost_usd` đúc sang float8: cột NUMERIC trả Decimal, FastAPI serialize
+    # thành chuỗi ("0.0014") và phần hiển thị gọi `usd()` trên nó thì sập. Các
+    # truy vấn thống kê khác ở file này cũng đúc ::float8 — giữ một quy ước.
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute("SELECT * FROM traces WHERE id = %s", (trace_id,))
+        cur.execute(
+            "SELECT id, created_at, account_id, intent, status, degraded, latency_ms,"
+            " cost_usd::float8 AS cost_usd, detail, ip_hmac FROM traces WHERE id = %s",
+            (trace_id,),
+        )
         return cur.fetchone()
 
 

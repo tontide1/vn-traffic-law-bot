@@ -79,7 +79,7 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     expect(screen.getByRole("main")).toBeTruthy();
     expect(screen.getByText(ADMIN.email)).toBeTruthy();
     // Tab mặc định (Tài khoản) đã nạp dữ liệu qua phiên quản trị.
-    expect(await screen.findByText("Chưa có dữ liệu.")).toBeTruthy();
+    expect(await screen.findByText("Chưa có tài khoản nào.")).toBeTruthy();
 
     const post = sent.find((c) => c.method === "POST");
     expect(post?.url).toBe("/api/admin/session");
@@ -189,9 +189,10 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     expect(within(myRow).queryByRole("button", { name: "Thu quyền" })).toBeNull();
     expect(within(myRow).queryByRole("button", { name: "Xoá" })).toBeNull();
 
-    // Dòng của người khác: có nút Khoá
+    // Dòng của người khác: menu ⋯ có mục Khoá
     const otherRow = screen.getByText(OTHER_ROW.email).closest("tr") as HTMLTableRowElement;
-    expect(within(otherRow).getByRole("button", { name: "Khoá" })).toBeTruthy();
+    fireEvent.click(within(otherRow).getByRole("button", { name: `Thao tác với ${OTHER_ROW.email}` }));
+    expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Khoá" })).toBeTruthy();
   });
 
   it("nút theme admin độc lập: sang dark chỉ ghi khóa admin, không đụng khóa chat", async () => {
@@ -234,7 +235,7 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     fireEvent.click(screen.getByRole("button", { name: "Chi phí" }));
 
     expect(await screen.findByText("Tổng chi phí")).toBeTruthy();
-    const table = screen.getByText("Bảng 30 ngày").closest("details") as HTMLDetailsElement;
+    const table = screen.getByText("Bảng 30 ngày").closest("section") as HTMLElement;
     expect(within(table).getByText("10/11/2026")).toBeTruthy();
     expect(sent.filter((c) => c.url === "/api/admin/session")).toHaveLength(1);
   });
