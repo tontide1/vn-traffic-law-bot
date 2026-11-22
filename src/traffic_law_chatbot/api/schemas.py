@@ -65,7 +65,9 @@ class CitationReportRequest(BaseModel):
     chunk_id: str = Field(
         ..., min_length=1, max_length=200, description="ID chunk bị báo lỗi"
     )
-    reason: Literal["sai_so_hieu", "sai_dieu_khoan", "noi_dung_lech", "het_hieu_luc"] = Field(
+    reason: Literal[
+        "sai_so_hieu", "sai_dieu_khoan", "noi_dung_lech", "het_hieu_luc"
+    ] = Field(
         ..., description="Lý do trích dẫn sai"
     )
     note: str | None = Field(

@@ -397,7 +397,8 @@ def list_conversations(
     khớp tiêu đề) để frontend tìm đúng lượt sau khi nạp.
     """
     account = _require_account(request)
-    rows = db_app.conversations_of(_db(request), account["id"], q=(q or "").strip() or None)
+    keyword = (q or "").strip() or None
+    rows = db_app.conversations_of(_db(request), account["id"], q=keyword)
     out = []
     for row in rows:
         match = None

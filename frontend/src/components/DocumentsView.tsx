@@ -16,7 +16,7 @@ const td = "px-3 py-2 align-top text-ink-soft";
 interface DocGroup { doc_id: string; so_hieu: string; ten: string; hits: LookupHit[] }
 
 const Snip = ({ s }: { s: Snippet }) => (
-  <>{s.before}<mark className="bg-brand-100 text-ink rounded-sm">{s.hit}</mark>{s.after}</>
+  <>{s.before}<mark className="bg-mark text-ink rounded-sm">{s.hit}</mark>{s.after}</>
 );
 
 export function DocumentsView({ onBack }: { onBack: () => void }) {

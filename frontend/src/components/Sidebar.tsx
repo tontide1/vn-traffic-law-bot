@@ -34,7 +34,7 @@ interface ResultRow {
 }
 
 const Snip = ({ s }: { s: Snippet }) => (
-  <>{s.before}<mark className="bg-brand-100 text-ink rounded-sm">{s.hit}</mark>{s.after}</>
+  <>{s.before}<mark className="bg-mark text-ink rounded-sm">{s.hit}</mark>{s.after}</>
 );
 
 /** Khách: lọc local vì chưa có lịch sử trên máy chủ; cùng phép bỏ dấu với `unaccent` của PG. */
@@ -115,8 +115,12 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
         <div className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-ink flex items-center justify-center"><Logo size={28} compact /></div>
-            <span className="sidebar-brand sidebar-brand-lg">Trợ lý luật giao thông</span>
+            {/* Logo là lối về trang chủ: khách quen bấm logo như mọi app chat, và trang chủ
+                chính là "Cuộc trò chuyện mới" (cùng đích với nút bên dưới). */}
+            <button type="button" onClick={onNew} className="flex items-center gap-2.5 min-w-0 text-left rounded-lg transition-opacity hover:opacity-80" aria-label="Về cuộc trò chuyện mới" title="Cuộc trò chuyện mới">
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-ink flex items-center justify-center"><Logo size={28} compact /></div>
+              <span className="sidebar-brand sidebar-brand-lg">Trợ lý luật giao thông</span>
+            </button>
           </div>
           <div className="flex items-center gap-1">
             <button type="button" onClick={onClose} className="text-ink-faint p-1.5 rounded-md lg:hidden" title="Đóng thanh bên" aria-label="Đóng thanh bên"><PanelLeftClose className="w-4 h-4" /></button>

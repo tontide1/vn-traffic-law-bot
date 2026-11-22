@@ -43,7 +43,11 @@ from traffic_law_chatbot.api import (
 )
 from traffic_law_chatbot.api.budget import BudgetManager
 from traffic_law_chatbot.api.rate_limit import GuestRateLimiter, get_client_ip, hmac_ip
-from traffic_law_chatbot.api.schemas import ChatRequest, CitationReportRequest, FeedbackRequest
+from traffic_law_chatbot.api.schemas import (
+    ChatRequest,
+    CitationReportRequest,
+    FeedbackRequest,
+)
 from traffic_law_chatbot.db import app as db_app
 from traffic_law_chatbot.db import migrate
 from traffic_law_chatbot.db.dsn import dsn_from_env
@@ -651,7 +655,9 @@ def create_app(
 
     @app.post("/api/citation-reports")
     async def submit_citation_report(report: CitationReportRequest) -> dict[str, Any]:
-        """Báo lỗi một trích dẫn: ghi vào `feedback` với `kind = 'citation'` (migration 007).
+        """Báo lỗi một trích dẫn: ghi vào `feedback` với `kind = 'citation'`.
+
+        Cột `kind` thêm ở migration 007.
 
         Không cần đăng nhập (như `/api/feedback`): guest cũng có trace_id của lượt mình
         vừa hỏi. `chunk_id` phải nằm trong evidence **đã lưu của trace** — đây là chỗ

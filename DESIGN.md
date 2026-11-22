@@ -278,7 +278,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 ### Inputs / Fields
 
 - **Style:** cao 40px, bo 12px, nền `--surface-2`, viền 1px `--line`, chữ 14px `--ink`, placeholder `--ink-ghost`.
-- **Composer:** khối nền `--surface`, viền `--line-3`, bo 12px, padding 12–16px; textarea 2 dòng, 14,5px medium, không viền riêng, chừa `padding-right` (48px / 112px khi đang tạo) cho nút hành động; nút gửi tròn nằm **trong** khung ở góc dưới phải và nút "Dừng tạo" thay đúng chỗ đó; dải nút phụ đặt ngay **trên** khung (ngoài khối; hàng trong khung làm khung cao thêm 56px — đổi chỗ 21/11/2026). Nút "Tra cứu văn bản" là nút phụ thật: viền `--line-3`, chữ `--ink-mute`, hover đổi `--ink`, mở trang tra cứu văn bản (không còn disabled).
+- **Composer:** khối nền `--surface`, viền `--line-3`, bo 12px, padding 12–16px; textarea 2 dòng, 14,5px medium, không viền riêng, chừa `padding-right` (48px / 112px khi đang tạo) cho nút hành động; nút gửi tròn nằm **trong** khung ở góc dưới phải và nút "Dừng tạo" thay đúng chỗ đó; không còn dải nút phụ phía trên khung (bỏ 22/11/2026 — trùng đường vào với nút "Văn bản pháp luật" trên topbar, và hàng đó làm khung gõ lùi xuống).
 - **Focus:** viền đổi sang `--brand-400`; không đổi bóng, không đổi nền.
 - **Error / Disabled:** lỗi dùng chữ `--err`/`#B42318` 12–13px ngay dưới field, không viền đỏ toàn khối; disabled thì nền `--surface-2` và `cursor-not-allowed`.
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Topbar } from "./Topbar";
 
 const props = { title: null, dark: false, onGuide: () => {}, onTheme: () => {}, onMenu: () => {}, onDocuments: () => {} };
@@ -23,5 +23,15 @@ describe("topbar của ứng dụng chat", () => {
     expect(collapseBtn).toBeTruthy();
     fireEvent.click(collapseBtn);
     expect(toggled).toBe(true);
+  });
+
+  // Nút này là đường vào duy nhất của trang văn bản từ 22/11/2026 (dải nút trên khung gõ đã bỏ).
+  it("nút \"Văn bản pháp luật\" mở trang tra cứu văn bản", () => {
+    const onDocuments = vi.fn();
+    render(<Topbar {...props} onDocuments={onDocuments} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Văn bản pháp luật" }));
+
+    expect(onDocuments).toHaveBeenCalledTimes(1);
   });
 });

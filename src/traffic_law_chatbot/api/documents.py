@@ -18,7 +18,11 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query, Request, status
 import psycopg
 
-from traffic_law_chatbot.answer.display import doc_metadata, natural_address, split_provision
+from traffic_law_chatbot.answer.display import (
+    doc_metadata,
+    natural_address,
+    split_provision,
+)
 from traffic_law_chatbot.db import queries
 
 router = APIRouter(prefix="/api/documents")

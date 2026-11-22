@@ -1,4 +1,4 @@
-import { ArrowUp, Info, Search } from "lucide-react";
+import { ArrowUp, Info } from "lucide-react";
 import { useState } from "react";
 import { rowsFor } from "../lib/composer";
 
@@ -8,12 +8,10 @@ interface Props {
   locked: boolean;
   onSend: (q: string) => void;
   onStop: () => void;
-  /** Mở trang tra cứu văn bản pháp luật. */
-  onLookup: () => void;
   note?: boolean;
 }
 
-export function Composer({ placeholder, busy, locked, onSend, onStop, onLookup, note = true }: Props) {
+export function Composer({ placeholder, busy, locked, onSend, onStop, note = true }: Props) {
   const [v, setV] = useState("");
   const submit = () => {
     const q = v.trim();
@@ -21,14 +19,8 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, onLookup, 
     onSend(q);
     setV("");
   };
-  // Nút phụ, không phải hành động chính: viền nhạt + chữ ink-mute, đổi màu khi hover.
-  const lookup = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line-3 bg-surface text-[13px] font-semibold text-ink-mute hover:border-line-2 hover:text-ink whitespace-nowrap";
   return (
     <>
-      {/* Dải nút phụ đặt ngay trên khung gõ (ngoài khung) để khung input thấp hơn (chủ dự án chọn 21/11). */}
-      <div className="flex items-center gap-2 min-w-0 flex-wrap mb-2">
-        <button type="button" onClick={onLookup} className={lookup}><Search className="w-3.5 h-3.5" /><span>Tra cứu văn bản</span></button>
-      </div>
       <div className={`relative w-full rounded-xl border border-line-3 p-3 sm:p-4 ${locked ? "bg-surface-2" : "bg-surface"}`}>
         <textarea
           value={v} rows={rowsFor(v)} disabled={locked} placeholder={placeholder} aria-label="Câu hỏi"

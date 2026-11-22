@@ -59,6 +59,15 @@ describe("thanh bên của ứng dụng chat (ticket p9-04)", () => {
 
     expect(closed).toBe(true);
   });
+
+  it("bấm logo trên thanh bên thì về cuộc trò chuyện mới", () => {
+    const onNew = vi.fn();
+    render(<Sidebar {...props} onNew={onNew} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Về cuộc trò chuyện mới" }));
+
+    expect(onNew).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("tìm kiếm hội thoại trong thanh bên", () => {

@@ -241,7 +241,8 @@ def conversations_of(conn, account_id: int, q: str | None = None) -> list[dict]:
             "   ORDER BY x.id LIMIT 1"
             " ) m ON TRUE"
             " WHERE c.account_id = %s AND (m.content IS NOT NULL OR"
-            "   strpos(unaccent(lower(COALESCE(c.title, ''))), unaccent(lower(%s))) > 0)"
+            "   strpos(unaccent(lower(COALESCE(c.title, ''))), unaccent(lower(%s)))"
+            " > 0)"
             " ORDER BY c.updated_at DESC",
             (q, q, account_id, q),
         )

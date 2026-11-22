@@ -9,6 +9,8 @@
   --line: #EDF3FB; --line-2: #E3EBF6; --line-3: #D5E3F5;
   --brand-50: #F2F7FE; --brand-100: #E7F0FC; --brand-200: #DCE8FA; --brand-400: #60A5FA; --brand-500: #4D94F2; --brand-600: #3B7DD8;
   --cite-bg: #EAF2FE; --cite-line: #D3E4FB; --cite-text: #3B7DD8;
+  /* Nền từ khoá khớp khi tìm kiếm: light đậm hơn --brand-100 để `mark` nổi trên nền --paper. */
+  --mark-bg: #BFD9FA;
   --warn-bg: #FFFBEB; --warn-line: #FDE68A; --warn-title: #92400E; --warn-text: #A16207;
   --ok: #15803D; --err: #DC2626;
   /* Màu trạng thái của trace, chỉ dùng cho dữ liệu biểu đồ quản trị (không dùng làm màu chữ
@@ -21,6 +23,8 @@
   --line: #2C3850; --line-2: #3A4A63; --line-3: #46587A;
   --brand-50: #17263B; --brand-100: #1C2F4A; --brand-200: #26406A; --brand-400: #60A5FA; --brand-500: #7DB5FB; --brand-600: #93C2FC;
   --cite-bg: #1A2A42; --cite-line: #2A4369; --cite-text: #93C2FC;
+  /* Dark: sáng hơn --brand-100 (1C2F4A) nhưng vẫn tối hơn --ink để chữ --ink đọc được. */
+  --mark-bg: #2E4C77;
   --warn-bg: #2A2312; --warn-line: #5C4A17; --warn-title: #FCD34D; --warn-text: #E5C158;
   --ok: #4ADE80; --err: #F87171;
   --st-answer: #60A5FA; --st-warning: #FBBF24; --st-refusal: #94A3B8; --st-xa-giao: #2DD4BF; --st-error: #F87171; --st-budget: #A78BFA;
@@ -64,11 +68,11 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
   .sidebar-brand-lg { font-size: 16px; line-height: 1.25; }
   /* Hàng "Cuộc trò chuyện mới" + nút tìm kiếm chung một khối; tìm kiếm mở ô nhập tại chỗ
      trong cùng khối nên nút là một segment của nút chính (nền trong suốt, vạch ngăn trắng). */
-  .new-chat-row { display: flex; align-items: stretch; width: 100%; height: 40px; border-radius: 12px; background: var(--brand-400); overflow: hidden; }
+  .new-chat-row { display: flex; align-items: stretch; width: 100%; height: 40px; border: 1.2px solid var(--line-3); border-radius: 12px; background: var(--brand-400); overflow: hidden; }
   .new-chat-btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex: 1; min-width: 0; padding: 0 14px; border: 0; background: transparent; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .new-chat-btn:focus-visible { outline: 2px solid var(--brand-600); outline-offset: -4px; }
   .new-chat-search { display: inline-flex; }
-  .new-chat-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; cursor: pointer; }
+  .new-chat-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; border: 0; border-left: 1.2px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; cursor: pointer; }
   .new-chat-search-btn:hover { background: rgba(255, 255, 255, 0.12); }
   .new-chat-search-btn:focus-visible { outline: 2px solid var(--brand-600); outline-offset: -4px; }
   .skeleton { background: var(--line); border-radius: 6px; animation: pulse-soft 1.6s infinite ease-in-out; }

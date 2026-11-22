@@ -362,7 +362,8 @@ def test_tim_kiem_hoi_thoai_theo_tieu_de_va_noi_dung_khong_dau(conn, retriever):
             conv_title = cur.fetchone()[0]
             # Tài khoản khác có hội thoại trùng từ khoá: không được lộ sang người hỏi.
             cur.execute(
-                "INSERT INTO accounts (email, password_hash) VALUES (%s, %s) RETURNING id",
+                "INSERT INTO accounts (email, password_hash) VALUES (%s, %s)"
+                " RETURNING id",
                 (_email(), "khong-dung-de-dang-nhap"),
             )
             other_id = cur.fetchone()[0]

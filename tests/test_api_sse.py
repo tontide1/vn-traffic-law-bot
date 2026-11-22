@@ -1094,7 +1094,8 @@ def test_bao_loi_trich_dan_chi_nhan_chunk_cua_dung_trace():
             assert dup.json()["detail"] == "Bạn đã báo lỗi cho trích dẫn này rồi"
             assert len(db.feedback) == 1
 
-            # Chunk không nằm trong evidence của lượt ⇒ 400, nói rõ lý do (không được rơi
+            # Chunk không nằm trong evidence của lượt ⇒ 400, nói rõ lý do
+            # (không được rơi
             # vào nhánh lỗi ghi DB chung, nếu không test sẽ xanh nhờ lỗi khác).
             not_cited = {**body, "chunk_id": "c-999"}
             refused = await client.post("/api/citation-reports", json=not_cited)

@@ -1293,7 +1293,8 @@ class Retriever:
         self.provisions = provisions
         self.relations = relations
         self._index = ChunkIndex.build(chunks)
-        # Chỉ dựng khi có truy vấn gõ không dấu (xem `lookup`); ~8 MB cho corpus hiện tại.
+        # Chỉ dựng khi có truy vấn gõ không dấu (xem `lookup`); ~8 MB cho corpus
+        # hiện tại.
         self._folded: list[str] | None = None
 
     @classmethod
@@ -1369,7 +1370,9 @@ class Retriever:
         if not tokens:
             return []
         if self._folded is None:
-            self._folded = [fold_diacritics(chunk["text"]) for chunk in self._index.chunks]
+            self._folded = [
+                fold_diacritics(chunk["text"]) for chunk in self._index.chunks
+            ]
         scored: list[tuple[dict, float]] = []
         for chunk, text in zip(self._index.chunks, self._folded):
             counts = [text.count(token) for token in tokens]
