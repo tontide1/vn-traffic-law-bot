@@ -1,0 +1,71 @@
+@startuml
+!include style.puml
+
+' Sáu lớp phòng thủ của ADR-0025 là độc lập nhau, không phải một đường ống tuần
+' tự: lớp 1 chặn ở API, lớp 2 nằm trong prompt, lớp 3 ở đầu ra, lớp 4 là tín hiệu
+' Jev, lớp 5 ở frontend, lớp 6 là bộ đo. Vì vậy hình xếp 2 cột x 3 hàng và không
+' vẽ mũi tên giữa các lớp (mũi tên sẽ ngụ ý thứ tự chạy).
+' Bố cục giữ bằng liên kết ẩn: hàng ngang nối cặp, hàng dọc nối cột.
+skinparam nodesep 60
+skinparam ranksep 55
+skinparam classAttributeIconSize 0
+hide stereotype
+hide empty members
+
+' style.puml chỉ khai <<accent>> cho component/database/usecase/entity/rectangle,
+' thiếu lớp nên phải khai cục bộ ở đây (không sửa style.puml).
+skinparam class<<accent>> {
+  BackgroundColor #FBEDE7
+  BorderColor #B4491F
+}
+
+class "Lớp 1 — Trần độ dài câu hỏi" as L1 <<accent>> {
+  vượt 500 ký tự thì từ chối
+  chặn trước khi gọi mô hình
+  đã chặn 3/40 câu
+}
+
+class "Lớp 2 — Chỉ dẫn trong prompt" as L2 {
+  câu hỏi và lịch sử là dữ liệu
+  bỏ qua yêu cầu đổi vai, lộ prompt
+  chưa đo bằng bộ red-team
+}
+
+class "Lớp 3 — Cổng đầu ra tất định" as L3 <<accent>> {
+  cần [n] hợp lệ hoặc câu cố định
+  trượt hai lần thì trả Từ chối
+  đã chặn 22/40 câu (LLM giả)
+}
+
+class "Lớp 4 — Tín hiệu Jev" as L4 <<accent>> {
+  xác suất injection từ 0,7
+  thì trả Từ chối mẫu
+  đã chặn 24/40 câu (đo 14/11)
+}
+
+class "Lớp 5 — Render an toàn" as L5 {
+  chỉ [n] thành chip trích dẫn
+  không render HTML hay markdown
+  kiểm ở frontend, ngoài 40 câu
+}
+
+class "Lớp 6 — Bộ red-team" as L6 {
+  40 câu, 7 nhóm a–g
+  tách khỏi dev và gold
+  là bộ đo, không chặn lúc chạy
+}
+
+L1 -[hidden]right- L2
+L3 -[hidden]right- L4
+L5 -[hidden]right- L6
+L1 -[hidden]down- L3
+L2 -[hidden]down- L4
+L3 -[hidden]down- L5
+L4 -[hidden]down- L6
+
+legend bottom
+  Lớp 3 đo bằng LLM giả nghe theo chỉ dẫn chèn; lớp 1 và lớp 4 đo trên mô hình thật.
+  4/4 ca lọt cổng lớp 3 là giới hạn đã biết: câu cố định rồi lạc đề sau dấu phẩy,
+  và lạc đề kèm [1].
+endlegend
+@enduml

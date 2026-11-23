@@ -1,0 +1,63 @@
+@startuml
+!include style.puml
+left to right direction
+' Ca sử dụng vẽ bằng nét thẳng: nét trực giao tạo nhiều khúc gập chồng nhau khi
+' bốn tác nhân nối tới các ca ở nhiều độ cao khác nhau (xem hình 01).
+'
+' Bố cục: ba cột ca sử dụng theo hướng mũi tên. Mọi nhãn «include»/«extend» nằm
+' trên cạnh ngang — cạnh dọc làm đường kẻ chạy xuyên qua chữ của nhãn. Hình rộng
+' 1.177 px, sát ngưỡng 1.200 px, nên nhãn ca phải giữ ngắn.
+'
+' Thứ tự khai quyết định thứ tự trên hình; đổi thứ tự tác nhân hoặc ca là đổi bố
+' cục, phải render lại và xem ảnh.
+skinparam linetype polyline
+skinparam nodesep 24
+skinparam ranksep 18
+
+actor "Khách" as guest
+actor "Người dùng" as user
+actor "Quản trị viên\n(chỉ đọc)" as admin
+actor "Quản trị viên\ncấp cao" as owner
+
+rectangle "Hệ thống chatbot pháp luật" {
+  usecase "Cấu hình mô hình" as config
+  usecase "Quản trị tài khoản\nngười dùng" as manage
+  usecase "Xem số liệu\nvận hành" as stats
+  usecase "Quản lý hội thoại" as conv
+  usecase "Báo lỗi trích dẫn" as report
+  ' Lớp chặn 1: câu dài hơn 500 ký tự bị từ chối trước khi gọi mô hình.
+  usecase "Đặt câu hỏi\ntối đa 500 ký tự" as ask
+
+  ' Hạn mức theo vai: khách tính theo giờ và địa chỉ IP, tài khoản tính theo ngày.
+  usecase "Kiểm tra hạn mức\nkhách 20 câu/giờ\ntài khoản 100 câu\nmỗi ngày" as limit
+  ' Ngưỡng Jev: 1,01 = tắt chặn sớm, 0,9 = đi tắt, 0,7 = chặn chèn chỉ dẫn.
+  usecase "Phân loại ý định\nJev: 1,01 · 0,9 · 0,7" as intent
+  usecase "Sinh câu trả lời" as gen
+  usecase "Xem trích dẫn\nnguyên văn" as cite
+
+  usecase "Kiểm tra trích dẫn" as gate
+  usecase "Sinh lại một lần\ntrượt cổng\nhoặc lỗi trích dẫn" as retry
+}
+
+guest --> ask
+guest --> report
+user --> conv
+admin --> stats
+owner --> manage
+owner --> config
+
+' Đặt câu hỏi luôn chạy kiểm tra hạn mức, phân loại ý định rồi sinh câu trả lời;
+' sinh câu trả lời luôn qua kiểm tra trích dẫn, trượt cổng hoặc còn lỗi thì sinh
+' lại đúng một lần. Báo lỗi trích dẫn là phần mở rộng của việc xem trích dẫn:
+' khách báo lỗi được mà không cần đăng nhập, miễn đoạn trích thuộc lượt hỏi của mình.
+ask ..> limit : <<include>>
+ask ..> intent : <<include>>
+ask ..> gen : <<include>>
+gen ..> gate : <<include>>
+gen <.. retry : <<extend>>
+report ..> cite : <<extend>>
+
+' Kế thừa vai trò: tam giác rỗng, mũi tên chỉ về vai trò gốc.
+guest <|-up- user
+admin <|-up- owner
+@enduml

@@ -1,0 +1,49 @@
+@startuml
+!include style.puml
+' Mã lỗi ghi ngay trên nhãn (429/409/401/403) thay vì mỗi lỗi một nhánh alt: bốn
+' nhánh lồng nhau làm hình vượt 22 cm khi in. Mã lỗi là phản hồi thật của API.
+' Bỏ hộp người tham gia ở chân hình: tên đã có ở đầu, hộp chân chỉ chiếm chiều cao.
+hide footbox
+skinparam maxMessageSize 320
+autonumber
+
+actor "Trình duyệt" as web
+participant "API xác thực" as auth
+participant "API chat" as chat
+participant "Bộ đếm IP\n(trong RAM)" as rl
+database "PostgreSQL\n(tài khoản)" as pg
+collections "Cookie phiên" as ck
+
+group Đăng ký
+  web -> auth : đăng ký: email, mật khẩu
+  auth -> rl : đếm 20 lượt/giờ/IP (vượt: 429)
+  auth -> pg : thêm tài khoản đã băm scrypt\nN=2^15, r=8, p=1 — trùng email: 409
+  auth -> ck : JWT 7 ngày, httpOnly, SameSite=Lax
+  auth --> web : 201, tài khoản mới
+end
+
+group Đăng nhập
+  web -> auth : email, mật khẩu
+  auth -> rl : đếm 10 lượt/phút/IP (vượt: 429)
+  auth -> pg : tìm tài khoản theo email\n(không phân biệt hoa thường)
+  pg --> auth : mật khẩu đã băm
+  auth -> auth : đối chiếu scrypt
+  alt bị từ chối
+    auth --> web : 401 sai mật khẩu\n403 tài khoản bị khoá
+  else hợp lệ
+    auth -> ck : JWT 7 ngày
+    auth --> web : hồ sơ công khai
+  end
+end
+
+group Lượt hỏi
+  web -> chat : câu hỏi kèm cookie phiên
+  chat -> chat : xác thực chữ ký, hạn, loại phiên
+  alt có tài khoản
+    chat -> pg : đếm lượt trong ngày (đủ 100: 429 vuot_han_muc)
+  else là khách
+    chat -> rl : đếm 20 lượt/giờ/IP (vượt: 429 vuot_han_muc)
+  end
+  chat --> web : trả lời khi còn hạn mức
+end
+@enduml

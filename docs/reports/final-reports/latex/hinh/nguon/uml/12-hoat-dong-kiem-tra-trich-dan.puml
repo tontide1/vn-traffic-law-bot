@@ -1,0 +1,50 @@
+@startuml
+!include style.puml
+
+' Sinh → kiểm tra → sinh lại đúng một lần → từ chối/cảnh báo/trả lời (RQ3, ADR-0021/0025).
+' Partition = giai đoạn, không phải làn tác nhân: lần sinh lại do turn.py điều phối
+' ngay trong giai đoạn kiểm tra nên gộp vào partition thứ hai thay vì quay lại làn đầu.
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #3C4453
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #3C4453
+
+partition "Sinh câu trả lời" {
+  start
+  :Nhận 10 đoạn trích\nvà ghi chú hiệu lực;
+  :Sinh câu trả lời lần 1\n(LLM, có dấu [n]);
+}
+partition "Kiểm tra và quyết định" {
+  :Đối chiếu từng con số pháp lý\nvới đoạn trích mà câu đó dẫn;
+  :Kiểm tra cổng đầu ra;
+  note right
+    Cổng đạt khi có ít nhất một [n] hợp lệ,
+    hoặc câu đầu là một trong hai câu
+    cố định khi bằng chứng không đủ.
+  end note
+
+  if (Có lỗi hoặc trượt cổng?) then (có)
+    :Sinh lại lần 2\n(gửi kèm bản nháp và lỗi);
+    note right
+      Lần sinh lại ném lỗi: giữ bản nháp
+      lần 1 và vẫn xét cổng — đạt mới
+      trả lời, không thì Từ chối.
+    end note
+    :Kiểm tra lại lần 2;
+  else (không)
+  endif
+
+  if (Trượt cổng?) then (có)
+    :Từ chối — bỏ bản nháp\n(refusal, lớp 3 chặn);
+    stop
+  else (không)
+    if (Còn lỗi trích dẫn?) then (có)
+      :Trả lời kèm cảnh báo\n(answer_warning);
+      stop
+    else (không)
+      :Trả lời\n(answer);
+      stop
+    endif
+  endif
+}
+@enduml

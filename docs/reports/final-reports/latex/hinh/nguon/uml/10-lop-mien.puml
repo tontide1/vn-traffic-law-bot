@@ -1,0 +1,79 @@
+@startuml
+!include style.puml
+' Bốn hàng theo chiều phụ thuộc api → answer → retrieval → corpus; gói db (không
+' có lớp nào) đặt cùng hàng api. Mỗi gói một hàng: các lớp trong gói nối bằng
+' cạnh ẩn -[hidden]right- để xếp cùng hạng. Không dùng cạnh thật cho việc xếp
+' hàng, vì mọi cạnh thật đều phải là một quan hệ có trong mã.
+hide members
+hide methods
+skinparam nodesep 34
+skinparam ranksep 55
+skinparam legend {
+  BackgroundColor #FFFDF5
+  BorderColor #B9B2A0
+  FontSize 20
+}
+
+package "api — 15 lớp" {
+  class ChatRequest
+  class GuestRateLimiter
+  class BudgetManager
+  ChatRequest -[hidden]right- GuestRateLimiter
+  GuestRateLimiter -[hidden]right- BudgetManager
+}
+
+package "answer — 20 lớp" {
+  class TurnResult
+  class Analysis
+  class Generation
+  class CheckResult
+  class JevGate
+  TurnResult -[hidden]right- Analysis
+  Analysis -[hidden]right- Generation
+  Generation -[hidden]right- CheckResult
+  CheckResult -[hidden]right- JevGate
+}
+
+package "retrieval — 21 lớp" {
+  class Evidence
+  class EvidenceChunk
+  class Retriever
+  class VariantConfig
+  class AddressIndex
+  Evidence -[hidden]right- EvidenceChunk
+  EvidenceChunk -[hidden]right- Retriever
+  Retriever -[hidden]right- VariantConfig
+  VariantConfig -[hidden]right- AddressIndex
+}
+
+package "corpus — 17 lớp" {
+  class ChunkConfig
+  class Relation
+  class AmendmentRelation
+  class Unit
+  class Document
+  ChunkConfig -[hidden]right- Relation
+  Relation -[hidden]right- AmendmentRelation
+  AmendmentRelation -[hidden]right- Unit
+  Unit -[hidden]right- Document
+}
+
+package "db — 0 lớp (hàm)" {
+  note "di trú · nạp · truy vấn\n— truy cập PostgreSQL" as dbnote
+}
+
+' Phụ thuộc vẽ class → class, không vẽ vào tiêu đề gói (mũi tên sẽ cắt tiêu đề).
+' Nét đứt: phụ thuộc. Nét liền có kim cương: hợp thành — Evidence chứa
+' EvidenceChunk, Unit chứa Document.
+ChatRequest .down.> TurnResult
+TurnResult .down.> Evidence
+AddressIndex .down.> Document
+BudgetManager .right.> dbnote
+Retriever .right.> VariantConfig
+Evidence *-right- EvidenceChunk
+Unit *-right- Document
+
+legend bottom left
+  73 lớp / 5 gói — hình chỉ hiện lớp tiêu biểu
+end legend
+@enduml

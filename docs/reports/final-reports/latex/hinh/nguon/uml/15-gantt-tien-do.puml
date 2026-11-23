@@ -1,0 +1,54 @@
+@startgantt
+' Không !include style.puml được: parser Gantt của 1.2026.10 từ chối "hide circle"
+' (lỗi cú pháp ở dòng đó), nên chỉ chép lại các skinparam Gantt chấp nhận.
+' Ngày của 8 giai đoạn lấy từ bản H3 đã duyệt (ban-b/h3-tien-do.html).
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 20
+skinparam defaultFontColor #1F2430
+skinparam shadowing false
+
+' Lưới tuần mảnh, nhạt: nhãn nằm cạnh thanh nên chữ cắt qua đường lưới.
+<style>
+ganttDiagram {
+  timeline {
+    LineColor #D8D8D8
+  }
+}
+</style>
+
+' Trục tuần (ô 7 ngày) để hình vừa 1200 px; thanh vẫn đặt đúng ngày (8 px/ngày).
+' Ngày chính xác in dưới tên như bản H3, vì trục tuần chỉ ghi ngày đầu tuần.
+printscale weekly with calendar date
+hide footbox
+hide column START
+hide column END
+hide column DURATION
+
+Project starts 2026-10-05
+
+[Khởi động\n05-07/10] as [KD] starts 2026-10-05 and ends 2026-10-07
+[Kho văn bản\n06-12/10] as [KV] starts 2026-10-06 and ends 2026-10-12
+[Bộ đo\n09-15/10] as [BD] starts 2026-10-09 and ends 2026-10-15
+[Truy hồi\n13-20/10] as [TH] starts 2026-10-13 and ends 2026-10-20
+[Trả lời\n21-31/10] as [TL] starts 2026-10-21 and ends 2026-10-31
+[Đo lường\n01-09/11] as [DL] starts 2026-11-01 and ends 2026-11-09
+[Sản phẩm\n24/10-20/11\nđang làm] as [SP] starts 2026-10-24 and ends 2026-11-20
+[Ba chương\n21-29/11\nsau 20/11] as [BC] starts 2026-11-21 and ends 2026-11-29
+
+[KD] is colored in #E8E8E8/#3C4453
+[KV] is colored in #E8E8E8/#3C4453
+[BD] is colored in #E8E8E8/#3C4453
+[TH] is colored in #E8E8E8/#3C4453
+[TL] is colored in #E8E8E8/#3C4453
+[DL] is colored in #E8E8E8/#3C4453
+[SP] is colored in #FBEDE7/#B4491F
+' PlantUML Gantt không có nét đứt riêng cho từng thanh (đã thử style task/unstarted/undone);
+' trạng thái "sau đóng băng" thể hiện bằng thanh để trắng, không tô.
+[BC] is colored in #FFFFFF/#5A6580
+
+[Kiểm chứng độc lập\n08/11] as [KC] happens 2026-11-08
+[Đóng băng tính năng\n20/11] as [DB] happens 2026-11-20
+[KC] is colored in #5A6580/#5A6580
+[DB] is colored in #5A6580/#5A6580
+@endgantt

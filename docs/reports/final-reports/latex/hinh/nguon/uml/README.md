@@ -72,20 +72,20 @@ render lại. Cột "mục" theo khung 8 mục của mẫu KLTN (`main.tex`, ch�
 | # | tệp nguồn | loại | mục báo cáo | trạng thái |
 |---|---|---|---|---|
 | 1 | `01-use-case-tong-quat.puml` | ca sử dụng | Phân tích yêu cầu | xong |
-| 2 | `02-use-case-chi-tiet.puml` | ca sử dụng | Phân tích yêu cầu | chờ |
+| 2 | `02-use-case-chi-tiet.puml` | ca sử dụng | Phân tích yêu cầu | xong |
 | 3 | `03-erd-kho-van-ban.puml` | dữ liệu | Thiết kế hệ thống | xong |
 | 4 | `04-erd-nguoi-dung-hoi-thoai.puml` | dữ liệu | Thiết kế hệ thống | xong |
 | 5 | `05-erd-cau-hinh-nhat-ky.puml` | dữ liệu | Thiết kế hệ thống | xong |
 | 6 | `06-kien-truc-thanh-phan.puml` | thành phần | Thiết kế hệ thống | xong |
-| 7 | `07-tuan-tu-luot-hoi.puml` | tuần tự | Thiết kế hệ thống | chờ |
-| 8 | `08-tuan-tu-dang-nhap.puml` | tuần tự | Thiết kế hệ thống | chờ |
-| 9 | `09-trang-thai-luot-hoi.puml` | trạng thái | Thiết kế hệ thống | chờ |
-| 10 | `10-lop-mien.puml` | lớp | Thiết kế hệ thống | chờ |
-| 11 | `11-trien-khai.puml` | triển khai | Hiện thực và triển khai | chờ |
-| 12 | `12-hoat-dong-kiem-tra-trich-dan.puml` | hoạt động | Đánh giá (RQ3) | chờ |
-| 13 | `13-cay-van-ban-doan-trich.puml` | cây | Đánh giá (RQ4) | chờ |
-| 14 | `14-lop-phong-thu-injection.puml` | lớp phòng thủ | Đánh giá (an toàn) | chờ |
-| 15 | `15-gantt-tien-do.puml` | tiến độ | Giới thiệu / kế hoạch | chờ |
+| 7 | `07-tuan-tu-luot-hoi.puml` | tuần tự | Thiết kế hệ thống | xong |
+| 8 | `08-tuan-tu-dang-nhap.puml` | tuần tự | Thiết kế hệ thống | xong |
+| 9 | `09-trang-thai-luot-hoi.puml` | trạng thái | Thiết kế hệ thống | xong |
+| 10 | `10-lop-mien.puml` | lớp | Thiết kế hệ thống | xong |
+| 11 | `11-trien-khai.puml` | triển khai | Hiện thực và triển khai | xong |
+| 12 | `12-hoat-dong-kiem-tra-trich-dan.puml` | hoạt động | Đánh giá (RQ3) | xong |
+| 13 | `13-cay-van-ban-doan-trich.puml` | cây | Đánh giá (RQ4) | xong |
+| 14 | `14-lop-phong-thu-injection.puml` | lớp phòng thủ | Đánh giá (an toàn) | xong |
+| 15 | `15-gantt-tien-do.puml` | tiến độ | Giới thiệu / kế hoạch | xong |
 
 ## Quy ước kỹ thuật (rút ra khi dựng 5 hình đầu)
 

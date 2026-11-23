@@ -1,0 +1,72 @@
+@startuml
+!include style.puml
+' Hạ padding và bỏ hộp người tham gia ở chân hình để tổng cao in nằm trong
+' 22 cm; cỡ chữ vẫn 20 px như các hình khác.
+skinparam padding 0
+hide footbox
+autonumber
+
+actor "Trình duyệt" as br
+participant "API\n(SSE)" as api
+database "PostgreSQL" as pg
+participant "Cổng Jev" as jev
+participant "Bộ phân tích\n(LLM)" as ana
+participant "Bộ truy hồi" as ret
+participant "Bộ sinh\n(LLM)" as gen
+participant "Kiểm tra\ntrích dẫn" as chk
+
+br -> api : POST /api/chat
+api -> pg : đếm câu trong ngày
+
+alt Chặn trước
+  api --> br : 429 — bận · hạn mức
+  api --> br : quá 500 ký tự — lớp 1
+  api --> br : hết 1 USD/ngày
+end
+
+api -> br : analyzing
+api -> jev : chấm bốn câu hỏi (Q1–Q4)
+jev --> api : nhánh quyết định
+alt Q4 ≥ 0,7
+  api --> br : từ chối lớp 4
+else
+  ' Nhãn của else luôn vẽ đè lên đường đời Trình duyệt, nên điều kiện Q2 để
+  ' trong nhãn mũi tên.
+  api --> br : Q2 ≥ 0,9 · dựng sẵn
+end
+
+api -> ana : phân tích câu hỏi
+ana --> api : ý định · câu viết lại
+alt Ngoài\nphạm vi
+  api --> br : xa_giao
+end
+
+api -> br : retrieving
+api -> ret : tìm đoạn trích liên quan
+ret -> ret : BM25 + vector → RRF
+ret -> jev : xếp lại 20 ứng viên
+ret --> api : 10 đoạn trích (đã tra cấu trúc)
+api -> br : evidence
+
+api -> br : generating
+api -> gen : sinh câu trả lời (lần 1)
+gen --> api : câu trả lời kèm [n]
+api -> br : checking
+api -> chk : đối chiếu con số · cổng [n]
+chk --> api : lỗi kiểm · kết quả cổng
+
+alt Trượt kiểm
+  api -> br : generating lần 2
+  api -> gen : sinh lại kèm bản nháp và lỗi
+  gen --> api : bản sửa
+  api -> chk : kiểm lại
+  chk --> api : kết quả
+  alt Vẫn trượt
+    api --> br : từ chối lớp 3
+  end
+end
+
+api -> br : answer
+api -> pg : ghi nhật ký lượt
+api --> br : done + trace_id
+@enduml

@@ -1,0 +1,32 @@
+@startuml
+!include style.puml
+skinparam nodesep 45
+skinparam ranksep 52
+
+' Tunnel để ngoài khung host: đây là service bật bằng tay (profile `tunnel`), và đặt
+' ngang tầm `web` để mũi tên vào khung đi qua cạnh phải, không cắt tiêu đề khung.
+cloud "Internet" as net
+node "Cloudflare Tunnel\ncloudflared · profile: tunnel\nbật bằng tay" as tun
+
+node "PC tại nhà — Docker Compose" as host {
+  component "web-admin — nginx :80\nchỉ expose · không publish cổng" as adm
+  component "web — nginx :80\nmột origin: chat + /admin/ + /api/ (SSE)\nloopback 127.0.0.1:8080" as web
+  component "api — FastAPI :8765\nGPU · migrate khi khởi động" as api
+  database "postgres 16.15 :5432\n11 bảng" as pg
+  database "qdrant 1.19.2 :6333/6334\n3.190 điểm · volume qdrant_storage" as qd
+  storage "pgdata\n(volume)" as vol
+  component "bootstrap — job một lần\nmigrate → nạp corpus → seed admin\n(idempotent)" as boot
+}
+
+' `-left->` giữ web-admin ngang hàng, bên trái web; nếu khai `web --> adm` thì
+' web-admin tụt xuống một hạng và bỏ trống góc trên trái của khung.
+net --> tun
+tun -left-> web
+web -left-> adm
+web --> api
+api --> pg
+api --> qd
+boot -up-> pg
+boot -up-> qd
+vol .up.> pg : lưu trữ
+@enduml

@@ -1,0 +1,61 @@
+@startuml
+!include style.puml
+hide empty description
+' Sơ đồ trạng thái dùng nét thẳng (polyline): sáu nhánh từ [*] và sáu nhánh về [*]
+' mà vẽ trực giao thì các đường gấp khúc chồng lên nhau ở giữa hình.
+skinparam linetype polyline
+skinparam nodesep 46
+skinparam ranksep 60
+
+' Sáu giá trị của CHECK (status) trên bảng traces — không có trạng thái thứ bảy:
+' mỗi lượt hỏi kết thúc ở đúng một trong sáu ô rồi về [*], ghi một dòng trace.
+' Mã trạng thái giữ trong ngoặc vì đây là thiết kế dữ liệu, không phải nhãn giao diện.
+'
+' Sáu trạng thái để cùng một hạng: liên kết ẩn theo hàng ngang ghim thứ tự
+' (PlantUML 1.2026.10 đảo thứ tự trong cùng một hạng nên không dựa vào thứ tự khai).
+' Nhãn cạnh giữ ngắn để sáu nhãn không đè nhau; điều kiện dài để trong note.
+
+state "Từ chối\n(refusal)" as refusal
+state "Xã giao\n(xa_giao)" as xa_giao
+state "Hết ngân sách\n(budget)" as budget
+state "Lỗi\n(error)" as error
+state "Trả lời kèm cảnh báo\n(answer_warning)" as canh_bao
+state "Trả lời\n(answer)" as answer
+
+refusal -[hidden]right-> xa_giao
+xa_giao -[hidden]right-> budget
+budget -[hidden]right-> error
+error -[hidden]right-> canh_bao
+canh_bao -[hidden]right-> answer
+
+[*] --> refusal : bị chặn ở cổng
+[*] --> xa_giao : câu xã giao
+[*] --> budget : vượt ngân sách
+[*] --> error : lỗi hoặc timeout
+[*] --> canh_bao : số không nguyên văn
+[*] --> answer : qua mọi cổng
+
+refusal --> [*]
+xa_giao --> [*]
+budget --> [*]
+error --> [*]
+canh_bao --> [*]
+answer --> [*]
+
+note bottom of refusal
+  Từ chối khi:
+  câu quá 500 ký tự (lớp 1)
+  Jev Q4 ≥ 0,7
+  ngoài phạm vi (Jev Q1, analyzer)
+  cổng [n] trượt 2 lần (lớp 3)
+end note
+
+note bottom of answer
+  Trần $1/ngày, kiểm trước khi gọi LLM.
+  Ưu tiên: hạn mức → độ dài →
+  ngân sách → Jev → pipeline.
+  Mỗi lượt kết thúc: một dòng traces.
+  429 vượt hạn mức: không ghi trace.
+  degraded là cờ, không là trạng thái.
+end note
+@enduml

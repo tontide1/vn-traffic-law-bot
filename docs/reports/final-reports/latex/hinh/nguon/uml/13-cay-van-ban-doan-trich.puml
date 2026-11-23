@@ -1,0 +1,42 @@
+@startuml
+!include style.puml
+hide empty members
+skinparam nodesep 50
+skinparam ranksep 40
+
+' Cây provision → đoạn trích. Dùng sơ đồ lớp với quan hệ hợp thành vì ADR-0016
+' coi chunk là phân hoạch cây Điều › Khoản › Điểm; WBS không vẽ được nhánh biến
+' thể bằng nét đứt và chuỗi một con mỗi mức giãn chéo quá bề rộng in.
+' Nhánh liền: carry_lead_in = True (mặc định, ADR-0016). Nhánh nét đứt: biến thể
+' carry_lead_in = False, đã bị ADR-0016 loại, chỉ dùng cho ablation.
+class "Văn bản\n50 văn bản pháp luật" as doc
+class "Chương / Mục\nchỉ metadata — không vào chữ" as chapter
+class "Điều\n32.040 điều khoản" as article
+class "Khoản\nlời dẫn mang mức phạt" as clause
+class "Điểm\nchỉ mô tả hành vi" as item
+class "Đoạn trích — 3.190\nmang lời dẫn Khoản\nnên kiểm tra trích dẫn được\n(mặc định)" as chunk
+class "Đoạn trích Điểm\nkhông mang lời dẫn\nmất mức phạt\n(biến thể đã bị loại)" as lost #line.dashed
+
+doc *-- chapter
+chapter *-- article
+article *-- clause
+clause *-- item
+item *-- chunk
+item ..> lost
+
+note left of chapter
+  Không vào chữ nên không phân giải
+  được "Chương IV" của văn bản nào
+end note
+note left of chunk
+  phần đầu: nhãn văn bản,
+  tiêu đề Điều,
+  lời dẫn các cha
+  trần 512 token
+  lá tới 768 · tối đa 1024
+end note
+note right of article
+  gốc đoạn trích: điều khoản vừa trần;
+  vượt trần thì tách theo cấp con
+end note
+@enduml
