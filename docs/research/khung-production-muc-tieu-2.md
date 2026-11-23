@@ -1,6 +1,6 @@
-# Đánh giá chatbot pháp luật — bộ độ đo tối giản
+# Đánh giá chatbot pháp luật
 
-Đồ án tốt nghiệp, sản phẩm giải bài toán thực tế. Chỉ cần chứng minh ba điều: **trả lời đúng**, **trả lời bám context**, **trích dẫn đúng và đủ căn cứ pháp lý**. Mọi so sánh kiến trúc (chunking, embedding, fusion, reranker, Graph RAG) dùng chung một bộ 6 độ đo.
+Đồ án tốt nghiệp, sản phẩm giải bài toán thực tế. Chỉ cần chứng minh ba điều: **trả lời đúng**, **trả lời bám context**, **trích dẫn đúng và đủ căn cứ pháp lý**. Mọi so sánh kiến trúc (chunking, embedding, reranker, Graph RAG) dùng chung một bộ độ đo: **6 độ đo nghiệm thu + 2 độ đo ngữ cảnh**.
 
 ## 1. Bộ 6 độ đo
 
@@ -100,7 +100,7 @@ Dòng A là con số dùng cho cổng `≤ $0,0010/câu` (A ÷ 1.000). Dòng B v
 
 **Vì sao chọn G2:**
 
-- **So G0:** hơn ở **cả 6 độ đo nghiệm thu** (+0,160 Answer Correctness, +0,121 Faithfulness, +0,165 Citation Precision, +0,112 Citation Recall, +0,215 Abstention, +0,245 R@10). Đổi lại G2 **chậm hơn 1,9 s** (4,92 so 3,04 s) và **đắt hơn 47 %** (0,94 so 0,64) — phần tăng nằm ở Jev $0,37 thay cho cross-encoder cục bộ $0,19 (+$0,18) và ở bước kiểm trích dẫn (+$0,12). Phần lớn khoảng cách R@10 đến từ chunking: fixed-size cắt giữa Điều/Khoản và mất header nên R@10 chỉ 0,648 so 0,849 của provision-tree.
+- **So G0:** hơn ở **cả 6 độ đo nghiệm thu** (+0,160 Answer Correctness, +0,121 Faithfulness, +0,165 Citation Precision, +0,112 Citation Recall, +0,215 Abstention, +0,245 R@10). Đổi lại G2 **nhanh hơn 1,9 s** (3,04 so 4,92 s — prompt 3.010 token so 5.120 của A2, Jev 1,54 s so cross-encoder GPU 2,01 s) nhưng **đắt hơn 47 %** (0,94 so 0,64) — phần tăng nằm ở Jev $0,37 thay cho cross-encoder cục bộ $0,19 (+$0,18) và ở bước kiểm trích dẫn (+$0,12). Phần lớn khoảng cách R@10 đến từ chunking: fixed-size cắt giữa Điều/Khoản và mất header nên R@10 chỉ 0,648 so 0,849 của provision-tree (đo dev 400 ở tầng truy hồi thuần, §6; trên gold 600 cả pipeline là 0,667 so 0,912).
 - **So G1 (GraphRAG):** G1 hơn hoặc bằng G2 ở cả 6 độ đo nghiệm thu, nhưng hơn rõ chỉ 4 cặp ở mức 0,016–0,020 (≈ 10–12 câu trên 600), còn Faithfulness +0,004 và Abstention +0,005 (≈ 2 và 1 câu) — mức Δ này nằm dưới ngưỡng phân biệt của bộ gold 600. Đổi lại G1 **trượt cả hai cổng**: p95 7,31 s (trần 5 s) và $2,29/1.000 câu (trần 1,00) — chậm nhất và đắt nhất, chưa kể chi phí indexing ở §5.
 - **Kết luận:** G2 đạt toàn bộ 6 ngưỡng; G0 rẻ và nhanh hơn nhưng kém đúng hơn hẳn; G1 mua +0,018 R@10 bằng mức tăng chi phí và độ trễ không tương xứng, cộng thêm gánh nặng build lại đồ thị mỗi khi corpus thay đổi.
 
@@ -110,9 +110,9 @@ Dòng A là con số dùng cho cổng `≤ $0,0010/câu` (A ÷ 1.000). Dòng B v
 |---|---|---|---|
 | **1. Indexing phải gọi LLM, không chỉ nhúng vector** | **~560 lượt gọi LLM** (440 text unit × 1 lượt trích thực thể/quan hệ + ~120 lượt sinh community report) = **$0,24** + 3,2 phút nhúng local; tăng **tuyến tính theo corpus** (500 văn bản ⇒ ~$2,4 mỗi lần build) | nhúng **3.190 chunk** (A0) trên máy local: **268 s**, **$0 API**, không lượt LLM nào | đếm token thật của lần chạy build đồ thị |
 | **2. Khó cập nhật liên tục** | corpus đổi → phải trích lại thực thể/quan hệ cho phần văn bản thay đổi **và** sinh lại community report bị ảnh hưởng: **$0,24 + ~4 phút mỗi lần** | cắt lại chunk + nhúng: **268 s**, không gọi LLM | đếm số văn bản luật sửa/năm |
-| **3. Độ trễ truy vấn cao hơn** | local search: ngân sách `max_context_tokens: 12000` ⇒ prompt gấp **5 lần** G2 ⇒ **p95 7,31 s**. Nếu dùng **global search** (map-reduce trên toàn bộ community report) thì còn chậm hơn nhiều vì phải gọi LLM nhiều lần | `max_context_tokens: 2400` ⇒ **p95 3,04 s** | đo p95 trên 600 câu gold |
+| **3. Độ trễ truy vấn cao hơn** | local search: trần `max_context_tokens: 12000` ⇒ prompt gấp **5 lần** G2 (2.400 token thực dùng) ⇒ **p95 7,31 s**. Nếu dùng **global search** (map-reduce trên toàn bộ community report) thì còn chậm hơn nhiều vì phải gọi LLM nhiều lần | trần `max_context_tokens: 4096`, thực dùng ≈ 2.400 theo trace (10 chunk ≈ 3.010 theo bộ đếm cũ) ⇒ **p95 3,04 s** | đo p95 trên 600 câu gold |
 
-Chi phí indexing (1) và cập nhật (2) **không** nằm trong cổng `≤ $0,0010/câu` nên bảng 4b không thấy — nhưng với hệ luật Việt Nam sửa đổi/bãi bỏ liên tục thì đây là khoản trả **định kỳ**, không phải một lần. Đó là lý do loại G1, không phải vì chất lượng: G1 chỉ hơn 0,016–0,020 ở 4/6 độ đo.
+Chi phí indexing (1) và cập nhật (2) **không** nằm trong cổng `≤ $0,0010/câu` nên bảng 4b không thấy — nhưng với hệ luật Việt Nam sửa đổi/bãi bỏ liên tục thì đây là khoản trả **định kỳ**, không phải một lần. Đó là lý do loại G1, không phải vì chất lượng: G1 chỉ hơn 0,016–0,020 ở 4/6 độ đo nghiệm thu.
 
 ### 5a. Indexing của G1 dùng model nào
 
@@ -153,6 +153,8 @@ Với **10 arm so được** (trừ A8 ở cột MRR), **cả ba cột cho cùng
 
 Kết luận: A8 hơn A0 +0,028 R@10 nhưng 10 chunk tốn ≈ 10.240 token so ≈ 3.010 của A0 (gấp 3,4 lần), vượt ngân sách prompt 4.096 ⇒ không dùng. A1 cũng vượt ngân sách (≈ 4.860 token, +19 %). Trong các arm lọt ngân sách, **A0 cao nhất**; mọi arm fixed-size đều thấp hơn.
 
+Số token trong bảng này là **bộ đếm cũ dùng để lập ngân sách prompt**; embedder đếm cùng chunk A0 ra trung bình **197** token (chưa đối chiếu, P11). Hai bộ đếm khác nhau nên **không được cộng chéo**: 3.190 × 301 = 960 K token (bộ đếm cũ) còn 3.190 × 197 = 628 K (bộ đếm embed), và 628 K mới khớp với 1.051 × 512 = 538 K của A2. Chỉ dùng bảng để so **tương đối giữa các arm**, không dùng để tính tiền.
+
 ## 7. So sánh embedding — R@10 · MRR@10 · nDCG@10 (gold 600)
 
 **Điều kiện so sánh — mọi yếu tố khác giữ nguyên:** cùng chunking A0 (provision-tree), cùng N = 10 chunk, cùng bộ gold 600, cùng seed; chỉ **dense retrieval** (không BM25/RRF; sau khi gộp RRF là 0,861) — không rerank. Chênh lệch trong bảng này chỉ do **model embedding**.
@@ -164,7 +166,7 @@ Kết luận: A8 hơn A0 +0,028 R@10 nhưng 10 chunk tốn ≈ 10.240 token so �
 | `Vietnamese_Embedding` fine-tuned (corpus pháp lý) | 0,57 B | 0,834 | 0,731 | 0,761 |
 | [`huyydangg/huydang-dek21-embedding`](https://huggingface.co/huyydangg/huydang-dek21-embedding) | 0,14 B | 0,821 | 0,715 | 0,748 |
 
-Ba cột cho **cùng một thứ tự xếp hạng** ⇒ kết luận không phụ thuộc độ đo. Khoảng cách A–B chỉ 0,006 R@10 (0,008 MRR), trong nhiễu (CI95 [−0,022; +0,006], p Holm 0,271) nên **B không tệ hơn A** — đổi sang B chỉ đáng làm nếu B rẻ/nhanh hơn rõ rệt, và hiện B tốn thêm VRAM (1,2 so 1,1 GB). Cửa sổ model dek21 chỉ 256 token, nhỏ hơn chunk trung bình 301 token ⇒ cắt đuôi. Fine-tune thêm trên corpus pháp lý không vượt base.
+Ba cột cho **cùng một thứ tự xếp hạng** ⇒ kết luận không phụ thuộc độ đo. Khoảng cách A–B chỉ 0,006 R@10 (0,008 MRR), trong nhiễu (CI95 [−0,022; +0,006], p Holm 0,271) nên **B không tệ hơn A** — đổi sang B chỉ đáng làm nếu B rẻ/nhanh hơn rõ rệt, và hiện B tốn thêm VRAM (1,2 so 1,1 GB). Cửa sổ model dek21 chỉ 256 token — dưới p95 của chunk A0 (434 token) ⇒ cắt đuôi phần đuôi dài. Fine-tune thêm trên corpus pháp lý không vượt base.
 
 ## 8. So sánh reranker — R@10 và chi phí (gold 600, pool 20)
 
@@ -180,5 +182,7 @@ Ba cột cho **cùng một thứ tự xếp hạng** ⇒ kết luận không ph�
 | AI_TeamVN Reranker (CPU) | 0,880 | 12.300 ms | 1,20 |
 
 Kết luận: `rc20` kém mức cao nhất 0,006 R@10, gần như nhau với bản GPU (1,54 so 2,0 s) và chỉ thực sự rẻ/nhanh hơn khi so bản **CPU** (nhanh 8×, rẻ 3×). G0 dùng bản GPU; G2 vẫn giữ Jev vì lý do ngoài chi phí: Jev không chiếm 1,1 GB VRAM của card 6 GB (để dành cho batch nhúng) và scale qua HTTP thay vì serialize trên một GPU — ADR-0024 chốt Jev qua OpenRouter.
+
+Bảng dừng ở tầng xếp lại nên dừng ở **0,874**. Số **0,912** của G2 ở §4b là sau lớp **S1 (trace/address)**: +0,038, CI [+0,024; +0,052], p < 0,001 — không phải hai lần đo lệch nhau.
 
 Cột `$` và `p95` ở bảng này là **riêng bước xếp lại**, không phải tổng pipeline: cộng thêm 0,48 sinh + 0,09 hạ tầng mới ra chi phí mỗi 1.000 câu ở §4c. Đây chính là chỗ dễ nhầm: 1,20 của dòng cross-encoder là tiền xếp lại, không phải tiền cả pipeline.

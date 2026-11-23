@@ -1,0 +1,40 @@
+@startuml
+!include style.puml
+left to right direction
+' Ca sử dụng vẽ bằng nét thẳng (polyline): nét trực giao tạo nhiều khúc gập
+' chồng lên nhau khi một tác nhân nối tới hai ca ở hai độ cao khác nhau.
+skinparam linetype polyline
+skinparam nodesep 22
+skinparam ranksep 40
+
+actor "Khách" as guest
+actor "Người dùng" as user
+actor "Quản trị viên\n(chỉ đọc)" as admin
+actor "Quản trị viên\ncấp cao" as superadmin
+
+rectangle "Hệ thống chatbot pháp luật" {
+  usecase "Đặt câu hỏi" as ask
+  usecase "Tra cứu văn bản\npháp luật" as docs
+  usecase "Quản lý hội thoại" as conv
+  usecase "Quản lý tài khoản\ncá nhân" as account
+  usecase "Xem số liệu\nvận hành" as stats
+  usecase "Quản trị tài khoản\nngười dùng" as manage
+  usecase "Cấu hình mô hình" as config
+}
+
+' Thứ tự khai phụ thuộc nhau: PlantUML xếp các ca cùng hạng theo chiều ngược
+' với thứ tự khai, nên trong mỗi cặp phải khai ca nằm dưới trước. Đổi thứ tự
+' khai là đổi bố cục, phải render lại và xem hình.
+guest --> docs
+guest --> ask
+user --> account
+user --> conv
+admin --> stats
+superadmin --> config
+superadmin --> manage
+
+' Kế thừa vai trò vẽ bằng nét liền có tam giác rỗng; giữ nguyên tác nhân ở
+' một cột bên trái để mũi tên kế thừa không cắt qua khung hệ thống.
+guest <|-up- user
+admin <|-up- superadmin
+@enduml

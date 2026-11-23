@@ -1,0 +1,43 @@
+@startuml
+!include style.puml
+left to right direction
+hide empty methods
+
+entity "documents" as documents {
+  * doc_id : text <<PK>>
+  --
+  number : text
+  type : text
+  label : text
+  issued : date
+  effective : date
+  status : text
+  corpus : text
+}
+
+entity "provisions" as provisions {
+  * doc_id : text <<FK>>
+  * doc_order : int <<PK>>
+  --
+  id : text <<unique>>
+  kind : text
+  address : text
+  parent : text
+  chapter_title : text
+  text : text
+  status : text
+  corpus : text
+}
+
+entity "relations" as relations {
+  * id : bigint <<PK>>
+  --
+  level : text
+  kind : text
+  source_id : text
+  target_id : text
+}
+
+documents ||--o{ provisions
+provisions ||..o{ relations
+@enduml

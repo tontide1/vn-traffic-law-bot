@@ -1,0 +1,48 @@
+@startuml
+!include style.puml
+hide empty methods
+' Ba bảng con nằm cùng hạng dưới accounts; nodesep rộng để ba đường xuất phát
+' từ accounts không dồn vào một chỗ.
+skinparam nodesep 95
+skinparam ranksep 38
+
+' Sơ đồ cấu hình và nhật ký: accounts là gốc, ba bảng còn lại nằm cùng một
+' hạng bên phải nên cả ba đường quan hệ đều ngang, không phải đi vòng qua thẻ
+' khác. Thứ tự khai quyết định thẻ nào nằm giữa (app_settings — nối ngang với
+' accounts), nên đừng đổi thứ tự mà không render lại để xem.
+entity "accounts" as accounts {
+  * id : bigint <<PK>>
+  --
+  email : text
+}
+
+entity "settings_audit" as settings_audit {
+  * id : bigint <<PK>>
+  --
+  key : text
+  actor_id : bigint <<FK, null>>
+  action : text
+  version : bigint
+}
+
+entity "app_settings" as app_settings {
+  * key : text <<PK>>
+  --
+  value_enc : bytea
+  version : bigint
+  updated_by : bigint <<FK, null>>
+}
+
+entity "admin_audit" as admin_audit {
+  * id : bigint <<PK>>
+  --
+  actor_id : bigint <<FK, null>>
+  action : text
+  target_id : bigint
+  detail : jsonb
+}
+
+accounts |o--o{ app_settings
+accounts |o--o{ settings_audit
+accounts |o..o{ admin_audit
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+!include style.puml
+skinparam nodesep 34
+skinparam ranksep 50
+
+' Trình duyệt → một origin → API → bốn phụ thuộc cuối. Bốn phụ thuộc để cùng
+' một hạng dưới API: mọi mũi tên đi thẳng xuống, không đường nào cắt qua khối
+' khác. Đã thử đặt hai dịch vụ ngoài ngang cấp bên phải API (`api -right-> …`)
+' và đặt chúng xen vào hàng kho dữ liệu: hình rộng 1.330 px và mũi tên vòng
+' qua khối khác, nên giữ cách này.
+component "Ứng dụng chat\n(React)" as chat
+component "Ứng dụng quản trị\n(React)" as adm
+component "nginx — một origin" as nginx
+component "API FastAPI — cổng 8765\nđiều phối lượt hỏi · truy hồi BM25\nkiểm tra trích dẫn" as api
+
+database "PostgreSQL 16.15\n11 bảng" as pg
+database "Qdrant 1.19.2\n3.190 đoạn trích" as qd
+component "DeepSeek V4.1 Flash\n(GLM 5.3 dự phòng)" as llm
+component "Jev\ncổng quyết định · xếp lại" as jev
+
+chat --> nginx
+adm --> nginx
+nginx --> api
+api --> pg
+api --> qd
+api --> llm
+api --> jev
+@enduml

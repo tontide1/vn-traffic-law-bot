@@ -1,6 +1,14 @@
 {
   "version": 2,
   "skills": {
+    "plantuml": {
+      "source": "SpillwaveSolutions/plantuml",
+      "commit": "8aa811cf672dd895a970e81065b8f7e7cee52ded",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "e818cd02c5e78a6c95f59cb197ab11c18c94cc63b647e9a47dbd53690028f487",
+      "installMode": "copy"
+    },
     "remotion-best-practices": {
       "source": "remotion-dev/skills",
       "sourceType": "github",

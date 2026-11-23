@@ -1,0 +1,112 @@
+' Style chung cho hình UML của báo cáo KLTN (PlantUML 1.2026.10).
+'
+' Nguyên tắc: in A4 đen trắng vẫn đọc được. Phân biệt bằng nét (liền/đứt) và
+' thứ tự, không bằng 5 màu. Một màu nhấn duy nhất, chỉ dùng cho thành phần là
+' đóng góp riêng của đồ án (Jev, kiểm tra trích dẫn) — khai bằng stereotype
+' <<accent>>.
+'
+' Vì sao dùng skinparam chứ không dùng <style> (đã thử trên bản ghim 1.2026.10):
+' <style> có tác dụng với sơ đồ lớp/dữ liệu (selector là classDiagram { class },
+' KHÔNG có entityRelationshipDiagram { entity }), thành phần, trạng thái, hoạt
+' động, tuần tự — nhưng bị bỏ qua hoàn toàn với sơ đồ ca sử dụng. Sai selector
+' hoặc sai loại sơ đồ thì PlantUML không báo lỗi, hình vẫn ra và chỉ mất style,
+' nên một cơ chế chạy được cho mọi hình (skinparam) an toàn hơn hai cơ chế.
+'
+' Cỡ chữ: 20 px. Hình rộng W px đặt ở bề rộng 15,5 cm (lề 3,5 + 2) thì chữ in ra
+' còn 20 × 439 / W pt; muốn chữ in ~10 pt thì chèn ở bề rộng ≈ 0,0177 × W cm
+' (W ≈ 880 px). Rộng hơn 1200 px hoặc cao quá 22 cm thì tách hình, không thu nhỏ chữ.
+
+skinparam backgroundColor #FFFFFF
+hide circle
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 20
+skinparam defaultFontColor #1F2430
+
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 45
+skinparam ranksep 50
+skinparam padding 6
+skinparam ArrowColor #3C4453
+skinparam ArrowFontSize 17
+skinparam ArrowFontColor #3C4453
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #3C4453
+}
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #3C4453
+}
+skinparam rectangle {
+  BackgroundColor #F7F8FA
+  BorderColor #A6AEBB
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #3C4453
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #3C4453
+}
+skinparam node {
+  BackgroundColor #F7F8FA
+  BorderColor #3C4453
+}
+skinparam package {
+  BackgroundColor #F7F8FA
+  BorderColor #A6AEBB
+}
+skinparam cloud {
+  BackgroundColor #FFFFFF
+  BorderColor #A6AEBB
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #3C4453
+  FontSize 17
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3C4453
+}
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #3C4453
+}
+skinparam note {
+  BackgroundColor #FFFDF5
+  BorderColor #B9B2A0
+  FontSize 16
+}
+skinparam stereotype {
+  FontSize 15
+}
+
+' Màu nhấn cho phần là đóng góp của đồ án. Phải khai riêng từng loại phần tử:
+' skinparam không có selector dùng chung cho mọi hình.
+skinparam component<<accent>> {
+  BackgroundColor #FBEDE7
+  BorderColor #B4491F
+}
+skinparam database<<accent>> {
+  BackgroundColor #FBEDE7
+  BorderColor #B4491F
+}
+skinparam usecase<<accent>> {
+  BackgroundColor #FBEDE7
+  BorderColor #B4491F
+}
+skinparam entity<<accent>> {
+  BackgroundColor #FBEDE7
+  BorderColor #B4491F
+}
+skinparam rectangle<<accent>> {
+  BackgroundColor #FBEDE7
+  BorderColor #B4491F
+}

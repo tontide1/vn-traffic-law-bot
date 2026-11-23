@@ -1,0 +1,55 @@
+@startuml
+!include style.puml
+left to right direction
+hide empty methods
+
+entity "accounts" as accounts {
+  * id : bigint <<PK>>
+  --
+  email : text <<unique>>
+  role : text
+  display_name : text
+}
+
+entity "conversations" as conversations {
+  * id : bigint <<PK>>
+  --
+  account_id : bigint <<FK>>
+  title : text
+  updated_at : timestamptz
+}
+
+entity "messages" as messages {
+  * id : bigint <<PK>>
+  --
+  conversation_id : bigint <<FK>>
+  trace_id : bigint <<FK, null>>
+  role : text
+  content : text
+}
+
+entity "traces" as traces {
+  * id : bigint <<PK>>
+  --
+  account_id : bigint <<FK, null>>
+  status : text
+  cost_usd : numeric
+  latency_ms : int
+  detail : jsonb
+}
+
+entity "feedback" as feedback {
+  * id : bigint <<PK>>
+  --
+  trace_id : bigint <<FK>>
+  kind : text
+  rating : smallint
+  chunk_id : text
+}
+
+accounts ||--o{ conversations
+conversations ||--o{ messages
+accounts ||--o{ traces
+traces ||--o{ feedback
+traces |o..o{ messages
+@enduml
