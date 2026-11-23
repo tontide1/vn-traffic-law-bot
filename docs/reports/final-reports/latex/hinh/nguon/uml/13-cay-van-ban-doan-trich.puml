@@ -3,15 +3,18 @@
 hide empty members
 skinparam nodesep 50
 skinparam ranksep 40
+skinparam note {
+  FontSize 18
+}
 
 ' Cây provision → đoạn trích. Dùng sơ đồ lớp với quan hệ hợp thành vì ADR-0016
 ' coi chunk là phân hoạch cây Điều › Khoản › Điểm; WBS không vẽ được nhánh biến
 ' thể bằng nét đứt và chuỗi một con mỗi mức giãn chéo quá bề rộng in.
 ' Nhánh liền: carry_lead_in = True (mặc định, ADR-0016). Nhánh nét đứt: biến thể
 ' carry_lead_in = False, đã bị ADR-0016 loại, chỉ dùng cho ablation.
-class "Văn bản\n50 văn bản pháp luật" as doc
+class "Văn bản\n50 văn bản · 32.040 provision" as doc
 class "Chương / Mục\nchỉ metadata — không vào chữ" as chapter
-class "Điều\n32.040 điều khoản" as article
+class "Điều\n1.239 điều" as article
 class "Khoản\nlời dẫn mang mức phạt" as clause
 class "Điểm\nchỉ mô tả hành vi" as item
 class "Đoạn trích — 3.190\nmang lời dẫn Khoản\nnên kiểm tra trích dẫn được\n(mặc định)" as chunk

@@ -6,6 +6,8 @@ skinparam padding 0
 hide footbox
 autonumber
 
+' Mọi nhánh kết thúc sớm dùng fragment `break` (không dùng `alt` rồi đi tiếp),
+' để hình không ngụ ý rằng sau khi từ chối vẫn chạy tiếp pipeline.
 actor "Trình duyệt" as br
 participant "API\n(SSE)" as api
 database "PostgreSQL" as pg
@@ -16,57 +18,56 @@ participant "Bộ sinh\n(LLM)" as gen
 participant "Kiểm tra\ntrích dẫn" as chk
 
 br -> api : POST /api/chat
-api -> pg : đếm câu trong ngày
 
-alt Chặn trước
-  api --> br : 429 — bận · hạn mức
-  api --> br : quá 500 ký tự — lớp 1
+break chặn trước: một trong ba (kết thúc)
+  api --> br : 429 — quá tải / hạn mức
+  api --> br : từ chối — quá 500 ký tự
   api --> br : hết 1 USD/ngày
 end
 
 api -> br : analyzing
-api -> jev : chấm bốn câu hỏi (Q1–Q4)
-jev --> api : nhánh quyết định
-alt Q4 ≥ 0,7
-  api --> br : từ chối lớp 4
-else
-  ' Nhãn của else luôn vẽ đè lên đường đời Trình duyệt, nên điều kiện Q2 để
-  ' trong nhãn mũi tên.
-  api --> br : Q2 ≥ 0,9 · dựng sẵn
+api -> jev : chấm Q1–Q4 → nhánh quyết định
+
+break Q4 ≥ 0,7 / Q2 ≥ 0,9 (kết thúc)
+  alt Q4 ≥ 0,7
+    api --> br : từ chối lớp 4
+  else Q2 ≥ 0,9
+    api --> br : trả lời dựng sẵn
+  end
 end
 
 api -> ana : phân tích câu hỏi
 ana --> api : ý định · câu viết lại
-alt Ngoài\nphạm vi
-  api --> br : xa_giao
+
+break không phải hoi_luat (kết thúc)
+  alt ngoai_pham_vi
+    api --> br : từ chối
+  else xa_giao
+    api --> br : xa_giao
+  end
 end
 
-api -> br : retrieving
-api -> ret : tìm đoạn trích liên quan
-ret -> ret : BM25 + vector → RRF
+api -> ret : BM25 + vector → RRF
 ret -> jev : xếp lại 20 ứng viên
-ret --> api : 10 đoạn trích (đã tra cấu trúc)
+jev --> ret : điểm xếp lại
+ret --> api : 10 đoạn trích
 api -> br : evidence
 
-api -> br : generating
 api -> gen : sinh câu trả lời (lần 1)
 gen --> api : câu trả lời kèm [n]
-api -> br : checking
-api -> chk : đối chiếu con số · cổng [n]
-chk --> api : lỗi kiểm · kết quả cổng
+api -> chk : checking · đối chiếu · cổng [n]
 
-alt Trượt kiểm
-  api -> br : generating lần 2
-  api -> gen : sinh lại kèm bản nháp và lỗi
+alt trượt kiểm — sinh lại một lần
+  api -> gen : sinh lại + bản nháp, lỗi
   gen --> api : bản sửa
+  api -> br : checking lần 2
   api -> chk : kiểm lại
-  chk --> api : kết quả
-  alt Vẫn trượt
+  break vẫn trượt cổng (kết thúc)
     api --> br : từ chối lớp 3
   end
 end
 
-api -> br : answer
+api --> br : answer hoặc answer_warning
 api -> pg : ghi nhật ký lượt
 api --> br : done + trace_id
 @enduml

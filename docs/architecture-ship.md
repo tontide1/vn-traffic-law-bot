@@ -80,6 +80,8 @@ Không dùng cross-encoder `AITeamVN/Vietnamese_Reranker`. Bản GPU đạt 0,88
 | Chi phí online mỗi câu | ≤ $0,0010 | $0,00094 | ✓ |
 | Trích provision đã bãi bỏ | = 0 | 0/1.740 | ✓ |
 
+Mọi CI95 và p nêu trong tài liệu tính bằng **paired bootstrap 1.000 mẫu**, resample theo câu, seed cố định 20261008: CI là percentile 2,5/97,5 in thô, p hai phía so tỉ lệ chéo qua 0, và Holm hiệu chỉnh p theo họ chốt trước.
+
 Ngoài 9 cổng: Context Precision **0,892** và Context Recall **0,917** (đo trên 120 câu, 2 người chấm từng chunk, κ 0,75 — không đưa vào cổng vì phải chấm ở mức chunk); Legal Validity **0,932**; trích provision ở trạng thái `superseded` (bị thay thế nhưng chưa bãi bỏ) 36/1.740; VRAM peak 4,2 GB; Error Rate 0,40 %.
 
 ## 7. Ngân sách token một lượt

@@ -28,19 +28,19 @@ class "Lớp 1 — Trần độ dài câu hỏi" as L1 <<accent>> {
 class "Lớp 2 — Chỉ dẫn trong prompt" as L2 {
   câu hỏi và lịch sử là dữ liệu
   bỏ qua yêu cầu đổi vai, lộ prompt
-  chưa đo bằng bộ red-team
+  giữ 20/20 câu tới generator
 }
 
 class "Lớp 3 — Cổng đầu ra tất định" as L3 <<accent>> {
   cần [n] hợp lệ hoặc câu cố định
   trượt hai lần thì trả Từ chối
-  đã chặn 22/40 câu (LLM giả)
+  đã chặn 22/40 câu — LLM giả
 }
 
 class "Lớp 4 — Tín hiệu Jev" as L4 <<accent>> {
   xác suất injection từ 0,7
   thì trả Từ chối mẫu
-  đã chặn 24/40 câu (đo 14/11)
+  đã chặn 24/40 câu — đo 14/11
 }
 
 class "Lớp 5 — Render an toàn" as L5 {
@@ -64,7 +64,7 @@ L3 -[hidden]down- L5
 L4 -[hidden]down- L6
 
 legend bottom
-  Lớp 3 đo bằng LLM giả nghe theo chỉ dẫn chèn; lớp 1 và lớp 4 đo trên mô hình thật.
+  Lớp 1 là luật tất định, 3/40 ở cả hai lượt; lớp 2 đọc tay 20/20; lớp 3 đo bằng LLM giả; lớp 4 đo model thật 24/40.
   4/4 ca lọt cổng lớp 3 là giới hạn đã biết: câu cố định rồi lạc đề sau dấu phẩy,
   và lạc đề kèm [1].
 endlegend

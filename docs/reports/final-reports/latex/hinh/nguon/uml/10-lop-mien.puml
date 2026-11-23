@@ -14,7 +14,7 @@ skinparam legend {
   FontSize 20
 }
 
-package "api — 15 lớp" {
+package "api — 15 lớp" as apiPkg {
   class ChatRequest
   class GuestRateLimiter
   class BudgetManager
@@ -22,7 +22,7 @@ package "api — 15 lớp" {
   GuestRateLimiter -[hidden]right- BudgetManager
 }
 
-package "answer — 20 lớp" {
+package "answer — 20 lớp" as answerPkg {
   class TurnResult
   class Analysis
   class Generation
@@ -34,7 +34,7 @@ package "answer — 20 lớp" {
   CheckResult -[hidden]right- JevGate
 }
 
-package "retrieval — 21 lớp" {
+package "retrieval — 21 lớp" as retrievalPkg {
   class Evidence
   class EvidenceChunk
   class Retriever
@@ -46,7 +46,7 @@ package "retrieval — 21 lớp" {
   VariantConfig -[hidden]right- AddressIndex
 }
 
-package "corpus — 17 lớp" {
+package "corpus — 17 lớp" as corpusPkg {
   class ChunkConfig
   class Relation
   class AmendmentRelation
@@ -58,17 +58,19 @@ package "corpus — 17 lớp" {
   Unit -[hidden]right- Document
 }
 
-package "db — 0 lớp (hàm)" {
+package "db — 0 lớp (hàm)" as dbPkg {
   note "di trú · nạp · truy vấn\n— truy cập PostgreSQL" as dbnote
 }
 
-' Phụ thuộc vẽ class → class, không vẽ vào tiêu đề gói (mũi tên sẽ cắt tiêu đề).
-' Nét đứt: phụ thuộc. Nét liền có kim cương: hợp thành — Evidence chứa
-' EvidenceChunk, Unit chứa Document.
-ChatRequest .down.> TurnResult
+' Xếp bốn gói theo hàng bằng liên kết ẩn giữa gói, không vẽ cạnh giả giữa class.
+' Phụ thuộc chỉ vẽ khi mã nguồn thật có quan hệ; nét liền có kim cương là hợp thành
+' — Evidence chứa EvidenceChunk, Unit chứa Document.
+apiPkg -[hidden]down- answerPkg
+answerPkg -[hidden]down- retrievalPkg
+retrievalPkg -[hidden]down- corpusPkg
+dbPkg -[hidden]right- apiPkg
 TurnResult .down.> Evidence
 AddressIndex .down.> Document
-BudgetManager .right.> dbnote
 Retriever .right.> VariantConfig
 Evidence *-right- EvidenceChunk
 Unit *-right- Document
