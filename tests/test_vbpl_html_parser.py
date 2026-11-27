@@ -14,6 +14,8 @@ from traffic_law_chatbot.corpus.vbpl_html_parser import (
     parse_vbpl_html,
 )
 
+pytestmark = pytest.mark.slow
+
 SOURCES = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"
 
 FAKE_ID = '<script>{"legislationIdentifier":"XX/2024/TEST"}</script>'

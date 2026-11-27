@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 396" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gen-title gen-desc">
+  <title id="gen-title">Tạo sinh chi tiết: generator, kiểm tra trích dẫn tất định, trả lời hoặc từ chối</title>
+  <desc id="gen-desc">Bằng chứng N bằng 10 và câu hỏi đi vào generator dùng DeepSeek V4.1 Flash dự phòng GLM 5.3 Flash. Bản nháp qua kiểm tra trích dẫn tất định: đạt thì trả lời kèm trích dẫn; trượt thì sinh lại đúng một lần; trượt lần hai thì từ chối.</desc>
+  <style>
+    .title { font-family: 'Geist', 'Noto Sans', system-ui, sans-serif; font-size: 12px; font-weight: 600; fill: #2d3142; }
+    .sub { font-family: 'Geist Mono', 'Noto Sans Mono', ui-monospace, monospace; font-size: 9px; fill: #4f5d75; }
+    .sub-strong { font-family: 'Geist Mono', 'Noto Sans Mono', ui-monospace, monospace; font-size: 9px; font-weight: 600; fill: #2d3142; }
+    .eyebrow { font-family: 'Geist Mono', 'Noto Sans Mono', ui-monospace, monospace; font-size: 8px; letter-spacing: 0.14em; fill: #5a6580; }
+    .card { fill: #ffffff; stroke: #2d3142; stroke-width: 1; }
+    .card-soft { fill: rgba(79,93,117,0.08); stroke: #5a6580; stroke-width: 1; }
+    .card-ok { fill: rgba(21,128,61,0.06); stroke: #15803d; stroke-width: 1; }
+    .card-refusal { fill: rgba(220,38,38,0.05); stroke: #dc2626; stroke-width: 1; }
+    .card-note { fill: rgba(45,49,66,0.02); stroke: rgba(45,49,66,0.22); stroke-width: 1; stroke-dasharray: 4,3; }
+    .zone { fill: rgba(45,49,66,0.02); stroke: rgba(45,49,66,0.10); stroke-width: 0.8; }
+    .flow { stroke: #4f5d75; stroke-width: 1; fill: none; }
+    .flow-ok { stroke: #15803d; stroke-width: 1.2; fill: none; }
+    .flow-retry { stroke: #bf4520; stroke-width: 1.2; stroke-dasharray: 5,3; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75" /></marker>
+    <marker id="arrow-ok" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15803d" /></marker>
+    <marker id="arrow-retry" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520" /></marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#f5f5f5" />
+
+  <text class="eyebrow" x="40" y="40">TẠO SINH NỘI DUNG (GENERATION) — CHI TIẾT · NGUYÊN TẮC: KHÔNG BỊA TRÊN NGỮ CẢNH KHÁC BẰNG CHỨNG</text>
+
+  <!-- Hàng chính -->
+  <rect class="card-soft" x="40" y="60" width="196" height="150" rx="6" />
+  <text class="title" x="138" y="88" text-anchor="middle">Bằng chứng + câu hỏi</text>
+  <text class="sub-strong" x="138" y="110" text-anchor="middle">N = 10 chunk</text>
+  <text class="sub" x="138" y="130" text-anchor="middle">kết quả bước Truy xuất</text>
+  <text class="sub" x="138" y="144" text-anchor="middle">(mỗi chunk có địa chỉ</text>
+  <text class="sub" x="138" y="158" text-anchor="middle">pháp lý + nguyên văn)</text>
+  <text class="sub" x="138" y="180" text-anchor="middle">generator không được dùng</text>
+  <text class="sub" x="138" y="194" text-anchor="middle">nguồn ngoài 10 chunk này</text>
+
+  <rect class="card" x="264" y="60" width="316" height="150" rx="6" />
+  <text class="title" x="422" y="88" text-anchor="middle">Sinh câu trả lời (generator)</text>
+  <text class="sub-strong" x="422" y="110" text-anchor="middle">DeepSeek V4.1 Flash · thinking low</text>
+  <text class="sub" x="422" y="126" text-anchor="middle">dự phòng: GLM 5.3 Flash · thinking low</text>
+  <text class="sub" x="422" y="146" text-anchor="middle">prompt đóng băng riêng cho từng model</text>
+  <text class="sub" x="422" y="160" text-anchor="middle">gọi qua OpenRouter, mọi lượt đều ghi lại</text>
+  <text class="sub" x="422" y="182" text-anchor="middle">trích dẫn buộc theo dạng [n] trỏ vào chunk;</text>
+  <text class="sub" x="422" y="196" text-anchor="middle">số tiền pháp lý phải lấy từ nguyên văn</text>
+
+  <rect class="card" x="608" y="60" width="336" height="150" rx="6" />
+  <text class="title" x="776" y="88" text-anchor="middle">Kiểm tra trích dẫn (tất định)</text>
+  <text class="sub-strong" x="776" y="110" text-anchor="middle">chạy bằng code, không qua model</text>
+  <text class="sub" x="776" y="132" text-anchor="middle">mỗi câu của bản nháp phải có [n] hợp lệ,</text>
+  <text class="sub" x="776" y="146" text-anchor="middle">n trỏ đúng chunk đang có trong Bằng chứng</text>
+  <text class="sub" x="776" y="166" text-anchor="middle">mọi số tiền trong câu phải khớp số</text>
+  <text class="sub" x="776" y="180" text-anchor="middle">trong nguyên văn của chunk [n] đó</text>
+  <text class="sub" x="776" y="200" text-anchor="middle">đầu ra không được tự sửa trích dẫn — chỉ đậu hoặc trượt</text>
+
+  <rect class="card-ok" x="972" y="60" width="268" height="150" rx="6" />
+  <text class="title" x="1106" y="88" text-anchor="middle">Trả lời kèm trích dẫn</text>
+  <text class="sub-strong" x="1106" y="110" text-anchor="middle">đạt kiểm tra ⇒ answer</text>
+  <text class="sub" x="1106" y="132" text-anchor="middle">người dùng bấm [n] đọc được</text>
+  <text class="sub" x="1106" y="146" text-anchor="middle">nguyên văn provision tương ứng</text>
+  <text class="sub" x="1106" y="166" text-anchor="middle">ghi trace + chi phí của từng lượt</text>
+  <text class="sub" x="1106" y="180" text-anchor="middle">tiến trình: analyzing → … → done</text>
+  <text class="sub" x="1106" y="194" text-anchor="middle">không stream token, chỉ stream sự kiện</text>
+
+  <line class="flow" x1="236" y1="135" x2="260" y2="135" marker-end="url(#arrow)" />
+  <line class="flow" x1="580" y1="135" x2="604" y2="135" marker-end="url(#arrow)" />
+  <line class="flow-ok" x1="944" y1="135" x2="968" y2="135" marker-end="url(#arrow-ok)" />
+  <text class="sub-strong" x="956" y="126" text-anchor="middle" fill="#15803d">đạt</text>
+
+  <!-- Vòng sinh lại -->
+  <rect class="card" x="608" y="250" width="300" height="110" rx="6" />
+  <text class="title" x="758" y="276" text-anchor="middle">Sinh lại — đúng một lần</text>
+  <text class="sub" x="758" y="298" text-anchor="middle">trượt kiểm tra ⇒ gửi lại generator với</text>
+  <text class="sub" x="758" y="312" text-anchor="middle">báo lỗi cụ thể (thiếu trích dẫn / sai số),</text>
+  <text class="sub" x="758" y="326" text-anchor="middle">vẫn đúng ngữ cảnh N = 10 chunk</text>
+  <text class="sub" x="758" y="348" text-anchor="middle">bản nháp cũ bị bỏ, không vá tay</text>
+
+  <rect class="card-refusal" x="972" y="250" width="268" height="110" rx="6" />
+  <text class="title" x="1106" y="276" text-anchor="middle">Từ chối (refusal)</text>
+  <text class="sub-strong" x="1106" y="298" text-anchor="middle">trượt lần hai ⇒ bỏ bản nháp</text>
+  <text class="sub" x="1106" y="318" text-anchor="middle">không đưa câu không có căn cứ</text>
+  <text class="sub" x="1106" y="332" text-anchor="middle">cho người dùng;</text>
+  <text class="sub" x="1106" y="350" text-anchor="middle">ghi trace cờ chặn + lý do</text>
+
+
+  <path class="flow-retry" d="M700 214 V246" marker-end="url(#arrow-retry)" />
+  <text class="sub-strong" x="700" y="238" text-anchor="middle" fill="#bf4520" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">trượt</text>
+  <path class="flow-retry" d="M640 250 V214" marker-end="url(#arrow-retry)" />
+  <text class="sub" x="790" y="240" text-anchor="middle" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">sinh xong quay lại kiểm tra trích dẫn</text>
+
+  <path class="flow-ok" d="M908 275 H940 V180 H968" marker-end="url(#arrow-ok)" />
+  <text class="sub-strong" x="940" y="240" text-anchor="middle" fill="#15803d" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">đạt</text>
+
+  <path class="flow-retry" d="M908 335 H968" marker-end="url(#arrow-retry)" />
+  <text class="sub-strong" x="938" y="326" text-anchor="middle" fill="#bf4520" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">vẫn trượt</text>
+
+</svg>

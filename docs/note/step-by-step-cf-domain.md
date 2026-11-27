@@ -202,10 +202,12 @@ Lượt SSE phải sống > 120 s (nhờ heartbeat 15 s, vé 09) — đây là c
 
 ---
 
-## 10. Việc còn lại (trạng thái 15/11)
+## 10. Việc còn lại (cập nhật 26/11/2026)
 
 - [x] Mua domain, add Cloudflare, đổi NS, zone Active.
 - [x] Tunnel `tlc-demo` Healthy, route apex → `web:80`.
-- [ ] Access `api/admin*` — **defer**, làm sau khi local xong (tuỳ chọn thêm app `admin*` cho UI `/admin/`).
-- [ ] Connector trong compose (profile `tunnel`) — thuộc vé 05.
-- [ ] Lượt SSE > 120 s qua tunnel — cổng 17/11.
+- [x] Access `api/admin*` + `admin*` (`tlc-admin`, 26/11/2026): đã xác minh `GET /api/admin`, `/api/admin/accounts`, `/api/admin/session`, `/admin`, `/admin/` trả `HTTP/2 302 → *.cloudflareaccess.com`, còn `/`, `/api/health` (`200`) và `POST /api/chat` (`422` với body rỗng) không bị chặn.
+- [x] Connector trong compose (profile `tunnel`, `.env.tunnel` quyền `600`, `BEHIND_CLOUDFLARE=1`, 26/11/2026): `make tunnel` lên 4 kết nối QUIC; `deploy/smoke.sh` qua `https://vntrafficlawbot.app` pass trước khi bật Access (`analyzing` +348 ms → `done` +20.847 ms, `trace_id=7516` khớp `ip_hmac` IPv6 công cộng).
+- [x] Lượt SSE > 120 s qua Cloudflare edge (26/11/2026): probe tạm qua `nginx` + `tunnel` (`cf-ray: a60981023fa4e6ca-HKG`) sống 135,2 s với 9 nhịp `: ping` mỗi 15 s, kết thúc `event: answer` + `done` (`HTTP/2 200`, không `524`); đã hoàn nguyên `deploy/nginx.conf` và xoá probe.
+
+> Lưu ý: sau khi bật Access cho `admin*`, `deploy/smoke.sh` chạy trên domain công khai sẽ dừng ở bước kiểm `/admin` (do `302` Access), còn `make smoke` trên local (`http://127.0.0.1:8080`) vẫn xanh bình thường.

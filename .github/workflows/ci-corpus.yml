@@ -1,0 +1,62 @@
+# CI corpus/PDF nặng: chỉ chạy khi sửa corpus/parser/test chậm hoặc chạy tay.
+# Tách khỏi ci.yml để mỗi push code app/UI chạy ~2-3 phút thay vì ~21 phút.
+# Action ghim theo SHA (bài học supply-chain ở ADR-0007).
+name: ci-corpus
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/traffic_law_chatbot/corpus/**'
+      - 'docs/corpus/**'
+      - 'scripts/make_devset.py'
+      - 'tests/test_corpus_build*.py'
+      - 'tests/test_pdf_only_units.py'
+      - 'tests/test_vbpl_*_parser.py'
+      - 'tests/test_chunk_invariants.py'
+      - 'tests/test_chunk_index.py'
+      - 'tests/test_make_devset.py'
+      - 'tests/test_crosscheck.py'
+      - 'tests/test_seam_gate.py'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/ci-corpus.yml'
+  pull_request:
+    paths:
+      - 'src/traffic_law_chatbot/corpus/**'
+      - 'docs/corpus/**'
+      - 'scripts/make_devset.py'
+      - 'tests/test_corpus_build*.py'
+      - 'tests/test_pdf_only_units.py'
+      - 'tests/test_vbpl_*_parser.py'
+      - 'tests/test_chunk_invariants.py'
+      - 'tests/test_chunk_index.py'
+      - 'tests/test_make_devset.py'
+      - 'tests/test_crosscheck.py'
+      - 'tests/test_seam_gate.py'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/ci-corpus.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-corpus-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    # Ghim 24.04: `ubuntu-latest` chuyển sang 26.04 tháng 11/2026 (README runner-images).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked --extra dev
+      # Parser PDF gọi pdfinfo của poppler-utils; thiếu là ~18 test đỏ.
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: uv run pytest -m "slow and not integration" -q --durations=15

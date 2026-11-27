@@ -12,7 +12,7 @@ skinparam note {
 ' thể bằng nét đứt và chuỗi một con mỗi mức giãn chéo quá bề rộng in.
 ' Nhánh liền: carry_lead_in = True (mặc định, ADR-0016). Nhánh nét đứt: biến thể
 ' carry_lead_in = False, đã bị ADR-0016 loại, chỉ dùng cho ablation.
-class "Văn bản\n50 văn bản · 32.040 provision" as doc
+class "Văn bản\n50 văn bản · 32.040 điều khoản" as doc
 class "Chương / Mục\nchỉ metadata — không vào chữ" as chapter
 class "Điều\n1.239 điều" as article
 class "Khoản\nlời dẫn mang mức phạt" as clause

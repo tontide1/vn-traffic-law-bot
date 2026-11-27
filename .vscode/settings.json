@@ -19,5 +19,6 @@
       "tools": ["latexmk-xelatex"]
     }
   ],
-  "latex-workshop.latex.recipe.default": "first"
+  "latex-workshop.latex.recipe.default": "first",
+  "python.terminal.useEnvFile": true
 }

@@ -1,7 +1,11 @@
 # Test công cụ đối chiếu hai nguồn (ticket 13) — fixture nhỏ, không cần PDF lớn.
 import dataclasses
 
+import pytest
+
 from traffic_law_chatbot.corpus import crosscheck, registry
+
+pytestmark = pytest.mark.slow
 
 
 def node(pid: str, text: str, kind: str = "clause") -> dict:

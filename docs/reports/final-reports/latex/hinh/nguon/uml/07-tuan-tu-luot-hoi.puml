@@ -50,6 +50,7 @@ end
 api -> ret : BM25 + vector → RRF
 ret -> jev : xếp lại 20 ứng viên
 jev --> ret : điểm xếp lại
+ret -> ret : tra cấu trúc:\nS1 → S3a
 ret --> api : 10 đoạn trích
 api -> br : evidence
 

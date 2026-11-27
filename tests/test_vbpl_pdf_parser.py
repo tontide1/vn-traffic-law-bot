@@ -7,6 +7,8 @@ import pytest
 from traffic_law_chatbot.corpus import vbpl_pdf_parser
 from traffic_law_chatbot.corpus.vbpl_pdf_parser import parse_vbhn_pdf
 
+pytestmark = pytest.mark.slow
+
 PDF_55 = (
     Path(__file__).resolve().parent.parent
     / "docs"

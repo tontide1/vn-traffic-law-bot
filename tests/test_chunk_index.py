@@ -28,6 +28,8 @@ from traffic_law_chatbot.retrieval.chunk_index import (
     provision_status,
 )
 
+pytestmark = pytest.mark.slow
+
 BUILT_AT = date(2026, 10, 7)
 COMMIT = "deadbeefcafe"
 SOURCES = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"

@@ -11,6 +11,8 @@ import pytest
 from traffic_law_chatbot.corpus import vbpl_pdf_parser as P
 from traffic_law_chatbot.corpus.vbpl_pdf_parser import parse_vbhn_pdf
 
+pytestmark = pytest.mark.slow
+
 SRC = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"
 DOC49 = "49/VBHN-VPQH@2026-03-17"
 DOC47 = "47/2024/TT-BGTVT"

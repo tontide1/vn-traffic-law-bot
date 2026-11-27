@@ -21,6 +21,8 @@ from traffic_law_chatbot.corpus import build, registry
 from traffic_law_chatbot.corpus.filters import apply_filter
 from traffic_law_chatbot.corpus.provision_parser import _apply_errata
 
+pytestmark = pytest.mark.slow
+
 BUILT_AT = date(2026, 10, 7)
 COMMIT = "deadbeefcafe"
 CODE = "2026-10-07@deadbeefcafe"

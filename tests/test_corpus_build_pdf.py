@@ -10,7 +10,11 @@ không lọt part id vào `doc_id`).
 import functools
 from datetime import date
 
+import pytest
+
 from traffic_law_chatbot.corpus import build, registry
+
+pytestmark = pytest.mark.slow
 
 BUILT_AT = date(2026, 10, 7)
 COMMIT = "deadbeefcafe"

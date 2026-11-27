@@ -13,6 +13,8 @@ from traffic_law_chatbot.corpus import build, registry
 from traffic_law_chatbot.corpus.chunker import ChunkConfig, chunk_document
 from traffic_law_chatbot.corpus.invariants import check_chunks, violations
 
+pytestmark = pytest.mark.slow
+
 BUILT_AT = date(2026, 10, 7)
 COMMIT = "deadbeefcafe"
 

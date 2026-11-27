@@ -504,7 +504,11 @@ def test_admin_chi_doc_bi_chan_403_o_5_endpoint_ghi(conn, retriever):
             # Phiên của super_admin trả đúng role='super_admin'
             await _admin_login(super_cli, super_email)
             super_sess = (await super_cli.get("/api/admin/session")).json()
-            assert (super_sess["email"], super_sess["is_admin"], super_sess["role"]) == (
+            assert (
+                super_sess["email"],
+                super_sess["is_admin"],
+                super_sess["role"],
+            ) == (
                 super_email,
                 True,
                 "super_admin",

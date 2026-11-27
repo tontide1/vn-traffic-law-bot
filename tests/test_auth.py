@@ -127,7 +127,8 @@ def test_ho_so_doi_ten_hien_thi(conn, retriever):
         anon = await c.patch("/api/auth/me", json={"display_name": "Tài"})
         assert anon.status_code == 401
 
-        assert (await c.post("/api/auth/register", json=_creds(email))).status_code == 201
+        reg = await c.post("/api/auth/register", json=_creds(email))
+        assert reg.status_code == 201
 
         up = await c.patch("/api/auth/me", json={"display_name": "  Tài  "})
         assert up.status_code == 200
@@ -141,8 +142,8 @@ def test_ho_so_doi_ten_hien_thi(conn, retriever):
         too_long = await c.patch("/api/auth/me", json={"display_name": "x" * 41})
         assert too_long.status_code == 422
         # Email là định danh đăng nhập: không nằm trong hợp đồng của hồ sơ.
-        still = (await c.patch("/api/auth/me", json={"email": "khac@example.vn"})).json()
-        assert still["email"] == email
+        still_res = await c.patch("/api/auth/me", json={"email": "khac@example.vn"})
+        assert still_res.json()["email"] == email
 
     _run(conn, retriever, scenario)
 

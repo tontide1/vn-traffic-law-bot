@@ -36,6 +36,8 @@ from traffic_law_chatbot.corpus.vbpl_pdf_parser import (
     parse_vbhn_pdf,
 )
 
+pytestmark = pytest.mark.slow
+
 REPO = Path(__file__).resolve().parent.parent
 SOURCES = REPO / "docs" / "corpus" / "sources"
 HTML_FILES = sorted(path.name for path in SOURCES.glob("*.html"))

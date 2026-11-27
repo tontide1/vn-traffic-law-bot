@@ -1,12 +1,37 @@
-# CI tối thiểu (ticket P5-02): ruff + pytest không cần Qdrant/GPU + frontend.
+# CI tinh gọn (80/20): ruff + pytest sản phẩm/harness nhanh (bỏ slow/integration) + frontend.
+# Nhóm test parse PDF/dựng lại toàn bộ corpus nằm ở `.github/workflows/ci-corpus.yml`.
 # Test `integration` (Qdrant, model nhúng) vẫn chạy tay trên Arch.
 # Action ghim theo SHA (bài học supply-chain ở ADR-0007).
 name: ci
 
-# shortcut: chỉ chạy tay từ 31/10/2026 — bộ pytest tốn 20m39s nên push tài liệu cũng đốt
-# 21 phút. Bật lại `push: branches: [main]` sau freeze (kèm refactor C2: fixture corpus
-# scope="session", xem .scratch/p5-deploy/issues/02-ci-minimal.md). Chạy: `gh workflow run ci`.
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/adr/**'
+      - 'docs/agents/**'
+      - 'docs/diagrams/**'
+      - 'docs/mockup/**'
+      - 'docs/note/**'
+      - 'docs/reports/**'
+      - 'docs/research/**'
+      - 'slide/**'
+      - 'slide-video/**'
+      - '.scratch/**'
+      - '**/*.md'
+  pull_request:
+    paths-ignore:
+      - 'docs/adr/**'
+      - 'docs/agents/**'
+      - 'docs/diagrams/**'
+      - 'docs/mockup/**'
+      - 'docs/note/**'
+      - 'docs/reports/**'
+      - 'docs/research/**'
+      - 'slide/**'
+      - 'slide-video/**'
+      - '.scratch/**'
+      - '**/*.md'
   workflow_dispatch:
 
 concurrency:
@@ -20,7 +45,7 @@ jobs:
   python:
     # Ghim 24.04: `ubuntu-latest` chuyển sang 26.04 tháng 11/2026 (README runner-images).
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     services:
       # Khớp mặc định của db/dsn.py nên không cần env POSTGRES_*.
       postgres:
@@ -39,10 +64,8 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --extra dev
-      # Parser PDF gọi pdfinfo của poppler-utils; thiếu là ~18 test đỏ.
-      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: uv run ruff check .
-      - run: uv run pytest -m "not integration" -q --durations=15
+      - run: uv run pytest -m "not integration and not slow" -q --durations=15
 
   frontend:
     # 1 vCPU trong container: job này không cần Docker và chạy ~25 s, dưới trần 15 phút.
