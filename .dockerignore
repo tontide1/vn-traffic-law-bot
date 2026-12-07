@@ -43,6 +43,8 @@ docs/research
 docs/screenshot_frontend
 docs/corpus/sources
 docs/corpus/extracted
+# Template tài liệu của bundle corpus_v2 (chỉ dùng khi export, app không đọc)
+docs/corpus/bundle
 
 # Dữ liệu build cục bộ; chỉ giữ bộ câu dựng sẵn (app đọc lúc chạy để đi tắt Jev)
 artifacts

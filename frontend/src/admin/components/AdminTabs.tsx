@@ -16,12 +16,12 @@ import { DetailPanel, RowMenu } from "./panel";
 import { Badge, SortTh, StaticTh, TablePager, TableShell, TableState, useSort } from "./table";
 import type { AdminTab } from "./AdminShell";
 
-const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line text-[14px] text-ink outline-none focus:border-brand-400";
-const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
-const danger = `${btn} border-[#B42318] text-[#B42318]`;
+const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line-2 text-[14px] text-ink outline-none focus:border-brand-400";
+const btn = "h-8 px-3 rounded-lg border border-line-2 text-ink-mute text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
+const danger = `${btn} border-err text-err`;
 // Không `whitespace-nowrap`: header và ô Thao tác phải được xuống hàng để bảng không ép
 // container vượt khung và sinh thanh cuộn ngang (bảng Tài khoản cần ~1300px nếu bắt buộc 1 hàng).
-const td = "px-3 py-2.5 align-top text-[13px] text-ink-soft";
+const td = "px-3 py-3 align-top text-[13.5px] text-ink-body";
 const tdNum = `${td} text-right tabular-nums`;
 
 const message = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "Không tải được dữ liệu, hãy thử lại.");
@@ -85,8 +85,8 @@ function Card({ title, hint, action, children }: { title: string; hint?: string;
 const TraceBadge = ({ status }: { status: string }) => {
   const meta = STATUS_META[status as keyof typeof STATUS_META];
   return meta
-    ? <Badge dot={meta.bar} tone={`${meta.bar}/10 text-ink-soft`}>{meta.label}</Badge>
-    : <Badge dot="bg-line-2" tone="bg-ink/5 text-ink-soft">{status}</Badge>;
+    ? <Badge dot={meta.bar} tone="bg-surface-2 border border-line text-ink-soft">{meta.label}</Badge>
+    : <Badge dot="bg-line-2" tone="bg-surface-2 border border-line text-ink-soft">{status}</Badge>;
 };
 
 /** Cột trạng thái theo ngày, dùng chung cho tab Trace/Tài khoản. */
@@ -122,7 +122,7 @@ function AccountsOverview({ rows }: { rows: Row[] }) {
         />
         <Kpi label="Tài khoản có lượt" value={count(top.length)} hint="trong 6 tài khoản dùng nhiều nhất" />
       </div>
-      {error && <p role="alert" className="text-[#B42318]">{error}</p>}
+      {error && <p role="alert" className="text-err">{error}</p>}
       {data && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
           <Card title="Lượt hỏi theo nguồn" hint="guest = chưa đăng nhập">
@@ -203,7 +203,7 @@ function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admi
   return (
     <div className="flex flex-col gap-3">
       {all.length > 0 && <AccountsOverview rows={all} />}
-      {note && <p role="status" className={note.ok ? "text-brand-500" : "text-[#B42318]"}>{note.text}</p>}
+      {note && <p role="status" className={note.ok ? "text-ok" : "text-err"}>{note.text}</p>}
       <TableShell
         toolbar={
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -239,18 +239,18 @@ function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admi
               const accountRole = a.role || (a.is_admin ? "super_admin" : "user");
               return (
                 <Fragment key={a.id}>
-                  <tr className="border-t border-line">
+                  <tr className="border-t border-line hover:bg-surface-2 transition-colors">
                     <td className={td}><span className="block max-w-[220px] truncate" title={a.email}>{a.email}</span></td>
                     <td className={`${td} whitespace-nowrap`}>
                       {accountRole === "super_admin" ? "Super Admin" : accountRole === "admin" ? "Admin" : "Thành viên"}
                     </td>
                     <td className={td}>
                       {a.locked
-                        ? <Badge dot="bg-st-error" tone="text-[#B42318]">Đang khoá</Badge>
-                        : <Badge dot="bg-st-answer" tone="text-ink-soft">Hoạt động</Badge>}
+                        ? <Badge dot="bg-st-error" tone="bg-err-bg text-err">Đang khoá</Badge>
+                        : <Badge dot="bg-st-answer" tone="bg-surface-2 border border-line text-ink-soft">Hoạt động</Badge>}
                     </td>
-                    <td className={tdNum}>{a.usage?.turns ?? 0}</td>
-                    <td className={tdNum}>{usd(a.usage?.cost_usd ?? 0)}</td>
+                    <td className={`${tdNum} ${(a.usage?.turns ?? 0) === 0 ? "text-ink-mute" : "font-medium text-ink"}`}>{a.usage?.turns ?? 0}</td>
+                    <td className={`${tdNum} ${(a.usage?.cost_usd ?? 0) === 0 ? "text-ink-mute" : "font-medium text-ink"}`}>{usd(a.usage?.cost_usd ?? 0)}</td>
                     <td className={`${td} whitespace-nowrap`}>
                       {a.usage?.last_active_at ? when(a.usage.last_active_at) : "—"}
                       {a.usage?.last_status && (
@@ -313,7 +313,7 @@ function AccountsTab({ me, role = "admin" }: { me: string; role?: "user" | "admi
                         <form onSubmit={(e) => reset(e, a)} className="flex flex-wrap items-center gap-2">
                           <input className={input} type="password" autoComplete="new-password" required minLength={8} maxLength={128}
                             placeholder="Mật khẩu tạm (ít nhất 8 ký tự)" value={password} onChange={(e) => setPassword(e.target.value)} />
-                          <button type="submit" className={`${btn} bg-brand-400 text-white border-brand-400`}>Lưu</button>
+                          <button type="submit" className={`${btn} bg-brand-700 text-white border-brand-700`}>Lưu</button>
                           <button type="button" className={btn} onClick={() => setResetId(null)}>Huỷ</button>
                         </form>
                       </td>
@@ -421,18 +421,18 @@ function TraceDetail({ detail }: { detail: AdminTraceDetail }) {
       </Card>
       {rows.length > 0 && (
         <Card title="Token và chi phí từng lần gọi" hint="Jev chỉ báo chi phí, không có token">
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div className="overflow-x-auto rounded-xl border border-line-2">
             <table className="w-full text-[13px]">
-              <thead className="bg-surface-2"><tr><th className="text-left font-semibold text-ink-mute px-3 py-2">Lần gọi</th><th className="text-right font-semibold text-ink-mute px-3 py-2">Prompt</th><th className="text-right font-semibold text-ink-mute px-3 py-2">Sinh</th><th className="text-right font-semibold text-ink-mute px-3 py-2">Cache</th><th className="text-right font-semibold text-ink-mute px-3 py-2">Reasoning</th><th className="text-right font-semibold text-ink-mute px-3 py-2">Chi phí</th></tr></thead>
+              <thead className="bg-surface-2 border-b border-line-2"><tr><th className="text-left text-xs font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5">Lần gọi</th><th className="text-right text-xs font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5">Prompt</th><th className="text-right text-xs font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5">Sinh</th><th className="text-right text-xs font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5">Cache</th><th className="text-right text-xs font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5">Reasoning</th><th className="text-right text-xs font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5">Chi phí</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.label} className="border-t border-line">
+                  <tr key={r.label} className="border-t border-line hover:bg-surface-2 transition-colors">
                     <td className={td}>{r.label}</td>
-                    <td className={tdNum}>{count(r.prompt)}</td>
-                    <td className={tdNum}>{count(r.completion)}</td>
-                    <td className={tdNum}>{count(r.cached)}</td>
-                    <td className={tdNum}>{count(r.reasoning)}</td>
-                    <td className={`${tdNum} font-medium text-ink`}>{usd(r.cost_usd)}</td>
+                    <td className={`${tdNum} ${r.prompt === 0 ? "text-ink-mute" : ""}`}>{count(r.prompt)}</td>
+                    <td className={`${tdNum} ${r.completion === 0 ? "text-ink-mute" : ""}`}>{count(r.completion)}</td>
+                    <td className={`${tdNum} ${r.cached === 0 ? "text-ink-mute" : ""}`}>{count(r.cached)}</td>
+                    <td className={`${tdNum} ${r.reasoning === 0 ? "text-ink-mute" : ""}`}>{count(r.reasoning)}</td>
+                    <td className={`${tdNum} font-semibold text-ink`}>{usd(r.cost_usd)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -506,7 +506,7 @@ function TracesTab() {
         pager={<TablePager offset={offset} setOffset={setOffset} rows={data?.length ?? 0} pageSize={PAGE} />}
       >
         <table className="w-full text-[13px]">
-          <thead className="bg-surface-2"><tr>
+          <thead className="bg-surface-2 border-b border-line-2"><tr>
             <SortTh label="Thời điểm" sortKey="created" sort={sort} onSort={onSort} />
             <StaticTh label="Trạng thái" />
             <StaticTh label="Ý định" hide="hidden lg:table-cell" />
@@ -519,7 +519,7 @@ function TracesTab() {
               emptyText={status ? "Không có trace nào ở trạng thái này." : "Chưa có trace nào."} />
             {sorted.map((t) => (
               <tr key={t.id} onClick={() => open(t.id)}
-                className={`border-t border-line cursor-pointer hover:bg-surface-2 ${detail?.id === t.id ? "bg-brand-50" : ""}`}>
+                className={`border-t border-line cursor-pointer hover:bg-surface-2 transition-colors ${detail?.id === t.id ? "bg-brand-50" : ""}`}>
                 <td className={`${td} whitespace-nowrap`}>{when(t.created_at)}</td>
                 <td className={td}><TraceBadge status={t.status} /></td>
                 <td className={`${td} hidden lg:table-cell`}>{t.intent ?? "—"}</td>
@@ -534,7 +534,7 @@ function TracesTab() {
       {detailLoading && <DetailPanel title="Trace" onClose={closePanel}><p className="text-[13px] text-ink-mute">Đang tải chi tiết…</p></DetailPanel>}
       {detailError && (
         <DetailPanel title="Trace" onClose={closePanel}>
-          <p role="alert" className="text-[13px] font-semibold text-[#B42318]">{detailError}</p>
+          <p role="alert" className="text-[13px] font-semibold text-err">{detailError}</p>
         </DetailPanel>
       )}
       {detail && (
@@ -564,7 +564,7 @@ function FeedbackOverview() {
         <Kpi label="Số đánh giá" value={count(up + down)} hint="chưa tính lượt không đánh giá" />
         <Kpi label="Ngày có đánh giá" value={count(rated)} hint="trong 30 ngày" />
       </div>
-      {error && <p role="alert" className="text-[#B42318]">{error}</p>}
+      {error && <p role="alert" className="text-err">{error}</p>}
       {data && (
         <Card title="Đánh giá theo ngày" hint={up + down === 0 ? "chưa có đánh giá trong 30 ngày" : "xanh = hữu ích, đỏ = chưa tốt"}>
           <StackedBars
@@ -617,14 +617,14 @@ function FeedbackPanel({ f, onClose }: { f: AdminFeedback; onClose: () => void }
     >
       <div className="flex flex-col gap-3">
         {rating != null && (
-          <Badge dot={rating ? "bg-st-answer" : "bg-st-error"} tone={rating ? "bg-st-answer/10 text-ink-soft" : "bg-st-error/10 text-[#B42318]"}>
+          <Badge dot={rating ? "bg-st-answer" : "bg-st-error"} tone={rating ? "bg-surface-2 border border-line text-ink-soft" : "bg-err-bg text-err"}>
             {rating ? "Hữu ích" : "Chưa tốt"}
           </Badge>
         )}
         {f.kind === "citation" && f.reason && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-st-warning/30 bg-st-warning/10 p-3.5">
-            <p className="text-[13px] leading-relaxed text-ink-soft">
-              <span className="font-semibold text-ink">{CITATION_REASON_LABEL[f.reason] ?? f.reason}.</span>
+          <div className="flex items-start gap-2.5 rounded-xl border border-warn-line bg-warn-bg p-3.5">
+            <p className="text-[13px] leading-relaxed text-warn-text">
+              <span className="font-semibold text-warn-title">{CITATION_REASON_LABEL[f.reason] ?? f.reason}.</span>
               {" "}Trích dẫn không khớp điều khoản gốc — cần đối chiếu văn bản trước khi trả lời lại.
             </p>
           </div>
@@ -645,7 +645,7 @@ function FeedbackPanel({ f, onClose }: { f: AdminFeedback; onClose: () => void }
             <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">“{f.cau_hoi}”</p>
           </section>
         )}
-        {traceError && <p role="alert" className="text-[13px] font-semibold text-[#B42318]">{traceError}</p>}
+        {traceError && <p role="alert" className="text-[13px] font-semibold text-err">{traceError}</p>}
         {trace && (
           <div className="flex flex-col gap-3 border-t border-line pt-3">
             <TraceDetail detail={trace} />
@@ -669,7 +669,7 @@ function FeedbackTab() {
         pager={<TablePager offset={offset} setOffset={setOffset} rows={data?.length ?? 0} pageSize={PAGE} />}
       >
         <table className="w-full text-[13px]">
-          <thead className="bg-surface-2"><tr>
+          <thead className="bg-surface-2 border-b border-line-2"><tr>
             <SortTh label="Thời điểm" sortKey="created" sort={sort} onSort={onSort} />
             <StaticTh label="Loại" />
             <StaticTh label="Đánh giá" />
@@ -682,21 +682,21 @@ function FeedbackTab() {
               emptyText="Chưa có feedback nào." />
             {sorted.map((f) => (
               <tr key={f.id} onClick={() => setOpenId(f.id)}
-                className={`border-t border-line cursor-pointer hover:bg-surface-2 ${openId === f.id ? "bg-brand-50" : ""}`}>
+                className={`border-t border-line cursor-pointer hover:bg-surface-2 transition-colors ${openId === f.id ? "bg-brand-50" : ""}`}>
                 <td className={`${td} whitespace-nowrap`}>{when(f.created_at)}</td>
                 <td className={td}>{f.kind === "citation" ? "Báo lỗi trích dẫn" : "Đánh giá"}</td>
                 <td className={td}>
                   {f.rating == null ? "—"
                     : f.rating === 1
-                    ? <Badge dot="bg-st-answer" tone="bg-st-answer/10 text-ink-soft">Hữu ích</Badge>
-                    : <Badge dot="bg-st-error" tone="bg-st-error/10 text-[#B42318]">Chưa tốt</Badge>}
+                    ? <Badge dot="bg-st-answer" tone="bg-surface-2 border border-line text-ink-soft">Hữu ích</Badge>
+                    : <Badge dot="bg-st-error" tone="bg-err-bg text-err">Chưa tốt</Badge>}
                 </td>
                 <td className={`${td} max-w-[170px]`}>
                   <span className="block truncate" title={f.reason ? CITATION_REASON_LABEL[f.reason] ?? f.reason : ""}>
-                    {f.reason ? <span className="text-[#B45309]">{CITATION_REASON_LABEL[f.reason] ?? f.reason}</span> : "—"}
+                    {f.reason ? <span className="font-medium text-warn-title">{CITATION_REASON_LABEL[f.reason] ?? f.reason}</span> : "—"}
                   </span>
                 </td>
-                <td className={td}><Badge dot="bg-line-2" tone="bg-ink/5 text-ink-soft">{f.status}</Badge></td>
+                <td className={td}><Badge dot="bg-line-2" tone="bg-surface-2 border border-line text-ink-soft">{f.status}</Badge></td>
                 <td className={`${td} max-w-[240px]`}><span className="block truncate" title={f.cau_hoi ?? ""}>{f.cau_hoi ?? "—"}</span></td>
               </tr>
             ))}
@@ -759,9 +759,9 @@ function CostTab() {
             </Card>
           </div>
           <Card title="Bảng 30 ngày" hint="30 dòng, sắp xếp được theo từng cột">
-            <div className="overflow-x-auto rounded-xl border border-line">
+            <div className="overflow-x-auto rounded-xl border border-line-2">
               <table className="w-full text-[13px]">
-                <thead className="bg-surface-2"><tr>
+                <thead className="bg-surface-2 border-b border-line-2"><tr>
                   <SortTh label="Ngày" sortKey="day" sort={sort} onSort={onSort} />
                   <SortTh label="Lượt" sortKey="turns" sort={sort} onSort={onSort} align="right" />
                   <SortTh label="Chi phí (USD)" sortKey="cost" sort={sort} onSort={onSort} align="right" />
@@ -771,13 +771,13 @@ function CostTab() {
                 </tr></thead>
                 <tbody>
                   {sorted.map((d) => (
-                    <tr key={d.day} className="border-t border-line">
+                    <tr key={d.day} className="border-t border-line hover:bg-surface-2 transition-colors">
                       <td className={td}>{day(d.day)}</td>
-                      <td className={tdNum}>{count(d.turns)}</td>
-                      <td className={tdNum}>{usd(d.cost_usd)}</td>
-                      <td className={`${tdNum} hidden sm:table-cell`}>{count(d.guests)}</td>
-                      <td className={`${tdNum} hidden sm:table-cell`}>{count(d.accounts)}</td>
-                      <td className={`${tdNum} ${d.by_status.error ? "text-[#B42318]" : ""}`}>{count(d.by_status.error)}</td>
+                      <td className={`${tdNum} ${d.turns === 0 ? "text-ink-mute" : "font-medium text-ink"}`}>{count(d.turns)}</td>
+                      <td className={`${tdNum} ${d.cost_usd === 0 ? "text-ink-mute" : ""}`}>{usd(d.cost_usd)}</td>
+                      <td className={`${tdNum} hidden sm:table-cell ${d.guests === 0 ? "text-ink-mute" : ""}`}>{count(d.guests)}</td>
+                      <td className={`${tdNum} hidden sm:table-cell ${d.accounts === 0 ? "text-ink-mute" : ""}`}>{count(d.accounts)}</td>
+                      <td className={`${tdNum} ${d.by_status.error ? "text-err font-semibold" : "text-ink-mute"}`}>{count(d.by_status.error)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -794,7 +794,7 @@ function CostTab() {
 function StatusBlock({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface p-6 text-center">
-      <p className="text-[13px] font-semibold text-[#B42318]">{error}</p>
+      <p className="text-[13px] font-semibold text-err">{error}</p>
       <button type="button" onClick={onRetry} className={btn}>Thử lại</button>
     </div>
   );
@@ -825,12 +825,12 @@ function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admi
     <div className="flex flex-col gap-3">
       {error && !data && <StatusBlock error={error} onRetry={reload} />}
       {data && (
-        <div className="flex flex-col gap-2 rounded-xl border border-line p-3 bg-surface-2">
+        <div className="flex flex-col gap-2 rounded-xl border border-line-2 p-3 bg-surface-2">
           <p className="text-ink">
             Khoá OpenRouter:{" "}
             {data.configured
               ? <span className="font-semibold">{data.masked} · version {data.version}</span>
-              : <span className="font-semibold text-[#B42318]">chưa cấu hình</span>}
+              : <span className="font-semibold text-err">chưa cấu hình</span>}
           </p>
           <p className="text-ink-mute">
             Nguồn: {data.source === "db" ? "cơ sở dữ liệu" : data.source === "env" ? "biến môi trường (dự phòng)" : "—"}
@@ -839,9 +839,9 @@ function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admi
           <p className="text-ink-mute">
             Jev: {data.jev.enabled ? "đang bật" : "đang tắt"} — {data.jev.reason} · model {data.jev.model}
           </p>
-          {data.jev.warning && <p role="alert" className="text-[#B42318]">{data.jev.warning}</p>}
+          {data.jev.warning && <p role="alert" className="text-err">{data.jev.warning}</p>}
           {data.updated_by && <p className="text-ink-mute">Người đặt gần nhất: {data.updated_by} · {data.updated_at ? when(data.updated_at) : "—"}</p>}
-          {data.reason && <p role="alert" className="text-[#B42318]">{data.reason}</p>}
+          {data.reason && <p role="alert" className="text-err">{data.reason}</p>}
         </div>
       )}
       {isSuper ? (
@@ -855,7 +855,7 @@ function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admi
               onChange={(e) => { setKey(e.target.value); setConfirming(false); }} />
             {confirming ? (
               <>
-                <button type="submit" className={`${btn} bg-brand-400 text-white border-brand-400`}>Xác nhận lưu</button>
+                <button type="submit" className={`${btn} bg-brand-700 text-white border-brand-700`}>Xác nhận lưu</button>
                 <button type="button" className={btn} onClick={() => setConfirming(false)}>Huỷ</button>
               </>
             ) : (
@@ -870,7 +870,7 @@ function SettingsTab({ role = "admin" }: { role?: "user" | "admin" | "super_admi
           Chỉ super_admin mới có quyền thay đổi khoá OpenRouter.
         </p>
       )}
-      {note && <p role="status" className={note.ok ? "text-brand-500" : "text-[#B42318]"}>{note.text}</p>}
+      {note && <p role="status" className={note.ok ? "text-ok" : "text-err"}>{note.text}</p>}
     </div>
   );
 }

@@ -9,6 +9,8 @@
 # Luồng thiếu khoá LLM (vé p8/03 phát `error` + `done` ngay, rất nhanh) vẫn là passthrough hợp
 # lệ: smoke cảnh báo thay vì fail, và không kết luận được gì về buffer (lượt quá ngắn).
 # Đòi `analyzing` khi đã có khoá: SMOKE_REQUIRE_ANALYZING=1. Đòi `: ping` (vé 09): SMOKE_REQUIRE_PING=1.
+# Chạy trên origin công khai (sau Cloudflare Access): script tự nhận 302 của Access ở `/admin`
+# và bỏ phần kiểm tuyến nội bộ; muốn bắt buộc kiểm cả khi có Access: SMOKE_REQUIRE_ADMIN_ROUTING=1.
 set -eu
 
 ORIGIN=${SMOKE_ORIGIN:-http://127.0.0.1:8080}
@@ -102,6 +104,23 @@ echo "== admin: $ORIGIN/admin"
 admin_head=$(curl -sS --max-time "$HEALTH_TIMEOUT" -I "$ORIGIN/admin" || true)
 admin_code=$(printf '%s' "$admin_head" | sed -n '1s/^HTTP\/[0-9.]* \([0-9]*\).*/\1/p')
 admin_loc=$(printf '%s' "$admin_head" | tr -d '\r' | sed -n 's/^[Ll]ocation: *//p')
+
+# Edge công khai có Cloudflare Access trước `/admin/` (app `tlc-admin`, đường dẫn `admin*`):
+# request không phiên Access nhận **302 về `*.cloudflareaccess.com`** trước khi tới nginx, nên
+# không thấy được 301 → /admin/ và không đọc được index/assets quản trị. Nhận đúng dấu hiệu đó
+# (302 + host Access) chứ không nới lỏng cho mọi 302, vì 302 khác vẫn là lỗi định tuyến.
+access_login=$(printf '%s' "$admin_loc" | grep -c '^https://[a-z0-9-]*\.cloudflareaccess\.com/' \
+    || true)
+if [ "$admin_code" = "302" ] && [ "$access_login" -ge 1 ] \
+    && [ "${SMOKE_REQUIRE_ADMIN_ROUTING:-0}" != "1" ]; then
+    echo "-- admin: Cloudflare Access chắn trước nginx (302 → $(printf '%s' "$admin_loc" | cut -d'?' -f1))"
+    echo "   bỏ kiểm tuyến nội bộ: 'make smoke' trên origin local kiểm 301/index/asset;" \
+        "bắt buộc kiểm cả ở đây bằng SMOKE_REQUIRE_ADMIN_ROUTING=1"
+    echo "OK: health 200 + SSE qua nginx không bị buffer (event đầu +${first_ms} ms / ${total_ms} ms)" \
+        "+ /admin/ sau Cloudflare Access"
+    exit 0
+fi
+
 if [ "$admin_code" != "301" ] || [ "$admin_loc" != "/admin/" ]; then
     echo "FAIL: $ORIGIN/admin trả '$admin_code' Location '$admin_loc' (muốn 301 → /admin/)" >&2
     exit 1

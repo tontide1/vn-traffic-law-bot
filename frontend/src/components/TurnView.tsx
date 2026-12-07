@@ -35,15 +35,15 @@ function Progress({ step, failed }: { step: Turn["step"]; failed: boolean }) {
                   <CircleX className="w-4 h-4 text-err" />{label}
                 </span>
               ) : done ? (
-                <span className="inline-flex items-center gap-1.5 text-brand-600 dark:text-brand-400 font-semibold transition-colors duration-[350ms]">
+                <span className="inline-flex items-center gap-1.5 text-brand-600 font-semibold transition-colors duration-[350ms]">
                   <Check className="w-3.5 h-3.5 stroke-[2.5] text-brand-500 animate-pop-in" />{label}
                 </span>
               ) : here ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-brand-50 border border-brand-200 text-brand-600 dark:bg-brand-900/50 dark:border-brand-700/60 dark:text-brand-300 transition-all duration-[350ms] scale-[1.02] shadow-sm">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-brand-50 border border-brand-200 text-brand-600 transition-all duration-[350ms] scale-[1.02] shadow-sm">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />{label}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-ink-mute dark:text-ink-faint transition-colors duration-[350ms]">
+                <span className="inline-flex items-center gap-1.5 text-ink-mute transition-colors duration-[350ms]">
                   <Circle className="w-3.5 h-3.5 text-ink-faint" />{label}
                 </span>
               )}
@@ -70,7 +70,7 @@ function EvidenceList({ chunks, order, onOpen }: { chunks: Chunk[]; order: Retur
   const [expanded, setExpanded] = useState(false);
   // Sắp theo số hiển thị: chip trong danh sách lúc nào cũng 1..N liền mạch, không nhảy số nội bộ.
   return (
-    <section className="rounded-xl bg-brand-50 border border-line-3 dark:border-line-3 shadow-sm p-3.5 sm:p-4 transition-all duration-[380ms]">
+    <section className="rounded-xl bg-brand-50 border border-line-3 shadow-sm p-3.5 sm:p-4 transition-all duration-[380ms]">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -78,7 +78,7 @@ function EvidenceList({ chunks, order, onOpen }: { chunks: Chunk[]; order: Retur
         className="w-full flex items-center justify-between gap-2 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-lg"
       >
         <div className="flex items-center gap-2.5 text-[14px] font-bold text-ink">
-          <span className="w-7 h-7 rounded-lg bg-surface-2 dark:bg-surface-2 border border-line-2 flex items-center justify-center text-brand-500 shrink-0">
+          <span className="w-7 h-7 rounded-lg bg-surface-2 border border-line-2 flex items-center justify-center text-brand-500 shrink-0">
             <FileSearch className="w-4 h-4" />
           </span>
           <span>Đã tìm thấy {chunks.length} điều khoản liên quan</span>
@@ -95,7 +95,7 @@ function EvidenceList({ chunks, order, onOpen }: { chunks: Chunk[]; order: Retur
               <button
                 type="button"
                 onClick={() => onOpen(c.n)}
-                className="w-full flex items-start gap-3 rounded-xl border border-line-2 bg-surface hover:border-brand-200 hover:bg-brand-50/30 px-3.5 py-2.5 text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                className="w-full flex items-start gap-3 rounded-xl border border-line-2 bg-surface hover:border-brand-200 hover:bg-brand-50 px-3.5 py-2.5 text-left transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
               >
                 <span className="mt-0.5"><Cite n={order.disp.get(c.n) ?? c.n} /></span>
                 <div className="min-w-0">
@@ -245,10 +245,10 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
     <>
       {/* Chat 2 phía: câu hỏi là bong bóng bên phải (thu hẹp để thấy rõ nó là "của mình"), câu trả lời là khối
           bên trái, hở mép phải. mt-4 đủ để dòng "Đã kiểm tra …" không dính vào bong bóng. */}
-      <div className="self-end max-w-[min(85%,560px)] px-4 py-3 rounded-xl rounded-br-md bg-brand-100 border border-line-3 dark:border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-sm" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
+      <div className="self-end max-w-[min(85%,560px)] px-4 py-3 rounded-xl rounded-br-md bg-brand-100 border border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-sm" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
       <article className="mt-4 flex flex-col gap-4 min-w-0 w-full max-w-[860px] self-start">
         {mode && <Notice role="status" tone="soft" icon={<span className="block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#F5B93B]" />} title="Đang tra cứu ở chế độ hạn chế, kết quả có thể thiếu">Một phần hệ thống tra cứu tạm thời không khả dụng. Các điều khoản bên dưới vẫn được kiểm tra với nguyên văn.</Notice>}
-        {t.status === "answer_warning" && <Notice tone="warn" icon={<TriangleAlert className="w-5 h-5" style={{ color: "#D97706" }} />} title="Một số con số chưa đối chiếu được với văn bản trích dẫn">Hãy kiểm tra nguyên văn ở panel bên phải. Con số chưa đối chiếu được tô <span className="num-warn">màu vàng</span>.</Notice>}
+        {t.status === "answer_warning" && <Notice tone="warn" icon={<TriangleAlert className="w-5 h-5 text-warn-title" />} title="Một số con số chưa đối chiếu được với văn bản trích dẫn">Hãy kiểm tra nguyên văn ở panel bên phải. Con số chưa đối chiếu được tô <span className="num-warn">màu vàng</span>.</Notice>}
 
         {/* 1. Thanh tiến trình: chỉ lúc đang xử lý / lỗi — khi đã xong chuyển sang dòng xác nhận */}
         {(pending || t.status === "error") && (
@@ -290,7 +290,7 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
             {!isTyping && cited.length > 0 && (
               <section className="animate-slide-up bg-transparent">
                 <div className="flex items-center gap-2.5 text-[14px] font-bold text-ink">
-                  <span className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800/60 flex items-center justify-center text-brand-500 shrink-0">
+                  <span className="w-7 h-7 rounded-lg bg-brand-50 border border-brand-200 flex items-center justify-center text-brand-500 shrink-0">
                     <Scale className="w-4 h-4" />
                   </span>
                   <span>Căn cứ pháp lý</span>
@@ -301,9 +301,9 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
                 <ul className="mt-2 flex flex-col gap-1.5 text-[13px] list-disc pl-5 marker:text-ink-faint">
                   {cited.map((n) => { const c = t.chunks[n - 1]; return (
                     <li key={n}>
-                      <button type="button" onClick={() => onCite(n)} className="w-full text-left group rounded-md py-1 hover:text-brand-600 dark:hover:text-brand-400 transition-colors">
-                        <span className="text-ink font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"><Address c={c} /></span>
-                        {mismatch.has(n) && <span className="ml-2 shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] text-[12px] font-semibold"><TriangleAlert className="w-3 h-3" />con số chưa khớp</span>}
+                      <button type="button" onClick={() => onCite(n)} className="w-full text-left group rounded-md py-1 hover:text-brand-600 transition-colors">
+                        <span className="text-ink font-semibold group-hover:text-brand-600 transition-colors"><Address c={c} /></span>
+                        {mismatch.has(n) && <span className="ml-2 shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-warn-bg border border-warn-line text-warn-title text-[12px] font-semibold"><TriangleAlert className="w-3 h-3" />con số chưa khớp</span>}
                       </button>
                       {noteLine(c) && <p className="mt-0.5 text-[13px] text-ink-mute">{noteLine(c)}</p>}
                     </li>); })}

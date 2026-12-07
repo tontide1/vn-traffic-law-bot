@@ -58,7 +58,7 @@ export function Grid({
               className="stroke-line-2"
               strokeWidth={1}
             />
-            <text x={frame.left - 8} y={y + 3.5} textAnchor="end" className="fill-ink-faint text-[10px]">
+            <text x={frame.left - 8} y={y + 3.5} textAnchor="end" className="fill-ink-mute text-[11px]">
               {format(tick)}
             </text>
           </g>
@@ -84,7 +84,7 @@ export function XLabels({ frame, labels }: { frame: Frame; labels: string[] }) {
         const x = n <= 1 ? frame.left : frame.left + (i * plotWidth(frame)) / (n - 1);
         const anchor = i === 0 ? "start" : i === n - 1 ? "end" : "middle";
         return (
-          <text key={i} x={x} y={y} textAnchor={anchor} className="fill-ink-faint text-[10px]">
+          <text key={i} x={x} y={y} textAnchor={anchor} className="fill-ink-mute text-[11px]">
             {labels[i]}
           </text>
         );

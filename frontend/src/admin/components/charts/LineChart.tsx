@@ -156,7 +156,7 @@ export function Kpi({
 }) {
   return (
     <div className="rounded-xl border border-line bg-surface p-3 flex flex-col gap-0.5 min-w-0">
-      <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-faint truncate">{label}</span>
+      <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-mute truncate">{label}</span>
       <span className={`text-[22px] font-bold leading-tight ${tone ?? "text-ink"}`}>{value}</span>
       {hint && <span className="text-[12px] text-ink-mute">{hint}</span>}
       {children}

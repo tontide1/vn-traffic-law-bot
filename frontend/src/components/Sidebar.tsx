@@ -163,7 +163,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
               autoFocus value={text} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") close(); }}
               placeholder="Tìm hội thoại…" aria-label="Từ khoá tìm hội thoại"
-              className="min-w-0 flex-1 bg-surface text-ink text-[14px] font-medium px-3 outline-none placeholder:text-ink-ghost"
+              className="min-w-0 flex-1 bg-surface text-ink text-[14px] font-medium px-3 outline-none"
             />
             <button type="button" onClick={close} aria-label="Đóng tìm kiếm" title="Đóng tìm kiếm" className="w-10 shrink-0 flex items-center justify-center text-white"><X className="w-4 h-4" /></button>
           </div>

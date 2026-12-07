@@ -22,6 +22,10 @@ dist-admin/
 # Local data / artifacts (chỉ thư mục gốc; artifact corpus commit nằm ở
 # docs/corpus/artifacts/ nên không được khớp)
 /artifacts/
+# Backup Postgres/Qdrant (chứa dữ liệu người dùng; xem deploy/README.md)
+/backups/
+# Bundle corpus xuất cho dự án khác (~188 MB, sinh bằng scripts/export_corpus_v2.py)
+/corpus_v2/
 *.log
 .playwright-mcp/
 

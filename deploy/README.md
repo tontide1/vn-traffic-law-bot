@@ -60,6 +60,91 @@ Tên tệp asset lấy từ image: `docker run --rm --entrypoint ls traffic-law-
 `POST /api/chat` phát `error` + `done` ngay (không qua analyzer), nên smoke báo thiếu event
 `analyzing` kèm gợi ý cấu hình khoá — đúng hợp đồng, không phải lỗi nginx.
 
+## Preflight trước demo
+
+`make preflight` kiểm nhanh và fail-fast trước khi demo:
+
+1. `/api/health` 200 và `status`/`qdrant`/`pg` đều `ok`.
+2. `corpus` trong health khớp mã Bản corpus của artifact đã commit (`build.COMMITTED`).
+3. Khoá OpenRouter hiệu dụng (DB thắng env); chỉ in bản che `sk-or-…abcd`, không in khoá.
+4. Credit qua `GET https://openrouter.ai/api/v1/key`: FAIL khi còn dưới `$0,50`
+   (`--min-credit-usd`), 401 hoặc 402. `limit_remaining=null` (key không đặt hạn mức riêng)
+   là WARN và dùng `effective_budget.remaining_usd` nếu có; lượt thật là chốt chặn cuối để bắt 402.
+5. Tổng `traces.cost_usd` hôm nay (UTC) so `DAILY_BUDGET_USD`: WARN từ 70 %, FAIL từ 100 %.
+6. Một lượt `/api/chat` thật qua nginx: đòi `evidence` + `answer` + `done`, FAIL nếu
+   `error`/`refusal`/timeout. Bước này tốn khoảng `$0,001`; bỏ bằng
+   `make preflight PREFLIGHT_ARGS=--skip-turn`.
+
+Mã thoát: script trả `0` khi không có FAIL (WARN vẫn `0`), `1` khi có FAIL; `make` báo lỗi
+(mã `2`) khi recipe thất bại. Lệnh chạy trong container `api` để đọc đúng env/khoá mà app đang
+dùng (khoá trong `.env` có thể khác khoá container đã nhận lúc khởi động); origin mặc định
+`http://web` — nginx nội bộ, vẫn đi qua đúng đường SSE. Đổi bằng `PREFLIGHT_ORIGIN=...`, thêm
+cờ bằng `PREFLIGHT_ARGS=...`. Không restart; lượt thật chỉ thêm một trace như một lượt guest
+bình thường.
+
+## Header bảo mật và nén asset
+
+Cả hai conf đặt `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+`X-Frame-Options: DENY` và `Content-Security-Policy`; mọi header dùng `always` nên 301 `/admin` và
+4xx/5xx cũng có. Không bật HSTS ở origin: sau Cloudflare tunnel request tới đây là http, HSTS phải
+đặt ở edge.
+
+CSP đang chọn **A — giữ Google Fonts CDN** (`frontend/index.html:10`, `frontend/admin.html:11`):
+`style-src` mở `https://fonts.googleapis.com`, `font-src` mở `https://fonts.gstatic.com`. Vì vậy
+demo vẫn phụ thuộc mạng ngoài: chặn Google Fonts thì font rơi về fallback hệ thống
+(`frontend/src/index.css:42`), giao diện vẫn dùng được nhưng khác font. `style-src` vẫn cần
+`'unsafe-inline'` vì React dùng style attribute (`style={{…}}`).
+
+Muốn chuyển **B (self-host)**: tải woff2 vào `frontend/public/fonts/`, bỏ hai thẻ `<link>` font,
+thêm `@font-face` trỏ `/fonts/...`, bỏ hai domain khỏi CSP rồi build lại image `web`/`web-admin`
+(`make up` hoặc `docker compose build web web-admin`) — phần còn lại của CSP không đổi.
+
+`gzip off` giữ ở cấp server (SSE); `gzip on` **chỉ trong `location /assets/`** của cả hai conf
+(`gzip_types` js/css/json/svg, `gzip_min_length 1024`, `gzip_comp_level 5`, `gzip_vary on`).
+Asset quản trị được `web-admin` nén tại `/assets/` rồi nginx ngoài proxy xuyên qua. `/api/`
+không có `gzip on` nên stream vẫn không bị nén/gom.
+
+```bash
+docker compose exec -T web nginx -t && docker compose exec -T web-admin nginx -t
+curl -sI http://127.0.0.1:8080/ | grep -iE 'content-security|x-frame|referrer|x-content'
+# tên tệp lấy từ image: docker run --rm --entrypoint ls traffic-law-web:dev /usr/share/nginx/html/assets
+curl -sI -H 'Accept-Encoding: gzip' http://127.0.0.1:8080/assets/<tệp-chat>.js        # Content-Encoding: gzip
+curl -sI -H 'Accept-Encoding: gzip' http://127.0.0.1:8080/admin/assets/<tệp-admin>.js # Content-Encoding: gzip
+curl -sI http://127.0.0.1:8080/api/health                                             # KHÔNG có Content-Encoding
+```
+
+`/admin/` đi qua proxy nên response mang header hai lần (nginx ngoài + `web-admin`); hai giá trị
+giống nhau nên trình duyệt xử lý như một. Response `/api/` cũng mang bộ header này (vô hại).
+
+## Backup và diễn tập khôi phục
+
+`make backup` tạo `backups/YYYYmmdd-HHMMSS/` gồm:
+
+- `pg.dump` — `pg_dump -Fc` của DB đang chạy (logical, consistent);
+- `qdrant.snapshot` — snapshot collection `traffic_law_chunks` tải qua HTTP;
+- `counts_before.txt`, `counts_after.txt` — số hàng 12 bảng ngay trước/sau dump;
+- `MANIFEST.txt` — giờ, mã corpus, `points_count`, kích thước + sha256, số hàng 4 bảng chính.
+
+`backups/` bị gitignore, tạo mode 700/file 600 vì chứa hash mật khẩu + câu hỏi người dùng.
+Mặc định lưu **cùng ổ** với volume (chống lỗi logic/migration, không chống mất ổ) — copy định kỳ
+sang ổ ngoài nếu cần, hoặc `BACKUP_DIR=/mnt/... make backup`.
+
+Giữ **7** bản mới nhất; chỉ xoá sau khi bản mới đã `pg_restore --list` OK và có MANIFEST marker;
+chỉ xoá thư mục khớp tên timestamp do script tạo, không đụng file khác. `BACKUP_KEEP=N` để đổi.
+
+`make restore-check` (hoặc `./deploy/restore_check.sh backups/<ts>`) restore vào DB tạm
+`traffic_law_restore_check_*` và collection tạm `..._restore_check_*`, so số hàng/points với
+MANIFEST rồi xoá đúng tài nguyên tạm đó; không ghi vào DB/collection live.
+
+- Bảng corpus (`documents`, `provisions`) phải khớp tuyệt đối; bảng append-only (`traces`, …)
+  chấp nhận nằm trong khoảng `[trước, sau]` của chính lượt dump — không so với live hiện tại để
+  tránh nhầm drift với lỗi restore.
+- Qdrant `points_count` phải khớp tuyệt đối với MANIFEST.
+
+Snapshot Qdrant tạo đồng bộ, collection 29 MB nên chỉ vài giây; `pg_dump` 94 MB giữ lock
+`ACCESS SHARE`, không downtime. Restore check dùng thêm ~100–300 MB tạm. Chưa bật timer (cần
+`sudo systemctl`; xem HANDOFF nhóm E).
+
 ## Kích thước và thời gian đo trên máy này (Arch, GTX 1660 SUPER, driver 615.78.08)
 
 | Phép đo | Số thật |

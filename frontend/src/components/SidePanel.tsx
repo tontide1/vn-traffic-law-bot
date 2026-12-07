@@ -34,10 +34,10 @@ export function SidePanel({
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 pb-4 pt-5">
           <div className="min-w-0">
             <h2 className="truncate text-[16px] font-bold text-ink">{title}</h2>
-            {meta && <p className="mt-0.5 text-[13px] text-ink-faint">{meta}</p>}
+            {meta && <p className="mt-0.5 text-[13px] text-ink-mute">{meta}</p>}
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Đóng chi tiết"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-mute hover:bg-ink/5 hover:text-ink">
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-mute hover:bg-surface-2 hover:text-ink">
             <X className="size-4" />
           </button>
         </header>

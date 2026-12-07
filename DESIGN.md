@@ -3,30 +3,30 @@ name: Trợ lý luật giao thông
 description: Tra cứu pháp luật giao thông đường bộ, mỗi câu trả lời kèm trích dẫn nguyên văn điều khoản
 colors:
   signal-sky: "#60A5FA"
-  signal-sky-deep: "#3B7DD8"
-  signal-sky-soft: "#E7F0FC"
-  signal-sky-wash: "#F2F7FE"
+  signal-sky-deep: "#2F6BC0"
+  signal-sky-soft: "#E1ECFC"
+  signal-sky-wash: "#EFF5FE"
   case-file-navy: "#2E3E58"
   ink-body: "#34445E"
   ink-soft: "#4A5A72"
-  ink-mute: "#68788E"
-  ink-faint: "#8296A9"
-  ink-ghost: "#AEBDCC"
+  ink-mute: "#5B6B82"
+  ink-faint: "#6F8197"
+  ink-ghost: "#9AAAB9"
   paper: "#FAFCFE"
   surface: "#FFFFFF"
-  surface-2: "#F5F9FD"
-  line: "#EDF3FB"
-  line-2: "#E3EBF6"
-  line-3: "#D5E3F5"
+  surface-2: "#EEF4FB"
+  line: "#DCE6F4"
+  line-2: "#C8D8ED"
+  line-3: "#B3C7E2"
   cite-wash: "#EAF2FE"
-  cite-line: "#D3E4FB"
-  cite-ink: "#3B7DD8"
+  cite-line: "#C5DBFA"
+  cite-ink: "#2A64B8"
   warn-wash: "#FFFBEB"
-  warn-line: "#FDE68A"
+  warn-line: "#FCD34D"
   warn-ink: "#92400E"
-  warn-body: "#A16207"
+  warn-body: "#9A5B06"
   success: "#15803D"
-  danger: "#DC2626"
+  danger: "#B42318"
   scrim: "rgba(46,62,88,0.30)"
 typography:
   display:
@@ -163,22 +163,22 @@ Mọi giá trị đều là biến CSS khai báo ở `frontend/src/index.css`; T
 ### Primary
 
 - **Signal Sky** (#60A5FA, `--brand-400`): màu hành động duy nhất — nút gửi, "Cuộc trò chuyện mới", chip trích dẫn đang chọn (`.cite.is-active`), gạch chân tab đang mở, chấm trạng thái. Ở dark theme thành `#60A5FA` vẫn giữ vai trò, nhưng chữ/viền nhấn dùng `--brand-500 #7DB5FB` và `--brand-600 #93C2FC` để đủ tương phản trên nền tối.
-- **Signal Sky Deep** (#3B7DD8, `--brand-600`): nhãn chữ trên nền nhấn nhạt ("Hỏi thử", bước tiến trình đang chạy, `--cite-text`).
-- **Signal Sky Soft / Wash** (#E7F0FC / #F2F7FE): nền của mục đang chọn trong sidebar và của trạng thái hover nhẹ; không dùng làm nền khối lớn.
+- **Signal Sky Deep** (#2F6BC0, `--brand-600`): nhãn chữ trên nền nhấn nhạt ("Hỏi thử", bước tiến trình đang chạy); nút chứa chữ trắng dùng `--brand-700` (#255AA8 light / #2F6BC0 dark).
+- **Signal Sky Soft / Wash** (#E1ECFC / #EFF5FE, dark `#233B5F` / `#1D314F`): nền của mục đang chọn trong sidebar/bảng và của trạng thái hover nhẹ; không dùng làm nền khối lớn.
 
 ### Neutral
 
-- **Case-file Navy** (#2E3E58, `--ink`): tiêu đề, tên văn bản, chữ cần đọc chính xác. Cũng là màu logo và màu scrim (`scrim` = navy 30%).
-- **Ink Body / Soft** (#34445E / #4A5A72): thân câu trả lời và chữ UI mặc định.
-- **Ink Mute / Faint / Ghost** (#68788E / #8296A9 / #AEBDCC): nhãn phụ, metadata, placeholder và icon không tương tác.
-- **Paper / Surface / Surface-2** (#FAFCFE / #FFFFFF / #F5F9FD): ba bậc nền; `--dot #E3EBF6` vẽ lưới chấm trên `--paper`.
-- **Line / Line-2 / Line-3** (#EDF3FB / #E3EBF6 / #D5E3F5): viền theo độ nhấn — `line` cho divider trong danh sách, `line-2` cho khung điều khiển, `line-3` cho khối cần tách rõ (Composer, callout).
+- **Case-file Navy** (#2E3E58, `--ink`, dark `#E6EDF7`): tiêu đề, tên văn bản, chữ cần đọc chính xác. Cũng là màu logo và màu scrim (`scrim` = navy 30%).
+- **Ink Body / Soft** (#34445E / #4A5A72, dark `#D4DFED` / `#BCC9DC`): thân câu trả lời và chữ UI mặc định.
+- **Ink Mute / Faint / Ghost** (#5B6B82 / #6F8197 / #9AAAB9, dark `#96A7BE` / `#798BA3` / `#5D6E85`): nhãn phụ, metadata, placeholder (`--ink-mute`) và icon không tương tác.
+- **Paper / Surface / Surface-2** (#FAFCFE / #FFFFFF / #EEF4FB, dark `#0F1520` / `#161D2A` / `#1F293B`): ba bậc nền; `--dot #E3EBF6` (dark `#1E2735`) vẽ lưới chấm trên `--paper`.
+- **Line / Line-2 / Line-3** (#DCE6F4 / #C8D8ED / #B3C7E2, dark `#2D3A50` / `#3B4C68` / `#4D6182`): viền theo độ nhấn — `line` cho divider trong danh sách/hàng bảng, `line-2` cho khung bảng và điều khiển, `line-3` cho khối cần tách rõ (Composer, callout).
 
 ### Semantic
 
-- **Citation wash / line / ink** (#EAF2FE / #D3E4FB / #3B7DD8): toàn bộ ngôn ngữ trích dẫn — chip `.cite`, khối nguyên văn `.hl`, highlight trong câu trả lời.
-- **Warn wash / line / ink / body** (#FFFBEB / #FDE68A / #92400E / #A16207): con số chưa đối chiếu (`.num-warn`), callout cảnh báo. Đây là màu duy nhất được phép ấm.
-- **Success** (#15803D, dark `#4ADE80`): bước tiến trình đã xong. **Danger** (#DC2626, dark `#F87171`): lỗi, nút xoá. Không dùng đỏ cho nhấn thẩm mỹ.
+- **Citation wash / line / ink** (#EAF2FE / #C5DBFA / #2A64B8, dark `#1B2D49` / `#325282` / `#93C2FC`): toàn bộ ngôn ngữ trích dẫn — chip `.cite`, khối nguyên văn `.hl`, highlight trong câu trả lời.
+- **Warn wash / line / ink / body** (#FFFBEB / #FCD34D / #92400E / #9A5B06, dark `#2B2210` / `#6E5419` / `#FCD34D` / `#F0C95A`): con số chưa đối chiếu (`.num-warn`), callout cảnh báo. Đây là màu duy nhất được phép ấm.
+- **Success** (#15803D, dark `#4ADE80`): bước tiến trình đã xong, thông báo thành công. **Danger** (#B42318, dark `#F87171`, nền nhẹ `--err-bg`): lỗi, nút xoá. Không dùng đỏ cho nhấn thẩm mỹ.
 
 ### Named Rules
 
@@ -297,7 +297,7 @@ Ngôn ngữ hình học mềm, bo tròn theo vai trò, không theo kích thướ
 - **Tiến trình 5 bước** (Phân tích › Tra cứu › Bằng chứng › Viết câu trả lời › Kiểm tra trích dẫn): bước xong dùng `--ok` + icon check, bước đang chạy là pill nền `--brand-50`, viền `--brand-200`, chữ `--brand-600` kèm spinner, bước chưa tới là `--ink-ghost`. Thanh **chỉ hiện khi đang xử lý hoặc lỗi**; màn đã trả lời khớp mockup 03 — hết thanh bước, chỉ còn dòng "Đã kiểm tra N trích dẫn với nguyên văn" (đổi 21/11/2026, bỏ badge "✓ Hoàn tất").
 - **Skeleton:** nền `--line`, bo 6px, `pulse-soft` 1,6s ease-in-out (opacity 1 → 0,55). Đây là animation duy nhất ngoài spinner.
 - **Nguyên văn** (`.hl`): nền `--cite-bg`, viền 1px `--cite-line` đủ bốn cạnh, bo 12px, padding 10px/12px, chữ 13,5px/1,75 `--ink`, `overflow-wrap: anywhere`. Rằng đây là nguyên văn do panel nói (tab "Nguyên văn trích dẫn" + địa chỉ pháp lý ngay trên khối), không do một thanh màu bên cạnh.
-- **Con số chưa đối chiếu** (`.num-warn`): nền `#FEF3C7`, chữ `#92400E`, gạch chân chấm `#D97706`, weight 700.
+- **Con số chưa đối chiếu** (`.num-warn`): nền `--warn-bg`, chữ `--warn-title`, gạch chân chấm `--warn-line`, weight 700 (tự đổi theo light/dark).
 - **Tìm kiếm hội thoại** (sidebar): icon kính lúp trong `.new-chat-row` mở ô nhập tại chỗ (cùng khối 40px, nền `--brand-400`; input nền `--surface`, chữ `--ink`), debounce 250ms, tối thiểu 2 ký tự; kết quả một dòng mỗi hội thoại: tiêu đề + snippet quanh chỗ khớp (phần khớp `--brand-100`), Esc/× đóng và trả lại danh sách theo ngày. Khách lọc trên lịch sử `localStorage`, tài khoản gọi `GET /api/conversations?q=`.
 - **Trang tra cứu văn bản** (`DocumentsView`): ô tìm ở đầu trang, dưới 2 ký tự hiện danh sách văn bản đầy đủ (3 cột như cũ); từ 2 ký tự hiện kết quả BM25 nhóm theo văn bản (số hiệu, tên, địa chỉ pháp lý, snippet tô sáng), bấm một kết quả mở toàn văn và cuộn tới điều khớp.
 

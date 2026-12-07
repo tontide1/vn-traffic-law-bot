@@ -6,6 +6,7 @@ các ticket 13–15 **mở rộng** fixture này cho ca của mình. Chạy dens
 GPU, Qdrant hay PostgreSQL (spec P3, Testing Decisions).
 """
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -20,6 +21,10 @@ from traffic_law_chatbot.retrieval import retriever as RT
 
 FIXTURE = Path(__file__).parent / "fixtures" / "p3-artifacts"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+HAS_EMBED_LIBS = all(
+    importlib.util.find_spec(name) is not None
+    for name in ("torch", "sentence_transformers", "qdrant_client")
+)
 # Ô của bộ đệm dense (url, collection) mà bước `dense` sẽ hỏi tới.
 DENSE_KEY = RT._dense_url_collection()
 # `QUERY_MANY` khớp hơn N chunk của fixture; `QUERY_FEW` khớp rất ít.
@@ -1583,6 +1588,11 @@ def test_rj_ha_cap_khi_jev_loi_giu_thu_tu_hybrid(retriever, monkeypatch):
     assert info["candidates"] == 0 and info["degraded"] is True
 
 
+# Biến thể `b2` có bước `dense`: thiếu extra `embed` (CI chỉ cài `--extra dev`) thì
+# `Retriever` hạ cấp và `evidence.degraded = True`, trace không còn bước `rerank`.
+@pytest.mark.skipif(
+    not HAS_EMBED_LIBS, reason="cần extra embed cho bước dense của `b2`"
+)
 def test_rj_ghi_model_api_tra_ve_va_cach_gui_vao_trace(retriever, monkeypatch):
     """P4-15 + AGENTS.md: trace bước rerank ghi `model` **API trả về** (không chỉ khoá
     cấu hình), cách gửi, băm Noul và phí để chương RQ2 trích đúng phiên bản."""

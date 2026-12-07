@@ -36,7 +36,7 @@ export function DetailPanel({
             {meta && <p className="mt-0.5 text-xs text-ink-mute">{meta}</p>}
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Đóng chi tiết"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-mute hover:bg-ink/5 hover:text-ink">
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-mute hover:bg-surface-2 hover:text-ink">
             <X className="size-4" />
           </button>
         </header>
@@ -63,15 +63,15 @@ export function RowMenu({ label, items }: { label: string; items: { label: strin
     <div ref={ref} className="relative inline-flex">
       <button type="button" aria-label={label} aria-expanded={open}
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
-        className="inline-flex size-8 items-center justify-center rounded-lg text-ink-mute hover:bg-ink/8 hover:text-ink">
+        className="inline-flex size-8 items-center justify-center rounded-lg text-ink-mute hover:bg-surface-2 hover:text-ink">
         <MoreHorizontal className="size-4" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-9 z-50 min-w-52 rounded-2xl border border-line bg-surface p-1 shadow-[0_8px_24px_rgb(0_0_0/0.1)]">
+        <div role="menu" className="absolute right-0 top-9 z-50 min-w-52 rounded-2xl border border-line-2 bg-surface p-1 shadow-[0_8px_24px_rgb(0_0_0/0.14)]">
           {items.map((it) => (
             <button key={it.label} type="button" role="menuitem"
               onClick={() => { setOpen(false); it.onClick(); }}
-              className={`flex min-h-9 w-full items-center rounded-xl px-3 text-left text-[13px] ${it.danger ? "text-[#B42318] hover:bg-[#B42318]/10" : "text-ink-soft hover:bg-ink/5 hover:text-ink"}`}>
+              className={`flex min-h-9 w-full items-center rounded-xl px-3 text-left text-[13px] ${it.danger ? "text-err hover:bg-err-bg" : "text-ink-soft hover:bg-surface-2 hover:text-ink"}`}>
               {it.label}
             </button>
           ))}

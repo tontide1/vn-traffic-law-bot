@@ -4,8 +4,10 @@
 # ví dụ: `COMPOSE_FILE=docker-compose.yml:compose.wt05.yml make up`.
 COMPOSE ?= docker compose
 ORIGIN ?= http://127.0.0.1:8080
+PREFLIGHT_ARGS ?=
+PREFLIGHT_ORIGIN ?= http://web
 
-.PHONY: help up bootstrap smoke down logs tunnel seed-admin check-env
+.PHONY: help up bootstrap smoke preflight backup restore-check down logs tunnel seed-admin check-env
 
 help: ## danh sách lệnh
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | column -t -s "$$(printf '\t')"
@@ -35,6 +37,17 @@ bootstrap: check-env ## migrate → corpus PG → Qdrant (chỉ khi lệch mã/�
 
 smoke: ## health + một lượt SSE qua nginx (fail nếu stream bị buffer)
 	SMOKE_ORIGIN=$(ORIGIN) ./deploy/smoke.sh
+
+preflight: check-env ## preflight trước demo (health, corpus, khoá, credit, ngân sách, 1 lượt SSE)
+	@expected=$$(uv run --no-sync python -c 'from traffic_law_chatbot.corpus import build; from traffic_law_chatbot.retrieval.chunk_file import CHUNKS_FILENAME, read_chunks; print(read_chunks(build.COMMITTED / CHUNKS_FILENAME)[1])'); \
+	$(COMPOSE) exec -T api python - --origin "$(PREFLIGHT_ORIGIN)" \
+		--expected-corpus "$$expected" $(PREFLIGHT_ARGS) < scripts/preflight_demo.py
+
+backup: ## pg_dump + snapshot Qdrant vào backups/ (giữ 7 bản)
+	./deploy/backup.sh
+
+restore-check: ## diễn tập khôi phục bản backup mới nhất vào DB/collection tạm
+	./deploy/restore_check.sh
 
 down: ## tắt hệ thống (giữ volume dữ liệu)
 	$(COMPOSE) down

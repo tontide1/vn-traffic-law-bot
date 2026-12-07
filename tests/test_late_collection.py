@@ -115,6 +115,24 @@ class _FakeClient:
         return types.SimpleNamespace(count=len(self.points.get(collection_name, [])))
 
 
+def _fake_qdrant(monkeypatch) -> None:
+    """Stub `qdrant_client.models` cho `ensure_collection` khi tạo collection.
+
+    Test dùng client giả nên không cần thư viện Qdrant thật; CI chỉ cài `--extra dev`
+    (không có `qdrant_client`), còn máy Arch thì import thật vẫn chạy được.
+    """
+    models = types.SimpleNamespace(
+        Distance=types.SimpleNamespace(COSINE="cosine"),
+        VectorParams=lambda size, distance: (size, distance),
+        PointStruct=lambda *, id, vector, payload: types.SimpleNamespace(
+            id=id, vector=vector, payload=payload
+        ),
+    )
+    package = types.SimpleNamespace(models=models)
+    monkeypatch.setitem(sys.modules, "qdrant_client", package)
+    monkeypatch.setitem(sys.modules, "qdrant_client.models", models)
+
+
 def _fake_torch(monkeypatch) -> None:
     """`index_chunks` chỉ dùng torch để đo VRAM — thay bằng stub cho môi trường dev."""
     torch = types.SimpleNamespace(
@@ -171,6 +189,7 @@ def test_index_chunks_mac_dinh_van_nhung_text_chunk_vao_collection_san_pham(
     chunks, _stats = prepare_chunks(_fixture_rows())
     _chunk_file(tmp_path, chunks)
     _fake_torch(monkeypatch)
+    _fake_qdrant(monkeypatch)
     model = _FakeModel()
     client = _FakeClient()
 

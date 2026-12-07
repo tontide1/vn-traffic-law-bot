@@ -62,14 +62,14 @@ export function LoginScreen({
         </div>
         <form onSubmit={submit} aria-label="Đăng nhập quản trị" className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-3">
           <h1 className="text-[19px] font-extrabold text-ink">Đăng nhập quản trị</h1>
-          {notice && <p role="alert" className="text-[13px] text-[#B42318]">{notice}</p>}
+          {notice && <p role="alert" className="text-[13px] text-err">{notice}</p>}
           <label className={label}>Email
             <input className={input} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <label className={label}>Mật khẩu
             <input className={input} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
-          {error && <p role="alert" className="text-[13px] text-[#B42318]">{error}</p>}
+          {error && <p role="alert" className="text-[13px] text-err">{error}</p>}
           <button type="submit" disabled={busy} className={primary}>Đăng nhập</button>
         </form>
       </div>

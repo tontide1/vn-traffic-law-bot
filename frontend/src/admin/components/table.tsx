@@ -5,7 +5,7 @@ import { count } from "../lib/format";
 /* Bảng dữ liệu dùng chung cho các tab (phương án A): header sắp xếp được, ô số canh phải,
  * trạng thái tải/rỗng/lỗi nằm ngay trong thân bảng, phân trang biết mình đang xem đoạn nào. */
 
-const thBase = "px-3 py-0 text-xs font-medium text-ink-mute";
+const thBase = "px-3 py-0 text-xs font-semibold uppercase tracking-[0.03em] text-ink-soft";
 const cellHead = "flex h-11 items-center";
 
 /** Nút tiêu đề sắp xếp: một nhịp bấm — tăng → giảm → bỏ sắp. */
@@ -29,9 +29,9 @@ export function SortTh<T>({
   return (
     <th scope="col" className={`p-0 ${align === "right" ? "text-right" : ""} ${hide}`}>
       <button type="button" onClick={() => onSort(sortKey)} aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
-        className={`flex h-11 w-full items-center gap-1 whitespace-nowrap px-3 text-xs font-medium ${align === "right" ? "flex-row-reverse" : ""} ${on ? "text-ink" : "text-ink-mute hover:text-ink"}`}>
+        className={`flex h-11 w-full items-center gap-1 whitespace-nowrap px-3 text-xs font-semibold uppercase tracking-[0.03em] ${align === "right" ? "flex-row-reverse" : ""} ${on ? "text-ink" : "text-ink-soft hover:text-ink"}`}>
         {label}
-        <Icon className={`size-3.5 shrink-0 ${on ? "" : "text-ink-faint"}`} />
+        <Icon className={`size-3.5 shrink-0 ${on ? "text-brand-600" : "text-ink-mute"}`} />
       </button>
     </th>
   );
@@ -79,8 +79,8 @@ export function TableState({ colSpan, error, empty, loading, onRetry, emptyText,
     return (
       <tr><td colSpan={colSpan} className="px-4 py-8">
         <div role="alert" className="flex flex-col items-center gap-2 text-center">
-          <p className="text-[13px] font-semibold text-[#B42318]">{error}</p>
-          <button type="button" onClick={onRetry} className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-mute hover:text-ink">Thử lại</button>
+          <p className="text-[13px] font-semibold text-err">{error}</p>
+          <button type="button" onClick={onRetry} className="h-8 rounded-lg border border-line-2 px-3 text-[13px] font-semibold text-ink-mute hover:text-ink">Thử lại</button>
         </div>
       </td></tr>
     );
@@ -143,7 +143,7 @@ export function TableShell({ toolbar, pager, children }: { toolbar?: ReactNode; 
   return (
     <div className="flex flex-col gap-2">
       {toolbar}
-      <div className="overflow-hidden rounded-xl border border-line">
+      <div className="overflow-hidden rounded-xl border border-line-2 bg-surface">
         <div className="overflow-x-auto">{children}</div>
         {pager && <Fragment>{pager}</Fragment>}
       </div>

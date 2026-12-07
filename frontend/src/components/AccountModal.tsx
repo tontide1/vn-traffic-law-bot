@@ -66,9 +66,9 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
               aria-invalid={confirm.length > 0 && confirm !== password}
               value={confirm} onChange={(e) => setConfirm(e.target.value)} /></label>
         )}
-        {error && <p role="alert" className="text-[13px] text-[#B42318]">{error}</p>}
+        {error && <p role="alert" className="text-[13px] text-err">{error}</p>}
         <button type="submit" disabled={busy} className={primary}>{registering ? "Đăng ký" : "Đăng nhập"}</button>
-        <button type="button" onClick={() => { setMode(registering ? "login" : "register"); setConfirm(""); setError(null); }} className="text-brand-500 font-semibold">
+        <button type="button" onClick={() => { setMode(registering ? "login" : "register"); setConfirm(""); setError(null); }} className="text-brand-600 font-semibold">
           {registering ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"}</button>
       </form>
     </Shell>
@@ -119,7 +119,7 @@ export function ProfileModal({ account, onClose, onSaved }: { account: Account; 
           {/* Email là định danh đăng nhập (API hồ sơ không nhận trường này) nên chỉ đọc. */}
           <span className="text-[13px] text-ink-mute">Email dùng để đăng nhập nên không sửa được.</span>
         </div>
-        {note && <p role="status" className={`text-[13px] ${note.ok ? "text-[#15803D]" : "text-[#B42318]"}`}>{note.text}</p>}
+        {note && <p role="status" className={`text-[13px] ${note.ok ? "text-ok" : "text-err"}`}>{note.text}</p>}
         <div className="flex items-center justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border border-line text-ink text-[14px] font-semibold">Đóng</button>
           <button type="submit" disabled={busy || !changed} className={primary}>{busy ? "Đang lưu…" : "Lưu"}</button>
@@ -159,7 +159,7 @@ export function SettingsModal({ account, onClose, onLogout }: { account: Account
           <input className={input} type="password" autoComplete="current-password" required value={oldPw} onChange={(e) => setOldPw(e.target.value)} /></label>
         <label className="flex flex-col gap-1 text-ink-soft font-semibold">Mật khẩu mới (ít nhất 8 ký tự)
           <input className={input} type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={newPw} onChange={(e) => setNewPw(e.target.value)} /></label>
-        {note && <p role="status" className={`text-[13px] ${note.ok ? "text-brand-500" : "text-[#B42318]"}`}>{note.text}</p>}
+        {note && <p role="status" className={`text-[13px] ${note.ok ? "text-ok" : "text-err"}`}>{note.text}</p>}
         <button type="submit" disabled={busy} className={primary}>Lưu mật khẩu mới</button>
       </form>
       <div className="px-5 py-4 border-t border-line flex justify-end">

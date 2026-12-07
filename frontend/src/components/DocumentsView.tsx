@@ -48,8 +48,8 @@ const canhBao = (status: string | null) =>
   status === "bi_sua_doi" || status === "bi_bai_bo" ? hieuLucLabel(status) : null;
 
 const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[13px] font-semibold";
-const th = "text-left font-semibold text-ink-mute px-3 py-2 whitespace-nowrap";
-const td = "px-3 py-2 align-top text-ink-soft";
+const th = "text-left text-[12px] font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5 whitespace-nowrap";
+const td = "px-3 py-3 align-top text-[13.5px] text-ink-body";
 
 interface DocGroup { doc_id: string; so_hieu: string; ten: string; hits: LookupHit[] }
 
@@ -148,7 +148,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
         </>
       )}>
       {detailLoading && <p className="text-ink-mute">Đang tải văn bản…</p>}
-      {detailError && <p role="alert" className="text-[#B42318]">Không tải được văn bản này, hãy thử lại.</p>}
+      {detailError && <p role="alert" className="text-err">Không tải được văn bản này, hãy thử lại.</p>}
       {detail && (
         <>
           {detail.provisions.length === 0 && <p className="text-ink-mute">Văn bản chưa có điều khoản nào trong kho dữ liệu.</p>}
@@ -158,7 +158,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
               const key = `${p.id ?? p.kind}:${i}`;
               const ref = (el: HTMLDivElement | null) => { provRefs.current[i] = el; };
               const chip = canhBao(p.status);
-              const nhan = chip && <p className="mt-0.5 text-[12px] font-semibold text-[#B54708]">{chip}</p>;
+              const nhan = chip && <p className="mt-0.5 text-[12px] font-semibold text-warn-title">{chip}</p>;
 
               if (HEADING_KINDS.has(p.kind)) {
                 const h = tachNhan(p.text);
@@ -176,7 +176,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
                 return (
                   <div key={key} ref={ref} className="mt-1.5 first:mt-0">
                     {loai && <p className="text-center text-[15px] font-bold uppercase text-ink">{loai}</p>}
-                    <p className={`whitespace-pre-wrap text-ink-soft ${loai ? "mt-1 text-center font-semibold text-ink" : ""}`}>{con}</p>
+                    <p className={`whitespace-pre-wrap leading-[1.75] text-ink-body ${loai ? "mt-1 text-center font-semibold text-ink" : ""}`}>{con}</p>
                     {nhan}
                   </div>
                 );
@@ -186,7 +186,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
               // dòng) còn câu chữ đã tự mang số thứ tự ("2. …", "a) …") ⇒ không in lại.
               return (
                 <div key={key} ref={ref} className={p.kind === "article" ? "mt-4" : "mt-1.5"}>
-                  <p className={`whitespace-pre-wrap ${p.kind === "article" ? "font-semibold text-ink text-[14px]" : "text-ink-soft"}`}>{p.text}</p>
+                  <p className={`whitespace-pre-wrap leading-[1.75] ${p.kind === "article" ? "font-semibold text-ink text-[14px]" : "text-ink-body"}`}>{p.text}</p>
                   {nhan}
                 </div>
               );
@@ -210,18 +210,18 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
           <input
             value={text} onChange={(e) => setText(e.target.value)} aria-label="Tìm trong văn bản pháp luật"
             placeholder="Tìm theo số hiệu, điều, khoản hoặc nội dung…"
-            className="w-full h-10 rounded-xl border border-line bg-surface px-3 text-[14px] text-ink outline-none placeholder:text-ink-ghost"
+            className="w-full h-10 rounded-xl border border-line-2 bg-surface px-3 text-[14px] text-ink outline-none focus:border-brand-400"
           />
           {query.length >= MIN_Q ? (
             <>
               {hitsLoading && <p className="text-ink-mute">Đang tra cứu…</p>}
-              {!hitsLoading && hitsError && <p role="alert" className="text-[#B42318]">Không tra cứu được, hãy thử lại.</p>}
+              {!hitsLoading && hitsError && <p role="alert" className="text-err">Không tra cứu được, hãy thử lại.</p>}
               {!hitsLoading && !hitsError && groups.length === 0 && <p className="text-ink-mute">Không tìm thấy điều khoản nào khớp.</p>}
               {!hitsLoading && groups.length > 0 && (
                 <div className="flex flex-col gap-3">
                   {groups.map((g) => (
-                    <section key={g.doc_id} className="rounded-xl border border-line bg-surface overflow-hidden">
-                      <div className="px-3 py-2 border-b border-line bg-surface-2 flex flex-col gap-0.5">
+                    <section key={g.doc_id} className="rounded-xl border border-line-2 bg-surface overflow-hidden">
+                      <div className="px-3 py-2 border-b border-line-2 bg-surface-2 flex flex-col gap-0.5">
                         <span className="font-mono text-[13px] text-ink-mute">{g.so_hieu}</span>
                         <span className="font-semibold text-ink">{g.ten}</span>
                       </div>
@@ -230,10 +230,10 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
                           const snip = snippetAround(h.snippet, query);
                           return (
                             <button key={`${h.dia_chi}-${i}`} type="button" onClick={() => void openDetail(g.doc_id, h.dieu)}
-                              className="px-3 py-2.5 text-left flex flex-col gap-0.5 hover:bg-surface-2">
+                              className="px-3 py-2.5 text-left flex flex-col gap-0.5 hover:bg-surface-2 transition-colors">
                               <span className="flex flex-wrap items-baseline gap-2">
                                 <span className="font-semibold text-ink">{h.dia_chi}</span>
-                                {canhBao(h.hieu_luc) && <span className="text-[12px] font-semibold text-[#B54708]">{canhBao(h.hieu_luc)}</span>}
+                                {canhBao(h.hieu_luc) && <span className="text-[12px] font-semibold text-warn-title">{canhBao(h.hieu_luc)}</span>}
                               </span>
                               <span className="text-[13px] text-ink-mute line-clamp-2">{snip ? <Snip s={snip} /> : h.snippet}</span>
                             </button>
@@ -247,13 +247,13 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
             </>
           ) : (
             <>
-              {docsError && <p role="alert" className="text-[#B42318]">Không tải được danh sách văn bản, hãy thử lại.</p>}
+              {docsError && <p role="alert" className="text-err">Không tải được danh sách văn bản, hãy thử lại.</p>}
               {!docsError && !docs && <p className="text-ink-mute">Đang tải…</p>}
               {docs && docs.length === 0 && <p className="text-ink-mute">Chưa có văn bản nào.</p>}
               {docs && docs.length > 0 && (
-                <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+                <div className="overflow-x-auto rounded-xl border border-line-2 bg-surface">
                   <table className="w-full min-w-[560px] border-collapse">
-                    <thead className="bg-surface-2 border-b border-line">
+                    <thead className="bg-surface-2 border-b border-line-2">
                       <tr>
                         <th className={th}>Số hiệu</th>
                         <th className={th}>Tên văn bản</th>
@@ -263,7 +263,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
                     <tbody>
                       {docs.map((d) => (
                         <tr key={d.doc_id} onClick={() => void openDetail(d.doc_id, null)}
-                          className={`border-b border-line last:border-b-0 cursor-pointer hover:bg-surface-2 ${openedDocId === d.doc_id ? "bg-brand-50" : ""}`}>
+                          className={`border-b border-line last:border-b-0 cursor-pointer hover:bg-surface-2 transition-colors ${openedDocId === d.doc_id ? "bg-brand-50" : ""}`}>
                           <td className={`${td} font-mono whitespace-nowrap`}>{d.so_hieu}</td>
                           <td className={td}>{d.ten}</td>
                           <td className={`${td} whitespace-nowrap`}>{trangThaiLabel(d.trang_thai)}</td>

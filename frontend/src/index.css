@@ -4,31 +4,30 @@
 
 /* Token màu: sáng = v6 blue pastel; tối = cùng tỷ lệ 90/10 (nguồn: docs/mockup/src/shell.css). */
 :root {
-  --paper: #FAFCFE; --surface: #FFFFFF; --surface-2: #F5F9FD; --dot: #E3EBF6;
-  --ink: #2E3E58; --ink-soft: #4A5A72; --ink-mute: #5F6F85; --ink-faint: #8296A9; --ink-ghost: #AEBDCC; --ink-body: #34445E;
-  --line: #EDF3FB; --line-2: #E3EBF6; --line-3: #D5E3F5;
-  --brand-50: #F2F7FE; --brand-100: #E7F0FC; --brand-200: #DCE8FA; --brand-400: #60A5FA; --brand-500: #4D94F2; --brand-600: #3B7DD8;
-  /* Bậc đậm nhất của brand: nền nút có chữ trắng (trắng trên --brand-400 chỉ 2.54:1, trên bậc này 5.27:1) và chữ nhấn trên nền sáng. */
-  --brand-700: #2F6BC0;
-  --cite-bg: #EAF2FE; --cite-line: #D3E4FB; --cite-text: #3B7DD8;
+  --paper: #FAFCFE; --surface: #FFFFFF; --surface-2: #EEF4FB; --dot: #E3EBF6;
+  --ink: #2E3E58; --ink-soft: #4A5A72; --ink-mute: #5B6B82; --ink-faint: #6F8197; --ink-ghost: #9AAAB9; --ink-body: #34445E;
+  --line: #DCE6F4; --line-2: #C8D8ED; --line-3: #B3C7E2;
+  --brand-50: #EFF5FE; --brand-100: #E1ECFC; --brand-200: #C9DDF9; --brand-400: #60A5FA; --brand-500: #3F86E5; --brand-600: #2F6BC0;
+  /* Bậc đậm nhất của brand: nền nút có chữ trắng (trắng trên --brand-400 chỉ 2.54:1, trên bậc này 6.76:1) và chữ nhấn trên nền sáng. */
+  --brand-700: #255AA8;
+  --cite-bg: #EAF2FE; --cite-line: #C5DBFA; --cite-text: #2A64B8;
   /* Nền từ khoá khớp khi tìm kiếm: light đậm hơn --brand-100 để `mark` nổi trên nền --paper. */
   --mark-bg: #BFD9FA;
-  --warn-bg: #FFFBEB; --warn-line: #FDE68A; --warn-title: #92400E; --warn-text: #A16207;
-  --ok: #15803D; --err: #DC2626;
-  /* Màu trạng thái của trace, chỉ dùng cho dữ liệu biểu đồ quản trị (không dùng làm màu chữ
-     trên nền trắng). Một khoá cho mỗi value của `traces.status`. */
-  --st-answer: #3B82F6; --st-warning: #D97706; --st-refusal: #94A3B8; --st-xa-giao: #0D9488; --st-error: #DC2626; --st-budget: #7C3AED;
+  --warn-bg: #FFFBEB; --warn-line: #FCD34D; --warn-title: #92400E; --warn-text: #9A5B06;
+  --ok: #15803D; --err: #B42318; --err-bg: #FEF2F2;
+  /* Màu trạng thái của trace, dùng cho dữ liệu biểu đồ quản trị và badge KPI. Một khoá cho mỗi value của `traces.status`. */
+  --st-answer: #2563EB; --st-warning: #B45309; --st-refusal: #64748B; --st-xa-giao: #0F766E; --st-error: #B42318; --st-budget: #7C3AED;
 }
 [data-theme="dark"] {
-  --paper: #0F1520; --surface: #161D2A; --surface-2: #1B2331; --dot: #1E2735;
-  --ink: #F4F8FD; --ink-soft: #D6DFEA; --ink-mute: #B4C1D4; --ink-faint: #93A3B8; --ink-ghost: #6B7A90; --ink-body: #E2E9F2;
-  --line: #2C3850; --line-2: #3A4A63; --line-3: #46587A;
-  --brand-50: #17263B; --brand-100: #1C2F4A; --brand-200: #26406A; --brand-400: #60A5FA; --brand-500: #7DB5FB; --brand-600: #93C2FC; --brand-700: #2F6BC0;
-  --cite-bg: #1A2A42; --cite-line: #2A4369; --cite-text: #93C2FC;
-  /* Dark: sáng hơn --brand-100 (1C2F4A) nhưng vẫn tối hơn --ink để chữ --ink đọc được. */
+  --paper: #0F1520; --surface: #161D2A; --surface-2: #1F293B; --dot: #1E2735;
+  --ink: #E6EDF7; --ink-soft: #BCC9DC; --ink-mute: #96A7BE; --ink-faint: #798BA3; --ink-ghost: #5D6E85; --ink-body: #D4DFED;
+  --line: #2D3A50; --line-2: #3B4C68; --line-3: #4D6182;
+  --brand-50: #1D314F; --brand-100: #233B5F; --brand-200: #2F4F80; --brand-400: #60A5FA; --brand-500: #7DB5FB; --brand-600: #93C2FC; --brand-700: #2F6BC0;
+  --cite-bg: #1B2D49; --cite-line: #325282; --cite-text: #93C2FC;
+  /* Dark: sáng hơn --brand-100 (233B5F) nhưng vẫn tối hơn --ink để chữ --ink đọc được. */
   --mark-bg: #2E4C77;
-  --warn-bg: #2A2312; --warn-line: #5C4A17; --warn-title: #FCD34D; --warn-text: #E5C158;
-  --ok: #4ADE80; --err: #F87171;
+  --warn-bg: #2B2210; --warn-line: #6E5419; --warn-title: #FCD34D; --warn-text: #F0C95A;
+  --ok: #4ADE80; --err: #F87171; --err-bg: #321B22;
   --st-answer: #60A5FA; --st-warning: #FBBF24; --st-refusal: #94A3B8; --st-xa-giao: #2DD4BF; --st-error: #F87171; --st-budget: #A78BFA;
 }
 
@@ -51,7 +50,7 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
   .cite { display: inline-flex; align-items: center; gap: 4px; vertical-align: 2px; margin: 0 0 0 2px; padding: 0 8px; height: 24px; border-radius: 4px; background: var(--cite-bg); border: 1px solid var(--cite-line); color: var(--cite-text); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
   .cite .n { font-weight: 800; }
   .cite.is-active { background: var(--brand-700); border-color: var(--brand-700); color: #fff; }
-  .num-warn { background: #FEF3C7; padding: 0 2px; border-radius: 3px; color: #92400E; font-weight: 700; text-decoration: underline dotted #D97706; text-underline-offset: 3px; }
+  .num-warn { background: var(--warn-bg); padding: 0 3px; border-radius: 3px; color: var(--warn-title); font-weight: 700; text-decoration: underline dotted var(--warn-line); text-underline-offset: 3px; }
   .hl { background: var(--cite-bg); border: 1px solid var(--cite-line); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
   /* Ghi chú dưới composer trang chủ: câu về AI đứng trên, phần pháp lý + dữ liệu xuống dưới. */
   .home-note { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 24px; text-align: center; }
