@@ -1,0 +1,12 @@
+title = "traffic-law-chatbot gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Redaction markers and synthetic test fixtures"
+regexes = [
+  '''(?i)sk-or-v1-REDACTED''',
+  '''(?i)REDACTED_BCRYPT''',
+  '''(?i)(example|placeholder|changeme|your[-_][a-z0-9_-]*)''',
+]
