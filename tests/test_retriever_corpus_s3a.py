@@ -17,6 +17,10 @@ from traffic_law_chatbot.retrieval import retriever as RT
 
 REPO = Path(__file__).resolve().parent.parent
 ARTIFACTS = REPO / "docs" / "corpus" / "artifacts"
+pytestmark = pytest.mark.skipif(
+    not ARTIFACTS.exists(),
+    reason="docs/corpus/artifacts không nằm trong repo (xem README mục Dữ liệu corpus)",
+)
 EFFECTIVITY = REPO / "docs" / "corpus" / "effectivity_future.toml"
 KIND_WORD = {
     "nghi-dinh": "Nghị định",

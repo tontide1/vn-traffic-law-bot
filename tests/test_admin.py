@@ -526,7 +526,7 @@ def test_admin_chi_doc_bi_chan_403_o_5_endpoint_ghi(conn, retriever):
                 (
                     "PUT",
                     "/api/admin/settings/openrouter-key",
-                    {"key": "sk-or-v1-REDACTED"},
+                    {"key": "sk-or-v1-" + "0" * 26},
                 ),
             ]
             for method, url, body in writes:

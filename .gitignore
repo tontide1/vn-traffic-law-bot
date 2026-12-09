@@ -39,3 +39,20 @@ dist-admin/
 
 # Worktree phụ (kiến trúc sư tự kiểm độc lập trên cây sạch; xem kế hoạch P1)
 /.worktrees/
+
+# Local-only — giữ ở máy cá nhân, không thuộc bản public:
+# repo tham khảo, skill vendored, tracker nội bộ, hồ sơ phiên làm việc,
+# asset trình bày và dữ liệu corpus (nguồn + bản dựng đều dựng lại được)
+/reference/
+/.agents/
+/.scratch/
+/slide/
+/slide-video/
+/media/
+HANDOFF.md
+MEMORY.md
+TODO.md
+/docs/corpus/sources/
+/docs/corpus/extracted/
+/docs/corpus/bundle/
+/docs/corpus/artifacts/
