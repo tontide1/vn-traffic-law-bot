@@ -17,6 +17,11 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 TABLE = REPO / "docs" / "corpus" / "query_normalization.toml"
 PROVISIONS = REPO / "docs" / "corpus" / "artifacts" / "provisions.jsonl"
+if not PROVISIONS.exists():
+    pytest.skip(
+        "docs/corpus/artifacts không nằm trong repo (xem README mục Dữ liệu corpus)",
+        allow_module_level=True,
+    )
 GROUPS = {"viet_tat", "zero_hit", "loai_xe"}
 STATUSES = {"đề xuất", "đã duyệt", "loại"}
 MAX_LEGAL_WORDS = 6

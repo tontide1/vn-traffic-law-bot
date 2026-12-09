@@ -41,3 +41,58 @@ def _khoa_gia_va_profile_khong_rerank(monkeypatch):
     """
     monkeypatch.setenv("OPENROUTER_API_KEY", "khoa-gia-test")
     monkeypatch.setenv("RETRIEVAL_PROFILE", "none_rerank")
+
+
+# --- Corpus thật không nằm trong repo public ---------------------------------
+# Nguồn (`docs/corpus/sources/`) và bản dựng (`docs/corpus/artifacts/`) được giữ
+# local để clone nhẹ (xem README mục "Dữ liệu corpus"). Các file test dưới đây đối
+# chiếu dữ liệu thật nên không có ý nghĩa khi thiếu corpus: skip thay vì đỏ.
+# Máy local có corpus thì bộ test chạy đầy đủ như cũ.
+from pathlib import Path as _Path
+
+_CORPUS_PROVISIONS = (
+    _Path(__file__).resolve().parent.parent
+    / "docs" / "corpus" / "artifacts" / "provisions.jsonl"
+)
+_CORPUS_DEPENDENT_FILES = {
+    "test_a1_artifact.py",
+    "test_address_lookup.py",
+    "test_admin.py",
+    "test_admin_session.py",
+    "test_amendments.py",
+    "test_answer_display.py",
+    "test_answer_turn.py",
+    "test_api_sse.py",
+    "test_auth.py",
+    "test_chunk_diagnostics.py",
+    "test_chunk_file.py",
+    "test_chunk_search.py",
+    "test_chunker.py",
+    "test_cross_references.py",
+    "test_db_corpus.py",
+    "test_documents_lookup.py",
+    "test_embed_index.py",
+    "test_eval_answer.py",
+    "test_eval_retrieval.py",
+    "test_export_metrics.py",
+    "test_generator.py",
+    "test_injection_redteam.py",
+    "test_legal_address.py",
+    "test_registry.py",
+    "test_settings.py",
+    "test_startup.py",
+    "test_vision_extract.py",
+    "test_window_artifacts.py",
+}
+
+
+def pytest_collection_modifyitems(items):
+    if _CORPUS_PROVISIONS.exists():
+        return
+    reason = (
+        "cần docs/corpus/artifacts (không nằm trong repo public; "
+        "xem README mục Dữ liệu corpus)"
+    )
+    for item in items:
+        if _Path(item.path).name in _CORPUS_DEPENDENT_FILES:
+            item.add_marker(pytest.mark.skip(reason=reason))

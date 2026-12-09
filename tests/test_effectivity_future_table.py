@@ -18,6 +18,11 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 TABLE = REPO / "docs" / "corpus" / "effectivity_future.toml"
 PROVISIONS = REPO / "docs" / "corpus" / "artifacts" / "provisions.jsonl"
+if not PROVISIONS.exists():
+    pytest.skip(
+        "docs/corpus/artifacts không nằm trong repo (xem README mục Dữ liệu corpus)",
+        allow_module_level=True,
+    )
 
 
 def _norm(text: str) -> str:

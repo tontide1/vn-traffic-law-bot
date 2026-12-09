@@ -9,6 +9,7 @@ Ngưỡng ở đây là ngưỡng tạm; chọn ngưỡng trên dev set cần ke
 import asyncio
 import dataclasses
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -465,6 +466,11 @@ def _app(fake, bank=BANK, db=None):
     )
 
 
+if not (Path(__file__).resolve().parent.parent / "docs/corpus/artifacts/chunks.jsonl").exists():
+    pytest.skip(
+        "docs/corpus/artifacts không nằm trong repo (xem README mục Dữ liệu corpus)",
+        allow_module_level=True,
+    )
 RETRIEVER = Retriever.build(sources={})
 
 
