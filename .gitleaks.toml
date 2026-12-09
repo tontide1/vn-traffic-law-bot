@@ -3,10 +3,27 @@ title = "traffic-law-chatbot gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Redaction markers and synthetic test fixtures"
+[[allowlists]]
+description = "Redaction markers and example placeholders"
 regexes = [
   '''(?i)sk-or-v1-REDACTED''',
   '''(?i)REDACTED_BCRYPT''',
   '''(?i)(example|placeholder|changeme|your[-_][a-z0-9_-]*)''',
+]
+
+[[allowlists]]
+description = "SHA256 checksum of the embedding tokenizer file, not a credential"
+regexTarget = "line"
+regexes = [
+  '''TOKENIZER_SHA256\s*=\s*"[0-9a-f]{64}"''',
+]
+
+[[allowlists]]
+description = "Synthetic error string used to prove secret scrubbing in SSE tests"
+regexTarget = "line"
+paths = [
+  '''tests/test_api_sse.py''',
+]
+regexes = [
+  '''secret_error_llm\s*=''',
 ]
