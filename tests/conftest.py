@@ -56,6 +56,7 @@ _CORPUS_DEPENDENT_FILES = {
     "test_chunker.py",
     "test_cross_references.py",
     "test_db_corpus.py",
+    "test_documents.py",
     "test_documents_lookup.py",
     "test_embed_index.py",
     "test_eval_answer.py",
@@ -71,6 +72,25 @@ _CORPUS_DEPENDENT_FILES = {
     "test_window_artifacts.py",
 }
 
+# Test `slow` đối chiếu văn bản nguồn thật trong docs/corpus/sources/ (cũng
+# local-only); thiếu nguồn thì bỏ qua các test slow, test nhanh giữ nguyên.
+_SOURCES_DEPENDENT_FILES = {
+    "test_chunk_index.py",
+    "test_chunk_invariants.py",
+    "test_corpus_build.py",
+    "test_corpus_build_pdf.py",
+    "test_crosscheck.py",
+    "test_make_devset.py",
+    "test_pdf_only_units.py",
+    "test_seam_gate.py",
+    "test_vbpl_html_parser.py",
+    "test_vbpl_pdf_parser.py",
+}
+_SOURCES_PROBE = (
+    _Path(__file__).resolve().parent.parent
+    / "docs" / "corpus" / "sources" / "151-2024-ND-CP.vbpl.html"
+)
+
 
 def pytest_collection_modifyitems(items):
     always_reason = (
@@ -80,6 +100,16 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if _Path(item.path).name == "test_export_metrics.py":
             item.add_marker(pytest.mark.skip(reason=always_reason))
+    if not _SOURCES_PROBE.exists():
+        sreason = (
+            "cần docs/corpus/sources (không nằm trong repo public; "
+            "xem README mục Dữ liệu corpus)"
+        )
+        for item in items:
+            if "slow" in item.keywords and (
+                _Path(item.path).name in _SOURCES_DEPENDENT_FILES
+            ):
+                item.add_marker(pytest.mark.skip(reason=sreason))
     if _CORPUS_PROVISIONS.exists():
         return
     reason = (
@@ -88,4 +118,7 @@ def pytest_collection_modifyitems(items):
     )
     for item in items:
         if _Path(item.path).name in _CORPUS_DEPENDENT_FILES:
+            item.add_marker(pytest.mark.skip(reason=reason))
+        elif item.name == "test_migration_keeps_corpus_and_rerun_is_noop":
+            # Cần bảng corpus đã nạp trong PG (máy dev); clone sạch chưa có.
             item.add_marker(pytest.mark.skip(reason=reason))
