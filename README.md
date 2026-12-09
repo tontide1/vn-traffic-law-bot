@@ -1,12 +1,17 @@
 # Vietnam Traffic Law Assistant
 
-![CI](https://github.com/tontide1/vn-traffic-law-bot/actions/workflows/ci.yml/badge.svg) ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-
 [English](README.md) | [Tiếng Việt](README.vi.md)
 
 A chatbot for Vietnamese road-traffic law — and a graduation project measuring structure-aware legal retrieval.
 
 <img src="assets/product-demo.gif" width="720" alt="Demo: grounded answers to Vietnamese traffic-law questions">
+
+## Tech stack
+
+- **Backend:** Python 3.11 · FastAPI · PostgreSQL · Qdrant
+- **Retrieval:** BM25 + dense embeddings + Jev reranking via OpenRouter
+- **Frontend:** React 19 · TypeScript · Vite · Tailwind CSS (chat + admin apps)
+- **Infra:** Docker Compose · Cloudflare Tunnel · GitHub Actions
 
 ## Features
 

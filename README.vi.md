@@ -1,12 +1,17 @@
 # Trợ lý luật giao thông
 
-![CI](https://github.com/tontide1/vn-traffic-law-bot/actions/workflows/ci.yml/badge.svg) ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-
 [Tiếng Việt](README.vi.md) | [English](README.md)
 
 Chatbot hỏi–đáp pháp luật giao thông đường bộ Việt Nam — đồng thời là đồ án tốt nghiệp đo hiệu quả của retrieval hiểu cấu trúc văn bản luật.
 
 <img src="assets/product-demo.gif" width="720" alt="Demo: hỏi–đáp pháp luật giao thông có căn cứ trích dẫn">
+
+## Công nghệ
+
+- **Backend:** Python 3.11 · FastAPI · PostgreSQL · Qdrant
+- **Truy hồi:** BM25 + nhúng dense + xếp lại bằng Jev qua OpenRouter
+- **Frontend:** React 19 · TypeScript · Vite · Tailwind CSS (app chat + quản trị)
+- **Hạ tầng:** Docker Compose · Cloudflare Tunnel · GitHub Actions
 
 ## Tính năng
 
