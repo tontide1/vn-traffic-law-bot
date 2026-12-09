@@ -80,7 +80,7 @@ export function TableState({ colSpan, error, empty, loading, onRetry, emptyText,
       <tr><td colSpan={colSpan} className="px-4 py-8">
         <div role="alert" className="flex flex-col items-center gap-2 text-center">
           <p className="text-[13px] font-semibold text-err">{error}</p>
-          <button type="button" onClick={onRetry} className="h-8 rounded-lg border border-line-2 px-3 text-[13px] font-semibold text-ink-mute hover:text-ink">Thử lại</button>
+          <button type="button" onClick={onRetry} className="h-8 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 px-3 text-[13px] font-semibold text-ink-mute hover:text-ink transition-colors">Thử lại</button>
         </div>
       </td></tr>
     );
@@ -119,9 +119,9 @@ export function TablePager({ offset, setOffset, rows, total, pageSize }: {
         {at}{total == null && rows > 0 ? " trong trang này" : ""}
       </p>
       <div className="flex items-center gap-2">
-        <button type="button" className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-mute disabled:opacity-50 disabled:cursor-not-allowed"
+        <button type="button" className="h-8 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 px-3 text-[13px] font-semibold text-ink-mute hover:text-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))}>Trước</button>
-        <button type="button" className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-mute disabled:opacity-50 disabled:cursor-not-allowed"
+        <button type="button" className="h-8 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 px-3 text-[13px] font-semibold text-ink-mute hover:text-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={rows < pageSize} onClick={() => setOffset(offset + pageSize)}>Sau</button>
       </div>
     </div>
@@ -143,7 +143,7 @@ export function TableShell({ toolbar, pager, children }: { toolbar?: ReactNode; 
   return (
     <div className="flex flex-col gap-2">
       {toolbar}
-      <div className="overflow-hidden rounded-xl border border-line-2 bg-surface">
+      <div className="overflow-hidden rounded-xl border-[1.5px] border-line-2 bg-surface shadow-[var(--shadow-sm)]">
         <div className="overflow-x-auto">{children}</div>
         {pager && <Fragment>{pager}</Fragment>}
       </div>

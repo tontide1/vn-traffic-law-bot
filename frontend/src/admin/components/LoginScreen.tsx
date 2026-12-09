@@ -1,9 +1,10 @@
+import { Moon, Sun } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../lib/api";
 import { startSession, type AdminSession } from "../lib/session";
 import { Brand } from "./Brand";
 
-const input = "h-10 px-3 rounded-xl bg-surface-2 border border-line text-[14px] text-ink outline-none focus:border-brand-400";
+const input = "h-10 px-3 rounded-xl bg-surface-2 border-[1.5px] border-line-3 text-[14px] text-ink outline-none focus:border-brand-400";
 const label = "flex flex-col gap-1 text-[13px] font-semibold text-ink-soft";
 const primary = "h-10 px-5 rounded-xl bg-brand-700 text-white text-[14px] font-semibold disabled:opacity-60";
 
@@ -26,10 +27,14 @@ export function LoginScreen({
   onDone,
   notice,
   onAttempt,
+  dark = false,
+  onTheme,
 }: {
   onDone: (s: AdminSession) => void;
   notice?: string | null;
   onAttempt?: () => void;
+  dark?: boolean;
+  onTheme?: (e: { clientX: number; clientY: number }) => void;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,7 +56,18 @@ export function LoginScreen({
   };
 
   return (
-    <div className="min-h-dvh bg-dot-grid flex items-center justify-center px-4 py-10">
+    <div className="relative min-h-dvh bg-dot-grid flex items-center justify-center px-4 py-10">
+      {onTheme && (
+        <button
+          type="button"
+          onClick={onTheme}
+          aria-label="Chuyển chế độ giao diện"
+          title="Chuyển chế độ giao diện"
+          className="absolute top-3 right-3 sm:top-4 sm:right-6 w-9 h-9 rounded-xl border-[1.5px] border-line-3 bg-surface/95 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] text-ink-faint hover:border-brand-400 hover:text-ink flex items-center justify-center transition-all"
+        >
+          {dark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        </button>
+      )}
       <div className="w-full max-w-[380px] flex flex-col gap-6">
         <div className="flex items-center gap-2.5">
           <div className="w-11 h-11 rounded-xl bg-ink flex items-center justify-center shrink-0"><Brand /></div>
@@ -60,7 +76,7 @@ export function LoginScreen({
             <span className="text-[14px] font-bold uppercase tracking-[0.08em] text-ink-soft leading-tight">Quản trị</span>
           </div>
         </div>
-        <form onSubmit={submit} aria-label="Đăng nhập quản trị" className="bg-surface border border-line rounded-xl p-5 flex flex-col gap-3">
+        <form onSubmit={submit} aria-label="Đăng nhập quản trị" className="bg-surface border-[1.5px] border-line-2 rounded-xl shadow-[var(--shadow-md)] p-5 flex flex-col gap-3">
           <h1 className="text-[19px] font-extrabold text-ink">Đăng nhập quản trị</h1>
           {notice && <p role="alert" className="text-[13px] text-err">{notice}</p>}
           <label className={label}>Email

@@ -145,6 +145,134 @@ Snapshot Qdrant tạo đồng bộ, collection 29 MB nên chỉ vài giây; `pg_
 `ACCESS SHARE`, không downtime. Restore check dùng thêm ~100–300 MB tạm. Chưa bật timer (cần
 `sudo systemctl`; xem HANDOFF nhóm E).
 
+## Lịch xoá trace (systemd timer, ADR-0008)
+
+Trace lưu **nguyên văn câu hỏi và câu trả lời** của mọi lượt (kể cả guest), nên ADR-0008 giữ
+90 ngày. `scripts/purge_traces.py` và hai unit systemd bên dưới đã sẵn sàng.
+
+**Trạng thái host demo (08/12/2026):** Dry-run trong container API báo **0 trace cũ hơn 90 ngày**
+tại thời điểm kiểm tra. Chưa chạy dry-run qua systemd trên host, chưa xoá thật và chưa bật timer.
+
+| Tệp | Vai trò |
+|---|---|
+| `deploy/systemd/purge-traces.service` | `Type=oneshot`, chạy `purge_traces.py --days 90` |
+| `deploy/systemd/purge-traces.timer` | `OnCalendar=*-*-* 03:30:00`, `Persistent=true` |
+
+### Unit làm gì và vì sao viết như vậy
+
+- **Không chạy bằng root.** Mã nằm trong checkout mà user thường ghi được, nên `User=`/`Group=`
+  trỏ về user sở hữu checkout (mặc định `traffic`) ⇒ root không bao giờ thực thi mã trong thư
+  mục user ghi được. Đây là lý do unit **không** dùng `Type=simple` chạy `uv run` mặc định.
+- **Runtime là `.venv` của repo, không phải `uv`.** Unit hệ thống của systemd chạy với `PATH`
+  tối giản (`/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`), còn `uv` trên máy này
+  nằm ở `~/.local/bin` ⇒ gọi `uv` trong `ExecStart` là phụ thuộc chỗ cài; `ExecStart` gọi thẳng
+  `/…/.venv/bin/python` để job chỉ phụ thuộc một đường dẫn tường minh. (`uv run` cũng đồng bộ môi
+  trường theo `pyproject.toml` trước khi chạy — thừa cho một job định kỳ.) `.venv` phải dựng sẵn
+  bằng `uv sync` một lần (xem mục 5 lệnh chạy tay).
+- **Kết nối Postgres qua cổng host.** Container `postgres` publish `127.0.0.1:5432`
+  (`docker-compose.yml:10`), và `db/dsn.py` ghép DSN từ `POSTGRES_*` với mặc định
+  `host=127.0.0.1 port=5432` (`.env.example:69-77`). Nhưng `.env` **dùng chung với compose**, nơi
+  `POSTGRES_HOST=postgres` (tên service trong mạng compose, host không phân giải được) ⇒
+  `ExecStart` ép lại bằng `/usr/bin/env POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5432 POSTGRES_DSN=`:
+  `env` thắng `EnvironmentFile=`, còn `POSTGRES_DSN` rỗng thì `dsn_from_env()` bỏ qua và ghép DSN
+  từ các biến thành phần (`src/traffic_law_chatbot/db/dsn.py:13-24`).
+- **`EnvironmentFile=.env`** — PID1 (root) đọc tệp trước khi hạ quyền xuống `User=`, nên `.env`
+  mode `600` vẫn dùng được, và secret **không** đi qua command line (không lộ trong `ps`).
+- `PrivateTmp`/`NoNewPrivileges` vì job chỉ đọc DB rồi xoá hàng, không ghi tệp, không cần quyền thêm.
+  Không bật `ProtectHome`/`ProtectSystem=strict` vì checkout có thể nằm dưới `/home`.
+
+### Tác động xoá theo schema thật (`db/migrations/002_app.sql`)
+
+| Bảng | Sau `DELETE FROM traces WHERE created_at < now() - 90 ngày` |
+|---|---|
+| `traces` | **Mất vĩnh viễn** dòng quá hạn, gồm `detail JSONB` (câu hỏi thô, đầu ra analyzer, evidence, từng lần sinh) |
+| `feedback` | **Mất theo** — `trace_id … ON DELETE CASCADE` (`:75`), kể cả cột `note` là văn bản người dùng gõ |
+| `messages` | **Giữ nguyên** hàng và `content` nguyên văn; chỉ mất `trace_id` — `ON DELETE SET NULL` (`:67`) |
+| `conversations`, `accounts` | Không đụng (chỉ xoá theo `accounts`, khi xoá tài khoản) |
+| `documents`, `provisions` (corpus), `app_settings`, `settings_audit`, `admin_audit` | Không đụng |
+
+**Hệ quả phải biết:** job này dọn `traces` + `feedback`, **không** dọn văn bản hội thoại của tài
+khoản đã đăng nhập (nằm ở `messages.content`); guest không có `conversations` nên guest chỉ tồn tại
+ở `traces`. Nếu mục tiêu là “xoá dữ liệu cá nhân sau 90 ngày” thì phần `messages` vẫn là **nợ chưa
+xử lý** (ADR-0008 mục 6: nghĩa vụ PII chưa tra) — đừng đọc job này như đã xoá hết.
+
+### Cài (cần `sudo`) — máy đích khác đường dẫn/user thì đổi 5 chỗ
+
+```bash
+sudo install -m 644 deploy/systemd/purge-traces.service deploy/systemd/purge-traces.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+Unit mặc định cho `/srv/traffic-law-chatbot` + user `traffic`. **Máy này** (checkout
+`/home/tontide1/coding/vn-traffic-law-bot`, user/group `tontide1`, uid 1000) phải override bằng
+drop-in — đừng sửa tệp trong repo (lần `git pull` sau sẽ ghi đè):
+
+```bash
+sudo systemctl edit purge-traces.service
+```
+
+```ini
+[Service]
+User=tontide1
+Group=tontide1
+WorkingDirectory=/home/tontide1/coding/vn-traffic-law-bot
+EnvironmentFile=
+EnvironmentFile=/home/tontide1/coding/vn-traffic-law-bot/.env
+ExecStart=
+ExecStart=/usr/bin/env POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5432 POSTGRES_DSN= \
+    /home/tontide1/coding/vn-traffic-law-bot/.venv/bin/python scripts/purge_traces.py --days 90 --dry-run
+```
+
+Hai dòng rỗng `EnvironmentFile=` và `ExecStart=` xoá cấu hình tương ứng của unit gốc.
+Nếu thiếu `EnvironmentFile=` rỗng, systemd vẫn yêu cầu tệp dưới `/srv/…`. Nếu thiếu
+`ExecStart=` rỗng, unit oneshot sẽ giữ cả lệnh gốc lẫn lệnh mới. Giữ `--dry-run` cho lần kiểm
+đầu tiên. `Documentation=` trong unit gốc vẫn trỏ `/srv/…`, không ảnh hưởng chạy.
+
+### Thứ tự vận hành (làm đúng thứ tự này)
+
+1. **Dry-run bằng chính service trên host.** Chưa bật timer. Áp dụng drop-in trên (đổi user và
+   đường dẫn nếu cần), rồi kiểm cấu hình hiệu lực:
+   ```bash
+   sudo systemctl daemon-reload
+   systemctl show purge-traces.timer -p ActiveState
+   systemctl show purge-traces.service -p User -p EnvironmentFiles -p ExecStart
+   ```
+   Chỉ tiếp tục khi timer `inactive`, service chạy bằng user triển khai, chỉ có một tệp môi trường
+   đúng đường dẫn và đúng một lệnh `ExecStart` kết thúc bằng `--dry-run`:
+   ```bash
+   sudo systemctl start purge-traces.service && sudo journalctl -u purge-traces.service -n 20 --no-pager
+   ```
+   Lần chạy phải thành công và có log `[dry-run] sẽ xoá N trace cũ hơn 90 ngày`. Bước này kiểm được
+   cả cấu hình systemd, quyền chạy và kết nối PostgreSQL từ host; không xoá dòng nào.
+2. **Khi đã duyệt xoá thật**, bỏ riêng `--dry-run` trong drop-in và chạy `sudo systemctl daemon-reload`.
+   Nếu chưa duyệt, giữ nguyên drop-in và không bật timer.
+3. **Bật timer:** `sudo systemctl enable --now purge-traces.timer`.
+4. **Xem lịch:** `systemctl list-timers purge-traces.timer` (cột `NEXT`/`LAST`), và
+   `systemctl list-timers --all | grep purge` để thấy cả timer đang tắt.
+5. **Xem log:** `journalctl -u purge-traces.service -n 30 --no-pager` (stdout của script = số dòng
+   đã xoá), `systemctl status purge-traces.timer`.
+6. **Tắt:** `sudo systemctl disable --now purge-traces.timer` (giữ tệp unit); muốn bỏ hẳn thì
+   `sudo rm /etc/systemd/system/purge-traces.{service,timer} && sudo systemctl daemon-reload`.
+
+**`Persistent=true` chạy bù — đọc trước khi bật:** nếu máy tắt/ngủ lúc 03:30, lần chạy bị lỡ sẽ
+được thực hiện **một lần** ngay khi timer được bật lại (hoặc máy lên), không dồn một lần cho mỗi
+ngày bị lỡ. **Bật timer có thể kích hoạt xoá thật ngay** nếu có lịch bị lỡ — chỉ bật sau khi
+dry-run qua và đã duyệt xoá thật (bước 1–2). `Persistent=true` chỉ bù lần **bị lỡ**, không thay cho
+việc chạy lại khi job **thất bại** (ví dụ Docker/Postgres chưa lên lúc 03:30): lần đó để lại dấu ở
+`systemctl --failed` và `journalctl`, sửa xong thì `sudo systemctl start purge-traces.service`.
+
+Kiểm tĩnh hai unit (không cần `sudo`, không cài gì):
+
+```bash
+systemd-analyze verify deploy/systemd/purge-traces.service deploy/systemd/purge-traces.timer
+systemd-analyze calendar '*-*-* 03:30:00'
+```
+
+`verify` trả 0 khi cú pháp/cấu trúc ổn, nhưng **một số giá trị sai chỉ cảnh báo trên stderr mà vẫn
+exit 0** (ví dụ `Type=oneshott`: `Failed to parse Type=…, ignoring`) ⇒ đọc cả stderr, đừng chỉ nhìn
+mã thoát. `OnCalendar` sai thì `verify` **đỏ** (`Timer unit lacks value setting`) và
+`systemd-analyze calendar` in `Normalized form` + `Next elapse`.
+
 ## Kích thước và thời gian đo trên máy này (Arch, GTX 1660 SUPER, driver 615.78.08)
 
 | Phép đo | Số thật |
@@ -158,6 +286,85 @@ Snapshot Qdrant tạo đồng bộ, collection 29 MB nên chỉ vài giây; `pg_
 | `make up` từ volume sạch | **841 s** (nhúng 3.190 chunk lần đầu, peak VRAM 1.714 MB) |
 | `make bootstrap` lần 2 | **4 s**, exit 0 |
 | `make down && make up` (giữ volume) | **111 s**, dữ liệu còn nguyên |
+
+### Cold start `api` — đo 08/12/2026 (`scripts/measure_cold_start.py`)
+
+`docker compose restart api` (chỉ `api`), 2 lần liên tiếp, đo từ host qua nginx:
+
+| Lần | `restart_cmd_ms` | `startup_complete_ms` | healthy (từ `StartedAt`) | client thấy `/api/health` 200 đầu | lượt chat đầu sau restart |
+|---|---|---|---|---|---|
+| 1 | 911 | 3.220 | 5.426 | 3.991 ms (26 lần ≠ 200) | — |
+| 2 | 895 | 3.187 | 5.387 | 3.937 ms (26 lần ≠ 200) | 23.576 ms, HTTP 200, đủ `done` |
+
+Đọc bảng này:
+
+- Gián đoạn người dùng thấy là **~4 s** (`/api/*` 502 trong lúc app nạp lại); `web`,
+  `web-admin`, `postgres`, `qdrant` và `tunnel` không bị restart nên SPA vẫn mở.
+- `healthy` đo từ `State.StartedAt` là **cận trên**: healthcheck `interval: 15s`, và 5,4 s
+  là mốc lần dò kế tiếp thấy xanh, không phải app vừa xanh đúng lúc đó.
+- **`start_period: 120s` giữ nguyên** (chủ dự án chốt 08/12): đo được 5,4 s nên còn dư
+  ~22×, nhưng đó là hạn chờ cho lần dựng image/máy nguội, không phải thời gian chờ thật.
+- **Healthy ≠ nhanh:** lượt chat đầu tiên sau restart mất **23,6 s** (so p50 7,5 s của
+  diễn tập 150 lượt) — nạp model + BM25 trên đường trả lời, không phải trên `/api/health`.
+  Đừng demo câu đầu ngay sau khi restart.
+
+### Tải 6 lượt đồng thời + trần 6 slot — đo 08/12/2026
+
+`scripts/measure_tunnel_sse.py --concurrency 6 --probe-busy`: 6 câu mới đồng thời, rồi
+lượt thứ 7 chỉ được gửi **sau khi cả 6 đã nhận header 200** (header 200 = đã qua
+`await sem.acquire()`, tức đang giữ slot).
+
+| Ngày | Môi trường | n | p50 | p95 | max | `max_gap_ms` | `: ping` | 429 dò | độ trễ 429 |
+|---|---|---|---|---|---|---|---|---|---|
+| 08/12/2026 | local `http://127.0.0.1:8080` | 6 | 11.625 | 20.843 | 20.843 | 14.178 | 0 | 1 | 2 ms |
+| 08/12/2026 | edge `https://vntrafficlawbot.app` | 6 | 11.579 | 21.984 | 21.984 | 14.996 | 1 | 1 | 249 ms |
+
+Không được đọc bảng này như phân bố latency:
+
+- **n = 6 ⇒ p95 chỉ là phần tử lớn nhất của mẫu**, không phải phân vị đại diện. Số đại
+  diện cho tải vẫn là diễn tập **150 lượt 14/11**: p50 7.505 ms / p95 17.754 ms.
+- **2/6 lượt trúng Câu trả lời dựng sẵn** (0,7 s local / 1,1–1,2 s edge — 4 `event`,
+  không có `analyzing`), nên chỉ **4 lượt** đi hết pipeline; p50 của lượt nặng là ~11,6 s.
+  Mẫu 6 câu ghép từ `TOPICS × VEHICLES` của script chưa né hết bộ dựng sẵn.
+- Edge cộng thêm ~450–500 ms RTT vào mọi mốc (header local 8–29 ms so edge 447–502 ms).
+
+**429 là của app, không phải nginx/Cloudflare** (kiểm cùng lúc, cùng mili giây):
+
+- body `{"detail":"Hệ thống đang bận","code":"he_thong_ban"}` (`api/app.py:320-326`),
+  không phải trang lỗi HTML của proxy;
+- log `api` có `"POST /api/chat HTTP/1.1" 429` (16:32:10.296 local, 16:32:46.253 qua edge),
+  khớp access log nginx cùng ms, `bytes_sent=62` = đúng body JSON;
+- `deploy/nginx.conf` **không** có `limit_req` nên nginx không tự sinh 429;
+- lượt dò trả trong **2 ms** (local) / **249 ms** (edge) — không xếp hàng, đúng thiết kế
+  “trả 429 ngay khi 6 slot bận”.
+
+Chi phí phép đo 08/12: **13 lượt, $0,003036** (max $0,000522/lượt), 0 lượt lỗi — gồm
+1 lượt chat đầu sau restart + 6 lượt local + 6 lượt edge; lượt dò 429 không tốn tiền.
+
+### Dung lượng volume + build cache — đo 08/12/2026 23:47 (+07), `docker system df -v`
+
+| Volume | `LINKS` | `SIZE` | Ghi chú |
+|---|---|---|---|
+| `vn-traffic-law-bot_qdrant_storage` | 1 | **5,791 GB** | snapshot + collection `traffic_law_chunks`; phần lớn nhất của stack |
+| `vn-traffic-law-bot_pgdata` | 1 | **484,2 MB** | app + corpus trong Postgres |
+| `vn-traffic-law-assistant-dev_pgdata` | 1 | 205,3 MB | **stack khác** đang chạy (container `vn-traffic-law-assistant-dev-postgres-1`), không phải stack này |
+| `p8wt05_pgdata` / `p8wt05_qdrant_storage` | 0 | 184,7 MB / 482,6 MB | volume của stack P8 cũ (không còn container) |
+| `p9wt06_pgdata` / `p9wt06_qdrant_storage` | 0 | 187,9 MB / 482,6 MB | volume của stack P9 cũ |
+
+Tổng: `docker system df` → Local Volumes **7,819 GB**, trong đó **1,338 GB reclaimable** (đúng bằng
+4 volume `p8wt05_*`/`p9wt06_*`); Images **62,11 GB** (36,67 GB reclaimable), Build Cache
+**145,2 GB** (84,86 GB reclaimable). Stack đang chạy (`vn-traffic-law-bot`) chiếm **≈ 6,28 GB**
+volume.
+
+Cách đọc:
+
+- `SIZE` là dung lượng **thật trên đĩa** của riêng volume đó (đo bằng `du` trên thư mục volume),
+  không trừ phần dùng chung, nên **cộng được** giữa các volume. Khác `docker image ls` (cộng dung
+  lượng từng tầng, xem bảng phía trên).
+- `LINKS` = số container đang mount volume. `LINKS 0` = volume mồ côi của stack cũ.
+- **Không xoá gì ở đây**: ADR-0008 chốt không chạy `docker system prune --volumes`;
+  `docker system df` chỉ để đọc. Build cache 145 GB là hệ quả của nhiều lần build `--no-cache`,
+  dọn bằng `docker builder prune` **khi chủ dự án cho phép** (không thuộc việc này).
 
 ## 10 bẫy đã gặp
 

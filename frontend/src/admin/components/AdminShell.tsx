@@ -28,7 +28,7 @@ export function AdminShell({ email, tab, onTab, onLogout, dark, onTheme, childre
   const title = ADMIN_TABS.find(([key]) => key === tab)?.[1] ?? "";
 
   const sidebar = (
-    <aside className="w-[240px] max-w-[85vw] shrink-0 h-full bg-surface border-r-2 border-line flex flex-col">
+    <aside className="w-[240px] max-w-[85vw] shrink-0 h-full bg-surface border-r-2 border-line-2 shadow-[var(--shadow-sm)] flex flex-col">
       <div className="px-4 py-4 flex items-center gap-2.5">
         <div className="w-9 h-9 shrink-0 rounded-xl bg-ink flex items-center justify-center"><Brand /></div>
         <div className="flex flex-col min-w-0">
@@ -51,7 +51,7 @@ export function AdminShell({ email, tab, onTab, onLogout, dark, onTheme, childre
           );
         })}
       </nav>
-      <div className="p-3 border-t border-line flex flex-col gap-1.5">
+      <div className="p-3 border-t border-line-2 flex flex-col gap-1.5">
         <div className="flex items-center gap-2.5 px-2 py-1 min-w-0">
           <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-mute flex items-center justify-center"><ShieldCheck className="w-4 h-4" /></div>
           <div className="flex flex-col min-w-0">
@@ -60,7 +60,7 @@ export function AdminShell({ email, tab, onTab, onLogout, dark, onTheme, childre
           </div>
         </div>
         <button type="button" onClick={onLogout}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-line text-ink-mute text-[13px] font-semibold">
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border-[1.5px] border-line-3 hover:border-brand-400 bg-surface shadow-[var(--shadow-xs)] text-ink-mute hover:text-ink text-[13px] font-semibold transition-all">
           <LogOut className="w-4 h-4 text-ink-mute" /><span>Đăng xuất</span>
         </button>
       </div>
@@ -79,11 +79,11 @@ export function AdminShell({ email, tab, onTab, onLogout, dark, onTheme, childre
       <main className="flex-1 min-w-0 h-full flex flex-col bg-dot-grid">
         <header className="h-14 px-3 sm:px-6 flex items-center gap-2 shrink-0">
           <button type="button" onClick={() => setMenu(true)} aria-label="Mở thanh bên"
-            className="lg:hidden w-9 h-9 shrink-0 rounded-xl border border-line-2 bg-surface/90 text-ink-mute flex items-center justify-center"><Menu className="w-4 h-4" /></button>
+            className="lg:hidden w-9 h-9 shrink-0 rounded-xl border-[1.5px] border-line-3 bg-surface/95 shadow-[var(--shadow-xs)] text-ink-mute hover:border-brand-400 hover:text-ink flex items-center justify-center transition-all"><Menu className="w-4 h-4" /></button>
           <h1 className="text-[15px] font-semibold text-ink truncate flex-1 min-w-0">{title}</h1>
           <div className="ml-auto shrink-0 flex items-center gap-2">
             <button type="button" onClick={onTheme} aria-label="Chuyển chế độ giao diện" title="Chuyển chế độ giao diện"
-              className="w-9 h-9 shrink-0 rounded-xl border border-line-2 bg-surface/90 text-ink-faint flex items-center justify-center">{dark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}</button>
+              className="w-9 h-9 shrink-0 rounded-xl border-[1.5px] border-line-3 bg-surface/95 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] text-ink-faint hover:border-brand-400 hover:text-ink flex items-center justify-center transition-all">{dark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}</button>
           </div>
         </header>
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 pb-6">

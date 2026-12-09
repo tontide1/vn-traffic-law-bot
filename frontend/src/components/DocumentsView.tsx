@@ -47,7 +47,7 @@ function tachLoai(text: string): { loai: string | null; con: string } {
 const canhBao = (status: string | null) =>
   status === "bi_sua_doi" || status === "bi_bai_bo" ? hieuLucLabel(status) : null;
 
-const btn = "h-8 px-3 rounded-lg border border-line text-ink-mute text-[13px] font-semibold";
+const btn = "h-8 px-3 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 bg-surface shadow-[var(--shadow-xs)] text-ink-mute hover:text-ink text-[13px] font-semibold transition-all";
 const th = "text-left text-[12px] font-semibold uppercase tracking-[0.03em] text-ink-soft px-3 py-2.5 whitespace-nowrap";
 const td = "px-3 py-3 align-top text-[13.5px] text-ink-body";
 
@@ -210,7 +210,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
           <input
             value={text} onChange={(e) => setText(e.target.value)} aria-label="Tìm trong văn bản pháp luật"
             placeholder="Tìm theo số hiệu, điều, khoản hoặc nội dung…"
-            className="w-full h-10 rounded-xl border border-line-2 bg-surface px-3 text-[14px] text-ink outline-none focus:border-brand-400"
+            className="w-full h-10 rounded-xl border-[1.5px] border-line-3 bg-surface px-3 text-[14px] text-ink outline-none focus:border-brand-400"
           />
           {query.length >= MIN_Q ? (
             <>
@@ -251,7 +251,7 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
               {!docsError && !docs && <p className="text-ink-mute">Đang tải…</p>}
               {docs && docs.length === 0 && <p className="text-ink-mute">Chưa có văn bản nào.</p>}
               {docs && docs.length > 0 && (
-                <div className="overflow-x-auto rounded-xl border border-line-2 bg-surface">
+                <div className="overflow-x-auto rounded-xl border-[1.5px] border-line-2 bg-surface shadow-[var(--shadow-sm)]">
                   <table className="w-full min-w-[560px] border-collapse">
                     <thead className="bg-surface-2 border-b border-line-2">
                       <tr>

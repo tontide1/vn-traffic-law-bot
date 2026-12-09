@@ -1,0 +1,16 @@
+# Lịch chạy purge-traces.service — cài đặt: deploy/README.md §"Lịch xoá trace".
+[Unit]
+Description=Chạy xoá trace quá hạn giữ hằng ngày (ADR-0008)
+
+[Timer]
+# 03:30 giờ máy, mỗi ngày: giờ ít người dùng, vẫn kịp trước `make backup` buổi sáng.
+OnCalendar=*-*-* 03:30:00
+# Lỡ lịch (máy tắt/ngủ) thì chạy bù MỘT lần ngay khi timer được bật lại; không dồn
+# nhiều lần cho nhiều ngày bị lỡ.
+Persistent=true
+# Mặc định 1 phút để job không nổ đúng giây hệ thống vừa lên.
+AccuracySec=1min
+Unit=purge-traces.service
+
+[Install]
+WantedBy=timers.target

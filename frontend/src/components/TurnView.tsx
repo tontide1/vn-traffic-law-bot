@@ -70,7 +70,7 @@ function EvidenceList({ chunks, order, onOpen }: { chunks: Chunk[]; order: Retur
   const [expanded, setExpanded] = useState(false);
   // Sắp theo số hiển thị: chip trong danh sách lúc nào cũng 1..N liền mạch, không nhảy số nội bộ.
   return (
-    <section className="rounded-xl bg-brand-50 border border-line-3 shadow-sm p-3.5 sm:p-4 transition-all duration-[380ms]">
+    <section className="rounded-xl bg-brand-50 border border-line-3 shadow-[var(--shadow-sm)] p-3.5 sm:p-4 transition-all duration-[380ms]">
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
@@ -245,7 +245,7 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
     <>
       {/* Chat 2 phía: câu hỏi là bong bóng bên phải (thu hẹp để thấy rõ nó là "của mình"), câu trả lời là khối
           bên trái, hở mép phải. mt-4 đủ để dòng "Đã kiểm tra …" không dính vào bong bóng. */}
-      <div className="self-end max-w-[min(85%,560px)] px-4 py-3 rounded-xl rounded-br-md bg-brand-100 border border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-sm" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
+      <div className="self-end max-w-[min(85%,560px)] px-4 py-3 rounded-xl rounded-br-md bg-brand-100 border-[1.5px] border-line-3 text-[14px] font-medium text-ink whitespace-pre-wrap shadow-[var(--shadow-sm)]" style={{ overflowWrap: "anywhere" }}>{t.question}</div>
       <article className="mt-4 flex flex-col gap-4 min-w-0 w-full max-w-[860px] self-start">
         {mode && <Notice role="status" tone="soft" icon={<span className="block w-2.5 h-2.5 mt-1.5 rounded-full bg-[#F5B93B]" />} title="Đang tra cứu ở chế độ hạn chế, kết quả có thể thiếu">Một phần hệ thống tra cứu tạm thời không khả dụng. Các điều khoản bên dưới vẫn được kiểm tra với nguyên văn.</Notice>}
         {t.status === "answer_warning" && <Notice tone="warn" icon={<TriangleAlert className="w-5 h-5 text-warn-title" />} title="Một số con số chưa đối chiếu được với văn bản trích dẫn">Hãy kiểm tra nguyên văn ở panel bên phải. Con số chưa đối chiếu được tô <span className="num-warn">màu vàng</span>.</Notice>}
@@ -344,7 +344,7 @@ export function TurnView({ t, activeN, onCite, onRetry, onAsk, onRated }: Props)
               </div>
               <div>
                 <p className="text-[12px] font-bold uppercase tracking-wider text-ink-mute mb-2">Bạn có thể hỏi</p>
-                <div className="flex flex-wrap gap-2">{BAN_CO_THE_HOI.map((q) => <button key={q} type="button" onClick={() => onAsk(q)} className="px-3 py-2 rounded-xl border border-line bg-surface/90 text-[13px] font-medium text-ink-soft text-left">{q}</button>)}</div>
+                <div className="flex flex-wrap gap-2">{BAN_CO_THE_HOI.map((q) => <button key={q} type="button" onClick={() => onAsk(q)} className="px-3 py-2 rounded-xl border-[1.5px] border-line-3 hover:border-brand-400 bg-surface/95 shadow-[var(--shadow-xs)] text-[13px] font-medium text-ink-soft hover:text-ink text-left transition-all">{q}</button>)}</div>
               </div>
             </>
           ))}

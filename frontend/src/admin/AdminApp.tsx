@@ -61,6 +61,8 @@ export function AdminApp() {
         }}
         notice={notice}
         onAttempt={() => setNotice(null)}
+        dark={dark}
+        onTheme={onTheme}
       />
     );
   return (

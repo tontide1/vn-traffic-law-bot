@@ -7,6 +7,7 @@ import { Home } from "./components/Home";
 import { Panel } from "./components/Panel";
 import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
+import { TurnBookmarks } from "./components/TurnBookmarks";
 import { TurnView } from "./components/TurnView";
 import { type Account, fetchConversations, fetchMe, fetchTurns, logout } from "./lib/account";
 import { THEME_KEY, applyTheme, switchTheme } from "./lib/theme";
@@ -38,8 +39,10 @@ export function App() {
   const [settingsModal, setSettingsModal] = useState(false);
   const [view, setView] = useState<"chat" | "documents">("chat");
   const [focusTrace, setFocusTrace] = useState<number | null>(null);
+  const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { applyTheme(dark); }, [dark]);
   // Wipe tròn từ điểm bấm (lib/theme); state đổi ở đây, DOM/storage trong helper.
@@ -67,6 +70,39 @@ export function App() {
     el.scrollIntoView({ block: "start" });
     setFocusTrace(null);
   }, [focusTrace, active?.turns]);
+
+  const syncActiveTurn = useCallback(() => {
+    const container = scrollRef.current;
+    if (!container || !active?.turns.length) return;
+    const cTop = container.getBoundingClientRect().top;
+    const threshold = cTop + container.clientHeight * 0.4;
+    const nodes = container.querySelectorAll<HTMLElement>("[data-turn-id]");
+    let current: string | null = active.turns[0].id;
+    for (const el of nodes) {
+      if (el.getBoundingClientRect().top <= threshold) {
+        current = el.dataset.turnId ?? current;
+      } else {
+        break;
+      }
+    }
+    setActiveTurnId(current);
+  }, [active?.turns]);
+
+  useEffect(() => {
+    const turns = active?.turns;
+    if (!turns?.length) {
+      setActiveTurnId(null);
+      return;
+    }
+    setActiveTurnId(turns[turns.length - 1].id);
+  }, [activeId, active?.turns.length]);
+
+  const jumpToTurn = useCallback((turnId: string) => {
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-turn-id="${turnId}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActiveTurnId(turnId);
+  }, []);
 
   const patchTurn = useCallback((cid: string, tid: string, fn: (t: Turn) => Turn) =>
     setConvs((cs) => cs.map((c) => c.id !== cid ? c : { ...c, updatedAt: Date.now(), turns: c.turns.map((t) => t.id === tid ? fn(t) : t) })), []);
@@ -168,17 +204,20 @@ export function App() {
           </div>
         ) : active ? (
           <>
-            <div className="flex-1 overflow-y-auto overflow-x-hidden">
-              <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-4 pb-6 flex flex-col gap-6">
-                {active.turns.map((t) => (
-                  // flex-col: `self-end` của bong bóng câu hỏi chỉ có tác dụng khi lượt là flex container.
-                  <div key={t.id} data-turn-trace={t.traceId ?? undefined} className="flex flex-col">
-                    <TurnView t={t} activeN={panel?.turnId === t.id ? panel.n : null}
-                      onCite={(n) => setPanel({ turnId: t.id, n })} onRetry={send} onAsk={send} onRated={(r) => rate(t.id, r)} />
-                  </div>
-                ))}
-                <div ref={bottomRef} />
+            <div className="relative flex-1 min-h-0 flex flex-col">
+              <div ref={scrollRef} onScroll={syncActiveTurn} className="flex-1 overflow-y-auto overflow-x-hidden">
+                <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-4 pb-6 flex flex-col gap-6">
+                  {active.turns.map((t) => (
+                    // flex-col: `self-end` của bong bóng câu hỏi chỉ có tác dụng khi lượt là flex container.
+                    <div key={t.id} data-turn-id={t.id} data-turn-trace={t.traceId ?? undefined} className="flex flex-col">
+                      <TurnView t={t} activeN={panel?.turnId === t.id ? panel.n : null}
+                        onCite={(n) => setPanel({ turnId: t.id, n })} onRetry={send} onAsk={send} onRated={(r) => rate(t.id, r)} />
+                    </div>
+                  ))}
+                  <div ref={bottomRef} />
+                </div>
               </div>
+              <TurnBookmarks turns={active.turns} activeId={activeTurnId} onJump={jumpToTurn} />
             </div>
             <div className="shrink-0 px-4 sm:px-6 pb-4 max-w-[1000px] mx-auto w-full">
               <Composer placeholder={locked ? "Tạm ngừng nhận câu hỏi đến hết hôm nay" : "Hỏi tiếp về luật giao thông…"} busy={busy} locked={!!locked} onSend={send} onStop={() => abortRef.current?.abort()} />

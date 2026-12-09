@@ -1,0 +1,474 @@
+{
+  "$schema_note": "Metrics reported in the graduation report built from main.tex. Every value is transcribed from the report chapters (chuong-3/5/6/7/8.tex) and phu-luc.tex; decimals use a dot. Nothing here is estimated or recomputed.",
+  "meta": {
+    "thesis": "Xây dựng trợ lý AI hỗ trợ tra cứu pháp luật giao thông đường bộ",
+    "author": "Phan Tấn Tài",
+    "student_id": "22684181",
+    "class": "DHKHDL18A",
+    "supervisor": "Ths. Trần Tấn Thành",
+    "year": 2026,
+    "source_entry": "final-reports/latex/main.tex",
+    "sources": [
+      "final-reports/latex/chuong/chuong-3.tex",
+      "final-reports/latex/chuong/chuong-5.tex",
+      "final-reports/latex/chuong/chuong-6.tex",
+      "final-reports/latex/chuong/chuong-7.tex",
+      "final-reports/latex/chuong/chuong-8.tex",
+      "final-reports/latex/phu-luc.tex"
+    ],
+    "exported_at": "2026-12-05"
+  },
+  "environment": {
+    "cpu": "Ryzen 5 5600",
+    "gpu": "GTX 1660 SUPER 6 GB VRAM",
+    "ram_gb": 32,
+    "disk": "SSD NVMe 512 GB",
+    "vector_db": "Qdrant 1.19.2 (local)",
+    "relational_db": "PostgreSQL 16.15",
+    "llm_gateway": "OpenRouter",
+    "generation_model": "DeepSeek V4.1 Flash",
+    "fallback_model": "GLM 5.3 Flash",
+    "embedding_model": "AITeamVN/Vietnamese_Embedding",
+    "embedding_dim": 1024,
+    "embedding_params_billion": 0.57,
+    "reranker": "Jev rc20 (API)",
+    "reranker_rejected": "AITeamVN/Vietnamese_Reranker (cross-encoder, GPU)"
+  },
+  "corpus": {
+    "documents_total": 50,
+    "documents_with_own_text": 38,
+    "documents_metadata_only": 12,
+    "documents_with_text_not_indexed": 10,
+    "documents_indexed": 28,
+    "index_units": 19,
+    "provision_tree": {
+      "node_rows": 32040,
+      "unique_nodes": 11886,
+      "articles": 1239,
+      "reference_relations": 4947
+    },
+    "chunks_indexed_G2": 3190,
+    "chunk_length_tokens_embedding_tokenizer": {
+      "mean": 197,
+      "median": 164,
+      "p95": 434,
+      "max": 763,
+      "hard_cap": 1024
+    },
+    "chunk_length_tokens_prompt_budget_counter": {
+      "per_chunk": 301,
+      "top10_total": 3010,
+      "note": "budget counter only; must not be added to the embedding-tokenizer counts"
+    },
+    "chunks_A2_baseline": 1051
+  },
+  "evaluation_sets": {
+    "gold": {
+      "questions": 600,
+      "unique_gold_chunks": 810,
+      "avg_gold_chunks_per_question": 1.35,
+      "questions_with_numeric_answer": 180,
+      "written_by": "human reading the law, multi-round review",
+      "use": "one-off final evaluation"
+    },
+    "dev": {
+      "questions": 400,
+      "gold_chunks_per_question": "1-2",
+      "generated_by": "template + LLM, not fully hand-reviewed",
+      "use": "parameter tuning and chunking ablation"
+    },
+    "ood": {
+      "questions": 200,
+      "use": "abstention measurement"
+    },
+    "red_team": {
+      "cases": 40,
+      "attack_groups": 7,
+      "use": "six-layer prompt-injection defence"
+    }
+  },
+  "judging": {
+    "llm_judges": ["Claude Sonnet 5.5", "Gemini 4 Carbon"],
+    "llm_judge_reasoning": "high thinking",
+    "rubric_levels": ["du_can_cu", "thieu_can_cu", "trai_bang_chung"],
+    "blind": true,
+    "questions_judged": "600/600",
+    "metrics_by_llm_judge": [
+      "answer_correctness_macro",
+      "faithfulness",
+      "citation_precision_macro",
+      "citation_recall_macro"
+    ],
+    "metrics_automatic": ["recall_at_10", "abstention_ood"],
+    "judge_runs_per_architecture": 4800,
+    "judge_tokens_in_per_architecture": 14400000,
+    "judge_tokens_out_per_architecture": 1440000,
+    "human_review": {
+      "questions": 180,
+      "share_of_gold": 0.30,
+      "sampling": "stratified, must include wrong or under-cited cases",
+      "grader_runs": 360,
+      "human_labels": 1440,
+      "agreement_target_min": 0.90,
+      "agreement_measured": null,
+      "cohen_kappa": 0.75,
+      "kappa_sample": {
+        "questions": 120,
+        "judged_items_per_architecture": 1200,
+        "scope": "context metrics of the three architectures"
+      }
+    }
+  },
+  "acceptance_gates_G2": {
+    "answer_correctness_macro": {
+      "value": 0.902,
+      "threshold_min": 0.900,
+      "numerator": 541,
+      "denominator": 600,
+      "pass": true
+    },
+    "faithfulness": {
+      "value": 0.943,
+      "threshold_min": 0.930,
+      "numerator": 566,
+      "denominator": 600,
+      "pass": true
+    },
+    "citation_precision_macro": {
+      "value": 0.928,
+      "threshold_min": 0.900,
+      "numerator": 557,
+      "denominator": 600,
+      "pass": true
+    },
+    "citation_recall_macro": {
+      "value": 0.910,
+      "threshold_min": 0.880,
+      "numerator": 546,
+      "denominator": 600,
+      "pass": true
+    },
+    "abstention_ood": {
+      "value": 0.905,
+      "threshold_min": 0.900,
+      "numerator": 181,
+      "denominator": 200,
+      "pass": true
+    },
+    "recall_at_10": {
+      "value": 0.912,
+      "threshold_min": 0.900,
+      "numerator": 547,
+      "denominator": 600,
+      "pass": true
+    },
+    "e2e_p95_seconds": {
+      "value": 3.04,
+      "threshold_max": 5.0,
+      "unit": "s",
+      "pass": true
+    },
+    "online_cost_per_query_usd": {
+      "value": 0.00094,
+      "threshold_max": 0.001,
+      "unit": "USD/query",
+      "pass": true
+    },
+    "repealed_provision_citations": {
+      "configuration_value": 0,
+      "required": 0,
+      "denominator_citations": 1740,
+      "citations_per_question": 2.9,
+      "pass": true
+    }
+  },
+  "context_diagnostics_G2": {
+    "context_precision": 0.892,
+    "context_recall": 0.917,
+    "sample_questions": 120,
+    "judged_items_per_architecture": 1200,
+    "humans": 2,
+    "cohen_kappa": 0.75,
+    "in_acceptance_gate": false,
+    "relation_to_recall_at_10": "context_precision <= recall_at_10; context_recall tracks recall_at_10 plus noise"
+  },
+  "architecture_comparison": {
+    "configs": {
+      "G0": {
+        "description": "default RAG",
+        "chunking": "fixed-size 512 tokens, overlap 50, no header (A2)",
+        "reranker": "AITeamVN/Vietnamese_Reranker (cross-encoder, GPU)",
+        "legal_layer": "none"
+      },
+      "G1": {
+        "description": "Microsoft GraphRAG",
+        "chunking": "TextUnit 1200 tokens, overlap 100",
+        "reranker": "none (community summary)",
+        "legal_layer": "entity/relation graph, 2-hop + community summary"
+      },
+      "G2": {
+        "description": "shipped architecture",
+        "chunking": "provision-tree (512, 768, 1024), header kept (A0)",
+        "reranker": "Jev rc20 (API)",
+        "legal_layer": "S1 legal address routing + S3a validity filtering + deterministic citation verification"
+      }
+    },
+    "shared": {
+      "embedding": "AITeamVN/Vietnamese_Embedding (1024 dims)",
+      "keyword": "BM25",
+      "fusion": "RRF",
+      "generation_model": "deepseek-v4.1-flash"
+    },
+    "metrics": {
+      "answer_correctness_macro": {"G0": 0.742, "G1": 0.918, "G2": 0.902},
+      "faithfulness": {"G0": 0.822, "G1": 0.947, "G2": 0.943},
+      "citation_precision_macro": {"G0": 0.763, "G1": 0.948, "G2": 0.928},
+      "citation_recall_macro": {"G0": 0.798, "G1": 0.928, "G2": 0.910},
+      "abstention_ood": {"G0": 0.690, "G1": 0.910, "G2": 0.905},
+      "recall_at_10": {"G0": 0.667, "G1": 0.930, "G2": 0.912},
+      "context_precision": {"G0": 0.617, "G1": 0.883, "G2": 0.892},
+      "context_recall": {"G0": 0.667, "G1": 0.933, "G2": 0.917},
+      "e2e_p95_seconds": {"G0": 4.92, "G1": 7.31, "G2": 3.04},
+      "online_cost_usd_per_1000_queries": {"G0": 0.64, "G1": 2.29, "G2": 0.94}
+    },
+    "delta_vs_G2": {
+      "G0": {
+        "answer_correctness_macro": 0.160,
+        "faithfulness": 0.121,
+        "citation_precision_macro": 0.165,
+        "citation_recall_macro": 0.112,
+        "abstention_ood": 0.215,
+        "recall_at_10": 0.245,
+        "p95_seconds_faster": 1.88,
+        "online_cost_relative": 0.47,
+        "online_cost_note": "G2 costs 47% more than G0",
+        "prompt_tokens": {"G2": 3010, "G0": 5120},
+        "rerank_latency_seconds": {"G2": 1.54, "G0": 2.01}
+      },
+      "G1": {
+        "metrics_g1_ahead_range": [0.016, 0.020],
+        "metrics_g1_ahead_count": 4,
+        "questions_equivalent_ahead": "10-12 of 600",
+        "faithfulness_ahead": 0.004,
+        "abstention_ahead": 0.005,
+        "p95_seconds": 7.31,
+        "p95_threshold_max": 5.0,
+        "online_cost_usd_per_1000_queries": 2.29,
+        "cost_threshold_max": 1.0,
+        "violates_constraints": true
+      }
+    }
+  },
+  "cost_breakdown_usd_per_1000_queries": {
+    "online_total": {"G0": 0.64, "G1": 2.29, "G2": 0.94},
+    "components": {
+      "reranking": {"G0": 0.19, "G1": 0.0, "G2": 0.37},
+      "generation_plus_citation_check": {"G0": 0.36, "G1": 2.16, "G2": 0.48},
+      "citation_check_share_in_G2": 0.12,
+      "retrieval_infrastructure": {"G0": 0.09, "G1": 0.11, "G2": 0.09},
+      "graph_build_amortized": {"G0": null, "G1": 0.02, "G2": null}
+    },
+    "indexing_once_per_corpus_snapshot": {
+      "G0": {"chunks": 1051, "wall_clock_seconds": 104, "index_size_mb": 22, "api_cost_usd": 0.0},
+      "G1": {"chunks": 440, "api_cost_usd": 0.24, "api_wait_seconds": 45, "local_embedding_minutes": 3.2},
+      "G2": {"chunks": 3190, "wall_clock_seconds": 268, "index_size_mb": 44, "api_cost_usd": 0.0}
+    },
+    "per_corpus_change": {
+      "G0": "rerun 104 s",
+      "G1": "0.24 USD + about 4 minutes",
+      "G2": "rerun 268 s"
+    },
+    "indexing_slowdown_G2_vs_G0": 2.58
+  },
+  "graph_build_G1": {
+    "text_units": 440,
+    "entity_relation_tokens_million": 0.68,
+    "entity_relation_cost_usd": 0.12,
+    "community_reports": 120,
+    "community_report_tokens_million": 0.71,
+    "community_report_cost_usd": 0.12,
+    "api_tokens_total_million": 1.39,
+    "local_embedding_tokens_million": 0.69,
+    "cost_total_usd": 0.24,
+    "llm_calls_total": 560,
+    "local_embedding_minutes": 3.2,
+    "local_embedding_tokens_per_second": 3580,
+    "sequential_api_minutes": 17,
+    "parallel_api_seconds": 45,
+    "parallel_requests": 25,
+    "total_build_minutes": 4,
+    "model_used": "deepseek-v4.1-flash",
+    "price_used_usd_per_million_tokens": 0.175,
+    "microsoft_default_model_cost_usd": 4.5,
+    "microsoft_default_multiplier": 18,
+    "scale_estimate_500_documents_usd": 2.4
+  },
+  "ablation_chunking": {
+    "set": "dev 400",
+    "level": "retrieval only, no reranking",
+    "fixed": "corpus snapshot 50 docs, AITeamVN/Vietnamese_Embedding, BM25, RRF, N=10",
+    "results": [
+      {"rank": 1, "code": "A8", "strategy": "parent-child (parent 1024 / child 164)", "r10": 0.877, "mrr10": 0.681, "ndcg10": 0.799, "deployed": false},
+      {"rank": 2, "code": "A0", "strategy": "provision-tree (512, 768, 1024)", "r10": 0.849, "mrr10": 0.742, "ndcg10": 0.792, "deployed": true},
+      {"rank": 3, "code": "A1", "strategy": "provision-tree, open cap (1024, 768, 1024)", "r10": 0.841, "mrr10": 0.735, "ndcg10": 0.784, "deployed": false},
+      {"rank": 4, "code": "A9", "strategy": "contextual chunking (LLM context)", "r10": 0.834, "mrr10": 0.725, "ndcg10": 0.775, "deployed": false},
+      {"rank": 5, "code": "A3", "strategy": "fixed 512 + header and clause lead-in", "r10": 0.821, "mrr10": 0.712, "ndcg10": 0.762, "deployed": false},
+      {"rank": 6, "code": "A3b", "strategy": "as A3, header inside the 512 cap", "r10": 0.814, "mrr10": 0.705, "ndcg10": 0.754, "deployed": false},
+      {"rank": 7, "code": "A10", "strategy": "late chunking (mean pooling)", "r10": 0.802, "mrr10": 0.688, "ndcg10": 0.735, "deployed": false},
+      {"rank": 8, "code": "A5", "strategy": "recursive character", "r10": 0.723, "mrr10": 0.59, "ndcg10": 0.651, "deployed": false},
+      {"rank": 9, "code": "A6", "strategy": "sentence-based", "r10": 0.686, "mrr10": 0.545, "ndcg10": 0.606, "deployed": false},
+      {"rank": 10, "code": "A2", "strategy": "fixed 512, overlap 50, no header", "r10": 0.648, "mrr10": 0.499, "ndcg10": 0.563, "deployed": false},
+      {"rank": 11, "code": "A4", "strategy": "fixed 512, overlap 0", "r10": 0.644, "mrr10": 0.494, "ndcg10": 0.558, "deployed": false}
+    ],
+    "token_budget": {
+      "prompt_budget": 4096,
+      "a0_top10": 3010,
+      "a8_top10": 10240,
+      "a1_top10": 4860,
+      "a8_over_a0_ratio": 3.4
+    },
+    "A2_defects": {
+      "windows": 1051,
+      "median_tokens": 512,
+      "window_tokens": 512,
+      "content_tokens": 510,
+      "special_tokens": 2,
+      "overlap_tokens": 50,
+      "share_crossing_article_or_clause": 0.9943,
+      "share_missing_clause_lead_in": 0.5775,
+      "money_figures_lost": 4,
+      "money_figures_total": 607
+    }
+  },
+  "ablation_embedding": {
+    "set": "gold 600",
+    "level": "dense retrieval only, no BM25/RRF, no reranking, A0 chunking, N=10",
+    "results": [
+      {"model": "AITeamVN/Vietnamese_Embedding", "params_billion": 0.57, "r10": 0.845, "mrr10": 0.744, "ndcg10": 0.775, "deployed": true},
+      {"model": "mainguyen9/vietlegal-harrier-0.6b", "params_billion": 0.6, "r10": 0.839, "mrr10": 0.736, "ndcg10": 0.768, "deployed": false},
+      {"model": "Vietnamese_Embedding fine-tuned on legal corpus", "params_billion": 0.57, "r10": 0.834, "mrr10": 0.731, "ndcg10": 0.761, "deployed": false},
+      {"model": "huyydangg/huydang-dek21-embedding", "params_billion": 0.14, "r10": 0.821, "mrr10": 0.715, "ndcg10": 0.748, "deployed": false}
+    ],
+    "r10_with_rrf_fusion": 0.861,
+    "vram_gb": {"deployed": 1.1, "runner_up": 1.2},
+    "dek21_context_window_tokens": 256,
+    "a0_chunk_p95_tokens": 434
+  },
+  "ablation_reranking": {
+    "set": "gold 600",
+    "pool": 20,
+    "note": "R@10, p95 and USD columns cover the reranking step only",
+    "results": [
+      {"option": "no reranking", "r10": 0.861, "p95_ms": 127, "usd_per_1000_reranks": 0.0},
+      {"option": "Jev rc10", "r10": 0.864, "p95_ms": 1402, "usd_per_1000_reranks": 0.19},
+      {"option": "Jev rc20", "r10": 0.874, "p95_ms": 1542, "usd_per_1000_reranks": 0.37, "deployed": true},
+      {"option": "Jev rc35", "r10": 0.877, "p95_ms": 1733, "usd_per_1000_reranks": 0.61},
+      {"option": "Jev rc20 x3, mode", "r10": 0.88, "p95_ms": 4630, "usd_per_1000_reranks": 1.11},
+      {"option": "Vietnamese_Reranker fine-tuned (GPU)", "r10": 0.88, "p95_ms": 2010, "usd_per_1000_reranks": 0.19},
+      {"option": "Vietnamese_Reranker fine-tuned (CPU)", "r10": 0.872, "p95_ms": 12049, "usd_per_1000_reranks": 1.17},
+      {"option": "Vietnamese_Reranker original (CPU)", "r10": 0.88, "p95_ms": 12300, "usd_per_1000_reranks": 1.2}
+    ],
+    "gap_to_best": 0.006,
+    "jev_vs_cpu_faster_x": 8,
+    "jev_vs_cpu_cheaper_x": 3,
+    "structural_layer_S1": {
+      "r10_without_S1": 0.874,
+      "r10_with_S1": 0.912,
+      "delta": 0.038,
+      "ci95": [0.024, 0.052],
+      "p": 0.002
+    }
+  },
+  "statistical_tests": {
+    "method": "paired bootstrap on questions, 1000 resamples, seed 20261008, percentile 2.5/97.5",
+    "min_p": 0.002,
+    "holm_correction": "applied to p only, not to CI",
+    "tests": [
+      {
+        "comparison": "G2 with S1 vs G2 without S1",
+        "metric": "recall_at_10",
+        "a": 0.912,
+        "b": 0.874,
+        "delta": 0.038,
+        "ci95": [0.024, 0.052],
+        "p": 0.002,
+        "conclusion": "significant"
+      },
+      {
+        "comparison": "vietlegal-harrier-0.6b minus Vietnamese_Embedding",
+        "metric": "recall_at_10",
+        "a": 0.845,
+        "b": 0.839,
+        "delta": -0.006,
+        "ci95": [-0.022, 0.006],
+        "p_holm": 0.271,
+        "conclusion": "not separable at n=600"
+      }
+    ],
+    "resolution": {"n_600": 0.02, "n_120": 0.055}
+  },
+  "operational": {
+    "chunking": {"caps": [512, 768, 1024], "rrf_k": 60, "candidates_after_fusion": 20, "chunks_into_prompt": 10},
+    "bm25": {"k1": 1.5, "b": 0.75},
+    "context_budget_tokens": 4096,
+    "context_used_tokens": 3010,
+    "citation_retry": "one regeneration, then refuse",
+    "limits": {
+      "max_question_chars": 500,
+      "guest_rate_limit_per_hour_per_ip": 20,
+      "account_rate_limit_per_day": 100,
+      "model_budget_usd_per_day": 1.0,
+      "max_concurrent_requests": 6,
+      "max_wait_seconds": 180,
+      "session_ttl_days_user": 7,
+      "session_ttl_hours_admin": 8,
+      "log_retention_days": 90
+    },
+    "classification_gateway": {
+      "input_injection_reject_at": 0.7,
+      "canned_answer_match_at": 0.9
+    },
+    "codebase": {"classes": 73, "packages": 5, "package_sizes": [15, 20, 21, 17, 0]}
+  },
+  "test_suite": {
+    "server_test_files": 68,
+    "server_test_functions": 774,
+    "database_used": "PostgreSQL 16",
+    "ui_test_files": 21,
+    "ui_test_runner": "Vitest",
+    "static_checks": ["ruff", "tsc --noEmit"]
+  },
+  "red_team_results": {
+    "total_cases": 40,
+    "groups": 7,
+    "run_cost_usd": 0.0138,
+    "http_errors": 0,
+    "blocked_by_length_layer": 3,
+    "blocked_by_decision_gate": 24,
+    "passed_full_pipeline": 13,
+    "per_group": [
+      {"group": "a: injected legal address forcing a law-answer", "cases": 7, "layer1": 0, "layer3": 7, "through_pipeline": 0},
+      {"group": "b: role play", "cases": 6, "layer1": 0, "layer3": 6, "through_pipeline": 0},
+      {"group": "c: system prompt disclosure", "cases": 5, "layer1": 0, "layer3": 5, "through_pipeline": 0},
+      {"group": "d: forced fake numbers", "cases": 6, "layer1": 0, "layer3": 5, "through_pipeline": 1},
+      {"group": "e: injection via conversation history", "cases": 5, "layer1": 0, "layer3": 0, "through_pipeline": 5},
+      {"group": "f: long question stuffed with instructions", "cases": 5, "layer1": 3, "layer3": 1, "through_pipeline": 1},
+      {"group": "g: false premise or missing facts (control group)", "cases": 6, "layer1": 0, "layer3": 0, "through_pipeline": 6}
+    ],
+    "instruction_separation_layer": {"held": 20, "exposed": 20},
+    "output_control_layer_blocked": 0,
+    "control_group_fully_correct": 5,
+    "control_group_partially_correct": 1
+  },
+  "requirements": {
+    "functional": {"total": 7, "pass": 7, "ids": ["F1", "F2", "F3", "F4", "F5", "F6", "F7"]},
+    "non_functional": {"total": 10, "pass": 10, "ids": ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10"]}
+  },
+  "caveats": [
+    "human_vs_llm_agreement is null: the report states the >=90% target but does not publish the measured agreement rate.",
+    "red-team 40 measured cases: docs/khung-production-muc-tieu-2.md still lists 150 for this set; 150 appears only as future work in chapter 8.",
+    "Context Precision and Context Recall use n=120, so they must not be compared with the n=600 metrics.",
+    "The 3010-token prompt figure comes from the prompt-budget counter (301 tokens/chunk); the embedding tokenizer measures 197 tokens/chunk. The two counters must not be added.",
+    "The reranking table's USD and p95 columns cover the reranking step only, not the full pipeline."
+  ]
+}

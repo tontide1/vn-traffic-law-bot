@@ -142,7 +142,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
 
   return (
     // Nền sidebar = --paper (trùng nền dot-grid khu chat, không "trắng tinh"): chủ dự án chốt 21/11.
-    <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-paper border-r-2 border-line flex flex-col">
+    <aside className="w-[280px] max-w-[85vw] shrink-0 h-full bg-paper border-r-2 border-line-2 shadow-[var(--shadow-sm)] flex flex-col">
       <div className="p-4 flex flex-col gap-3 flex-1 min-h-0">
         <div className="flex items-center justify-between py-1">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -206,11 +206,11 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
           ))}
         </nav>
       </div>
-      <div className="p-3 border-t-2 border-line">
+      <div className="p-3 border-t-2 border-line-2">
         <div className="relative">
           {menuOpen && account && (
             <div ref={menuRef} role="menu" aria-label="Tài khoản"
-              className="absolute bottom-full left-0 right-0 mb-2 p-1.5 bg-surface border border-line-2 rounded-xl shadow-xl animate-slide-up">
+              className="absolute bottom-full left-0 right-0 mb-2 p-1.5 bg-surface border-[1.5px] border-line-3 rounded-xl shadow-xl animate-slide-up">
               <div className="flex items-center gap-2.5 px-2.5 pt-1.5 pb-2.5 mb-1 border-b border-line">
                 <div className="w-8 h-8 shrink-0 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center"><User className="w-4 h-4" /></div>
                 <div className="flex flex-col min-w-0">
@@ -228,7 +228,7 @@ export function Sidebar({ list, activeId, account, onNew, onOpen, onOpenAt, onCl
           )}
           <button ref={triggerRef} type="button" aria-haspopup={account ? "menu" : undefined} aria-expanded={account ? menuOpen : undefined}
             onClick={() => { if (account) setMenuOpen((v) => !v); else onLogin(); }}
-            className="w-full flex items-center justify-between p-2.5 rounded-xl bg-brand-50 border-2 border-line text-left">
+            className="w-full flex items-center justify-between p-2.5 rounded-xl bg-brand-50 border-2 border-line-3 shadow-[var(--shadow-xs)] hover:border-brand-400 text-left transition-all">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 shrink-0 rounded-full bg-line text-ink-faint flex items-center justify-center"><User className="w-4 h-4" /></div>
               <div className="flex flex-col min-w-0" title={account?.email}>

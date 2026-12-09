@@ -4,7 +4,7 @@ import { changePassword, login, register, updateProfile, type Account } from "..
 import { formatDate } from "../lib/format";
 import { ApiError } from "../lib/sse";
 
-const input = "h-10 px-3 rounded-xl bg-surface-2 border border-line text-[14px] text-ink outline-none focus:border-brand-400";
+const input = "h-10 px-3 rounded-xl bg-surface-2 border-[1.5px] border-line-3 text-[14px] text-ink outline-none focus:border-brand-400";
 const primary = "h-10 px-5 rounded-xl bg-brand-700 text-white text-[14px] font-semibold disabled:opacity-60";
 
 const message = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "Không kết nối được máy chủ, hãy thử lại.");
@@ -121,7 +121,7 @@ export function ProfileModal({ account, onClose, onSaved }: { account: Account; 
         </div>
         {note && <p role="status" className={`text-[13px] ${note.ok ? "text-ok" : "text-err"}`}>{note.text}</p>}
         <div className="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border border-line text-ink text-[14px] font-semibold">Đóng</button>
+          <button type="button" onClick={onClose} className="h-10 px-5 rounded-xl border-[1.5px] border-line-3 hover:border-brand-400 text-ink text-[14px] font-semibold transition-colors">Đóng</button>
           <button type="submit" disabled={busy || !changed} className={primary}>{busy ? "Đang lưu…" : "Lưu"}</button>
         </div>
       </form>
@@ -163,7 +163,7 @@ export function SettingsModal({ account, onClose, onLogout }: { account: Account
         <button type="submit" disabled={busy} className={primary}>Lưu mật khẩu mới</button>
       </form>
       <div className="px-5 py-4 border-t border-line flex justify-end">
-        <button type="button" onClick={onLogout} className="h-10 px-5 rounded-xl border border-line text-ink text-[14px] font-semibold">Đăng xuất</button>
+        <button type="button" onClick={onLogout} className="h-10 px-5 rounded-xl border-[1.5px] border-line-3 hover:border-brand-400 text-ink text-[14px] font-semibold transition-colors">Đăng xuất</button>
       </div>
     </Shell>
   );

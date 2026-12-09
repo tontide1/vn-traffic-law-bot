@@ -5,8 +5,11 @@
 /* Token màu: sáng = v6 blue pastel; tối = cùng tỷ lệ 90/10 (nguồn: docs/mockup/src/shell.css). */
 :root {
   --paper: #FAFCFE; --surface: #FFFFFF; --surface-2: #EEF4FB; --dot: #E3EBF6;
-  --ink: #2E3E58; --ink-soft: #4A5A72; --ink-mute: #5B6B82; --ink-faint: #6F8197; --ink-ghost: #9AAAB9; --ink-body: #34445E;
-  --line: #DCE6F4; --line-2: #C8D8ED; --line-3: #B3C7E2;
+  --ink: #0F172A; --ink-soft: #334155; --ink-mute: #475569; --ink-faint: #5B6B82; --ink-ghost: #7D8EA3; --ink-body: #1E293B;
+  --line: #CEDBEB; --line-2: #B4C6DF; --line-3: #94AFD2;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
   --brand-50: #EFF5FE; --brand-100: #E1ECFC; --brand-200: #C9DDF9; --brand-400: #60A5FA; --brand-500: #3F86E5; --brand-600: #2F6BC0;
   /* Bậc đậm nhất của brand: nền nút có chữ trắng (trắng trên --brand-400 chỉ 2.54:1, trên bậc này 6.76:1) và chữ nhấn trên nền sáng. */
   --brand-700: #255AA8;
@@ -20,8 +23,11 @@
 }
 [data-theme="dark"] {
   --paper: #0F1520; --surface: #161D2A; --surface-2: #1F293B; --dot: #1E2735;
-  --ink: #E6EDF7; --ink-soft: #BCC9DC; --ink-mute: #96A7BE; --ink-faint: #798BA3; --ink-ghost: #5D6E85; --ink-body: #D4DFED;
-  --line: #2D3A50; --line-2: #3B4C68; --line-3: #4D6182;
+  --ink: #F8FAFC; --ink-soft: #DCE6F2; --ink-mute: #BAC8DB; --ink-faint: #98A9C2; --ink-ghost: #7386A1; --ink-body: #EDF2F7;
+  --line: #33435C; --line-2: #465B7A; --line-3: #5E779C;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --brand-50: #1D314F; --brand-100: #233B5F; --brand-200: #2F4F80; --brand-400: #60A5FA; --brand-500: #7DB5FB; --brand-600: #93C2FC; --brand-700: #2F6BC0;
   --cite-bg: #1B2D49; --cite-line: #325282; --cite-text: #93C2FC;
   /* Dark: sáng hơn --brand-100 (233B5F) nhưng vẫn tối hơn --ink để chữ --ink đọc được. */
@@ -70,7 +76,7 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
   .sidebar-brand-lg { font-size: 16px; line-height: 1.25; }
   /* Hàng "Cuộc trò chuyện mới" + nút tìm kiếm chung một khối; tìm kiếm mở ô nhập tại chỗ
      trong cùng khối nên nút là một segment của nút chính (nền trong suốt, vạch ngăn trắng). */
-  .new-chat-row { display: flex; align-items: stretch; width: 100%; height: 40px; border: 1.2px solid var(--brand-700); border-radius: 12px; background: var(--brand-700); overflow: hidden; }
+  .new-chat-row { display: flex; align-items: stretch; width: 100%; height: 40px; border: 1.2px solid var(--brand-700); border-radius: 12px; background: var(--brand-700); overflow: hidden; box-shadow: var(--shadow-xs); }
   .new-chat-btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex: 1; min-width: 0; padding: 0 14px 0 11px; border: 0; background: transparent; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .new-chat-btn:focus-visible { outline: 2px solid var(--brand-600); outline-offset: -4px; }
   .new-chat-search { display: inline-flex; }
@@ -124,6 +130,16 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
   .animate-panel-in {
     animation: panelIn 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+
+  /* Hoạt ảnh bung thanh bookmark câu hỏi bên phải khung chat */
+  .animate-bookmark-panel {
+    transform-origin: right center;
+    animation: bookmarkPanelIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-bookmark-item {
+    animation: bookmarkItemIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 }
 
 @keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
@@ -134,6 +150,8 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; back
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes panelIn { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes bookmarkPanelIn { from { opacity: 0; transform: translateX(10px) scaleX(0.92); } to { opacity: 1; transform: translateX(0) scaleX(1); } }
+@keyframes bookmarkItemIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
 
 /* Chuyển theme light/dark: wipe tròn từ điểm bấm (View Transitions API) thay vì để từng
    phần tử fade màu riêng (nguồn chớp trắng). Snapshot cũ tắt ngay, snapshot mới mở dần. */

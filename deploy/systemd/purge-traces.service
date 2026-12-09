@@ -1,0 +1,32 @@
+# Xoá trace quá hạn giữ (ADR-0008: 90 ngày, ticket p8/06).
+# Cài đặt + cách đổi đường dẫn/user cho máy khác: deploy/README.md §"Lịch xoá trace".
+#
+# KHÔNG chạy bằng root: mã trong checkout do người dùng ghi được, nên root không được
+# thực thi nó. Unit này chạy bằng user sở hữu checkout (mặc định `traffic`, đường dẫn
+# mặc định `/srv/traffic-law-chatbot`); máy khác thì đổi 4 chỗ: User=, Group=,
+# WorkingDirectory=, EnvironmentFile= và đường dẫn trong ExecStart.
+[Unit]
+Description=Xoá trace quá hạn giữ (ADR-0008: 90 ngày)
+Documentation=file:/srv/traffic-law-chatbot/deploy/README.md
+# Postgres là container: chờ Docker sẵn sàng trước khi kết nối 127.0.0.1:5432.
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=traffic
+Group=traffic
+WorkingDirectory=/srv/traffic-law-chatbot
+# PID1 (root) đọc tệp này trước khi hạ quyền xuống `User=`; secret không đi qua
+# command line nên không lộ trong `ps`/`systemctl cat`. Script KHÔNG tự đọc `.env`.
+EnvironmentFile=/srv/traffic-law-chatbot/.env
+# `.env` dùng chung với compose nên có thể đặt `POSTGRES_HOST=postgres` (tên service
+# trong mạng compose, không phân giải được từ host). Ép lại hai biến bằng `env` cho
+# đúng đường host: `env` thắng cả `EnvironmentFile=`, còn `POSTGRES_DSN=` rỗng thì
+# `db/dsn.py` bỏ qua và ghép DSN từ các biến thành phần.
+ExecStart=/usr/bin/env POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5432 POSTGRES_DSN= \
+    /srv/traffic-law-chatbot/.venv/bin/python scripts/purge_traces.py --days 90
+
+# Job chỉ đọc DB rồi xoá hàng: không cần quyền thêm, không ghi tệp.
+NoNewPrivileges=yes
+PrivateTmp=yes

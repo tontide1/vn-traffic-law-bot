@@ -92,7 +92,7 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
       <div className="fixed inset-0 z-20 bg-[#2E3E58]/30 min-[1280px]:hidden animate-scrim" onClick={onClose} role="presentation" />
       <aside aria-label="Nguyên văn trích dẫn"
         className="fixed z-30 inset-x-0 bottom-0 h-[78vh] animate-sheet-up min-[1280px]:static min-[1280px]:z-auto min-[1280px]:h-full min-[1280px]:w-[min(540px,42vw)] min-[1280px]:shrink-0 min-[1280px]:p-3 min-[1280px]:pl-0 min-[1280px]:animate-panel-in">
-        <div className="h-full bg-surface rounded-t-2xl min-[1280px]:rounded-xl border border-line-2 flex flex-col overflow-hidden shadow-xl min-[1280px]:shadow-none">
+        <div className="h-full bg-surface rounded-t-2xl min-[1280px]:rounded-xl border-[1.5px] border-line-2 flex flex-col overflow-hidden shadow-xl min-[1280px]:shadow-[var(--shadow-sm)]">
           <div className="h-14 px-4 sm:px-5 flex items-end justify-between border-b border-line shrink-0">
             <div role="tablist" aria-label="Chế độ xem panel" className="flex items-end gap-3 sm:gap-6 text-[14px] font-semibold min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button type="button" role="tab" aria-selected={tab === "trich_dan"} aria-label="Nguyên văn trích dẫn" onClick={() => setTab("trich_dan")} className={tabClass("trich_dan")}>
@@ -104,9 +104,9 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
             <div className="pb-2.5 flex items-center gap-1 text-ink-mute shrink-0">
               {tab === "trich_dan" && (
                 <>
-                  <button type="button" onClick={prev} aria-label="Trích dẫn trước" className="w-7 h-7 rounded-lg border border-line flex items-center justify-center"><ChevronLeft className="w-4 h-4" /></button>
+                  <button type="button" onClick={prev} aria-label="Trích dẫn trước" className="w-7 h-7 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 flex items-center justify-center transition-colors"><ChevronLeft className="w-4 h-4" /></button>
                   <span className="text-[13px] font-semibold text-ink-mute px-1">{show} / {chunks.length}</span>
-                  <button type="button" onClick={next} aria-label="Trích dẫn sau" className="w-7 h-7 rounded-lg border border-line flex items-center justify-center"><ChevronRight className="w-4 h-4" /></button>
+                  <button type="button" onClick={next} aria-label="Trích dẫn sau" className="w-7 h-7 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 flex items-center justify-center transition-colors"><ChevronRight className="w-4 h-4" /></button>
                 </>
               )}
               <button type="button" onClick={onClose} title="Đóng" aria-label="Đóng" className="ml-2 w-7 h-7 rounded-lg flex items-center justify-center"><X className="w-4 h-4" /></button>
@@ -144,7 +144,7 @@ export function Panel({ chunks, n, onN, onClose, order }: Props) {
                 {entry?.state === "error" && (
                   <div className="flex flex-col items-start gap-3">
                     <p className="text-[14px] text-ink-soft">Không tải được toàn văn, thử lại.</p>
-                    <button type="button" onClick={() => load(docId)} className="h-8 px-3 rounded-lg border border-line text-[13px] font-semibold text-ink">Thử lại</button>
+                    <button type="button" onClick={() => load(docId)} className="h-8 px-3 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 text-[13px] font-semibold text-ink transition-colors">Thử lại</button>
                   </div>
                 )}
                 <div className="flex flex-col gap-2 text-[14px] leading-[1.75] text-ink-body">

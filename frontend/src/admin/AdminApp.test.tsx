@@ -239,4 +239,19 @@ describe("ứng dụng quản trị: phiên riêng ở /api/admin", () => {
     expect(within(table).getByText("10/11/2026")).toBeTruthy();
     expect(sent.filter((c) => c.url === "/api/admin/session")).toHaveLength(1);
   });
+
+  it("nút chuyển chế độ giao diện hiển thị ngay trên màn đăng nhập và đổi theme", async () => {
+    localStorage.clear();
+    document.documentElement.removeAttribute("data-theme");
+    stub(() => reply(401, { detail: "Chưa đăng nhập" }));
+    render(<AdminApp />);
+    await loginHeading();
+
+    const btn = screen.getByRole("button", { name: "Chuyển chế độ giao diện" });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    fireEvent.click(btn);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    fireEvent.click(btn);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
 });

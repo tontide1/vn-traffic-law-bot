@@ -16,8 +16,8 @@ import { DetailPanel, RowMenu } from "./panel";
 import { Badge, SortTh, StaticTh, TablePager, TableShell, TableState, useSort } from "./table";
 import type { AdminTab } from "./AdminShell";
 
-const input = "h-9 px-3 rounded-xl bg-surface-2 border border-line-2 text-[14px] text-ink outline-none focus:border-brand-400";
-const btn = "h-8 px-3 rounded-lg border border-line-2 text-ink-mute text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
+const input = "h-9 px-3 rounded-xl bg-surface-2 border-[1.5px] border-line-3 text-[14px] text-ink outline-none focus:border-brand-400";
+const btn = "h-8 px-3 rounded-lg border-[1.5px] border-line-3 hover:border-brand-400 bg-surface shadow-[var(--shadow-xs)] text-ink-mute hover:text-ink text-[13px] font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 const danger = `${btn} border-err text-err`;
 // Không `whitespace-nowrap`: header và ô Thao tác phải được xuống hàng để bảng không ép
 // container vượt khung và sinh thanh cuộn ngang (bảng Tài khoản cần ~1300px nếu bắt buộc 1 hàng).
@@ -68,7 +68,7 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
 /** Khung một khối biểu đồ; tiêu đề nói dữ liệu là gì, `hint` nói cách đọc. */
 function Card({ title, hint, action, children }: { title: string; hint?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-3 flex flex-col gap-2 min-w-0">
+    <section className="rounded-xl border-[1.5px] border-line bg-surface shadow-[var(--shadow-sm)] p-3 flex flex-col gap-2 min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="shrink-0 text-[13px] font-bold text-ink">{title}</h2>

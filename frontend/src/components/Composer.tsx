@@ -22,7 +22,7 @@ export function Composer({ placeholder, busy, locked, onSend, onStop, note = tru
   return (
     <>
       {/* Nút nằm trong luồng flex, không absolute: khi absolute thì đệm trên 25px dưới 17px (đo), nhìn lệch bốn phía. */}
-      <div className={`relative w-full rounded-xl border border-line-3 p-3 sm:p-4 transition-colors focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-400/30 ${locked ? "bg-surface-2" : "bg-surface"}`}>
+      <div className={`relative w-full rounded-xl border-[1.5px] border-line-3 p-3 sm:p-4 shadow-[var(--shadow-sm)] transition-colors focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-400/30 ${locked ? "bg-surface-2" : "bg-surface"}`}>
         <div className="flex items-end gap-2">
           <textarea
             value={v} rows={rowsFor(v)} disabled={locked} placeholder={placeholder} aria-label="Câu hỏi"
