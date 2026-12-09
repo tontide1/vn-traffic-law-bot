@@ -1,17 +1,4 @@
-"""Hợp đồng arm A10 late chunking (P10-06, ADR-0033 addendum B8).
-
-Ba thứ ticket 06 bắt phải canh:
-
-1. `embed_index.index_chunks` **không đổi hành vi mặc định** — vẫn nhúng
-   `chunk["text"]` (CLS của A0) vào collection sản phẩm; late chunking là đường riêng
-   trong `scripts/build_late_collection.py`.
-2. `late_truncated` đánh dấu đúng Điều bị cắt cửa sổ, và tệp `chunks.jsonl` của
-   artifact là **bản sao byte-identical** của A0.
-3. Span vắt qua ranh giới cửa sổ lấy **trung bình có trọng số độ dài**.
-
-Bất biến mạnh nhất của phép ánh xạ (không cần GPU): token của span giải mã ra đúng
-thân chunk, nên vector pool đúng chỗ chữ của chunk nằm trong Điều.
-"""
+"""Hợp đồng arm A10 late chunking (P10-06, ADR-0033 addendum B8)."""
 
 from __future__ import annotations
 
@@ -64,7 +51,6 @@ def _row(pid, kind, parent, order, text, doc_id="D/2024/NĐ-CP"):
     }
 
 
-# --- 1) index_chunks mặc định không đổi -------------------------------------
 
 
 class _Vectors:
@@ -209,7 +195,6 @@ def test_index_chunks_mac_dinh_van_nhung_text_chunk_vao_collection_san_pham(
     ]
 
 
-# --- 2) span token + late_truncated + artifact -------------------------------
 
 
 def test_span_token_khop_than_chunk_va_late_truncated_danh_dau_dieu_bi_cat(
@@ -263,7 +248,6 @@ def test_span_token_khop_than_chunk_va_late_truncated_danh_dau_dieu_bi_cat(
     assert all(row["span_windows"] >= 1 for row in rows)
 
 
-# --- 3) vắt mốc cửa sổ: trung bình có trọng số độ dài -----------------------
 
 
 def test_span_vat_moc_cua_so_lay_trung_binh_co_trong_so_do_dai():

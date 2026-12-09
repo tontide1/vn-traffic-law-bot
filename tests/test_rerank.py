@@ -41,12 +41,7 @@ def test_rerank_base_maps_variants():
 
 def test_khoa_rj_dong_bang_va_hash_cu_khong_doi():
     """Bất biến P4-15: thêm RJ **không** được đổi `config_hash` của biến thể đã đăng ký.
-
-    Số mốc: `da7cd78817744376` (b2, ticket 06), `0f505b39d692ef31` (mặc định sản phẩm,
-    ADR-0020) và 5 số của lưới pool (ticket 06) + đường cong (ticket 10):
-    `8ce2df7b5d3ed317`, `7416d353915ee480`, `6a163fbe7d364237`, `1b098a766f02e1de`,
-    `bebf982732bc83b7`. Đổi một số là vỡ audit trail của bảng đã công bố.
-    """
+    (ADR-0020)"""
     from dataclasses import replace
 
     from traffic_law_chatbot.retrieval import retriever as RT

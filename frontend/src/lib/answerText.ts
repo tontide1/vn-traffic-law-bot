@@ -18,10 +18,6 @@ const LABEL = /^(Kết luận|Chi tiết)\s*:\s*/;
 const BULLET = /^\s*[-*•]\s+/;
 
 // Sáu loại con số pháp lý phải in đậm (spec P4 "Kiểm tra trích dẫn"): tiền đồng, điểm, tháng, ngày,
-// tốc độ km/h, nồng độ cồn. Tách token số + đơn vị chứ không cả cụm — mô phỏng theo mockup 03,
-// và không đổi nội dung chữ để offset tô vàng (loi.start/end) không lệch.
-// Khoảng tiền có đơn vị chỉ ở số sau ("từ 800.000 đến 1.000.000 đồng") ⇒ đầu khoảng cũng đậm, bắt
-// theo đúng quy định "bắt cả hai đầu" của citation_check.
 const STRONG =
   /\d{1,3}(?:\.\d{3})+\s*đồng|\d{1,3}(?:\.\d{3})+(?=\s*(?:đến|tới|–|-)\s*\d{1,3}(?:\.\d{3})+\s*đồng)|\d+(?:[.,]\d+)?\s*(?:điểm|tháng|ngày|km\/h|miligam(?:\s*\/\s*(?:100\s*mililít\s*máu|1\s*lít\s*khí thở))?)/gi;
 
@@ -67,7 +63,6 @@ function segments(line: string, base: number, nChunks: number, warns: ReturnType
   return segs;
 }
 
-/** Tách một chuỗi thuần thành text/strong — chỉ bọc span, chữ giữ nguyên từng ký tự. */
 function strongs(piece: string): Seg[] {
   const out: Seg[] = [];
   let at = 0;
@@ -104,7 +99,6 @@ export function parseAnswer(text: string, nChunks: number, loi: CheckError[] = [
   return blocks;
 }
 
-/** Các [n] thực sự xuất hiện (hợp lệ) — dùng cho dòng "Đã kiểm tra n trích dẫn". */
 export function citedNumbers(text: string, nChunks: number): number[] {
   const s = new Set<number>();
   for (const m of text.matchAll(CITE)) {
@@ -124,12 +118,7 @@ export function errorCiteN(text: string, e: CheckError, nChunks: number): number
 
 export type DisplayOrder = { disp: Map<number, number>; byDisp: number[] };
 
-/**
- * Số nội bộ n (thứ tự bảng bằng chứng, cũng là giá trị `[n]` model viết) → số hiển thị:
- * 1..k theo thứ tự xuất hiện trong câu trả lời, các chunk chưa trích xếp sau theo thứ tự bảng.
- * Số nội bộ KHÔNG đổi ở bất kỳ đâu ngoài giao diện: trace vẫn ghi `[n]` gốc nên eval G0/G1
- * (so câu trả lời trước/sau khi bỏ kiểm trích dẫn) vẫn so được.
- */
+/** Số nội bộ n (thứ tự bảng bằng chứng, cũng là giá trị `[n]` model viết) → số hiển thị: */
 export function displayOrder(text: string, nChunks: number): DisplayOrder {
   const byDisp: number[] = [];
   const seen = new Set<number>();
@@ -143,10 +132,7 @@ export function displayOrder(text: string, nChunks: number): DisplayOrder {
   return { disp, byDisp };
 }
 
-/**
- * Bản sao cho clipboard: đánh số lại theo số hiển thị để dán ra ngoài khớp những gì đang thấy;
- * `[n]` ngoài 1..N giữ nguyên chữ (đúng hợp đồng ADR-0025 lớp 5).
- */
+/** Bản sao cho clipboard: đánh số lại theo số hiển thị để dán ra ngoài khớp những gì đang thấy; */
 export function answerForCopy(text: string, nChunks: number): string {
   const { disp } = displayOrder(text, nChunks);
   return text.replace(CITE, (m, d: string) => {

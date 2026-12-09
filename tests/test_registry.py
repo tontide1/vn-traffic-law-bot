@@ -270,7 +270,6 @@ def test_nd168_belongs_to_unit_seven():
     ).issued
 
 
-# --- Ticket 17 (phần Ubuntu): registry nhóm PDF + ngày trích từ chính văn bản ---
 
 PDF_DOC_IDS = (
     "49/VBHN-VPQH@2026-03-17",
@@ -356,13 +355,7 @@ def test_pdf_documents_are_loaded_with_source_and_parser():
 
 @pytest.mark.parametrize("document", PDF_LOADED, ids=lambda d: d.doc_id)
 def test_pdf_title_is_verbatim_in_the_document(document: reg.Document):
-    """Tiêu đề nhóm PDF chép nguyên văn từ trang 1 của chính văn bản.
-
-    Không dùng `title_of_document` cho nhánh PDF: bìa VBHN gộp khối lịch sử hợp
-    nhất vào cùng đoạn nên hàm đó trả về cả câu "… được sửa đổi, bổ sung bởi:".
-    Cổng ở đây là chuỗi con nguyên văn trên `pdftotext` trang 1 — nguồn độc lập
-    với parser.
-    """
+    """Tiêu đề nhóm PDF chép nguyên văn từ trang 1 của chính văn bản."""
     text = re.sub(r"\s+", " ", _pdf_page_one(document))
     assert document.title, document.doc_id
     assert document.title in text, document.doc_id

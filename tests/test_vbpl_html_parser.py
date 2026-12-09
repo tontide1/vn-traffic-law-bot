@@ -54,20 +54,7 @@ def test_parse_document_id_unsupported_format_raises():
 
 def test_nd168_counts_match_prov_classes():
     """Cổng qua P1: đối chiếu với class prov-* của NĐ 168
-    (10 chapter / 25 section / 55 article / 332 clause / 909 item).
-
-    Chênh lệch được giải thích:
-    - prov-chapter = 10: gồm 4 tiêu đề "Chương I..IV" + 6 dòng tên chương (mỗi
-      dòng là một <p class="prov-chapter">). Parser chỉ nhận dòng "Chương N"
-      làm node chapter → 4. Dòng tên chương được gắn vào node Chương dưới dạng
-      trường `title` (ticket 09), không tạo node riêng.
-    - prov-section = 25: tương tự, gồm 8 tiêu đề "Mục n" + 17 dòng tên mục → parser 8.
-    - article = 55: khớp.
-    - clause = 332: khớp.
-    - item = 909: khớp. Dòng "b) Thực hiện hành vi…" trong khoản 3 Điều 52 là
-      text trích dẫn văn bản bị sửa đổi (sau dòng "“a) …") → ticket 05 gắn thành
-      node content, không sinh Điểm.
-    """
+        (10 chapter / 25 section / 55 article / 332 clause / 909 item)."""
     provisions = parse_vbpl_html(load("168-2024-ND-CP.vbpl.html"))
     kinds = [p["kind"] for p in provisions]
     assert kinds.count("article") == 55
@@ -171,9 +158,6 @@ def test_item_attaches_to_preceding_clause_not_next_article():
 
 
 # Hợp đồng địa chỉ Chương/Mục (Việc A, ticket 12): `address` sạch ("Chương III",
-# "Mục 1") để tham chiếu theo địa chỉ pháp lý khớp được, còn `text` giữ nguyên
-# dòng nguồn (cổng "không mất chữ"). Số La Mã dán liền tiêu đề giải theo dãy
-# liên tục, tiền tố La Mã dài nhất còn hợp lệ.
 ADDRESS_RE = re.compile(r"^(?:Chương|Mục) (?:[IVXLC]+|\d+)$")
 
 GLUED_336 = [
@@ -315,7 +299,6 @@ def test_nd168_with_errata_all_ids_unique():
     assert "168/2024/NĐ-CP:Điều16.Khoản2.Điểmd" in ids
 
 
-# --- Ticket 05: ranh giới văn bản sửa đổi, Phụ lục, ID trùng của bản gốc ---
 
 AMENDMENT_DOCS = [
     "09-2025-TT-BXD.vbpl.html",
@@ -512,7 +495,6 @@ def test_html_unescape():
     assert "Quy định & hướng dẫn A" + chr(160) + "B." in clause["text"]
 
 
-# --- VBHN 41/VBHN-BCA: HTML do LibreOffice chuyển từ .doc (đơn vị 15, ticket 06) ---
 VBHN_41 = "41-VBHN-BCA.bocongan.html"
 DOC_41 = "41/VBHN-BCA@2025-09-11"  # VBHN định danh kèm ngày (ADR-0002)
 
@@ -627,7 +609,6 @@ def test_41_explicit_doc_id_param():
     assert node41("Điều1")["address"] == "Điều 1"
 
 
-# --- Ticket 09: làm sạch nhiễu ở biên parser (ADR-0017) ---
 
 # Ba dòng footer portal vbpl.vn, phải khớp NGUYÊN DÒNG và đứng cuối văn bản.
 FOOTER_LINES = (
@@ -657,12 +638,7 @@ FOOTER_DOCS = frozenset(
 @pytest.mark.parametrize("name", HTML_FILES)
 def test_footer_lines_dropped_at_end_and_logged(name):
     """Ticket 09: footer portal không còn trong provision nào của 25 file HTML;
-    mỗi dòng bị bỏ nằm trong nhật ký làm sạch (mẫu, vị trí, văn bản).
-
-    So NGUYÊN DÒNG (==) chứ không `in`: 24-2026-TT-BXD và 72-2025-TT-BXD có
-    node annex thật chứa "Bộ Tư pháp" trong danh sách "Nơi nhận: …" — cổng
-    này không được đòi xoá chữ pháp lý.
-    """
+        mỗi dòng bị bỏ nằm trong nhật ký làm sạch (mẫu, vị trí, văn bản)."""
     log: list[dict] = []
     provisions = parse_file(name, log)
     assert not [n for n in provisions if n["text"].strip() in FOOTER_LINES]
@@ -718,7 +694,6 @@ def test_real_provisions_named_in_adr0017_kept():
     assert k4.endswith("hủy bỏ kết quả sát hạch.")
 
 
-# --- Ticket 09: cổng không mất chữ và cổng ID (ADR-0012, ADR-0017) ---
 
 IDS_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "provision_ids_html.json"
 
@@ -765,7 +740,6 @@ def test_no_source_block_lost(name):
     )
 
 
-# --- Ticket 09: tiêu đề Chương/Mục gắn vào node Chương/Mục ---
 
 # Đối chiếu tay trên NĐ 168 (ticket 09): mỗi node Chương/Mục mang tiêu đề của
 # nó; tiêu đề dài xuống hàng nhiều dòng vẫn phải gom đủ.
@@ -875,7 +849,6 @@ def test_chapter_title_run_stops_at_lines_without_uppercase_letters():
     assert "title" not in provisions2[0]
 
 
-# --- Ticket 09: đoạn nối và bảng thuộc provision sâu nhất đang mở ---
 
 # Các file HTML có node bảng trong provision (15 bảng, đo 07/10/2026).
 # 36/2024/TT-BGTVT, 72/2024/TT-BCA và 336/2025/NĐ-CP không còn ở đây: bảng duy

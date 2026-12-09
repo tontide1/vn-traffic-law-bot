@@ -1,20 +1,5 @@
 """FastAPI Application: SSE chat, ngân sách, trace, feedback.
-
-Ticket P4-07:
-- Endpoint POST /api/chat: SSE hỏi–đáp qua Queue riêng từng request
-  (ADR-0005, ADR-0011).
-- run_turn_task quản lý trọn vẹn vòng đời: semaphore, timeout, ghi trace, cộng chi phí,
-  và tự phát sự kiện `done` kèm `trace_id` (B1, B2, M1, M2).
-- Truy hồi trong threadpool với khoá toàn cục quanh suy luận model (ADR-0005).
-- Chuyển model dự phòng (`LLM_FALLBACK_MODELS`) nằm ở `answer/llm.py` (ADR-0022).
-- Lớp 1 phòng thủ injection (ADR-0025): trần độ dài câu hỏi, chan_boi=1.
-- Trần ngân sách toàn cục theo ngày ($1/ngày, env).
-- Giới hạn guest: 20 câu/giờ/IP; chỉ tin CF-Connecting-IP khi bật BEHIND_CLOUDFLARE.
-- Endpoint POST /api/feedback: ghi 👍/👎 và ghi chú vào DB.
-
-Ticket P4-09: tài khoản (router `api/auth.py`) thay hạn mức IP bằng hạn mức theo ngày,
-lấy lịch sử từ PG (bỏ `history` client gửi) và lưu từng lượt vào hội thoại.
-"""
+(ADR-0005, ADR-0011, ADR-0022, ADR-0025)"""
 
 from __future__ import annotations
 
@@ -275,13 +260,8 @@ def create_app(
     def _sse_response(
         sse_queue: asyncio.Queue[tuple[str, dict[str, Any]]],
     ) -> StreamingResponse:
-        """Bọc queue sự kiện thành SSE, chèn comment `: ping` khi queue im quá ngưỡng.
-
-        Edge Cloudflare cắt stream khi origin im > 125 s, còn khoảng lặng dài nhất
-        của một lượt là độ trễ generator (tới `REQUEST_TIMEOUT_SECONDS`). Ngưỡng đọc
-        từ `SSE_HEARTBEAT_SECONDS`. Dùng chung cho mọi nhánh stream (lượt thường,
-        blocked, budget, thiếu khoá) để nhánh nào chậm cũng được giữ sống.
-        """
+        """Bọc queue sự kiện thành SSE, chèn comment `: ping` khi queue im quá
+        ngưỡng."""
         heartbeat = config.get_sse_heartbeat()
 
         async def stream():
@@ -655,14 +635,7 @@ def create_app(
 
     @app.post("/api/citation-reports")
     async def submit_citation_report(report: CitationReportRequest) -> dict[str, Any]:
-        """Báo lỗi một trích dẫn: ghi vào `feedback` với `kind = 'citation'`.
-
-        Cột `kind` thêm ở migration 007.
-
-        Không cần đăng nhập (như `/api/feedback`): guest cũng có trace_id của lượt mình
-        vừa hỏi. `chunk_id` phải nằm trong evidence **đã lưu của trace** — đây là chỗ
-        chặn báo lỗi bịa hoặc báo lỗi trích dẫn của lượt người khác.
-        """
+        """Báo lỗi một trích dẫn: ghi vào `feedback` với `kind = 'citation'`."""
         conn = app.state.db_conn
         if conn is None:
             raise HTTPException(

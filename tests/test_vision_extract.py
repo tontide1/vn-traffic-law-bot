@@ -73,7 +73,6 @@ def test_check_numbers_rong_thi_pass():
     assert check_numbers("| 60 | 50 |", "tốc độ 60 km/h và 50 km/h") == []
 
 
-# --- Ticket 08 nợ (Việc 1): đếm nhãn "Bảng N" của phần thân bản trích ---
 
 REPO = Path(__file__).resolve().parent.parent
 EXTRACTED = REPO / "docs" / "corpus" / "extracted"

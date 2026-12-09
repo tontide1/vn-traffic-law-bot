@@ -191,7 +191,6 @@ def test_chunk_ids_unique_and_tokens_counted_with_real_tokenizer(corpus):
         assert chunk["n_tokens"] <= 768
 
 
-# --- Ticket 12: lá quá cỡ, annex_extracted, footnote, cổng văn bản index=true ---
 
 
 def _rows_and_chunks(doc_id: str) -> tuple[list[dict], list[dict], str]:
@@ -489,7 +488,6 @@ def test_chunk_stats_shape_and_caps():
     assert stats["split_parts"] == 0 and stats["tails"] == 1
 
 
-# --- Ticket 12 vòng 2: không lặp thân vào header + các ca biên của omp ---
 
 
 def test_leaf_clause_text_is_not_repeated_in_header():

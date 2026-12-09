@@ -1,17 +1,4 @@
-"""Khởi động an toàn: so mã Bản corpus giữa artifact, Qdrant và PG (ticket P3-10).
-
-Hai nhóm, theo quy tắc chốt 08/10/2026:
-
-1. **Không cần dịch vụ** — ba nguồn giả: trùng thì khởi động bình thường và mã vào
-   vết của mọi Bằng chứng; lệch thì từ chối với thông báo nêu cả ba mã; nguồn không
-   truy cập được (Qdrant/PG giả bị ngắt) chỉ cảnh báo + "kiểm chưa đủ", không từ chối;
-   tệp chunk/artifact thiếu thì báo lỗi kèm cách dựng lại.
-2. **Tích hợp** (`@pytest.mark.integration`, máy Arch) — Qdrant thật phải khớp
-   `2026-10-08@bfc575b04422` và số điểm bằng số chunk.
-
-PG thật **chưa kiểm** ở đây (container dev lệch `.env`, chủ dự án chưa quyết): mọi ca
-PG dùng nguồn giả.
-"""
+"""Khởi động an toàn: so mã Bản corpus giữa artifact, Qdrant và PG (ticket P3-10)."""
 
 from __future__ import annotations
 
@@ -74,7 +61,6 @@ def _artifact(tmp_path: Path) -> Path:
     return tmp_path
 
 
-# --- ba nguồn giả, không cần dịch vụ ----------------------------------------
 
 
 def test_ba_nguon_trung_thi_khoi_dong_binh_thuong():
@@ -222,7 +208,6 @@ def test_artifact_tu_lan_hai_ma_thi_tu_choi(tmp_path):
         startup.verify(directory)
 
 
-# --- Qdrant URL từ env (compose P5) ----------------------------------------
 
 
 def test_qdrant_url_doc_env_va_mac_dinh(monkeypatch):
@@ -235,7 +220,6 @@ def test_qdrant_url_doc_env_va_mac_dinh(monkeypatch):
     assert startup.qdrant_url({"QDRANT_URL": ""}) == "http://127.0.0.1:6333"
 
 
-# --- tích hợp: Qdrant thật (máy Arch) ---------------------------------------
 
 
 @pytest.mark.integration

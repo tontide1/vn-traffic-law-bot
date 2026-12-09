@@ -1,11 +1,5 @@
-"""Trích metadata tất định của một văn bản nguồn: tiêu đề, ngày ban hành, ngày hiệu lực.
-
-Hai chỗ dùng: (a) sinh một lần `docs/corpus/units.toml` rồi người duy trì tay;
-(b) test đối chiếu registry với chính văn bản nguồn (ticket 11) — nên dữ liệu
-người khai không lệch khỏi nguồn mà không ai biết.
-
-Không phải bộ làm sạch: module này không sửa chữ nào trong corpus.
-"""
+"""Trích metadata tất định của một văn bản nguồn: tiêu đề, ngày ban hành, ngày hiệu
+lực."""
 
 import re
 from datetime import date

@@ -1,24 +1,5 @@
 """Parser PDF có text layer (VBHN/Công báo) → provision.
-
-Chiến lược (ticket 03): trích từng dòng text kèm font size + vị trí bằng
-pdfminer.six (MIT, thuần Python, không cần torch/OCR), gộp dòng thành đoạn, rồi
-nạp vào `provision_parser.classify_text_blocks` dùng chung với parser HTML.
-
-Đặc thù PDF:
-- Gộp dòng: dòng đầu đoạn thụt vào so với lề trái (hoặc căn giữa); dòng nối tiếp
-  sát lề. Không dựa vào "2." / "a)" đầu dòng vì dòng xuống hàng có thể trùng.
-- PDF VBHN để trống ô số hiệu (manifest lưu ý 1) → doc_id truyền vào, KHÔNG đoán
-  từ text. VBHN định danh kèm ngày (ADR-0002/0012), dạng "55/VBHN-VPQH@2026-03-23".
-- Footnote VBHN (font nhỏ hơn thân, nằm dưới dòng thân thấp nhất của trang) tách
-  thành node kind="footnote", giữ lại vì là bằng chứng quan hệ sửa đổi. Footnote
-  gắn với provision chứa số chỉ (chữ số nhỏ dính vào thân, vd "đường bộ1."); số
-  chỉ bị bỏ khỏi text thân. Footnote đánh số liên tục 1, 2, 3… nên chữ số nhỏ chỉ
-  là số chỉ khi đúng số kế tiếp; còn lại là chữ số mũ (vd "cm3") và được giữ.
-- Nhiễu bỏ: header "CÔNG BÁO/Số …/Ngày …", khối "Người ký / Cơ quan / Thời gian
-  ký", dòng chỉ có số trang, header quốc hiệu lặp từ trang 2.
-- Trang trống hoặc lớp text hỏng (OCR không dấu) thì raise, trừ khi có errata
-  trang trong `_PAGE_ERRATA`.
-"""
+(ADR-0002)"""
 
 import re
 from collections import Counter
@@ -63,13 +44,7 @@ _NUM_FRAG_RE = re.compile(
     re.I,
 )
 # Trang có lớp text hỏng, thay bằng các đoạn chép từ ảnh trang của chính PDF.
-# 55-VBHN trang 74 (ảnh scan, OCR không dấu): khoản 4–7 Điều 89; khoản 4–6 đã
-# đối chiếu khớp toàn văn Luật 36/2024 (06/10/2026). Khối chữ ký không chép.
-#
-# Quy ước errata trang (ticket 07, manifest lưu ý 10): danh sách rỗng [] là
-# trang trắng/bỏ có chủ đích đã ghi nhận (trang đọc được = trang parse + trang
-# trong errata); danh sách có nội dung là đoạn chép từ ảnh trang. doc_id part
-# PDF Công báo nhiều part dùng hậu tố #pN (mỗi part đánh số trang riêng).
+# (ticket 07)
 _PAGE_ERRATA: dict[str, dict[int, list[str]]] = {
     "55/VBHN-VPQH@2026-03-23": {
         74: [
@@ -181,13 +156,7 @@ def _read_line(line: LTTextLine) -> tuple[float, str] | None:
 
 
 def _pages(path: str | Path) -> list[tuple[float, list[tuple]]]:
-    """Mỗi trang: (chiều cao, [(x0, y0, y1, size, text), …]).
-
-    Dòng được sắp theo **thứ tự đọc** (trên→dưới, trái→phải), không theo thứ tự
-    container của pdfminer: hai thứ tự này khác nhau trên 577/1504 trang của 17
-    part (trang Công báo) và lệch thứ tự làm tiêu đề Chương/Mục đứng *trước*
-    dòng "Chương …"/"Mục …" nên bị gộp vào đoạn trước rồi mất (ticket 17).
-    """
+    """Mỗi trang: (chiều cao, [(x0, y0, y1, size, text), …])."""
     pages = []
     for layout in extract_pages(path):
         rows = []
@@ -241,12 +210,8 @@ def parse_vbhn_pdf(
     log: list[dict] | None = None,
 ) -> list[dict]:
     """Parser PDF: trả về danh sách provision (schema xem `provision_parser`)
-    cộng các node kind="footnote".
-
-    doc_id bắt buộc (PDF VBHN để trống ô số hiệu — manifest lưu ý 1).
-    expected_pages: kiểm không mất trang (55-VBHN có lỗi flate stream).
-    log: nhật ký làm sạch, xem `classify_text_blocks` (ADR-0017).
-    """
+        cộng các node kind="footnote".
+    (ADR-0017)"""
     pages = _pages(path)
     if expected_pages is not None and len(pages) != expected_pages:
         raise ValueError(

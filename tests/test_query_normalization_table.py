@@ -77,13 +77,7 @@ def test_xe_may_does_not_map_to_xe_may_chuyen_dung():
 
 
 def test_loader_chi_tra_dong_da_duyet_cua_bang_that():
-    """Chủ sở hữu **nội dung bảng thật**: loader trả đúng tập dòng `đã duyệt`.
-
-    Ticket P3-16: bước S3b chỉ áp dòng `status = "đã duyệt"`; `đề xuất` và `loại`
-    vô hiệu (test của bộ truy hồi kiểm phần "vô hiệu"). Tập dòng đã duyệt **suy từ
-    tệp** — chủ dự án duyệt thêm dòng chỉ cần đổi `status`, không phải sửa test;
-    và không ghim tên dòng ở hai nơi.
-    """
+    """Chủ sở hữu **nội dung bảng thật**: loader trả đúng tập dòng `đã duyệt`."""
     from traffic_law_chatbot.retrieval.retriever import load_query_normalization
 
     approved = [row for row in ROWS if row["status"] == "đã duyệt"]

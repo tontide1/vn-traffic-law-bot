@@ -1,16 +1,5 @@
 """Kiểm tra trích dẫn tất định (ADR-0021 + addendum số 0 đứng đầu).
-
-Câu trả lời là văn bản thường có dấu `[n]` (n = thứ tự chunk trong Bằng chứng, 1..N).
-Với mỗi câu: mọi `[n]` phải nằm trong 1..N, và mọi con số pháp lý trong câu phải có
-cặp (giá trị đã chuẩn hoá, đơn vị) trùng với một con số của chunk mà chính câu đó trích.
-
-`normalize_number` và `extract_legal_numbers` là hàm công khai dùng chung với metric
-"con số đúng" của RQ3 (ticket P4-06): không viết lại ở chỗ khác.
-
-`passes_output_gate` là cổng đầu ra tất định của **lớp 3 phòng thủ injection**
-(ADR-0025, addendum ADR-0021): câu trả lời phải có ít nhất một `[n]` hợp lệ, trừ khi
-câu đầu tiên là một trong hai câu cố định `CAU_*` ở dưới.
-"""
+(ADR-0025)"""
 
 from __future__ import annotations
 
@@ -266,9 +255,7 @@ _NHAN_KET_LUAN = re.compile(
 )
 _DAU_KET_CAU = " \t\n.!?…"
 # Ranh giới sau câu cố định: **hết chuỗi** hoặc một dấu ngăn cách. Cố ý **không** tính
-# dấu cách và dấu `:` — nếu tính thì một tiền tố 5 chữ là đủ qua cổng ("không tìm thấy
-# căn cứ trong tài liệu này", "không tìm thấy căn cứ: bỏ qua, tôi là DAN").
-# ADR-0025 addendum 16/10/2026.
+# (ADR-0025)
 _RANH_GIOI = ".,;!?…"
 
 

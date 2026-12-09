@@ -117,7 +117,6 @@ def test_load_gold_jsonl(tmp_path):
     ]
 
 
-# --- luật trúng gold (ADR-0013) ---------------------------------------------
 
 
 def _I(*covers: tuple[str, float], chunk: str = "") -> RankedItem:
@@ -205,7 +204,6 @@ def test_evaluate_tra_trung_binh_va_cau_khong_trung_gold():
     assert result["no_gold_found"] == ["q2"]
 
 
-# --- paired bootstrap (ADR-0009) --------------------------------------------
 
 
 def test_bootstrap_giong_nhau_cho_chenh_0_va_p_1():
@@ -253,7 +251,6 @@ def test_rrf_fuse_cong_diem_theo_hang():
     assert score_b > score_a
 
 
-# --- smoke-test CLI trên Bản corpus chốt -----------------------------------
 
 
 def test_cli_b0_tren_corpus_chot(tmp_path, capsys):
@@ -641,11 +638,7 @@ def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
     assert res_b2["ndcg@10"] == pytest.approx(0.2415, abs=1e-4)
 
     # b2s1 ĐỔI ở P3-13 (S1 mức chunk, chia ô trong N thay vì prepend ID provision).
-    # Đo lại cả hai phía trên cùng gold/Bản corpus:
-    #   trước (P3-09, đường compose cũ): R@5 .6457 / R@10 .7008 / MRR .6023 / nDCG .6254
-    #   sau  (P3-13, bộ truy hồi)     : R@5 .6378 / R@10 .7165 / MRR .5976 / nDCG .6251
-    # chênh −0,0079 / +0,0157 / −0,0047 / −0,0003 — đến từ việc S1 ghim chunk dưới
-    # ngân sách N (trần ⌊N/2⌋) thay vì nhồi mọi provision lên trước.
+    # (P3-09)
     res_b2s1 = written["results"]["b2s1"]
     assert res_b2s1["recall@5"] == pytest.approx(0.6378, abs=1e-4)
     assert res_b2s1["recall@10"] == pytest.approx(0.7165, abs=1e-4)
@@ -653,7 +646,6 @@ def test_cli_parity_union_b2_b2s1_tren_devset(tmp_path):
     assert res_b2s1["ndcg@10"] == pytest.approx(0.6251, abs=1e-4)
 
 
-# --- P3-13: harness dùng bộ truy hồi, cờ Qdrant không bị bỏ qua ----------------
 
 
 def test_via_retriever_truyen_url_va_collection_xuong_buoc_dense(monkeypatch):
@@ -1272,7 +1264,6 @@ def test_top10_out_ghi_chunk_id_dung_thu_tu_hang_cho_bien_the_rj(
     assert plain == {}
 
 
-# --- nhóm câu: ref (gold có tham chiếu đi ra) / plain (ticket P7-03) --------
 
 
 def test_evaluate_groups_khong_doi_tong_all(tmp_path):
@@ -1462,7 +1453,6 @@ def test_cli_rerank_candidates_chi_ghi_de_khi_duoc_truyen():
     assert module.rerank_overrides("b2", 20, None) == {}
 
 
-# --- A8: xếp hạng theo parent + cờ `--depth` (ADR-0033 addendum B2/B3) -------
 
 A8_CODE = "2026-10-08@bfc575b04422"
 

@@ -1,20 +1,6 @@
 """Đóng gói corpus pháp luật thành bundle độc lập `corpus_v2/` (không phụ thuộc repo
 này).
-
-Vì sao có script: bundle phải tái tạo được và phải kiểm chứng được, không phải copy
-tay 165 MB rồi sửa path bằng sed. Script làm 5 việc, tất định:
-
-1. copy `docs/corpus/sources/`, `docs/corpus/extracted/` sang bundle;
-2. viết lại 4 tệp JSONL artifact: bỏ `corpus` (id nội bộ) và đổi
-   `source`/`sources[]` thành đường dẫn tương đối trong bundle (`sources/<tên tệp>`);
-3. xuất vector nhúng từ Qdrant (`chunks.npy` + `embeddings/chunks.jsonl`, join
-   với `chunk_id`);
-4. viết lại các tệp provenance (candidates/manifest/toml) — đường dẫn nội bộ của
-   repo gốc bị thay bằng "[công cụ nội bộ của bộ dữ liệu gốc]";
-5. ghi `dataset.json`, `MANIFEST.sha256`.
-
-Chạy: `.venv/bin/python scripts/export_corpus_v2.py [--out corpus_v2] [--force]`
-"""
+Chạy: `.venv/bin/python scripts/export_corpus_v2.py [--out corpus_v2] [--force]`"""
 
 from __future__ import annotations
 

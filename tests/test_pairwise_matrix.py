@@ -196,13 +196,8 @@ def test_p_holm_khong_nho_hon_p_tho_va_nhan_chi_khi_sig(tmp_path, capsys):
 
 
 def test_nhan_khong_tach_duoc_khi_delta_khac_khong_va_p_holm_lon(tmp_path, capsys):
-    """Δ ≠ 0 **nhưng** p Holm ≥ 0,05 ⇒ nhãn `không tách được ở n = <n>` (ADR-0033 B5).
-
-    Fixture: A0 = A2 = 0 ở mọi câu, A1 hơn đúng **một** câu ⇒ lệch trung bình ≠ 0
-    nhưng resample câu không đưa p dưới 0,05 với n = 8. Đây là ca canh ngưỡng alpha:
-    bỏ `p_holm < ALPHA` khỏi `_label` (chỉ còn `diff != 0.0`) thì mọi cặp này thành
-    `hơn` và test đỏ — bản cũ không có cặp nào trong vùng đó nên mutation lọt.
-    """
+    """Δ ≠ 0 **nhưng** p Holm ≥ 0,05 ⇒ nhãn `không tách được ở n = <n>` (ADR-0033
+    B5)."""
     module = _module()
     qids = [f"q{index}" for index in range(8)]
     base = {qid: 0.0 for qid in qids}

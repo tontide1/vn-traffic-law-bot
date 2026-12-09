@@ -1,13 +1,4 @@
-"""Tệp chunk sẵn sàng index: artifact của Bản corpus (ADR-0008, addendum 08/10/2026).
-
-Hợp đồng ở biên artifact (không test từng hàm bên trong):
-
-1. dựng tệp từ `provisions.jsonl` + `documents.jsonl` cho đúng chunk đã áp trạng thái,
-   mang mã Bản corpus, và dựng hai lần cho cùng từng byte;
-2. tệp hỏng hoặc lẫn hai Bản corpus thì báo to, không trả dữ liệu lẫn;
-3. tệp đã commit đúng bằng việc chunk hoá lại Bản corpus đã commit (chunker hay luật
-   trạng thái đổi mà quên dựng lại tệp thì test này đỏ).
-"""
+"""Tệp chunk sẵn sàng index: artifact của Bản corpus (ADR-0008, addendum 08/10/2026)."""
 
 import json
 

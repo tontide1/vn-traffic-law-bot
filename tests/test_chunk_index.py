@@ -81,7 +81,6 @@ CHUNKS_FIXTURE = [
 ]
 
 
-# --- Lọc theo trạng thái (fixture nhỏ / bảng) ---
 
 
 def test_missing_status_means_in_force():
@@ -232,7 +231,6 @@ def test_all_payload_repealed_drops_parent_chunk_and_partial_repeal_trims():
     assert stats["trimmed"] == 1 and stats["trimmed_lines"] == 1
 
 
-# --- Trên corpus thật (16 văn bản HTML) ---
 
 
 @pytest.fixture(scope="module")
@@ -331,7 +329,6 @@ def test_document_number_query_prefers_that_document(corpus):
     assert sum(1 for chunk, _ in hits if chunk["doc_id"] == "168/2024/NĐ-CP") >= 4
 
 
-# --- Trạng thái thật (ticket 16) trên corpus: cắt nguyên văn điều đã bãi bỏ ---
 
 
 @functools.lru_cache(maxsize=None)

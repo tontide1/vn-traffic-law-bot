@@ -1,6 +1,4 @@
 // Waterfall thời gian từng bước của một lượt trả lời: câu hỏi "chậm ở đâu" trả lời được
-// bằng mắt. Thanh tính theo `total`, phần dư (thời gian ngoài các bước được đo) hiện riêng
-// chứ không giãn tỉ lệ cho khớp.
 import { ms as fmtMs } from "../../lib/format";
 import type { TimingStep } from "../../lib/trace-detail";
 

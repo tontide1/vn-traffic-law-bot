@@ -1,53 +1,9 @@
 """Dựng artifact cửa sổ trượt A2/A3/A3b + chunk theo chiến lược A4/A5/A6/A8 từ
 `provisions.jsonl` đã commit (P6-02).
-
-Đặc tả đăng ký trước: ADR-0029 + addendum 01/11/2026 (tập dòng cắt) + addendum
-03/11/2026 (khử trùng theo vệt phủ) + ADR-0033 (lưới chunking, addendum B2–B4/B9/B12).
-Script **không parse lại nguồn HTML/PDF**: mọi chữ lấy từ
-`docs/corpus/artifacts/provisions.jsonl` của Bản corpus đã commit, rồi ghi
-`chunks.jsonl` vào thư mục artifact đã gitignore (`/artifacts/`).
-
-    uv run python scripts/build_window_artifacts.py
-    uv run python scripts/build_window_artifacts.py --out /tmp/p6-window
-    uv run python scripts/build_window_artifacts.py --arm A3b --arm A8
-    uv run python scripts/build_window_artifacts.py --arm A7 \
-        --semantic artifacts/p10-strategy/A7/sentences.jsonl
-
-Các arm:
-
-- **A2** — cửa sổ 512 token, chồng 50, không header.
-- **A3** — như A2, header = nhãn văn bản + tiêu đề Điều + lời dẫn Khoản, **ngoài**
-  trần 512.
-- **A3b** — như A3 nhưng header tính **trong** 512: thân bị cắt đuôi cho vừa
-  ngân sách, bước nhảy co theo thân còn lại để không mất chữ.
-- **A4** — cửa sổ 512 token, chồng **0**, không header.
-- **A5** — tách đệ quy theo `SEPARATORS` rồi gom tới 512.
-- **A6** — tách câu theo `chunker.sentence_pieces` rồi gom tới 512.
-- **A8** — parent-child: mỗi **lá** provision (Điểm nếu có, không thì Khoản) là một
-  con ≤ 768 token **tính cả header**, mang `parent_id` (Khoản) + `root_id` (Điều);
-  con quá cỡ tách theo luật chunker, mọi mảnh giữ liên kết. Đoạn kết của cha thành
-  con `part="tail"` để không mất chữ.
-- **A7** — semantic: nhúng từng câu (model corpus, không prefix, xem
-  `scripts/build_semantic_boundaries.py`), cắt khi `1 − cos(câu i, câu i+1) ≥ Q90`
-  của phân bố khoảng cách cặp câu liền kề **trong cùng `doc_id`**, gom giữa hai điểm
-  cắt tới 512, câu quá cỡ chia đôi, **không header** (ADR-0033 addendum B9). Ranh
-  giới câu + khoảng cách đọc từ `--semantic <sentences.jsonl>` nên bước dựng chunk
-  vẫn thuần CPU và tất định.
-
-Quyết định đã chốt (không mở lại):
-
-- Tập dòng cắt = dòng `index = true`, `kind ∈ chunker._NODE_KINDS`, text **sau**
-  trạng thái hiệu lực, không vượt ranh giới `doc_id`.
-- `chunks.jsonl` mang bản đồ phủ dựng **lúc cắt**: `provision_spans` =
-  `[[provision_id, start, end]]` là span text của provision (dòng của nó +
-  content/table con) mà cửa sổ chạm, offset theo text nối của văn bản; phủ =
-  giao(span trong `chunk_id`, span này) / (end - start), không suy bằng so chuỗi.
-  Chunk phủ 0 provision ⇒ **abort** kèm số đếm (mục hạng rỗng vẫn chiếm suất
-  hạng, xem `retrieval/eval.dedupe_provisions`).
-- Bất biến dữ liệu: sha256(`provisions.jsonl`) phải trùng bản
-  `2026-10-08@bfc575b04422`; lệch ⇒ abort. Giữa các arm chỉ `chunks.jsonl` khác;
-  mọi tệp artifact dùng chung được copy byte-identical.
-"""
+(ADR-0029, ADR-0033)
+uv run python scripts/build_window_artifacts.py
+uv run python scripts/build_window_artifacts.py --out /tmp/p6-window
+uv run python scripts/build_window_artifacts.py --arm A3b --arm A8"""
 
 from __future__ import annotations
 
@@ -138,14 +94,7 @@ class WindowBuildError(ValueError):
 @dataclass(frozen=True)
 class Arm:
     """Một arm cắt chunk; `header_in_budget` là biến thể A3b.
-
-    `strategy` chọn cách sinh ranh giới cắt (ADR-0033): `window` (A2/A3/A3b, cửa sổ
-    trượt có chồng), `fixed` (A4, cửa sổ không chồng), `recursive` (A5, tách đệ quy
-    theo dấu phân cách), `sentence` (A6, gom câu theo `chunker.sentence_pieces`),
-    `leaf` (A8, một con cho mỗi lá provision, mang `parent_id`/`root_id`) và
-    `semantic` (A7, cắt tại ngưỡng Q90 của khoảng cách câu). Năm chiến lược mới dùng
-    chung `_chunk_record` nên vẫn mang bản đồ phủ và trạng thái hiệu lực như arm cửa sổ.
-    """
+    (ADR-0033)"""
 
     name: str
     header: bool
@@ -457,13 +406,7 @@ def _header(
 
 
 def _coverage(stream: DocStream, start: int, end: int) -> tuple[list[list], list[str]]:
-    """Bản đồ phủ tại chỗ cắt: `[[provision_id, extent_start, extent_end]]`.
-
-    Entry là **span text của provision** (dòng của nó + content/table con), không
-    phải phần giao với cửa sổ: phủ = giao(chunk span, extent) / (extent_end -
-    extent_start). Dựng tại chỗ cắt nên content/table không id vẫn quy về provision
-    cha, và chunk nằm giữa một bảng dài vẫn có provision để tính phủ.
-    """
+    """Bản đồ phủ tại chỗ cắt: `[[provision_id, extent_start, extent_end]]`."""
     spans: list[list] = []
     owners: list[str] = []
     for pid in sorted(stream.extents, key=lambda key: stream.extents[key][0]):
@@ -1029,13 +972,7 @@ def _semantic_spans(
     flags: list[bool],
     budget: int = WINDOW_TOKENS,
 ) -> list[tuple[int, int]]:
-    """Gom các câu **giữa hai điểm cắt** tới `budget` token; câu quá cỡ chia đôi.
-
-    Cắt ở cuối câu i khi `flags[i]`, và luôn cắt ở cuối câu cuối cùng ⇒ mọi câu vào
-    đúng một đoạn. Mỗi đoạn được gom **riêng**: gom chung cả văn bản rồi mới cắt thì
-    điểm cắt của Q90 thành vô nghĩa (kết quả sẽ trùng A6). Không vắt qua `doc_id` vì
-    `stream` chỉ chứa text của một văn bản.
-    """
+    """Gom các câu **giữa hai điểm cắt** tới `budget` token; câu quá cỡ chia đôi."""
     text = stream.text
     spans = [(int(start), int(end)) for start, end in doc_semantic["spans"]]
     if len(flags) != len(spans) - 1:
@@ -1416,12 +1353,7 @@ def _diagnose_leaves(chunks: list[dict], prepared: PreparedCorpus) -> dict:
 
 def _diagnose_semantic(chunks: list[dict], prepared: PreparedCorpus) -> dict:
     """A7: ngưỡng Q90 đã dùng + số mảnh phải chia đôi và tỷ lệ cắt **giữa từ**.
-
-    "Cắt giữa từ" là hệ quả **được đăng ký** của `_halve` (ADR-0033 addendum B4),
-    nhưng chương trích cần con số: đếm ranh giới của các mảnh chia đôi mà hai bên
-    đều không phải khoảng trắng. Đo trên đúng những câu đã đi qua `_fit_pieces`,
-    không suy từ chunk cuối (mảnh chia đôi bị gom chung với câu bên cạnh).
-    """
+    (ADR-0033)"""
     if not prepared.semantic:
         raise WindowBuildError("A7: thiếu --semantic để chẩn đoán")
     _flags, threshold = _semantic_flags(prepared.semantic)

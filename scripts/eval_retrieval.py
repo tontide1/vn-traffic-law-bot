@@ -1,47 +1,8 @@
 """Đo baseline truy hồi mức provision trên Bản corpus chốt (P2 harness).
-
-    # b0 (BM25) trên gold — CHỈ để smoke-test harness
-    uv run python scripts/eval_retrieval.py --gold docs/gold/gold-100.md \\
-        --variant b0 --k 5,10 --limit 20
-
-    # so ba biến thể + paired bootstrap (b1/b2 cần Qdrant + GPU)
-    uv run python scripts/eval_retrieval.py --gold <gold> \
-        --variant b0,b1,b2 --baseline b0
-
-Biến thể: **b0** = BM25 (`ChunkIndex`, ticket 18), **b1** = dense (`embed_index`,
-ticket 19), **b2** = hybrid RRF hợp nhất b0+b1, **s1** = chỉ tra theo địa chỉ (mức
-chunk), **b2s1** = hybrid + S1. Rerank (RQ2): **b2r1**/**b2r2** = rerank ứng viên
-nội dung của b2, **r1**/**r2** = như b2r1/b2r2 rồi áp S1 (chunk S1 không bị chấm
-lại) — R1 = AITeamVN gốc, R2 = checkpoint-4500 UIT-DSC (chưa có trọng số trên máy
-này nên r2/b2r2 nổ rõ ràng). **Mọi biến thể chạy qua bộ truy hồi dùng chung**
-(`retrieval.retriever`, ticket P3-09/12/13); không còn đường ghép thứ hai. Số đo ở
-**mức provision** theo ADR-0013 (cùng nhánh trong cây provision tính là trúng), so
-biến thể bằng **paired bootstrap** theo ADR-0009.
-
-Gold có `*draft*` trong tên **không** phải số báo cáo: harness tự ghi rõ "số thăm dò
-trên nháp". Gold chính thức (`docs/gold/gold-100.md`, duyệt 14/10/2026) không có cờ
-này. Mọi kết quả in kèm **mã Bản corpus** (ADR-0009).
-
-Gold **không thể trúng** (không chunk nào cùng nhánh trong index: bãi bỏ/annex/
-`index = false`) bị loại khỏi mẫu số Recall/MRR/nDCG (ADR-0013, addendum
-12/10/2026); danh sách in ra và ghi ở `excluded_unretrievable` trong `--out`.
-
-Cờ `--group` in thêm metric **theo nhóm câu** ở cuối output (ticket P7-03): câu
-thuộc `ref` khi **một** gold provision của nó có quan hệ `tham_chieu` đi ra trong
-`relations.jsonl` (cả hai đầu khác rỗng), còn lại `plain`; nhóm chia theo **gold**,
-không theo chữ câu hỏi và không đọc chunk ⇒ cùng luật cho mọi arm. Không có cờ thì
-output (và tệp `--out`) y hệt trước — số đã công bố không đổi.
-
-Cờ `--drop-gold <qid> <provision_id>` (lặp được, mỗi lần hai tham số) bỏ thêm gold
-đăng ký trước **sau** luật trên để ép mẫu số chung giữa các arm — **chỉ** cho bảng
-RQ4 (ADR-0013 addendum 04/11/2026), cấm dùng cho RQ1/RQ2/RQ3.
-
-Cờ `--depth N` (mặc định `max(k)`) tách **độ sâu truy hồi** khỏi **ngân sách đo**:
-A8 truy hồi 40 chunk rồi mới khử trùng parent và cắt metric ở 10 parent (ADR-0033
-addendum B2). Cờ `--rank-by parent` đổi **đơn vị xếp hạng** sang parent (Khoản): parent
-lấy hạng của chunk con tốt nhất, các con còn lại chỉ cộng dồn độ phủ; k đếm parent.
-Không có cờ nào thì output y hệt trước (k = `max(k)`, đơn vị chunk).
-"""
+(ADR-0009, ADR-0013, ADR-0033)
+uv run python scripts/eval_retrieval.py --gold docs/gold/gold-100.md \\
+uv run python scripts/eval_retrieval.py --gold <gold>         --variant b0,b1,b2
+--baseline b0"""
 
 from __future__ import annotations
 
@@ -77,13 +38,7 @@ POWER_MIN_N = 100
 
 
 def rerank_base(variant: str) -> tuple[str, str]:
-    """(biến thể nền, khoá model) cho biến thể rerank. Thuần (để test).
-
-    Bảng ánh xạ giữ nguyên từ trước ticket P3-13: `r1`/`r2` nền `b2s1`. Chạy thật
-    không dùng hàm này nữa — `r1`/`r2` là biến thể của bộ truy hồi
-    (`bm25,dense,rrf,rerank,s1`), trong đó rerank chỉ chấm ứng viên nội dung của
-    hybrid rồi S1 ghim lên đầu, tức đúng "rerank trên danh sách b2s1".
-    """
+    """(biến thể nền, khoá model) cho biến thể rerank. Thuần (để test)."""
     if variant in ("b2r1", "b2r2"):
         return "b2", variant[-2:]
     if variant in ("r1", "r2"):
@@ -92,13 +47,7 @@ def rerank_base(variant: str) -> tuple[str, str]:
 
 
 def _parts_by_qid(gold: str | Path | None) -> dict[str, list[str]]:
-    """Danh sách câu thành phần theo qid (ticket P3-17).
-
-    Đọc khoá `parts` trực tiếp từ tệp gold jsonl của `--gold` (do ticket 05 sinh;
-    `GoldQuestion` không mang `parts` nên không đi qua `load_gold`). Nhiều tệp
-    cách `,` ⇒ qid gắn tiền tố stem như `load_gold`. Thiếu tệp/khoá ⇒ rỗng (dòng
-    đó chạy như một phần). Không phụ thuộc tệp của ticket 05.
-    """
+    """Danh sách câu thành phần theo qid (ticket P3-17)."""
     if gold is None:
         return {}
     out: dict[str, list[str]] = {}
@@ -214,16 +163,7 @@ def _pct(values: list[float], q: float) -> float:
 
 def _jev_summary(config, evidences) -> dict | None:
     """Tổng hợp bước `rerank` của một biến thể RJ, cho khoá `jev` trong tệp `--out`.
-
-    `None` khi biến thể không chạy Jev (R1/R2/không rerank) ⇒ tệp `--out` **không** có
-    khoá `jev` và mọi tệp cũ vẫn y hệt. `cost_usd`/`retries`/`degraded` cộng dồn theo
-    câu; `model`/`provider` là giá trị API trả về đầu tiên khác None; `ms_p50`/`ms_p95`
-    là **bước rerank** (không phải cả lượt) — cổng p95 ≤ 2 s của ADR-0026 đọc từ đây.
-    `degraded_reasons` = {qid: lý do} của đúng những câu hạ cấp ở bước rerank: cổng
-    "< 1 %" của ADR-0026 chỉ hành động được nếu biết lý do (timeout / hết quota /
-    schema), mà vết chỉ giữ **một** ô lý do cho cả lượt nên phải chép ra đây mới
-    đọc lại được.
-    """
+    (ADR-0026)"""
     key = config.rerank
     parts = key.split(":")
     if len(parts) != 3 or parts[0] != "rj":
@@ -254,13 +194,7 @@ def _jev_summary(config, evidences) -> dict | None:
 
 def _print_step_gates(config, evidences) -> None:
     """In cổng đo của từng bước nội dung: số câu hạ cấp, ứng viên thực nhận, số thử lại.
-
-    Cổng của lưới RQ4/RQ2: hạ cấp phải đếm **theo bước** (`steps[<bước>].degraded`) —
-    dùng cờ chung `evidence.degraded` thì hạ cấp rerank bị báo thành "dense hỏng" và
-    tiêu chí "tỷ lệ hạ cấp < 1 %" của ADR-0026 không đo được. Dòng `dense:` giữ **nguyên
-    format** từ `5c95afb` (`artifacts/p6-pool/run.log`, `artifacts/p6-curve/run.log` mô
-    tả đúng dòng này). Tách khỏi `via_retriever` để test được bằng Bằng chứng giả.
-    """
+    (ADR-0026)"""
     for step_name in ("dense", "rerank"):
         if step_name not in config.steps:
             continue
@@ -296,26 +230,7 @@ def via_retriever(
     parent_out: dict | None = None,
 ) -> tuple[dict[str, list[str]], str, dict[str, float]]:
     """Mọi biến thể qua **bộ truy hồi dùng chung** (P3-09, P3-12, P3-13, P3-18).
-
-    Đơn vị đo thống nhất: **k chunk đầu của Bằng chứng**, đổi sang provision rồi
-    khử trùng, với k ≤ N = `budget` (ADR-0003, ADR-0013). Chunk của arm cửa sổ mang
-    **độ phủ** dựng từ `provision_spans` trong `chunks.jsonl`; chunk A0/A1 giữ
-    `(provision_id, 1.0)` nên số cũ không đổi (ADR-0029). `rerank_pool` ghi đè
-    pool rerank của cấu hình (tách khỏi N/k); `r2_weights` ghi đè trọng số R2;
-    `dense_url`/`dense_collection` truyền cờ `--url`/`--collection` xuống bước
-    `dense` (ticket P3-13: trước đây bị bỏ qua im lặng). `gold` là đường dẫn tệp
-    gold của lần đo: dòng có khoá `parts` chạy nhiều phần (ticket P3-17), dòng
-    không có chạy như một phần. `s2_seeds` (m) và `cap_s2` (e) ghi đè lưới tune S2
-    của ticket P3-18 (`0` = theo cấu hình). `pool` ghi đè pool hybrid mỗi nguồn
-    (lưới RQ2, ticket P6-06; `0` = theo cấu hình). Trả thêm **độ trễ từng câu**
-    (tổng `ms` các bước trong vết) để hàng ablation ghi được p50/p95.
-
-    `jev_out`/`top10_out` là out-param **additive** cho tệp `--out` của lưới RQ2
-    (ticket P6-07): chỉ điền khi biến thể chạy Jev, nên lượt không RJ vẫn y hệt cũ.
-    `rank_by='parent'` đổi **đơn vị xếp hạng** sang parent (A8, ADR-0033 addendum B2):
-    `budget` lúc này là **độ sâu chunk** (`--depth`), sau đó mới khử trùng parent; k của
-    metric đếm parent. `parent_out` là out-param additive (phân bố parent thực có).
-    """
+    (ADR-0003, ADR-0013, ADR-0029, ADR-0033)"""
     retriever = Retriever.build(
         artifacts, dense_url=dense_url, dense_collection=dense_collection
     )
@@ -398,17 +313,7 @@ def corpus_meta(artifacts: Path) -> tuple[list[dict], str]:
 
 def indexed_provisions(artifacts: Path, *, rank_by: str = "chunk") -> set[str]:
     """Provision có chunk **trong index**: đọc tệp chunk đã áp trạng thái.
-
-    Arm cửa sổ (có `provision_spans`): hợp mọi provision được phủ ≥
-    `INDEXED_COVERAGE` — guard mẫu số đã chốt ở ADR-0029 addendum 03/11/2026.
-    A0/A1 (không có trường): giữ nguyên `provision_id` của chunk.
-
-    `rank_by='parent'` (A8) đo độ phủ **sau khi hợp các con của cùng parent**, đúng đơn
-    vị xếp hạng của lượt đo: một lá bị tách thành nhiều mảnh vẫn phủ đủ provision của
-    nó khi cộng các mảnh lại, nên không bị guard 0,5 đẩy ra khỏi mẫu số. Parent và
-    root của mỗi con cũng vào tập này vì chữ của chúng nằm **trong header** của con —
-    nhờ vậy mẫu số của A8 trùng mẫu số các arm khác (ADR-0033 addendum B1).
-    """
+    (ADR-0029, ADR-0033)"""
     chunks, _ = read_chunks(artifacts / CHUNKS_FILENAME)
     indexed: set[str] = set()
     merged: dict[str, float] = defaultdict(float)
@@ -538,12 +443,8 @@ def crossref_groups(
     questions: list[E.GoldQuestion], relations: Path
 ) -> tuple[dict[str, str], int]:
     """Nhãn nhóm theo **gold** (spec P7 §9.6): `ref` khi một gold provision của câu có
-    ≥1 quan hệ `tham_chieu` đi ra (cả `source_id` và `target_id` khác rỗng), còn lại
-    `plain`. Câu nhiều gold: `ref` nếu **bất kỳ** gold nào có chiếu đi ra.
-
-    Trả `(qid → nhóm, số câu có gold lẫn cả hai loại)`. Luật không đọc chữ câu hỏi
-    và không đọc chunk: cùng một cách chia dùng được cho mọi arm.
-    """
+        ≥1 quan hệ `tham_chieu` đi ra (cả `source_id` và `target_id` khác rỗng), còn lại
+        `plain`. Câu nhiều gold: `ref` nếu **bất kỳ** gold nào có chiếu đi ra."""
     outgoing = {
         row["source_id"]
         for row in build.read_jsonl(relations)
@@ -721,9 +622,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     # Δ chỉ in được khi baseline nằm trong lượt chạy: thiếu nó thì `results.get()`
-    # = None và bảng Δ biến mất trong im lặng. Cảnh báo chứ không SystemExit vì
-    # `--baseline` mặc định là b0: lệnh một biến thể vẫn hợp lệ, stdout phải giữ
-    # nguyên. Đặt trước khi nạp gold để cảnh báo tới trước lượt chạy dài.
     if args.baseline not in [v.strip() for v in args.variant.split(",") if v.strip()]:
         print(
             f"cảnh báo: --baseline {args.baseline!r} không có trong --variant "
@@ -837,10 +735,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"biến thể lạ: {name!r} (có: {','.join(sorted(VARIANTS))})"
             )
         # Biến thể **có** bước rerank thì `--r2-weights`/`--rerank-candidates` mới
-        # có nghĩa;
-        # suy từ cấu hình để thêm biến thể RJ (P4-15) không phải sửa danh sách.
-        # `--rerank-candidates` chỉ ghi đè khi được truyền: mặc định 20 của cờ từng giết
-        # `rerank_pool=10` đã đăng ký của `b2r2` (đính chính 08/11/2026 ở ticket P3-18).
+        # (P4-15; ticket P3-18)
         overrides = rerank_overrides(name, args.rerank_candidates, args.r2_weights)
         rankings[name], configs[name], latencies[name] = via_retriever(
             questions,

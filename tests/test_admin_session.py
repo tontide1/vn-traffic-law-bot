@@ -142,13 +142,8 @@ def test_ba_endpoint_phien_di_qua_csrf(conn, retriever):
 
 
 def test_dang_xuat_khi_khong_co_phien_van_200(conn, retriever):
-    """Hành vi **có chủ đích**: `DELETE /api/admin/session` idempotent, không đòi phiên.
-
-    Phiên hết hạn (8 giờ) hoặc đã bị thu quyền thì `require_admin` sẽ 401, và cookie cũ
-    ở lại máy; đăng xuất vẫn phải xoá được. Rủi ro tối đa là logout CSRF
-    (`X-Requested-With` chặn cross-site trước), không lộ dữ liệu, không nâng quyền — xem
-    docstring endpoint.
-    """
+    """Hành vi **có chủ đích**: `DELETE /api/admin/session` idempotent, không đòi
+    phiên."""
     app = _app(conn, retriever)
 
     async def _go():

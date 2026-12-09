@@ -26,7 +26,6 @@ export function LineChart({
 }: {
   series: Series[];
   labels: string[];
-  /** Mô tả cho trình đọc màn hình. */
   label: string;
   format?: (n: number) => string;
   height?: number;
@@ -114,7 +113,6 @@ export function LineChart({
   );
 }
 
-/** Vạch nhỏ cho KPI: một đường, không trục, không tương tác. */
 export function Sparkline({
   values,
   stroke,

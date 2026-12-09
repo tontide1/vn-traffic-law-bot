@@ -1,21 +1,5 @@
 """Kiểm thử API FastAPI, SSE, Router, ngân sách, rate limit, trace và feedback.
-
-Ticket P4-07 (sửa theo review):
-1. Test luồng trọn vẹn dùng Retriever.build() thật trên artifact (chế độ hạn chế),
-   done mang trace_id, answer một lần sau checking.
-2. Test timeout: retriever chậm + REQUEST_TIMEOUT_SECONDS nhỏ ⇒ nhận sự kiện
-   error và done kèm trace_id, trace ghi status error (B1).
-3. Test client ngắt stream giữa chừng mà chi phí vẫn được cộng
-   và trace vẫn được ghi (M1).
-4. Hai request song song không lẫn sự kiện (Queue riêng).
-5. Vượt trần ngày → từ chối (text=""), trace ghi status budget, không gọi LLM (m2).
-6. Guest rate limit 20 câu/giờ; cờ Cloudflare tắt thì CF-Connecting-IP giả không đổi IP.
-7. Đồng thời: trả về 429 khi quá N request (dùng Event đồng bộ chắc chắn, m6).
-8. Lớp 1 (ADR-0025): trần độ dài câu hỏi, trace ghi chan_boi=1, intent=None (m2).
-9. Router: model chính trả 429 → chuyển sang dự phòng, trace ghi model dự phòng.
-10. Feedback endpoint: thành công khi có DB, 503 khi không có DB, 400 khi lỗi (B2).
-11. Validation: câu hỏi rỗng hoặc chỉ có khoảng trắng trả về 422 (m7).
-"""
+(ADR-0025)"""
 
 from __future__ import annotations
 
@@ -1334,13 +1318,7 @@ def test_hop_dong_su_kien_sse_khoa_khoa_payload(monkeypatch):
 
 
 def test_evidence_bang_chung_co_cau_truc_tren_artifact_that(monkeypatch):
-    """Test 13 (P4-16): evidence có đủ trường cấu trúc trên artifact thật.
-
-    - Một chunk có effective ⇒ có ngày (151/2024/NĐ-CP có 2025-01-01).
-    - Chunk có Ghi chú hiệu lực ⇒ ghi chú nằm ở đúng chunk đó (Điều 17).
-    - Địa chỉ tách trường Điều/Khoản/Điểm khớp logic display.py.
-    - Thiếu dữ liệu thì để null, không bịa.
-    """
+    """Test 13 (P4-16): evidence có đủ trường cấu trúc trên artifact thật."""
 
     async def _test():
         _setup_fake_llm(monkeypatch)

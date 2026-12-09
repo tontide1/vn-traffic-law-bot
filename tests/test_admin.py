@@ -38,13 +38,7 @@ OPEN_SESSION_ROUTES = {("POST", "/api/admin/session"), ("DELETE", "/api/admin/se
 
 
 def admin_routes(app) -> list[tuple[str, str]]:
-    """Mọi (method, path) dưới `/api/admin`, **sinh từ app** thay vì viết tay.
-
-    Danh sách viết tay từng chỉ phủ 7/15 route, nên một endpoint quản trị mới đăng ký
-    trên router không mang `require_admin` sẽ lọt mà test vẫn xanh. FastAPI 0.143 gói
-    router con trong `_IncludedRouter` (không phẳng ở `app.routes`), nên phải đi vào
-    `original_router`.
-    """
+    """Mọi (method, path) dưới `/api/admin`, **sinh từ app** thay vì viết tay."""
     found: set[tuple[str, str]] = set()
 
     def walk(routes) -> None:

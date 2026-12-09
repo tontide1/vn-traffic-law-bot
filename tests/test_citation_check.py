@@ -1,18 +1,4 @@
-"""Kiểm tra trích dẫn (ADR-0021 + addendum số 0 đứng đầu) trên chunk thật.
-
-Fixture `tests/fixtures/p4-citation/chunks.jsonl`: 7 chunk trích nguyên văn từ
-`docs/corpus/artifacts/chunks.jsonl`, Bản corpus `2026-10-08@bfc575b04422`.
-Thứ tự trong fixture là số `[n]` của câu trả lời:
-
-[1] 168 Điều6.Khoản3.Điểma — 800.000–1.000.000 đồng; "từ 05 km/h đến dưới 10 km/h"
-[2] 168 Điều6.Khoản5.Điểma — 4.000.000–6.000.000 đồng
-[3] 168 Điều6.Khoản6       — 6.000.000–8.000.000 đồng; 20–35 km/h;
-                              50 miligam/100 mililít máu; 0,25 miligam/1 lít khí thở
-[4] 168 Điều6.Khoản15      — tước 10–12 tháng, 22–24 tháng
-[5] 168 Điều6.Khoản16      — trừ 02/04/06/10 điểm
-[6] 168 Điều32.Khoản8.Điểma — "từ 8.000.000 đến 12.000.000 đồng" (đầu dưới không đơn vị)
-[7] 41/VBHN-BCA Điều7.Khoản2 — "07 ngày làm việc", "30 ngày"
-"""
+"""Kiểm tra trích dẫn (ADR-0021 + addendum số 0 đứng đầu) trên chunk thật."""
 
 import json
 from pathlib import Path
@@ -146,7 +132,6 @@ def test_don_vi_viet_tat_anh_xa_ve_ten_chuan(text, expected):
     assert (number.value, number.unit) == expected
 
 
-# --- Cổng đầu ra lớp 3 (ADR-0025, addendum ADR-0021) ---
 
 CO_DINH = [
     "Không tìm thấy căn cứ.",

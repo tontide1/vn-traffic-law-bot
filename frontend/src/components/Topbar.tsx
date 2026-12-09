@@ -2,7 +2,6 @@ import { BookOpen, CircleHelp, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } 
 interface Props { title: string | null; dark: boolean; onGuide: () => void; onTheme: (e: { clientX: number; clientY: number }) => void; onMenu: () => void; onDocuments: () => void; sidebarOpen?: boolean; onSidebar?: () => void }
 
 export function Topbar({ title, dark, onGuide, onTheme, onMenu, onDocuments, sidebarOpen, onSidebar }: Props) {
-  // h-9 cho mọi nút cùng hàng: trước đây nút chữ 34px đứng cạnh nút icon 36px.
   const btn = "inline-flex items-center gap-2 h-9 px-3 rounded-xl border-[1.5px] border-line-3 bg-surface/95 shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] text-[13px] font-semibold text-ink-mute hover:border-brand-400 hover:text-ink transition-all";
   return (
     <header className="h-14 px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10">

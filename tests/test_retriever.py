@@ -413,13 +413,8 @@ def test_ba_nguyen_nhan_dense_loi_deu_ha_cap_sach(
 
 
 def test_mac_dinh_ha_cap_duoc_khi_thieu_dense(retriever, monkeypatch):
-    """ADR-0030: mặc định `rjs3a` chạy được trên máy **không** có dense, Jev cũng hỏng.
-
-    Gọi `search()` **không** truyền cấu hình (đúng đường sản phẩm): Qdrant lỗi **và**
-    bước xếp lại không gọi được ⇒ không ném, cả hai bước tự hạ cấp, vẫn đủ N chunk.
-    Đây là lưới bắt hồi quy "mặc định chết trên máy CPU / mất mạng" — dạng
-    `bm25 → dense → rrf → rerank → s1 → s3a` trước đây chưa có trong lưới này.
-    """
+    """ADR-0030: mặc định `rjs3a` chạy được trên máy **không** có dense, Jev cũng
+    hỏng."""
     from traffic_law_chatbot.retrieval import rerank as RR
 
     _loi_qdrant(monkeypatch)
@@ -496,9 +491,7 @@ def test_chunk_hybrid_mang_nhan_nguon(retriever, monkeypatch):
     assert "hop_nhat" in {c.step for c in evidence.chunks}
 
     # Thứ tự chunk hybrid giữ nguyên như ticket 09 (ticket 11 chỉ thêm cờ + lý do).
-    # Ticket 14 mở rộng fixture dùng chung (+4 chunk S3a) nên N/IDF đổi ⇒ pin cập nhật
-    # (cùng tập chunk, chỉ đổi thứ tự giữa hai chunk cùng hạng cũ: Điều5 lên trước
-    # 35/Điều11). Ticket 15/17 mở rộng tiếp sẽ cập nhật lại pin này.
+    # (Ticket 14; Ticket 15/17)
     assert [(c.chunk_id, c.rank) for c in evidence.chunks] == [
         ("168/2024/NĐ-CP:Điều1", 1),
         ("168/2024/NĐ-CP:Điều20", 2),
@@ -653,7 +646,6 @@ def test_reranker_chi_nap_mot_lan_va_dung_khoa_gpu_chung(retriever, monkeypatch)
     assert held and all(held)
 
 
-# --- Ticket P3-13: S1 trong bộ truy hồi (mức chunk) và phân bổ ô --------------
 
 S1_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s1"))
 S1_ONLY = RT.VARIANTS["s1"]
@@ -847,7 +839,6 @@ def test_hoi_quy_dong_49_devset_van_ban_hau_to_pN(retriever):
     assert evidence.chunks[0].doc_id == "58/VBHN-BXD@2026-07-02"
 
 
-# --- Ticket P3-16: bước Chuẩn hoá truy vấn (S3b) ------------------------------
 
 
 def _s3b_table(tmp_path, rows: list[tuple[str, str, str]]) -> Path:
@@ -1015,14 +1006,8 @@ def test_s3b_co_ten_bat_va_dat_truoc_hybrid():
     assert "s3b" not in RT.VARIANTS["b0"].steps
 
 
-# --- Ticket P3-14: S3a (Hiệu lực) và Ghi chú hiệu lực ------------------------
 
 # Fixture dùng chung: Điều 2 Khoản 1 NĐ 301/2025 bị sửa đổi **trực tiếp** bởi
-# Điều 1 Khoản 1 NĐ 300/2026 (văn bản sửa đổi **được index** — nhóm G2); Điều 20
-# NĐ 168/2024 bị sửa đổi **trực tiếp** nhưng văn bản sửa đổi (236/2026) **không**
-# nằm trong index (nhóm G1); Điều 4 Khoản 1 NĐ 301 **gián tiếp** (thừa hưởng từ
-# Điều 4); Điều 3 Khoản 2 NĐ 301 **bị bãi bỏ** (bãi bỏ nêu ở `relations.jsonl`);
-# Điều 5 Khoản 1 NĐ 301 thuộc **bảng hiệu lực tương lai**.
 EFFECTIVITY = FIXTURE / "effectivity_future.toml"
 S3A_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s3a"))
 S3A_S1_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s1", "s3a"))
@@ -1195,7 +1180,6 @@ def test_bien_the_b2s3a_bat_s3a_trong_cau_hinh_co_ten():
     assert "s3a" in RT.STEPS
     assert RT.VARIANTS["b2s3a"].cap_s3a == RT.VARIANTS["b2s1s3a"].cap_s3a
 
-# --- Ticket P3-15: S2 trong bộ truy hồi (mở rộng tham chiếu tối thiểu) --------
 
 # Dense tắt: fixture đủ để kiểm cơ chế; số đo hybrid để cho test `integration`.
 S2_CFG = replace(RT.VARIANTS["b0"], steps=("bm25", "s2"))
@@ -1282,13 +1266,7 @@ def _dich_theo_huong(retriever, seed: str, *, huong_ra: bool) -> set[str]:
 
 
 def test_s2_mac_dinh_tat_va_chi_bat_khi_duoc_chon(retriever):
-    """Ô 1: biến thể có tên chỉ bật S2 khi chọn; không chọn ⇒ Bằng chứng y hệt.
-
-    Câu trả lời "y hệt" kiểm ở đây là: một cấu hình **có** `s2` nhưng không có quan
-    hệ nào để mở rộng cho kết quả từng chunk/hạng/nhãn giống hệt cấu hình không S2
-    (S2 không tự thêm gì). Các test ghim kết quả sẵn có của `b0`/`b2` vẫn là lưới
-    chặn cho "cấu hình không chọn S2 không đổi".
-    """
+    """Ô 1: biến thể có tên chỉ bật S2 khi chọn; không chọn ⇒ Bằng chứng y hệt."""
     assert "s2" not in RT.VARIANTS[RT.DEFAULT_VARIANT].steps
     assert [name for name, cfg in RT.VARIANTS.items() if "s2" in cfg.steps] == [
         "b2s1s2"
@@ -1487,15 +1465,7 @@ def test_s2_uu_tien_thap_nhat_nhuong_o_cho_s1_va_khong_vuot_tran(retriever):
 @pytest.mark.integration
 def test_s2_kich_ban_phat_kem_tru_diem_tren_ban_corpus_chot():
     """Ô 4: kịch bản "phạt kèm trừ điểm" trên Bản corpus chốt (dense bật, máy Arch).
-
-    Câu hỏi soạn từ Khoản 5 điểm a (phạt tiền) và Khoản 16 điểm a (trừ điểm) của
-    Điều 6 Nghị định 168/2024/NĐ-CP. Số đo 15/10/2026 (ghi ở `## Comments` ticket
-    15): câu **nêu "Điều 6 Nghị định 168/2024/NĐ-CP"** thì S1 mang **cả hai**
-    provision vào Bằng chứng; câu **không nêu địa chỉ** thì hybrid chỉ mang Khoản 5
-    (Điểm e — cùng nhánh với Điểm a theo ADR-0013), còn provision trừ điểm thiếu và
-    **S2 không cứu được** vì hạt giống top-2 sau gộp không phải hai provision đó.
-    Test ghim đúng thực tế đó thay vì kỳ vọng sai.
-    """
+    (ADR-0013)"""
     import importlib.util
 
     if not all(

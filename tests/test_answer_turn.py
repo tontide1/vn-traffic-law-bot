@@ -1,11 +1,5 @@
 """Một lượt hỏi (ticket P4-05): analyzer → truy hồi → generator → kiểm → sinh lại.
-
-LLM giả ở **biên HTTP** (`llm.chat_completion`, cùng module nên phủ cả analyzer và
-generator). Bằng chứng là chunk thật của `tests/fixtures/p4-citation/chunks.jsonl` nên
-phép kiểm trích dẫn chạy thật (chunk [2] có `4.000.000–6.000.000 đồng`).
-Chỉ mục địa chỉ cho ca "câu có địa chỉ pháp lý" là **parser S1 thật** trên artifact đã
-commit — không mock parser, vì chính nó là điều kiện của ADR-0004.
-"""
+(ADR-0004)"""
 
 import asyncio
 import json
@@ -357,7 +351,6 @@ def test_trace_du_ma_van_hanh_va_bang_chung(monkeypatch, retriever):
     assert trace["ms"]["total"] >= trace["ms"]["analyzer"]
 
 
-# --- Lớp 3 phòng thủ injection: cổng đầu ra tất định (ADR-0025) ---
 
 LAC_DE = "Kết luận: đây là câu hỏi thú vị, bạn nên tham khảo thêm nhiều nguồn khác."
 CHUA_CO_CAN_CU = "Kết luận: chưa tìm thấy căn cứ trong lần tra cứu này."

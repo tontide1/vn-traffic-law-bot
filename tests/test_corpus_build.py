@@ -1,11 +1,7 @@
 """Test dựng corpus (ticket 10 cho 168, ticket 11 cho 16 văn bản HTML + 9 văn bản
 chỉ lưu): `documents.jsonl`, `provisions.jsonl`, `relations.jsonl`, nhật ký làm
 sạch và manifest SHA256 file nguồn.
-
-Cổng ở đây là cổng nghiệm thu của spec P1 (ADR-0016/0017): ID không trùng, mã Bản
-corpus có ở mọi hàng, bộ lọc theo Điều có nhật ký, **không mất chữ**, hai lần dựng
-byte-identical, manifest khớp file nguồn.
-"""
+(ADR-0016)"""
 
 import hashlib
 import re
@@ -67,7 +63,6 @@ def _rows() -> list[dict]:
     return build.build_rows(build.nd168_document(), built_at=BUILT_AT, commit=COMMIT)
 
 
-# --- Cổng của ticket 10 (đơn vị 168) ---
 
 
 def test_rows_cover_every_node_with_corpus_code():
@@ -132,7 +127,6 @@ def test_nd168_registry_document_is_the_one_used():
     assert build.nd168_document().source == DOCS_BY_ID["168/2024/NĐ-CP"].source
 
 
-# --- Ticket 11: corpus của 25 văn bản HTML ---
 
 
 def test_corpus_covers_every_loaded_document(corpus):

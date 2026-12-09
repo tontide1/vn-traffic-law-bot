@@ -1,24 +1,6 @@
 """Sinh `docs/research/metrics.md` — registry 12 nhóm metric (ADR-0032 §4, §6).
-
-Một ô ↔ **một** con trỏ dạng `tệp:dòng`; tệp sinh ra **chỉ trỏ**, không chép số: mỗi số
-có đúng một chủ ở tệp nguồn (ADR-0032 §6). Ô `không đo được` trỏ **lý do**, không trỏ số
-(ADR-0032 A4).
-
-`artifacts/` (gitignored) **không bao giờ** là nguồn của tệp sinh ra: registry phải sinh
-lại được trên clone sạch và diff không nhiễu (ticket `p10-02`). Artifact chỉ dùng để
-**đối chiếu** khi có mặt (`--check-artifacts`), không đi vào nội dung tệp.
-
-    uv run python scripts/export_metrics.py --date 2026-11-16
-    uv run python scripts/export_metrics.py --date 2026-11-16 --table
-
-`--table` in bảng 4 cột đúng khuôn P6-09 (`| nhóm | nhãn | con trỏ nguồn số |
-ghi chú |`) ra stdout để dán vào ticket; bảng trong tệp và bảng in ra dùng **một**
-hàm dựng.
-
-Con trỏ được khai bằng **neo** (một chuỗi con của dòng nguồn) chứ không bằng số dòng: số
-dòng đổi mỗi lần tệp nguồn được sửa, còn neo thì tự trỏ lại đúng dòng. Neo không tìm
-thấy ⇒ script báo lỗi kèm `tệp` + `neo` và **không** ghi tệp (thà đỏ còn hơn trỏ sai).
-"""
+uv run python scripts/export_metrics.py --date 2026-11-16
+uv run python scripts/export_metrics.py --date 2026-11-16 --table"""
 
 from __future__ import annotations
 

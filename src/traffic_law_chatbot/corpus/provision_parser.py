@@ -1,38 +1,19 @@
 """Phần nhận dạng provision dùng chung cho parser HTML (ticket 02) và PDF
 (ticket 03): nhận dạng dòng text theo prefix Chương/Mục/Điều/Khoản/Điểm,
-dựng ID theo ADR-0012 (số hiệu văn bản + Điều › Khoản › Điểm, giữ ký hiệu
-gốc; Chương và Mục không vào ID), kiểm ID trùng và thứ tự điểm.
-
-Parser phải KHÔNG âm thầm sinh ID trùng (ADR-0012): phát hiện ID trùng hoặc
-ký hiệu điểm sai thứ tự thì raise ValueError. Errata đã kiểm chứng nằm ở
-`_ERRATA` (sửa đầu đoạn) và `_ERRATA_SUBSTR` (sửa giữa đoạn) — manifest mục 7–9.
-Ngoại lệ: văn bản gốc đánh số trùng (đã đối chiếu bản chính thống, `_DUP_NUMBERING`)
-thì lần xuất hiện thứ hai trở đi thêm hậu tố "#n" thay vì raise.
-
-Ranh giới văn bản (ticket 05):
-- đoạn sau chỉ thị "… như sau:" tới chỉ thị sửa đổi / Điều / Chương / Mục kế tiếp
-  là trích dẫn nội dung bị sửa đổi, không phải provision của chính văn bản sửa
-  đổi → gắn vào provision đang mở dưới dạng kind="content", không sinh ID;
-- từ tiêu đề "PHỤ LỤC" (phụ lục, mẫu biểu, kể cả tiêu đề OCR hỏng không dấu
-  như "PlltJ LUC I") hay bìa QCVN ban hành kèm theo Thông tư trở đi, và bảng
-  chữ ký/nơi nhận là kind="annex", không sinh provision và cắt khỏi Điều cuối.
-"""
+dựng ID theo ADR-0012 (số hiệu văn bản + Điều › Khoản › Điểm, giữ ký hiệu"""
 
 import re
 from collections.abc import Iterable
 
 # Pattern số hiệu văn bản: "168-2024-ND-CP", "37-2026-TT-BCA"
 _DOC_NUM_RE = re.compile(r"(\d+)-(\d{4})-([A-Z]+)\b")
-# Phân biệt hoa thường để "chương trình…" đầu dòng không thành Chương; vbpl có
-# "CHƯƠNG I" và tên chương dính liền số ("Chương INHỮNG QUY ĐỊNH CHUNG").
+# Phân biệt hoa thường để 'chương trình…' đầu dòng không thành Chương.
 _CHAPTER_RE = re.compile(r"^(?:Chương|CHƯƠNG)\s+(?:[IVXLC]+|\d+)(?=\s|$|[A-ZĐ])")
 _SECTION_RE = re.compile(
     r"^(?:Mục|MỤC)\s+\d+[a-z]?(?:\.(?=\s|$))?(?![0-9a-zA-Z])"
 )
-# Đầu dòng Chương/Mục và phần số tách riêng để lấy được địa chỉ sạch: dòng nguồn
-# có thể dán liền tiêu đề ("Chương INHỮNG QUY ĐỊNH CHUNG", "Mục 1\xa0VI PHẠM…")
-# hoặc có dấu chấm sau số ("Mục 1. YÊU CẦU CHUNG" — Công báo PDF 29/58/65): dấu
-# chấm thuộc địa chỉ, không được lọt vào `title`.
+# Dòng nguồn có thể dán liền tiêu đề hoặc dính dấu chấm sau số; dấu chấm thuộc địa chỉ,
+# không lọt vào title.
 _CHAPTER_HEAD_RE = re.compile(r"^(?:Chương|CHƯƠNG)\s+")
 _SECTION_HEAD_RE = re.compile(r"^(?:Mục|MỤC)\s+(\d+[a-z]?)(?:\.(?=\s|$))?")
 _ROMAN_RUN_RE = re.compile(r"[IVXLC]+")
@@ -62,14 +43,10 @@ _ITEM_ORDER = "abcdđeghiklmnopqrstuvxy"  # thứ tự điểm trong một kho�
 # Tiêu đề Phụ lục đúng chính tả, đứng riêng một dòng ("PHỤ LỤC I", "Phụ lục III").
 # KHÔNG khớp tiêu đề Chương "PHỤ LỤC, BIỂU MẪU, …" hay câu dẫn "… bằng Phụ lục II…".
 _ANNEX_RE = re.compile(r"^PHỤ\s+LỤC(?:\s+[IVXLCĐ0-9]+)?\s*$", re.I)
-# Bản OCR không dấu của tiêu đề ("PHU LUC I"; 36-2024-TT-BYT trang 6 gõ
-# "PlltJ LUC I"). Parser PDF gộp dòng theo lề và với 36-BYT lề bị nhận nhầm
-# thành cột bảng nên tiêu đề nằm giữa đoạn → tìm trong đoạn. Chỉ dạng KHÔNG DẤU
-# đi lối này (câu dẫn "… tại Phụ lục XIII Nghị định này" còn dấu nên không lọt).
+# Bản OCR không dấu của tiêu đề phụ lục (36-2024-TT-BYT); chỉ dạng không dấu đi lối này.
 _ANNEX_OCR_RE = re.compile(r"P\w{1,6}\s+LUC(?:\s+[IVXLCĐ0-9]+)?", re.I)
-# Bìa Quy chuẩn ban hành kèm theo Thông tư ("QCVN 41:2024/BGTVT" — 51/2024/TT-BGTVT;
-# parser PDF tách đoạn riêng theo mốc này): QCVN đánh số lại Điều 1..n nên từ đây
-# trở đi là annex, nếu không sẽ trùng ID "Điều1" với Thông tư ban hành.
+# Bìa QCVN đánh số lại Điều 1..n: từ đây là annex để không trùng ID với thông tư ban
+# hành.
 _QCVN_RE = re.compile(r"^QCVN\s+\d+", re.I)
 
 
@@ -96,8 +73,7 @@ _DIRECTIVE_RE = re.compile(
     re.I,
 )
 
-# Lỗi gõ ký hiệu điểm trong HTML vbpl, đã đối chiếu bản chính thống (manifest mục 7).
-# Khoá theo số hiệu văn bản; mỗi cặp là (đầu đoạn sai, đầu đoạn đúng).
+# Lỗi ký hiệu điểm trong HTML vbpl đã đối chiếu bản chính thống (manifest mục 7).
 _ERRATA: dict[str, dict[str, str]] = {
     "168/2024/NĐ-CP": {
         "đ) Điều khiển xe gắn biển số không đúng với chứng nhận": (
@@ -114,31 +90,19 @@ _ERRATA: dict[str, dict[str, str]] = {
 
 # Errata sửa giữa đoạn: thay chuỗi con (không phải đầu đoạn như `_ERRATA`).
 _ERRATA_SUBSTR: dict[str, dict[str, str]] = {
-    # 13/2025 khoản 10 Điều 12 bỏ cụm từ "công ích" tại điểm c, điểm d khoản 2
-    # Điều 17; 79/2024 có 2 lần ở điểm c + 1 lần ở điểm d, VBHN chỉ bỏ lần thứ
-    # hai (manifest lưu ý 9). File HTML gốc giữ nguyên.
-    #
-    # HTML do LibreOffice chuyển mất dấu cách ở số khoản Điều 31: "1.Các trường
-    # hợp đóng lại số máy…" — 79/2024/TT-BCA (văn bản gốc mà VBHN hợp nhất) viết
-    # đúng "1. Các trường hợp đóng lại số máy…" nên thiếu dấu cách ở đây là lỗi
-    # chuyển đổi; chỉ thêm một dấu cách, không đổi chữ luật (manifest lưu ý 14).
+    # Errata giữa đoạn đã đối chiếu VBHN (79/2024; manifest lưu ý 9, 14).
     "41/VBHN-BCA@2025-09-11": {
         "bưu chính công ích thì": "bưu chính thì",
         "1.Các trường hợp đóng lại số máy": "1. Các trường hợp đóng lại số máy",
     },
 }
 
-# Văn bản gốc đánh số trùng khoản/điểm (không phải lỗi parser): đã đối chiếu Công
-# báo số 911 + 912 ngày 17-7-2025 — 09/2025/TT-BXD Điều 2 in "5." hai lần và
-# Điều 16 in "11." hai lần. ID giữ ký hiệu gốc theo ADR-0012, lần xuất hiện thứ
-# hai trở đi thêm hậu tố "#n"; văn bản khác vẫn raise khi ID trùng.
+# Số khoản/điểm trùng có thật trong Công báo 911+912 (09/2025/TT-BXD): giữ ký hiệu gốc,
+# hậu tố #n (ADR-0012).
 _DUP_NUMBERING: frozenset[str] = frozenset({"09/2025/TT-BXD"})
 
-# Danh sách nhiễu cho phép (ADR-0017): footer của portal vbpl.vn bị nhúng vào
-# cuối trang nên dính vào provision cuối của 12 file HTML. Chỉ bỏ khi các dòng
-# này khớp NGUYÊN VĂN, đúng thứ tự và đứng ở cuối văn bản; mọi lần bỏ ghi vào
-# nhật ký làm sạch. KHÔNG dùng regex quét text phẳng (đã khớp nhầm điều khoản
-# thật, xem `_apply_errata`/ADR-0017).
+# Nhiễu cuối trang vbpl.vn (ADR-0017): chỉ bỏ khi khớp nguyên văn, đúng thứ tự, ở cuối
+# văn bản.
 _NOISE_LINES: tuple[str, ...] = (
     "CƠ SỞ DỮ LIỆU QUỐC GIA VỀ PHÁP LUẬT",
     "Đơn vị chủ quản:",
@@ -148,10 +112,8 @@ _END_OF_DOC = "end_of_document"
 _ACTION_DROP = "drop"
 _ACTION_ANNEX = "annex"
 
-# Khối chữ ký cuối văn bản: bảng ở block cuối cùng có một trong các dòng "(Đã ký)"
-# (36/2024/TT-BGTVT, 72/2024/TT-BCA) hay "(đã ký)" (336/2025/NĐ-CP) là khối chữ ký,
-# không phải quy định → node annex như bảng "Nơi nhận" (ticket 05). Khớp nguyên văn
-# một mẫu trong danh sách cho phép, chỉ ở block cuối, không quét text phẳng.
+# Khối chữ ký cuối văn bản là annex, không phải quy định; khớp nguyên văn ở block cuối
+# (ticket 05).
 _SIGNATURE_LINES: tuple[str, ...] = ("(Đã ký)", "(đã ký)")
 
 
@@ -187,7 +149,6 @@ def _trailing_noise(blocks: list[tuple[str, str]], texts: list[str]) -> int:
     return found
 
 
-# Một dòng mở đầu provision khác thì dứt vùng tiêu đề Chương/Mục.
 _STRUCT_RES = (_CHAPTER_RE, _SECTION_RE, _ARTICLE_RE, _CLAUSE_RE, _ITEM_RE)
 
 
@@ -219,16 +180,7 @@ def _is_roman(numeral: str) -> bool:
 
 
 def _chapter_number(text: str, expected: str) -> tuple[str, int]:
-    """Số Chương của dòng "Chương …" và vị trí kết thúc số trong dòng nguồn.
-
-    Dòng rời ("Chương III", "Chương I QUY ĐỊNH CHUNG") lấy số ngay sau chữ
-    Chương. Dòng dán liền tiêu đề ("Chương INHỮNG QUY ĐỊNH CHUNG",
-    "Chương IIITHẨM QUYỀN, THỦ TỤC XỬ PHẠT" — 336/2025/NĐ-CP) phải giải theo
-    **dãy liên tục**: số kế tiếp bằng số Chương trước cộng một, Chương đầu là I;
-    số dán liền lấy tiền tố La Mã dài nhất còn hợp lệ ("IIIC" → "III", "IC" →
-    "I", vì "IC" không phải số La Mã hợp lệ) rồi bắt buộc khớp số mong đợi.
-    Không đủ căn cứ thì raise thay vì đoán.
-    """
+    """Số Chương của dòng "Chương …" và vị trí kết thúc số trong dòng nguồn."""
     head = _CHAPTER_HEAD_RE.match(text)
     if head is None:
         raise ValueError(f"không phải dòng Chương: {text[:40]!r}")
@@ -272,8 +224,8 @@ def _inside_item_run(
     for j in range(i + 1, len(blocks)):
         kind, text = blocks[j]
         if kind != "text" or quoted[j]:
-            # Bảng và đoạn không đánh số (kể cả đoạn trích văn bản bị sửa đổi):
-            # xem tiếp, một Điểm có thể bị nhiều đoạn cắt thành nhóm.
+            # Bảng/đoạn không đánh số: xem tiếp — một Điểm có thể bị nhiều đoạn cắt
+            # thành nhóm.
             continue
         if _ITEM_RE.match(text):
             return True
@@ -290,14 +242,7 @@ def _title_of_chapter(
     quoted: list[bool],
     consumed: dict[int, int],
 ) -> str:
-    """Tiêu đề của node Chương/Mục ở block `i` (số đã lấy tới vị trí `end`).
-
-    Tiêu đề hoặc dán liền vào dòng Chương/Mục ("Chương INHỮNG QUY ĐỊNH CHUNG",
-    158/336) hoặc là các dòng ngay sau đó. Chỉ gom dòng tiêu đề (có chữ cái viết
-    hoa, không mở đầu provision khác) và dừng ở dòng có chữ thường hay dòng chỉ
-    gồm số/ký hiệu (`"123".isupper()` là False) — dòng "Căn cứ …" của preamble
-    thật không bị nuốt. Các block đã gom được ghi vào `consumed` (block → block
-    của node Chương/Mục) để không sinh node `preamble`."""
+    """Tiêu đề của node Chương/Mục ở block `i` (số đã lấy tới vị trí `end`)."""
     parts = []
     glued = texts[i][end:].strip()
     if glued:
@@ -326,39 +271,7 @@ def classify_text_blocks(
     owners: list[dict | None] | None = None,
 ) -> list[dict]:
     """Nhận danh sách khối text theo thứ tự tài liệu, trả về danh sách provision.
-
-    blocks: cặp (kind, text) — kind là "text", "table" hoặc "content" (đoạn
-    parser HTML đánh dấu là nội dung, vd class `prov-content` của vbpl). Mỗi
-    block sinh đúng một node, cùng thứ tự (parser PDF dựa vào đây để gắn
-    footnote). node kind="annex" (từ tiêu đề Phụ lục trở đi) cũng giữ đúng một
-    node mỗi block.
-
-    log: nhật ký làm sạch (ADR-0017) — nếu truyền vào, mỗi dòng nhiễu bị bỏ
-    được ghi thêm một mục {"doc_id", "pattern", "text", "block_index",
-    "position", "action"} (`action` = "drop" khi bị bỏ, "annex" khi chuyển
-    thành node `annex` như bảng chữ ký cuối văn bản) để cổng "danh sách cho
-    phép" đối chiếu được.
-
-    owners: nếu truyền vào, được ghi lại để `owners[i]` là node chứa đoạn của
-    block i (None với block nhiễu bị bỏ ở cuối văn bản). Dùng để gắn footnote
-    theo số chỉ nằm trong thân, vì tiêu đề Chương/Mục gộp block nên blocks và
-    node không còn tương ứng 1:1.
-
-    Schema (mỗi phần tử):
-      id      — "số hiệu:ĐiềuN.Khoảnn.Điểmx"
-                (ADR-0012); chỉ article/clause/item mới có id
-      kind    — chapter | section | article | clause | item
-                | table | content | preamble | annex
-      address — địa chỉ pháp lý của node ("Điều 5", "Khoản 2", "Điểm đ");
-                chapter/section không ID
-      parent  — id của provision sâu nhất chứa node (ADR-0017): với
-                article/clause/item là provision cha; với content/table là
-                Điểm, Khoản hay Điều đang mở sâu nhất; None nếu
-                chapter/section/preamble
-      text    — nguyên văn đoạn text (bảng giữ nguyên dạng text)
-      title   — riêng chapter/section: tiêu đề Chương/Mục; **không có key** nếu
-                văn bản không có dòng tiêu đề
-    """
+    (ADR-0012, ADR-0017)"""
     out: list[dict] = []
     seen: dict[str, str] = {}
     cur_article: dict | None = None
@@ -388,8 +301,7 @@ def classify_text_blocks(
     blocks = list(blocks)
     n_blocks = len(blocks)
     texts = [_apply_errata(text, doc_id) for _, text in blocks]
-    # Số Chương mong đợi của dòng kế tiếp: dãy liên tục bắt đầu từ I (để giải dòng
-    # Chương dán liền tiêu đề; xem `_chapter_number`).
+    # Số Chương mong đợi kế tiếp: dãy liên tục từ I (xem _chapter_number).
     next_chapter = "I"
     noise = _trailing_noise(blocks, texts)
     if noise:
@@ -407,10 +319,7 @@ def classify_text_blocks(
                 )
         blocks = blocks[: len(blocks) - noise]
         texts = texts[: len(texts) - noise]
-    # Nội dung văn bản bị sửa đổi (ticket 05): chỉ thị sửa đổi kết thúc bằng
-    # "… như sau:" mở vùng trích dẫn, kéo dài tới chỉ thị sửa đổi kế tiếp hoặc
-    # tiêu đề Điều/Chương/Mục kế tiếp. Đoạn trong vùng không sinh provision.
-    # Đoạn vbpl đánh dấu `prov-content` cũng vậy (markup không phủ đủ mọi file).
+    # Vùng trích dẫn nội dung bị sửa đổi (ticket 05): không sinh provision.
     quoted: list[bool] = []
     open_quote = False
     for (kind, _), text in zip(blocks, texts):
@@ -452,11 +361,9 @@ def classify_text_blocks(
 
     for i, (kind, _raw_text) in enumerate(blocks):
         if i in consumed:
-            # Block là dòng tiêu đề Chương/Mục đã gắn vào node Chương/Mục.
             continue
         text = texts[i]
-        # Bảng chữ ký ở block cuối văn bản (sau provision cuối) không phải quy
-        # định: cùng nhánh annex với bảng "Nơi nhận", chữ vẫn nguyên trong node.
+        # Bảng chữ ký cuối văn bản: nhánh annex, chữ vẫn nguyên trong node.
         signature_line = (
             _signature_line(text)
             if not annex and kind == "table" and i == len(blocks) - 1
@@ -469,8 +376,6 @@ def classify_text_blocks(
             or signature_block
             or (kind == "table" and "Nơi nhận" in text)
         ):
-            # Phụ lục / mẫu biểu / bảng chữ ký–nơi nhận: node riêng, không sinh
-            # provision và không dính vào Điều cuối.
             if signature_block and log is not None:
                 log.append(
                     {
@@ -492,8 +397,7 @@ def classify_text_blocks(
             )
             continue
         if kind == "table":
-            # Bảng giữ nguyên dạng text, thuộc provision sâu nhất đang mở
-            # (ADR-0017): Điểm › Khoản › Điều.
+            # Bảng thuộc provision sâu nhất đang mở (ADR-0017): Điểm › Khoản › Điều.
             owner = cur_item or cur_clause or cur_article
             out.append(
                 {
@@ -505,8 +409,6 @@ def classify_text_blocks(
             )
             continue
 
-        # Đoạn không đánh số (kể cả đoạn trích nội dung văn bản bị sửa đổi)
-        # thuộc provision sâu nhất đang chứa nó.
         if quoted[i]:
             owner = _paragraph_owner(i)
             out.append(
@@ -607,9 +509,8 @@ def classify_text_blocks(
             item_open = text.rstrip().endswith(":")
             out.append(cur_item)
             continue
-        # Đoạn không đánh số không nằm trong nhóm Điểm: thuộc Khoản đang mở
-        # (đoạn tiếp của khoản, câu kết sau các điểm); chưa có khoản thì là
-        # lead-in của Điều; ngoài Điều là preamble.
+        # Đoạn không đánh số: thuộc Khoản đang mở; chưa có khoản thì là lead-in của
+        # Điều.
         owner = _paragraph_owner(i)
         if owner is not None:
             out.append(
@@ -624,8 +525,6 @@ def classify_text_blocks(
         out.append({"kind": "preamble", "address": None, "parent": None, "text": text})
 
     if owners is not None:
-        # Mỗi block (trừ block tiêu đề đã gộp và block nhiễu ở cuối) sinh đúng
-        # một node theo thứ tự, nên ánh xạ được dựng bằng cách duyệt song song.
         owners.clear()
         owners.extend([None] * n_blocks)
         nodes = iter(out)

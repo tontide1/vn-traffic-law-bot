@@ -1,13 +1,5 @@
 """Đọc registry đơn vị index (`docs/corpus/units.toml`, dữ liệu người duy trì).
-
-Registry là nguồn sự thật cho: văn bản nguồn → `doc_id` → nhãn → loại → ngày ban
-hành → hiệu lực → trạng thái → cờ index → bộ lọc theo Điều (ADR-0002, ADR-0012,
-ticket 11), quan hệ cấp văn bản (`relations.jsonl`) và danh sách 19 đơn vị index.
-
-Ba hàm đọc dùng chung một lần parse file: `load_registry()` (đơn vị),
-`load_documents()` (mọi văn bản khai báo, kể cả chưa nạp file) và
-`load_relations()`.
-"""
+(ADR-0002, ADR-0012)"""
 
 import tomllib
 from dataclasses import dataclass, field
@@ -48,16 +40,7 @@ RELATION_KINDS = ("consolidate", "amend", "repeal", "guide")
 
 @dataclass(frozen=True)
 class Document:
-    """Một văn bản khai trong registry.
-
-    `loaded = False` nghĩa là **chưa dựng provision**: hoặc chưa có file nguồn, hoặc
-    có file nhưng chưa parse được trên máy hiện tại (nhóm PDF chờ máy Arch, ticket
-    17) — cờ này khai tường minh bằng `loaded` trong TOML, không khai thì suy ra từ
-    `source`/`parser`. `sources` là danh sách file theo thứ tự part (PDF Công báo
-    nhiều part: `doc_id` của từng part thêm hậu tố `#pN`); `source` là file chính
-    khi văn bản chỉ có một nguồn (hoặc nguồn dùng để parse). `filter` là bộ lọc theo
-    Điều của văn bản sửa đổi nhiều văn bản.
-    """
+    """Một văn bản khai trong registry."""
 
     doc_id: str
     label: str

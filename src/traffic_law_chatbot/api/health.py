@@ -1,13 +1,5 @@
 """`GET /api/health` — trạng thái sống của API và các nguồn dữ liệu (vé p8/05).
-
-Hợp đồng: `{status, corpus, qdrant, pg, model, version}`; **503** khi Qdrant hoặc PG
-không truy cập được (healthcheck của compose và `make smoke` dựa vào mã này). Không
-auth, không đọc gì nặng: `corpus` lấy từ bộ truy hồi đã dựng lúc khởi động, `qdrant`
-chỉ kiểm một lần gọi HTTP, `pg` chỉ `SELECT 1` trên connection đang mở.
-
-Qdrant/PG chết **không** làm app từ chối khởi động (chế độ hạn chế BM25, ADR-0008
-addendum) — vì vậy trạng thái đó phải quan sát được ở đây thay vì suy từ việc app sống.
-"""
+(ADR-0008)"""
 
 from __future__ import annotations
 

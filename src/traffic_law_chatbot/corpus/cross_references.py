@@ -1,22 +1,5 @@
 """Quan hệ tham chiếu chéo ở mức provision (ticket 15, phần trích xuất).
-
-Seam công khai (thuần, tất định, không LLM — ADR-0004):
-- `build_index_map`: số hiệu gốc → ID văn bản đang index, từ registry
-  (`load_documents` + quan hệ `consolidate`, ADR-0002). Không cứng ID trong code.
-- `extract_cross_references`: provision (văn bản đang index) → quan hệ
-  `tham_chieu` nguyên tử. Tái dùng bộ phân tích địa chỉ ticket 14 và quan hệ
-  ticket 16 (`amendments.py`) cho nội dung trích dẫn của văn bản sửa đổi.
-
-Quy ước phân giải văn bản đích: tường minh trong đoạn tham chiếu → lời dẫn
-liệt kê của provision bao (vd 151-Điều1 "…Luật Trật tự… bao gồm:") → tiêu đề
-Điều/Chương → mặc định. Tên thường gọi và số
-hiệu gốc (vd "Luật số 36/2024/QH15") ánh xạ sang văn bản đang index qua
-`index_map`; trích dẫn hiển thị số hiệu gốc (`target_doc`), `target_id` theo ID
-đang index. `target_id` chỉ đặt khi ID có trong tập ID của ĐÚNG văn bản đích;
-ngoài corpus thì null, note "đích ngoài corpus (<số hiệu>)".
-
-Chưa làm (chờ tích hợp): ghi `relations.jsonl`, chiều ngược (dựng khi nạp).
-"""
+(ADR-0002, ADR-0004)"""
 
 from __future__ import annotations
 
@@ -72,11 +55,8 @@ def _lead_in_docs(
     return found, ambiguous
 
 
-#: Động từ chỉ thị sửa đổi (khảo sát toàn bộ 25 HTML): provision mở đầu bằng
-#: các động từ này là chỉ thị sửa đổi (thuộc ticket 16), không phải tham chiếu.
-#: Riêng "ban hành" chỉ là chỉ thị khi ban hành phụ lục/biểu mẫu/mẫu kèm theo
-#: ("Ban hành Phụ lục thay thế…", 184); "Ban hành quyết định…" (158) là quy
-#: định nội dung, vẫn trích tham chiếu trong nó.
+# : Động từ chỉ thị sửa đổi (khảo sát toàn bộ 25 HTML): provision mở đầu bằng
+# (ticket 16)
 _DIRECTIVE_VERB_RE = re.compile(
     r"^(sửa đổi|bổ sung|thay thế|bãi bỏ|bỏ)\b", re.IGNORECASE
 )
@@ -140,22 +120,7 @@ def extract_cross_references(
     amend_relations: list | None = None,
     known_docs: set[str] | frozenset | None = None,
 ) -> list[CrossReference]:
-    """Trích tham chiếu chéo từ provision (xem docstring mô-đun).
-
-    `target_index`: ID văn bản đang index → tập ID provision (chỉ tập này mới
-    cho `target_id` hợp lệ). `index_map`: số hiệu gốc → ID đang index.
-    `amend_relations`: quan hệ ticket 16 (`source_id`/`target_id`/`target_doc`)
-    để phân giải nội dung trích dẫn theo provision bị sửa.
-
-    Tập giá trị thật (đo trên bộ dựng 25 HTML 2026-10-07: 2628 quan hệ):
-    `context` (span nằm ở đâu; ghi vào `origin` ở `relations.jsonl`):
-    - `binh_thuong` (2347): provision thường của văn bản.
-    - `noi_dung_sua_doi` (281): nội dung trích dẫn của văn bản sửa đổi
-      (phân giải theo văn bản bị sửa, không theo văn bản hiện tại).
-    `detail` luôn null (tham chiếu không phân mức độ tác động).
-    `resolution` (ticket 14): `cung_van_ban` (1687), `tuong_doi` (790),
-    `ten_thuong_goi` (79), `tuong_minh` (41), `khong_phan_giai` (31).
-    """
+    """Trích tham chiếu chéo từ provision (xem docstring mô-đun)."""
     index_map = dict(index_map or {})
     known = set(known_docs or ()) | {doc_id} | set(target_index)
     by_id = {p.get("id"): p for p in provisions}

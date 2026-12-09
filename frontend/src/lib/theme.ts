@@ -2,17 +2,12 @@
 export const THEME_KEY = "tlc.theme";
 export const ADMIN_THEME_KEY = "tlc.admin-theme";
 
-/** Đặt theme lên `<html>` + lưu lựa chọn theo khóa của app gọi. */
 export function applyTheme(dark: boolean, key: string = THEME_KEY) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   try { localStorage.setItem(key, dark ? "dark" : "light"); } catch {}
 }
 
-/**
- * Đổi theme: wipe tròn từ điểm bấm (View Transitions API) + tắt transition màu riêng lẻ
- * trong lúc đổi để không fade/chớp trắng. Trình duyệt không hỗ trợ hoặc người dùng giảm
- * chuyển động: đổi ngay, không animation.
- */
+/** Đổi theme: wipe tròn từ điểm bấm (View Transitions API) + tắt transition màu riêng lẻ */
 export function switchTheme(e: { clientX: number; clientY: number }, next: boolean, key: string = THEME_KEY) {
   const root = document.documentElement;
   const apply = () => applyTheme(next, key);

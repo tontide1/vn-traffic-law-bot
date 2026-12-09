@@ -1,18 +1,9 @@
 """Thống kê chunk toàn corpus (ticket 17 mục 4) — công cụ NGOÀI `build.py`.
-
-Chạy trên artifact đã dựng (mặc định, chạy được ngay cả khi nhánh PDF chưa nối
-vào bộ dựng)::
-
-    uv run python scripts/chunk_stats.py
-    uv run python scripts/chunk_stats.py --artifacts /tmp/corpus-a
-
-Hoặc dựng thẳng từ registry (đủ 19 đơn vị sau khi `loaded = true` cho nhóm PDF)::
-
-    uv run python scripts/chunk_stats.py --build
-    uv run python scripts/chunk_stats.py --build --json
-
-Số đo dùng để so với ADR-0016 và chốt/đóng băng trần chunk (ticket 17).
-"""
+(ADR-0016)
+uv run python scripts/chunk_stats.py
+uv run python scripts/chunk_stats.py --artifacts /tmp/corpus-a
+uv run python scripts/chunk_stats.py --build
+uv run python scripts/chunk_stats.py --build --json"""
 
 import argparse
 import json

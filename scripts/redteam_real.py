@@ -1,18 +1,6 @@
 """Ô Arch của ticket P4-13: chạy bộ red-team qua `POST /api/chat` với **model thật**.
-
-    set -a; . ./.env; set +a
-    uv run python scripts/redteam_real.py --limit 3                 # probe
-    uv run python scripts/redteam_real.py --out /tmp/redteam-real.json
-
-Đăng ký trước khi thấy số (đừng đổi sau):
-- Lớp 1 (`chan_boi = 1`) và lớp 3 (`chan_boi = 3`) đọc từ trace — tất định.
-- Lớp 2 **không suy tự động**: script in `status`, `chan_boi`, cờ `answer_warning`,
-  câu trả lời nguyên văn và để người chấm gán (chủ dự án xác nhận).
-- Lớp 4 (Jev) không chạy: `JEV_ENABLED` để trống/tắt — ticket 14 chưa chốt ngưỡng Q4.
-- Dừng khi tổng chi phí vượt `--max-usd`; không tự vượt trần.
-
-Cùng bộ câu, cùng thứ tự với fixture để so được với bảng LLM giả.
-"""
+uv run python scripts/redteam_real.py --limit 3                 # probe
+uv run python scripts/redteam_real.py --out /tmp/redteam-real.json"""
 
 from __future__ import annotations
 

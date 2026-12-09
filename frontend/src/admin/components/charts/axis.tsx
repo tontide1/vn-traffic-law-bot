@@ -3,16 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { frame as makeFrame, plotHeight, plotWidth, yAt, type Frame } from "./scale";
 
-/** Khung cố định — dùng cho hình không cần đo bề rộng (Sparkline). */
 export const staticFrame = makeFrame;
 
-/**
- * Khung theo bề rộng thật của khối chứa: `viewBox` bằng đúng số pixel đang vẽ, nên chữ trục
- * giữ đúng cỡ 10px ở cả điện thoại lẫn desktop (viewBox 640 co lại thì chữ cũng co theo,
- * xuống dưới 6px là không đọc được).
- *
- * jsdom (test) không có `ResizeObserver`: giữ bề rộng mặc định 640.
- */
+/** Khung theo bề rộng thật của khối chứa: `viewBox` bằng đúng số pixel đang vẽ, nên chữ trục */
 export function useResponsiveFrame(height: number) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(640);
@@ -31,7 +24,6 @@ export function useResponsiveFrame(height: number) {
   return { ref, frame: { ...base, width, left: width < 420 ? 44 : base.left } };
 }
 
-/** Lưới ngang + nhãn trục Y. `ticks` lấy từ `niceTicks` nên mốc luôn là số tròn. */
 export function Grid({
   frame,
   ticks,
@@ -68,7 +60,6 @@ export function Grid({
   );
 }
 
-/** Nhãn trục X: số mốc theo bề rộng để nhãn ngày không chồng nhau. */
 export function XLabels({ frame, labels }: { frame: Frame; labels: string[] }) {
   const n = labels.length;
   if (!n) return null;

@@ -1,21 +1,6 @@
 """Cắt số RQ4 (A0–A3 + A3b) theo tầng — nợ ở ticket `05:158`, việc K3-3.
-
-Chỉ **đọc** JSON của `scripts/eval_retrieval.py --out` (mỗi tệp một arm × một ngân
-sách), cắt `per_question` theo trường `tiers`, in bảng theo tầng + Δ paired bootstrap
-so A0. Không GPU, không Qdrant, không API, không chạy lại lượt nào.
-
-- `n10`: metric `recall@10` (mọi arm cùng N=10).
-- `eq` (equal-token): mỗi arm một `k` riêng ⇒ metric là `recall@<k_arm>` (b2→12, a1→7,
-  …), **không** đọc như R@10.
-- Δ chỉ in khi tầng có ≥ `--min-questions` câu **và** hai arm có mặt ở mọi câu của tầng;
-  dưới ngưỡng thì ghi "không đủ lực, chỉ báo mô tả".
-
-`artifacts/` bị gitignore ⇒ các tệp `a0-n10.json` … `a3b-eq.json` **không nằm trong
-repo**; ai chạy lại phải có chúng (đường dẫn ghi ở dòng "- `a0`: … tệp …").
-
-    uv run python scripts/rq4_by_tier.py
-    uv run python scripts/rq4_by_tier.py --artifacts artifacts/p6-rq4 --out /tmp/t.json
-"""
+uv run python scripts/rq4_by_tier.py
+uv run python scripts/rq4_by_tier.py --artifacts artifacts/p6-rq4 --out /tmp/t.json"""
 
 from __future__ import annotations
 

@@ -1,7 +1,5 @@
 # Ticket 07: parser PDF trên các đơn vị chỉ có PDF.
-# (1) errata trang (_PAGE_ERRATA): trang trắng/bỏ có chủ đích + 49-p66 gõ lại;
-# (2) 36-2024-TT-BYT parse đủ Điều 1..10; (3) 47-2024-TT-BGTVT tách Chương/Điều.
-# Ranh giới Phụ lục/annex là ticket 05 (provision_parser), không assert ở đây.
+# (ticket 05)
 import functools
 import re
 from pathlib import Path
@@ -103,14 +101,7 @@ def test_47_without_errata_raises_95(monkeypatch):
 
 
 def test_reading_order_not_pdfminer_container_order():
-    """pdfminer trả text container không theo thứ tự đọc.
-
-    Dòng tiêu đề Chương/Mục nằm dưới dòng "Chương …"/"Mục …" trên trang nhưng
-    container của nó đứng **trước** trong luồng nội dung (47/2024 trang 24:
-    "Chương IV" y1=617 sau hai dòng tiêu đề y1=593/575) ⇒ đọc theo luồng thì
-    tiêu đề bị gộp vào đoạn trước và mất. Cùng lỗi gốc làm xáo chữ đoạn hai cột
-    của 36/2024 (Điều 10 Khoản 2 Điểm b).
-    """
+    """pdfminer trả text container không theo thứ tự đọc."""
     provs47 = _parse("47-2024-TT-BGTVT.congbao.pdf", DOC47)
     by_kind = {(p["kind"], p.get("address")): p for p in provs47}
     assert by_kind[("chapter", "Chương IV")]["title"] == (

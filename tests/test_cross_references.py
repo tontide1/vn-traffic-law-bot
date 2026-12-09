@@ -1,9 +1,4 @@
 # Test trích xuất tham chiếu chéo (ticket 15, phần trích xuất).
-#
-# Quy ước test-audit: mỗi test kiểm hành vi quan sát được qua seam công khai
-# (`extract_cross_references`, `build_index_map`) trên provision thật do parser
-# HTML hiện có sinh ra; đáp án do agent đối chiếu với nguồn. Không sửa parser,
-# registry hay build để cho qua.
 import functools
 from pathlib import Path
 
@@ -235,9 +230,6 @@ def test_quoted_nghi_dinh_nay_means_amended_doc():
 
 def test_ban_hanh_quyet_dinh_is_not_a_directive():
     # Hồi quy quét bỏ sót: 158 Điều23.Khoản11.Điểma ("Ban hành quyết định và thu
-    # hồi phù hiệu … theo quy định tại khoản 10 Điều này, điểm d khoản 7 Điều 21")
-    # là quy định nội dung → tham chiếu giữ lại; ngược lại 184 Điều18.Khoản4
-    # ("Ban hành kèm theo … mẫu M04") là phát hành annex → bỏ qua.
     node = next(
         p
         for p in provisions("158/2024/NĐ-CP", "158-2024-ND-CP.vbpl.html")
@@ -271,9 +263,6 @@ def test_ban_hanh_quyet_dinh_is_not_a_directive():
 
 def test_lead_in_scope_resolves_to_named_doc():
     # LỖI ticket 15: 151 Điều 1 có lời dẫn "…Luật Trật tự…bao gồm:", các Khoản
-    # 1–7 ("Điều 6 về …", "Khoản 3 Điều 7 …") đều là Điều/Khoản của LUẬT
-    # (36/2024/QH15), không phải của 151 (151 chỉ có 39 Điều, không có Điều 46).
-    # Trước sửa: Khoản1 → 151:Điều6 và Khoản4 → 151:Điều35.Khoản5 (giả hợp lệ).
     rels = extract_cross_references(
         list(provisions(ND151, _FILENAME[ND151])),
         doc_id=ND151,

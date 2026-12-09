@@ -1,16 +1,8 @@
 """Đối chiếu HTML vbpl ↔ PDF Công báo cho mọi văn bản có đủ hai nguồn (ticket 13).
-
-    uv run python scripts/crosscheck_html_pdf.py
-    uv run python scripts/crosscheck_html_pdf.py --doc 168/2024/NĐ-CP
-    uv run python scripts/crosscheck_html_pdf.py --out /tmp/t13/crosscheck.md \\
-        --json-out /tmp/t13/crosscheck.json --full
-
-Cổng mặc định là **so từng provision theo ID** (ADR-0017 mục 3), so HTML với **từng
-part** PDF (part đầu thường là thân, part sau là Phụ lục/biểu mẫu). Văn bản mà parser
-PDF không parse được part nào (vùng trích `prov-content`, biểu mẫu Phụ lục, lớp OCR
-hỏng, PDF scan không lớp text) được **hạ cổng** xuống so cấp văn bản: tập số Điều +
-đa tập con số trên text thô đã lọc nhiễu; lý do hạ ghi trong báo cáo.
-"""
+(ADR-0017)
+uv run python scripts/crosscheck_html_pdf.py
+uv run python scripts/crosscheck_html_pdf.py --doc 168/2024/NĐ-CP
+uv run python scripts/crosscheck_html_pdf.py --out /tmp/t13/crosscheck.md \\"""
 
 import argparse
 import json

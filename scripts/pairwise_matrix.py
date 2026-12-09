@@ -1,34 +1,7 @@
 """Ma trận so **mọi cặp** arm của lưới chunking + hiệu chỉnh Holm (P10-01).
-
-    # ngân sách N = 10 chunk (11 cấu hình ⇒ 55 cặp, A8 vắng — ADR-0033 B2)
-    uv run python scripts/pairwise_matrix.py --budget n10 \\
-        A0=artifacts/p6-rq4/a0-n10.json A1=artifacts/p6-rq4/a1-n10.json ...
-
-    # ngân sách equal-token (12 cấu hình ⇒ 66 cặp)
-    uv run python scripts/pairwise_matrix.py --budget equal-token \\
-        A0=artifacts/p6-rq4/a0-eq.json A1=artifacts/p6-rq4/a1-eq.json ...
-
-Mỗi tệp là một lượt `scripts/eval_retrieval.py --out` của **đúng một** arm; điểm
-từng câu trong `per_question` nên so được bằng `eval.paired_bootstrap` (ADR-0009,
-resample **câu**), seed 20261008 và 1 000 mẫu như đã đăng ký. Holm hiệu chỉnh **riêng
-từng metric và từng ngân sách** (ADR-0033 B5) ⇒ mỗi họ in `family_size` của chính nó.
-
-Đọc số (ADR-0033 B5): nhãn `hơn`/`kém` **chỉ** khi p sau Holm < 0,05; cặp còn lại mang
-nhãn `không tách được ở n = <số câu>`. CI95 in **thô** — Holm hiệu chỉnh p, không hiệu
-chỉnh khoảng tin cậy, nên cấm gọi CI đó là "CI sau hiệu chỉnh".
-
-Từ chối chạy khi thiếu cấu hình đã đăng ký: họ Holm phải đúng bằng họ đăng ký trước,
-thiếu một arm là hiệu chỉnh khác đi. `--allow-subset` chỉ dùng cho fixture và tự in
-`subset: true` kèm danh sách thiếu. Abort khi mẫu số lệch (`questions_scored`,
-`gold_tuples`, `unique_gold_provisions`) hoặc **thiếu** khoá mẫu số — thiếu khoá là
-tệp chạy không `--drop-gold`, tức không cùng phép so (ADR-0033 B1), không phải "bằng
-nhau".
-
-Ngân sách equal-token: mỗi arm có `k_arm` riêng (equal-token ~2.000 token ⇒ `k` khác
-nhau), nên họ `recall@k_arm`/`hit@k_arm` đọc khoá `recall@<max(k)>`/`hit@<max(k)>`
-của **từng tệp** — cùng cách đặt tên với `scripts/compare_arms.py --recall-at-k`.
-JSON ghi `key_a`/`key_b` của từng cặp để đọc lại được đã so khoá nào.
-"""
+(ADR-0009, ADR-0033)
+uv run python scripts/pairwise_matrix.py --budget n10 \\
+uv run python scripts/pairwise_matrix.py --budget equal-token \\"""
 
 from __future__ import annotations
 
@@ -83,11 +56,6 @@ REGISTERED: dict[str, tuple[str, ...]] = {
 }
 
 # Chín metric: bảy họ của ADR-0033 B5 + addendum 19/11/2026 (`recall@1`/`recall@3`)
-# + K12-4 19/11/2026 (`hit@10`/`hit@k_arm`), mỗi metric một họ Holm riêng
-# (× hai ngân sách).
-# `recall@5` vắng ở arm có `k_arm < 5`, và `recall@1`/`recall@3` vắng ở mọi lượt chạy
-# cũ (mặc định `--k 5,10`): lượt chạy chỉ tính `recall@k` cho `k` trong `--k` của nó,
-# nên họ đó bị bỏ qua kèm lý do thay vì so khoá khác tên.
 FAMILIES: dict[str, tuple[str, ...]] = {
     "n10": (
         "recall@10",

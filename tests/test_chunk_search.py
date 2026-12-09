@@ -1,11 +1,4 @@
-"""Test tracer NĐ 168 đầu-cuối: nguồn → provision → chunk → BM25 (ticket 10).
-
-Fixture dựng **từ registry**: `docs/corpus/units.toml` → file nguồn HTML →
-`provisions.jsonl` (in-memory) → chunk → index BM25. Truy vấn lấy từ chính nội
-dung 168 (cách nói của văn bản: "không chấp hành hiệu lệnh của đèn tín hiệu giao
-thông", không phải "vượt đèn đỏ"); kỳ vọng là chunk chứa đúng hành vi **kèm mức
-phạt** theo nguồn.
-"""
+"""Test tracer NĐ 168 đầu-cuối: nguồn → provision → chunk → BM25 (ticket 10)."""
 
 from datetime import date
 

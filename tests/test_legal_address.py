@@ -1,11 +1,5 @@
 # Test bộ phân tích địa chỉ pháp lý (ticket 14) — prefactor dùng chung cho
-# ticket 15 (tham chiếu chéo) và 16 (sửa đổi/bãi bỏ). Tất định, không LLM.
-#
-# Quy ước test-audit: mỗi test kiểm hành vi quan sát được qua seam công khai
-# `parse_legal_references(text, current, known_docs)` trên CHUỖI THẬT lấy từ
-# NĐ 168/151/336 bằng parser hiện có; đáp án do agent đối chiếu với nguồn.
-# (Ngoại lệ duy nhất: test khoảng "từ…đến…" dùng chuỗi tổng hợp vì không có
-# mẫu thật trong 168/151/336 — xem ticket ## Comments.)
+# (ticket 15)
 from pathlib import Path
 
 import re
@@ -427,9 +421,6 @@ def test_explicit_doc_number_with_colon_typo():
 
 def test_unresolvable_item_without_clause_gives_null():
     # Nhánh "không phân giải được": "điểm b" mà vị trí hiện tại không có Khoản
-    # (nguồn ở cấp Điều) → target_id null, vẫn giữ đoạn gốc. Không có mẫu thật
-    # trong 168/151/336 (mọi "điểm" thật đều có khoản suy được), dùng chuỗi tổng
-    # hợp tối thiểu, ghi lệch ở ## Comments.
     position, known = cur(ND168, "6")
     out = parse_legal_references("thực hiện hành vi tại điểm b;", position, known)
     assert len(out) == 1

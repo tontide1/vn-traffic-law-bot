@@ -47,7 +47,6 @@ export function DetailPanel({
   );
 }
 
-/** Menu ⋯ của một dòng bảng: một dòng một menu, đóng khi bấm ra ngoài hoặc chọn mục. */
 export function RowMenu({ label, items }: { label: string; items: { label: string; onClick: () => void; danger?: boolean }[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

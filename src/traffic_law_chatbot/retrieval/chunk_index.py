@@ -1,36 +1,5 @@
 """Index BM25 trên chunk (ADR-0014): tokenizer pháp lý + BM25 tự viết.
-
-Lớp ghép mỏng: chunk → `tokenize` → `BM25`; tìm kiếm trả về chunk kèm điểm.
-
-**Trạng thái hiệu lực áp ở đây, không ở chunker** (ADR-0016, ADR-0002 addendum):
-chunker chỉ cắt chữ; bước dựng index mới bỏ chunk của provision bị bãi bỏ và gắn
-liên kết tới provision sửa đổi. Giao diện trạng thái (ticket 16) nằm trên dòng
-provision của `provisions.jsonl`:
-
-- `status` ∈ `con_hieu_luc` | `bi_bai_bo` | `bi_sua_doi`; **thiếu `status` nghĩa là
-  `con_hieu_luc`** (corpus chưa có trạng thái vẫn index được);
-- `status_via`: danh sách ID provision sửa đổi (liên kết "provision mới");
-- `status_inherited_from`: provision mà trạng thái được kế thừa từ đó.
-
-Quy tắc lọc (chốt với chủ dự án ở ticket 18):
-
-1. chunk của văn bản `index = false` không vào index;
-2. provision (hoặc **tổ tiên** của nó) `bi_bai_bo` ⇒ bỏ mọi chunk của provision đó
-   (kể cả `~n`, `#tail` — chúng cùng `provision_id`);
-3. nếu **mọi** provision đóng góp phần thân của chunk đều `bi_bai_bo` (ví dụ Khoản
-   mà tất cả Điểm con bị bãi bỏ, hoặc Điều sửa đổi mà mọi đoạn trích bị bãi bỏ) ⇒ bỏ
-   chunk: phần còn lại chỉ là Lời dẫn rỗng nghĩa (text của Điều/Khoản có con là
-   Lời dẫn ở header, không tính là nội dung còn sống);
-4. chunk giữ lại mà phần thân có provision `bi_bai_bo` thì **cắt đúng các dòng của
-   provision đó** khỏi `body`/`text` trước khi token hoá (ADR-0002 addendum: không
-   đưa nguyên văn điều đã bị bãi bỏ vào BM25/embedding/ngữ cảnh trả lời). Khớp
-   nguyên dòng theo `rows`, không so chuỗi mờ; dòng cần cắt không tìm thấy ⇒ raise;
-   `repealed_payload` giữ danh sách ID đã cắt làm metadata; cắt xong mà thân rỗng thì
-   bỏ chunk (quy tắc 3);
-5. còn lại thì index; nếu provision đó, một tổ tiên, hoặc một provision đóng góp
-   thân là `bi_sua_doi` thì chunk mang `status="bi_sua_doi"` + `via` (hợp của
-   `status_via`) để bước truy hồi ưu tiên provision mới và UI ghi chú.
-"""
+(ADR-0002, ADR-0016)"""
 
 from collections import defaultdict
 from dataclasses import dataclass, field

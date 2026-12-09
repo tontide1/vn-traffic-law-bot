@@ -1,31 +1,8 @@
 """Đo stream SSE dài qua edge Cloudflare (nợ P8: "một lượt > 120 s qua tunnel").
-
-Vì sao đo kiểu này: edge Cloudflare cắt stream khi origin im lặng > 125 s
-(`api/app.py:275-300`), nên hợp đồng cần chứng minh là một stream mở lâu hơn 120 s
-vẫn nhận đủ event. Lượt đơn lẻ của sản phẩm không dài thế (p95 diễn tập 17,7 s) và
-endpoint trả 429 ngay khi 6 lượt đang chạy (`api/app.py:317-325`), nên hai chế độ:
-
-- `turns` (mặc định): bắn N câu hỏi mới đồng thời, ghi thời gian từng dòng, khoảng
-  lặng lớn nhất và số `: ping`. Đây là phép đo thật cho trần im lặng của edge.
-- `--hold-seconds S`: đọc chậm phía client để giữ **một** stream mở ít nhất S giây
-  rồi kiểm `event: done` và tính toàn vẹn của body. Chỉ chứng minh edge không cắt
-  một stream còn dữ liệu chảy về client; nó không chứng minh trần im lặng của origin
-  (việc đó do `: ping` 15 s lo, xem `tests/` của vé p8/09).
-
-Cách đọc: mốc thời gian ghi **ngay lúc nhận dòng** (không đọc hết rồi mới đo), nên
-`max_gap_ms` là khoảng lặng thật giữa hai dòng liền nhau — chỗ nào vượt ngưỡng 125 s
-của edge thì stream đã bị cắt trước đó.
-
-    python scripts/measure_tunnel_sse.py --origin https://vntrafficlawbot.app
-    python scripts/measure_tunnel_sse.py --origin https://vntrafficlawbot.app \
-        --hold-seconds 135 --require-max-seconds 120
-    # chứng minh trần 6 slot: lượt thứ 7 phải 429
-    python scripts/measure_tunnel_sse.py --probe-busy
-
-Mã thoát 1 khi: request không 200, thiếu `event: done`, khoảng lặng chạm trần edge,
-stream dài nhất ngắn hơn `--require-max-seconds`, hoặc `--probe-busy` mà lượt dò không
-phải 429 kèm `code: he_thong_ban` (429 của app, không phải của proxy).
-"""
+python scripts/measure_tunnel_sse.py --origin https://vntrafficlawbot.app
+python scripts/measure_tunnel_sse.py --origin https://vntrafficlawbot.app
+--hold-seconds 135 --require-max-seconds 120
+python scripts/measure_tunnel_sse.py --probe-busy"""
 
 import argparse
 import asyncio

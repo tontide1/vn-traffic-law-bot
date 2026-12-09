@@ -1,42 +1,8 @@
 """Arm A9 contextual retrieval — LLM viết bồi cảnh cho từng chunk A0 (P10-05).
-
-Đặc tả đăng ký trước: ADR-0033 §1 (A9) + addendum B7; ticket
-`.scratch/p10-evaluation/issues/05-a9-contextual-arm.md`.
-
-    export OPENROUTER_API_KEY=$(docker exec vn-traffic-law-bot-api-1 \\
-        printenv OPENROUTER_API_KEY)
-
-    # 1) probe 100 chunk — đo `usage.cost` thật, ngoại suy, in bảng, ghi probe.json
-    uv run python scripts/build_contextual_chunks.py probe --out <ART> --limit 100
-
-    # 2) phần còn lại của 3.190 chunk + dựng `chunks.jsonl` của arm
-    uv run python scripts/build_contextual_chunks.py all --out <ART>
-
-    # 3) dựng lại **từ cache**, không gọi API — phải ra byte-identical
-    uv run python scripts/build_contextual_chunks.py materialize --out <ART>
-
-Bốn quyết định không mở lại:
-
-- Model **ghim** hằng `MODEL`, không đọc `LLM_MODEL` sống (env `LLM_MODEL` của app là
-  model sản phẩm, đổi được từ `.env`; lượt đo phải tái lập được con số đã công bố),
-  effort `EFFORT`, trần `MAX_TOKENS`, một lần thử lại. Lỗi/timeout/rỗng ⇒ text trần,
-  đếm `ctx_failed`.
-  Trần là **2048**, không phải 96 như bản đăng ký đầu: OpenRouter tính token thinking
-  **vào** `max_tokens`, nên `low` + 96 trả `content` rỗng ở 100 % lượt (ADR-0033
-  addendum B13, chủ dự án duyệt 16/11/2026). `effort` giữ nguyên `low`.
-- Prompt đóng băng ở `docs/prompts/a9-contextual.md`; sha256 của tệp đi vào **từng**
-  dòng cache và vào khoá cache `(chunk_id, prompt_hash)` ⇒ đổi prompt là cache miss
-  toàn bộ, không có dòng cũ nào bị trộn vào kết quả mới.
-- Cache `context.jsonl` là **artifact**: một dòng một lần gọi, có `model` thật của
-  nhà cung cấp, `cost`, `prompt_hash`, ngày. Chạy lại chỉ gọi chunk chưa có dòng `ok`.
-- `text` của chunk A9 = `bồi cảnh + "\\n\\n" + text A0`, nên **BM25 và dense cùng đọc
-  bồi cảnh** (cả hai token hoá `chunk["text"]`). `header`/`body` giữ nguyên A0 để
-  `chunk_index.apply_status` lúc đọc lại dựng `text` y hệt khi phải cắt dòng bãi bỏ
-  (A0 đã áp trạng thái nên lần đọc sau không cắt dòng nào — đo `trimmed = 0`).
-
-A9 **không tái lập từng bit ở bước LLM** (model có thể trả câu khác cho cùng prompt);
-cái tái lập được là artifact **từ cache** qua lệnh `materialize`.
-"""
+(ADR-0033)
+uv run python scripts/build_contextual_chunks.py probe --out <ART> --limit 100
+uv run python scripts/build_contextual_chunks.py all --out <ART>
+uv run python scripts/build_contextual_chunks.py materialize --out <ART>"""
 
 from __future__ import annotations
 
@@ -85,10 +51,7 @@ PROMPT_PATH = REPO_ROOT / "docs" / "prompts" / "a9-contextual.md"
 # Model **ghim**: ADR-0033 §1. Không đọc `LLM_MODEL` — đó là model sản phẩm, đổi được.
 MODEL = "deepseek/deepseek-v4.1-flash-1017"
 # `reasoning.effort` thấp nhất còn thinking của OpenRouter (enum, không phải số); đo
-# 31/10/2026: `low` ≈ 600–800 token thinking, `none` = 0 token. Trần `MAX_TOKENS` tính
-# **cả** token thinking (đo 16/11/2026), nên trần phải rộng hơn phần thinking: bản đăng
-# ký đầu ghi 96 và mọi lượt trả `content` rỗng ⇒ ADR-0033 addendum B13 nâng lên 2048,
-# effort giữ `low` (đó là tham số định nghĩa arm, trần chỉ là van chi phí).
+# (ADR-0033)
 EFFORT = "low"
 MAX_TOKENS = 2048
 # Một lần thử lại (ticket 05): 2 lần gọi tối đa cho một chunk.

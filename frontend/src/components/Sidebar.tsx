@@ -15,10 +15,8 @@ interface Props {
   account: Account | null;
   onNew: () => void;
   onOpen: (id: string) => void;
-  /** Mở hội thoại và cuộn tới lượt có `traceId` (null = không cuộn). */
   onOpenAt: (id: string, traceId: number | null) => void;
   onClose: () => void;
-  /** Khách: mở form đăng nhập (khách không có menu tài khoản). */
   onLogin: () => void;
   onProfile: () => void;
   onSettings: () => void;
@@ -30,9 +28,7 @@ interface ResultRow {
   key: string;
   openId: string;
   title: string;
-  /** Đoạn khớp trong tiêu đề (thay cho tiêu đề trần) — chỉ khi khớp ngay ở tiêu đề. */
   titleHit: Snippet | null;
-  /** Đoạn khớp trong câu hỏi/câu trả lời. */
   bodyHit: Snippet | null;
   traceId: number | null;
 }

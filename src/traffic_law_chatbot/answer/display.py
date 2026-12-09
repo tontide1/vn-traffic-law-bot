@@ -1,14 +1,5 @@
 """Địa chỉ pháp lý hiển thị theo **thứ tự tự nhiên** (ticket P4-05).
-
-`retrieval/retriever.py:85` (`display_address`) là ID máy — nằm trong Evidence/trace và
-test P3 nên **không đổi**. Hàm ở đây chỉ để hiển thị cho người đọc (prompt generator,
-API trả UI): `168/2024/NĐ-CP:Điều6.Khoản5.Điểmb` →
-`Điểm b khoản 5 Điều 6 Nghị định 168/2024/NĐ-CP`.
-
-Tên văn bản lấy từ trường `label` của `documents.jsonl` (không ghép từ `kind`/`number`):
-với VBHN, `label` đã là văn bản gốc kèm ghi chú VBHN (ADR-0002) —
-`58/VBHN-BXD@2026-07-02` → `Nghị định 158/2024/NĐ-CP (VBHN 58/VBHN-BXD, 02/07/2026)`.
-"""
+(ADR-0002)"""
 
 from __future__ import annotations
 

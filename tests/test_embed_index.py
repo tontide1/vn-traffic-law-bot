@@ -1,15 +1,4 @@
-"""Test nhúng + Qdrant (ticket 19).
-
-Hai nhóm:
-
-1. **Không cần GPU/Qdrant** — hình dạng payload, `uuid5` tất định, và số chunk của
-   corpus thật sau khi áp trạng thái (3.190, khớp ticket 18).
-2. **Tích hợp** (`@pytest.mark.integration`) — cần Qdrant sống (`docker compose up -d
-   qdrant`, mặc định `http://127.0.0.1:6333`) và GPU + model đã cache. Tự `skip` khi
-   thiếu service/GPU/thư viện nên không chạy trên máy Ubuntu.
-
-Chạy riêng nhóm tích hợp: `pytest tests/test_embed_index.py -m integration -q`.
-"""
+"""Test nhúng + Qdrant (ticket 19)."""
 
 from __future__ import annotations
 
@@ -53,7 +42,6 @@ requires_service = pytest.mark.skipif(
 )
 
 
-# --- không cần GPU/Qdrant ---------------------------------------------------
 
 
 def test_point_id_is_deterministic_uuid5_of_chunk_id():
@@ -106,7 +94,6 @@ def test_corpus_chunks_match_ticket18_count():
     assert all(chunk["text"] for chunk in chunks)
 
 
-# --- tích hợp (Qdrant + GPU) ------------------------------------------------
 
 
 @pytest.mark.integration

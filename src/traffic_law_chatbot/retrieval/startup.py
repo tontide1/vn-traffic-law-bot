@@ -1,26 +1,5 @@
 """Kiểm dữ liệu lúc khởi động: so mã Bản corpus giữa artifact, Qdrant và PG (P3-10).
-
-Mục đích (spec P3, mục *Dữ liệu lúc chạy*; ADR-0008 addendum; user story 30): không
-bao giờ trả trích dẫn sai địa chỉ mà không ai biết vì artifact, Qdrant và PG thuộc ba
-lần build khác nhau. Ba nguồn **trùng** mã thì khởi động bình thường (mã vào
-`Evidence.trace["startup"]` của **mọi** Bằng chứng); **lệch** ở bất kỳ nguồn nào thì
-`verify` ném `CorpusMismatchError` nêu cả ba mã và nguồn lệch.
-
-Nguồn **không truy cập được** (Qdrant/PG tắt) khác nguồn **lệch mã** (chủ dự án chốt
-08/10/2026): chỉ ghi cảnh báo và đánh dấu "kiểm chưa đủ" trong vết, KHÔNG từ chối;
-Qdrant tắt thì bộ truy hồi vào chế độ hạn chế (ticket 11). Chỉ lệch mã mới từ chối.
-
-`Retriever.build` gọi `verify` và đưa kết quả vào vết; nguồn ngoài (Qdrant/PG) khi
-`sources=None` (mặc định) lấy `LIVE_SOURCES` **nếu** artifact được dựng là bản đã commit
-(đường chạy thật), ngược lại dùng `{}` để fixture/tệp tạm không cần dịch vụ:
-
-- `Retriever.build()` không truyền gì ⇒ kiểm cả ba nguồn như sản phẩm;
-- fixture nhỏ và test không truyền gì nên **không cần dịch vụ** (user story 39), giữ
-  `test_truy_hoi_khong_phu_thuoc_postgres` xanh: `pg_facts` chỉ được gọi khi có trong
-  `sources`, nên `psycopg` không bao giờ bị nhập trong tiến trình truy hồi thuần.
-
-Cờ dev `TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH` bỏ qua kiểm và in cảnh báo; mặc định tắt.
-"""
+(ADR-0008)"""
 
 from __future__ import annotations
 
@@ -210,18 +189,7 @@ def verify(
     env: Mapping[str, str] | None = None,
 ) -> dict:
     """So mã Bản corpus của artifact với các `sources` ngoài; trả vết cho
-    `Evidence.trace`.
-
-    - `artifacts`: thư mục artifact (mặc định Bản corpus đã commit).
-    - `corpus_code`/`chunk_count`: giá trị người gọi đã đọc (bỏ qua đọc lại tệp chunk).
-    - `sources`: `{tên: reader}`; mặc định `{}` (chỉ kiểm artifact, không cần dịch vụ).
-    - `allow_mismatch`: cờ dev; `None` ⇒ đọc `TRAFFIC_LAW_ALLOW_CORPUS_MISMATCH` từ
-      `env`.
-
-    Trả vết `{"corpus", "complete", "skipped", "sources", "counts", "mismatch",
-    "warnings"}`. Lệch mã ⇒ `CorpusMismatchError`; nguồn không truy cập được ⇒ cảnh báo
-    + `complete=False`, không ném.
-    """
+        `Evidence.trace`."""
     directory = Path(artifacts) if artifacts is not None else build.COMMITTED
     environ = os.environ if env is None else env
     if corpus_code is None or chunk_count is None:

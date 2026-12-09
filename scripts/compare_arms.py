@@ -1,13 +1,6 @@
 """So từng câu giữa các lượt `scripts/eval_retrieval.py --out` (paired bootstrap).
-
-    uv run python scripts/compare_arms.py A0=artifacts/p6-rq4/a0-n10.json \\
-        A1=artifacts/p6-rq4/a1-n10.json A3=artifacts/p6-rq4/a3-n10.json
-
-Mỗi tệp là một lượt chạy **một** biến thể; `per_question` là điểm từng câu nên so
-được bằng `eval.paired_bootstrap` (ADR-0009, resample **câu**). Bảng ablation RQ4 ép
-mẫu số chung (ADR-0013 addendum 04/11/2026) ⇒ script **thoát mã 1** khi mẫu số hoặc
-tập câu khác nhau, vì Δ khi đó vô nghĩa. Thuần: không GPU, không Qdrant.
-"""
+(ADR-0009, ADR-0013)
+uv run python scripts/compare_arms.py A0=artifacts/p6-rq4/a0-n10.json \\"""
 
 from __future__ import annotations
 

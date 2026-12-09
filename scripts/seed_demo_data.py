@@ -1,20 +1,6 @@
 """Sinh dữ liệu mẫu phong phú cho môi trường demo (app chat + trang quản trị).
-
-    uv run python scripts/seed_demo_data.py            # thêm dữ liệu mẫu
-    uv run python scripts/seed_demo_data.py --clean    # xoá sạch dữ liệu mẫu
-
-Không bịa nội dung pháp lý: mọi trace mẫu được NHÂN BẢN từ trace thật đã có trong
-DB — giữ nguyên câu hỏi, chunk, câu trả lời đã sinh, chi phí và hình dạng `detail`;
-chỉ đổi thời điểm, chủ thể (tài khoản/guest) và thêm dao động độ trễ nhỏ. Hội thoại
-mẫu phát lại đúng các sự kiện SSE của lượt thật nên mở lại vẫn bấm được `[n]` và
-panel trích dẫn có nguyên văn.
-
-Đánh dấu để xoá lại được: tài khoản `*@demo.traffic.local`, trace `detail.seed`, và
-hội thoại thuộc tài khoản mẫu. DB không có trace thật để nhân bản thì script dừng.
-
-Chạy lại KHÔNG ghi đè dữ liệu cũ (chỉ thêm bộ mới); muốn bộ sạch để so ảnh chụp thì
-chạy `--clean` trước. Mật khẩu chung của tài khoản mẫu: `Demo@2026`.
-"""
+uv run python scripts/seed_demo_data.py            # thêm dữ liệu mẫu
+uv run python scripts/seed_demo_data.py --clean    # xoá sạch dữ liệu mẫu"""
 
 from __future__ import annotations
 
@@ -436,7 +422,6 @@ def main(argv: list[str] | None = None) -> int:
             )
         ]
 
-        # --- tài khoản -----------------------------------------------------
         account_ids: dict[str, int] = {}
         for index, (local, display_name, role, locked) in enumerate(DEMO_ACCOUNTS):
             created = now - timedelta(
@@ -497,7 +482,6 @@ def main(argv: list[str] | None = None) -> int:
                 detail={**source["detail"], "seed": SEED_TAG},
             )
 
-        # --- trace nền -----------------------------------------------------
         by_status: dict[str, list[dict]] = {}
         for trace in pool:
             by_status.setdefault(trace["status"], []).append(trace)
@@ -530,7 +514,6 @@ def main(argv: list[str] | None = None) -> int:
             trace_ids.append((clone_trace(source, pick_day()), source))
         conn.commit()
 
-        # --- feedback ------------------------------------------------------
         ratings = reports = 0
         for trace_id, source in trace_ids:
             roll = rng.random()
@@ -568,7 +551,6 @@ def main(argv: list[str] | None = None) -> int:
                 reports += 1
         conn.commit()
 
-        # --- hội thoại mẫu -------------------------------------------------
         # Mỗi tài khoản mẫu vài hội thoại; lượt lấy từ trace THẬT đa dạng chủ đề.
         def distinct(pool_list: list[dict], want: int) -> list[dict]:
             seen: set[str] = set()
@@ -587,10 +569,6 @@ def main(argv: list[str] | None = None) -> int:
             t for s in ("refusal", "xa_giao", "error") for t in by_status.get(s, [])
         ]
         # 26 câu hỏi thật khác chủ đề, gom thành hội thoại 1–3 lượt cho 3 tài khoản.
-        # Gom theo văn bản của chunk đầu để các lượt nối tiếp cùng hội thoại nói về
-        # cùng một văn bản — hội thoại nhiều lượt mà đổi chủ đề trông như dữ liệu rác.
-        # Lượt từ chối/xã giao không có chunk nên không có "cùng văn bản": mỗi lượt
-        # đứng riêng một hội thoại, thay vì gom thành dãy từ chối vô nghĩa.
         sources = distinct(answerish, 18) + distinct(other_sources, 8)
         buckets: dict[str, list[dict]] = {}
         for index, trace in enumerate(sources):
@@ -659,7 +637,6 @@ def main(argv: list[str] | None = None) -> int:
                     turns += 1
         conn.commit()
 
-        # --- nhật ký quản trị ----------------------------------------------
         targets = [
             account_ids[local]
             for local in ("nguyen.van.an", "ly.gia.bao", "tran.thi.bich")

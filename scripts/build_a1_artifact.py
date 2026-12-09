@@ -1,15 +1,6 @@
 """Dựng artifact A1 — cây provision trần mở (P6-03, ADR-0029 + addendum 01/11/2026).
-
-A1 = cùng cây provision A0 nhưng `ChunkConfig(max_tokens=1024, leaf_max_tokens=768,
-max_len=1024)`. Script **không parse lại nguồn**: đọc `provisions.jsonl` đã commit,
-chunk hoá bằng `chunker.chunk_document(..., config=...)` rồi `apply_status` như A0.
-`provisions.jsonl` của A1 là bản copy **byte-identical**; `chunks.jsonl` mang **cùng**
-mã Bản corpus, phân biệt arm bằng ngày dựng + `config_hash`. Guard sha256 chạy
-**trước** khi tạo thư mục ra.
-
-    uv run python scripts/build_a1_artifact.py
-    uv run python scripts/build_a1_artifact.py --out /tmp/p6-a1
-"""
+uv run python scripts/build_a1_artifact.py
+uv run python scripts/build_a1_artifact.py --out /tmp/p6-a1"""
 
 from __future__ import annotations
 

@@ -155,13 +155,7 @@ def test_tep_cham_tay_an_nhan_judge(ef, tmp_path):
 
 
 def test_resume_khong_tai_khoan_thi_dung_khong_chay_guest(ef, tmp_path, monkeypatch):
-    """Resume mà không có `--account`/`--register` ⇒ dừng, không lặng lẽ thành guest.
-
-    Guest không lưu hội thoại (mất `evidence`) và chỉ 20 câu/giờ, nên lượt resume sẽ
-    đứt giữa đường với `tai_khoan = None` (ticket 07a §4). Guard phải cắn **trước**
-    `clients_for`/DB: `psycopg.connect` bị chặn để test không chạm mạng mà vẫn thấy
-    đường đi khi guard biến mất.
-    """
+    """Resume mà không có `--account`/`--register` ⇒ dừng, không lặng lẽ thành guest."""
 
     def _khong_cham_db(*_args, **_kwargs):
         raise AssertionError("guard phải cắn trước khi mở DB")

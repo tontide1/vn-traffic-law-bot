@@ -1,19 +1,4 @@
-"""Câu trả lời dựng sẵn (ADR-0024): định dạng lưu, tự vô hiệu theo Bản corpus, top-k.
-
-Mỗi dòng JSONL là một `Prebuilt`: câu hỏi, văn bản, `chunks` (payload sự kiện
-`evidence` để UI vẽ chip trích dẫn), `vehicle` (`"tat_ca"` hoặc một loại xe), mã Bản
-corpus + model + mã băm prompt sinh ra nó, và `approved` (chủ dự án duyệt từng câu;
-chưa duyệt thì không nạp). Câu chỉ dùng được khi `corpus` trùng Bản corpus đang chạy
-(kiểm ở `jev.decide`), nên mint Bản corpus mới là mọi câu cũ tự vô hiệu.
-
-`top_k` tìm trên **chính các câu hỏi của bộ** bằng BM25 sẵn có (+ tín hiệu dense tuỳ
-chọn, bơm qua `dense`; không tự nạp embedding). Điểm khớp 0–1 = min(BM25 chuẩn hoá
-theo điểm tự khớp của câu bộ, tỷ lệ token câu hỏi có trong câu bộ[, cosine dense]);
-hai chiều để câu có thêm chi tiết ("chở người") không khớp trọn với câu ngắn hơn.
-
-Env: `PREBUILT_ANSWERS_PATH` (mặc định `data/prebuilt/answers.jsonl`; thiếu tệp thì
-bộ rỗng).
-"""
+"""Câu trả lời dựng sẵn (ADR-0024): định dạng lưu, tự vô hiệu theo Bản corpus, top-k."""
 
 from __future__ import annotations
 

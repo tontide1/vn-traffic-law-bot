@@ -1,20 +1,6 @@
 """Export báo cáo markdown -> docx (đúng format đồ án) -> PDF.
-
-Format áp cho bản xuất:
-
-- A4 (21 x 29,7 cm), lề trên/dưới 2,0 cm, trái/phải 1,5 cm;
-- font Arial toàn văn (kể cả tiêu đề — ghi đè cả `styles.xml` và `theme1.xml`);
-- bảng viền đầy đủ 0,5 pt (style `Table` của pandoc không có `tblBorders`);
-- bỏ đường kẻ ngang sinh từ `---` (pandoc render thành VML `<v:rect o:hr="t"/>`);
-- căn đều thân bài, **chừa** ô bảng và tiêu đề;
-- mỗi hình đúng 1 caption: tắt `implicit_figures` để alt text không thành caption.
-
-    uv run python scripts/export_report.py \
-        docs/reports/weekly-2026-10-10/weekly-2026-10-10.md
-
-Ghi đè `<tên>.docx` và `<tên>.pdf` nằm cạnh file md. Cần `pandoc` (gọi qua
-`mise x pandoc@3.12.1` nếu PATH chưa có) và `soffice` (LibreOffice).
-"""
+uv run python scripts/export_report.py
+docs/reports/weekly-2026-10-10/weekly-2026-10-10.md"""
 
 from __future__ import annotations
 

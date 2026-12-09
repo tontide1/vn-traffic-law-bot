@@ -1,16 +1,7 @@
 """Sinh offline Câu trả lời dựng sẵn bằng pipeline mặc định (ADR-0024, ticket P4-14).
-
-    uv run python scripts/gen_prebuilt.py \
-        --questions <in.jsonl> --out data/prebuilt/answers.jsonl
-
-`in.jsonl`: mỗi dòng `{"id", "question", "vehicle"}` (`vehicle` = loại xe hoặc
-`"tat_ca"`).
-Chạy `answer_turn` G1 mặc định (không truyền cổng ⇒ Jev **tắt**, model =
-`LLM_MODEL`); chỉ ghi lượt `answer`
-(Kiểm tra trích dẫn không cảnh báo). Bản ghi ra có `approved=false`: chủ dự án đọc từng
-câu rồi tự sửa `approved` thành `true` — chưa duyệt thì `PrebuiltBank` không nạp.
-Câu hỏi phải rời gold set (ADR-0009): kiểm tay trước khi duyệt. Cần LLM + Qdrant thật.
-"""
+(ADR-0009)
+uv run python scripts/gen_prebuilt.py         --questions <in.jsonl> --out
+data/prebuilt/answers.jsonl"""
 
 import argparse
 import asyncio

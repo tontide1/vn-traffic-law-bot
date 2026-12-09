@@ -440,7 +440,6 @@ def test_co_lich_su_q4_van_chan(monkeypatch):
     assert calls == [] and result.trace["chan_boi"] == 4
 
 
-# --- cấp API (SSE): create_app dựng cổng một lần, hợp đồng sự kiện ---------------
 
 
 def _post(app, question=QUESTION):
@@ -466,7 +465,9 @@ def _app(fake, bank=BANK, db=None):
     )
 
 
-if not (Path(__file__).resolve().parent.parent / "docs/corpus/artifacts/chunks.jsonl").exists():
+if not (
+    Path(__file__).resolve().parent.parent / "docs/corpus/artifacts/chunks.jsonl"
+).exists():
     pytest.skip(
         "docs/corpus/artifacts không nằm trong repo (xem README mục Dữ liệu corpus)",
         allow_module_level=True,

@@ -1,11 +1,4 @@
-"""Nạp Bản corpus JSONL vào PostgreSQL (ticket 20).
-
-Quy tắc thay Bản corpus (ghi rõ theo yêu cầu ticket): mỗi lần nạp là thay TOÀN
-BỘ trong MỘT transaction — xoá hết hàng cũ ba bảng rồi chèn hàng mới. Hệ quả:
-- Nạp lại cùng bản: số hàng không đổi (idempotent).
-- Nạp bản mới: bản cũ biến mất hoàn toàn, không hàng mồ côi.
-- Không bao giờ giữ hai bản cùng lúc (truy vấn không cần lọc theo bản).
-"""
+"""Nạp Bản corpus JSONL vào PostgreSQL (ticket 20)."""
 
 from __future__ import annotations
 

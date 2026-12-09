@@ -1,22 +1,6 @@
 """
 Đo truy hồi **mức provision** + paired bootstrap (P2; ADR-0003, 0009, 0013).
-
-Luật "trúng gold" (ADR-0013): chunk trúng gold provision khi provision của chunk
-**là chính nó**, **là tổ tiên** (chunk chứa gold) hay **là con cháu** (chunk nằm
-trong gold) — không so chuỗi. Recall@k với nhiều gold = tỷ lệ gold được trúng;
-MRR = nghịch đảo hạng của kết quả **đầu tiên** trúng bất kỳ gold nào; nDCG@10 với
-relevance nhị phân (trúng gold = 1) và IDCG lấy `min(số gold, k)` mục hạng đầu.
-
-So biến thể bằng **paired bootstrap** trên từng câu (ADR-0009): resample câu (không
-resample điểm trung bình) → khoảng tin cậy 95% của **chênh lệch** và p hai phía.
-
-`evaluate` còn cắt được điểm theo **nhóm câu** (`groups`): hàm chỉ nhận nhãn nhóm,
-không biết cách chia — cách chia (luật gold + `relations.jsonl`, ticket P7-03) nằm ở
-CLI, nhờ vậy cùng một cách chia dùng được cho mọi arm.
-
-Mô-đun này là hàm thuần (nhận bảng xếp hạng + gold); CLI ở
-`scripts/eval_retrieval.py`.
-"""
+(ADR-0009, ADR-0013)"""
 
 from __future__ import annotations
 
@@ -51,11 +35,7 @@ _MD_ROW = re.compile(r"^\|")
 _MD_SEP = re.compile(r"^\|[\s:|-]+\|$")
 
 # Một mục hạng = một chunk: các `(provision_id, độ phủ)` mà span của chunk phủ.
-# Không mang `chunk_id`: ADR-0029 viết "khử trùng theo `chunk_id`", nhưng A0 có
-# provision bị cắt nhiều chunk nên khử theo chunk_id phá bất biến "A0 tái lập được"
-# (test parity `test_cli_parity_union_b2_b2s1_tren_devset`: MRR 0,1961 → 0,19599).
-# Khử theo **vệt phủ** cho A0 đúng số cũ; với cửa sổ, hai mục cùng vệt phủ là hai
-# cửa sổ gần trùng nội dung.
+# (ADR-0029)
 RankedItem = tuple[tuple[str, float], ...]
 
 
@@ -163,7 +143,6 @@ def load_gold(path: str | Path) -> list[GoldQuestion]:
     return out
 
 
-# --- luật trúng gold (ADR-0013) ---------------------------------------------
 
 
 def _ancestors(provision_id: str, parent_of: dict[str, str | None]) -> list[str]:
@@ -232,13 +211,7 @@ def _item_hits(
 
 
 def dedupe_provisions(ranked: Sequence["RankedItem"]) -> list["RankedItem"]:
-    """Khử trùng mục hạng theo **vệt phủ**, giữ thứ tự.
-
-    A0/A1: mỗi mục một tuple ⇒ khử theo provision y như trước (P3-09), nên số đã công bố
-    không đổi. Mục rỗng (chunk không phủ provision nào) **vẫn chiếm** suất hạng vì
-    `recall_at_k` cắt `ranked[:k]` theo chunk; harness phải lọc chúng lúc dựng rankings
-    nếu ticket 02 sinh ra chunk như vậy.
-    """
+    """Khử trùng mục hạng theo **vệt phủ**, giữ thứ tự."""
     out: list[RankedItem] = []
     seen: set[RankedItem] = set()
     for item in ranked:
@@ -255,15 +228,7 @@ def group_by_parent(
     parents: Sequence[str | None],
 ) -> list["RankedItem"]:
     """Gộp các mục hạng của **cùng một** parent (Khoản) thành một mục, giữ thứ tự.
-
-    A8 xếp hạng theo đơn vị cha (ADR-0033 addendum B2/B3): parent lấy hạng của chunk
-    con tốt nhất, các con còn lại của cùng parent chỉ **cộng dồn độ phủ** để mục hạng
-    đại diện cho cả parent. Span của các con trong một parent rời nhau nên cộng độ phủ
-    (kẹp 1,0) là hợp chính xác, không phải xấp xỉ. Gold vẫn ở mức provision.
-
-    `parents[i]` là parent của `items[i]`; `None` (chunk không mang `parent_id`, ví dụ
-    arm không phải A8) ⇒ mỗi chunk là một đơn vị riêng, không gộp bừa.
-    """
+    (ADR-0033)"""
     order: list[str] = []
     merged: dict[str, dict[str, float]] = {}
     for index, (item, parent) in enumerate(zip(items, parents)):
@@ -421,15 +386,7 @@ def evaluate(
     groups: dict[str, str] | None = None,
 ) -> dict:
     """Điểm theo câu + trung bình, ở mức provision.
-
-    `rankings`: qid → danh sách **mục hạng** (một chunk mang độ phủ, ADR-0029) theo
-    thứ tự điểm giảm dần; A0/A1 mỗi mục một tuple `(provision_id, 1.0)`.
-    `coverages`: các mức X cần báo; mức 1,0 giữ tên cũ (`recall@5`, `hit@5`, `mrr`, …)
-    — bất biến A0 — mức khác mang hậu tố (`recall@5@0.5`).
-    `groups`: qid → nhãn nhóm; có nhãn thì trả thêm khoá `groups` (nhãn → `n`, `mean`,
-    `per_question`) và nhóm `all` = toàn bộ câu tính điểm.
-    Trả `{"per_question": {qid: {...}}, "mean": {...}, "no_gold_found": [...]}`.
-    """
+    (ADR-0029)"""
     per_question: dict[str, dict[str, float]] = {}
     for qid, gold in golds.items():
         ranked = list(rankings.get(qid, ()))
@@ -490,7 +447,6 @@ def evaluate(
     return result
 
 
-# --- so biến thể: paired bootstrap (ADR-0009) -------------------------------
 
 
 def paired_bootstrap(

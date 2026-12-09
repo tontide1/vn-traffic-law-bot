@@ -18,12 +18,7 @@ type FullText = { state: "loading" } | { state: "error" } | { state: "ok"; detai
 
 const NO_MATCH = { article: -1, clause: -1 };
 
-/**
- * Chỉ số provision của điều/khoản đang trích (`-1` khi không khớp).
- *
- * `address` của dòng khoản chỉ là "Khoản 5" (lặp ở nhiều điều của cùng văn bản, không kèm số
- * điều) nên không so khớp một mình được: phải tìm khoản ĐẦU TIÊN sau dòng điều đang trích.
- */
+/** Chỉ số provision của điều/khoản đang trích (`-1` khi không khớp). */
 function matchProvision(provisions: DocumentProvision[], c: Chunk) {
   const article = c.dieu ? provisions.findIndex((p) => p.kind === "article" && p.address === c.dieu) : -1;
   const clause = c.khoan

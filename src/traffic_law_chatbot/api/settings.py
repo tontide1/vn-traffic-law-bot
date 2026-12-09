@@ -1,26 +1,4 @@
-"""Seam cấu hình lúc chạy: khoá OpenRouter lưu mã hoá trong PG (vé p8/03).
-
-Vì sao có module này: trước đây khoá chỉ đọc từ `os.environ` ở bốn chỗ, nên đổi khoá
-phải sửa file `.env` rồi restart. Giờ mọi nơi đi qua **một** hàm resolve, DB thắng env,
-và admin đổi khoá ngay từ trang quản trị.
-
-Ràng buộc đã chốt (spec P8 §1):
-
-- **DB thắng env**; DB trống thì dùng `OPENROUTER_API_KEY`; cả hai trống thì `None`.
-- **Không mutate `os.environ`** — khoá đi qua tham số xuống `chat_completion` /
-  `NoulConfig` / `JevGate`, nên không lọt `/proc/<pid>/environ` hay `docker inspect`.
-- Giá trị trong `app_settings` là Fernet của khoá chủ `SETTINGS_KEY` (env). Thiếu khoá
-  chủ thì không đọc/ghi được bí mật trong PG và app dùng env như cũ.
-- Khoá **không** vào log, trace hay response: chỉ bản che `sk-or-…abcd` ra ngoài.
-
-Connection: `api/app.py` gọi `bind(conn)` lúc dựng app và trong lifespan, nên
-`answer/llm.py` + `answer/jev.py` resolve được mà không phải nhận `conn` xuyên qua mọi
-lời gọi. Lỗi đọc DB (chưa migrate, DB chết) được coi như "chưa có bí mật trong PG".
-
-Đường ghi **không** dùng connection chia sẻ đó: `set_openrouter_key()` mở một connection
-riêng ngắn hạn (đóng khi xong) khi caller không truyền `conn`, nên BEGIN…COMMIT của
-upsert + audit không bao giờ chen vào lượt ghi trace của event loop.
-"""
+"""Seam cấu hình lúc chạy: khoá OpenRouter lưu mã hoá trong PG (vé p8/03)."""
 
 from __future__ import annotations
 
@@ -130,10 +108,6 @@ def _row(conn: Any | None = None) -> dict | None:
         return None
     try:
         # Đường **đọc** không mở transaction: connection của app là autocommit nên một
-        # SELECT trần đã là một transaction riêng, còn `transaction()` ở đây sẽ phát
-        # BEGIN/COMMIT thật trên connection **dùng chung** với event loop (đang ghi
-        # trace) — câu lệnh của thread kia bị nuốt vào transaction này. Lỗi SQL trên
-        # autocommit cũng không để connection ở trạng thái aborted.
         with _db_lock:
             with target.cursor(row_factory=dict_row) as cur:
                 cur.execute(
@@ -273,16 +247,7 @@ def _upsert(target: Any, token: bytes, actor_id: int | None) -> dict:
 def set_openrouter_key(
     key: str, *, actor_id: int | None, conn: Any | None = None
 ) -> dict:
-    """Mã hoá và ghi khoá vào PG, tăng `version`, ghi audit; trả bản che + version.
-
-    `conn` để trống thì mở **connection riêng** ngắn hạn: connection của app chia cho
-    event loop (ghi trace) và worker thread (đọc khoá), nên mở transaction trên đó sẽ
-    nuốt câu lệnh của thread khác. `conn` truyền vào (test) thì ghi trên đó nhưng vẫn
-    nguyên tử (transaction/savepoint).
-
-    Ném `InvalidKey` khi khoá không dùng được, `SettingsKeyMissing` khi thiếu khoá chủ
-    hoặc không kết nối được PG (endpoint map thành 503).
-    """
+    """Mã hoá và ghi khoá vào PG, tăng `version`, ghi audit; trả bản che + version."""
     value = key.strip()
     if (
         len(value) < MIN_KEY_LENGTH

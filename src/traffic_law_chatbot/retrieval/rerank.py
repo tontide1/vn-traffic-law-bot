@@ -1,18 +1,4 @@
-"""Rerank ứng viên cho RQ2 (dòng R1/R2 của bảng ablation).
-
-Nguồn model (đo trên máy Arch 08/10/2026):
-- R1 = `AITeamVN/Vietnamese_Reranker` gốc (HF public, revision ghim dưới).
-- R2 = checkpoint-4500 của UIT-DSC (`results/M5-13_reranker_finetune/` — thư mục
-  hiện chỉ có config/tokenizer, KHÔNG có trọng số; chưa publish lên Hub, máy
-  này không có Kaggle creds) ⇒ R2 CHƯA đo được. Harness báo rõ lỗi thiếu
-  trọng số, không bịa số. Khi có trọng số: truyền đường dẫn qua `load_reranker`
-  (cùng kiến trúc XLM-R ForSequenceClassification).
-- R3 (fine-tune trên corpus giao thông) để Kaggle sau, không thuộc module này.
-
-Tái dùng khuôn `embed_index`: fp16, `max_length` tường minh (2304, P0-08),
-batch hoá, `torch.no_grad` + `eval`. KHÔNG chép luật trạng thái: ứng viên vào
-đây đã qua `apply_status` ở bước chunk/index (ticket 18).
-"""
+"""Rerank ứng viên cho RQ2 (dòng R1/R2 của bảng ablation)."""
 
 from __future__ import annotations
 
@@ -30,11 +16,7 @@ R1_REVISION = "f536976248403314225d7fdfdbc87f0e9516a54e"
 RERANK_MAX_LENGTH = 2304  # P0-08: reranker dùng MAX_LENGTH này
 RERANK_BATCH_SIZE = 8
 
-# --- RJ: rerank bằng Jev qua API (ticket P4-15, ADR-0026) ---------------------
 # Câu hỏi Noul **đóng băng**: chữ nằm ở đây, `noul_sha()` đi vào `config_hash` qua
-# `VariantConfig.rerank` ⇒ sửa chữ mà không đổi `NOUL_VERSION` thì lượt đo **hạ cấp**
-# (băm lệch) chứ không trộn số hai bản. Request shape theo cookbook *Re-ranking* của
-# TypeSafe (đọc 06/11/2026): một câu Noul cho mỗi cặp câu hỏi–đoạn, xác suất giảm dần.
 NOUL_VERSION = "rj-noul-v1"
 NOUL_INSTRUCTIONS = "Đoạn {i} có chứa quy định trả lời trực tiếp câu hỏi không?"
 NOUL_CRITERIA = {
@@ -45,10 +27,6 @@ RJ_STATE_TEMPLATE = "Câu hỏi: {question}\n\nCác đoạn:\n{chunks}"
 RJ_CHUNK_TEMPLATE = "{i}. {text}"
 RJ_MODES = ("batch", "per_chunk")
 # `batch` = một request cho cả pool (mặc định, chốt 06/11/2026 sau probe 4 shape ở
-# `artifacts/p6-rj-probe/`): $0,000430 so $0,000770/câu, 1,4 so 28 request/câu, jev p95
-# 800 so 1 274 ms, 0 hạ cấp, và chạy được pool 35 nên trần 64k không phải vấn đề.
-# `per_chunk` giữ lại cho tương lai (shape cookbook TypeSafe: mỗi đoạn một request) —
-# **không** trộn số hai mode: top-10 overlap chỉ 0,72 ở pool 20 (probe 06/11/2026).
 RJ_DEFAULT_MODE = "batch"
 # Chống 429 (OpenRouter không bảo đảm rate limit): trần số request đồng thời mỗi câu +
 # 2 lần thử lại cho 429/529 trước khi hạ cấp. `per_chunk` cần ~`rerank_pool` request/câu
@@ -158,16 +136,8 @@ def rj_config() -> Any:
 def score_chunks_jev(
     question: str, texts: list[str], *, key: str, cfg: Any = None
 ) -> JevScores:
-    """Chấm `texts` bằng Jev (mỗi đoạn một câu Noul), trả điểm **theo thứ tự đầu vào**.
-
-    `key` = `VariantConfig.rerank` dạng `rj:<mode>:<noul_sha>`. Băm lệch nghĩa là câu
-    hỏi Noul đã sửa mà chưa đổi `NOUL_VERSION` ⇒ ném để rerank hạ cấp, không trộn số.
-    `cfg` = `jev.NoulConfig` (bước rerank truyền vào để lỗi env ném ra ngoài `try`);
-    để trống thì tự đọc env. Chạy **không** giữ `_GPU_LOCK` (chờ mạng, không dùng GPU).
-
-    Chống 429: tối đa `RJ_CONCURRENCY` request đồng thời, một `httpx.AsyncClient` cho
-    cả câu, và thử lại 429/529 theo `RJ_RETRY_DELAYS` trước khi hạ cấp.
-    """
+    """Chấm `texts` bằng Jev (mỗi đoạn một câu Noul), trả điểm **theo thứ tự đầu
+    vào**."""
     import httpx
 
     from traffic_law_chatbot.answer import jev as J

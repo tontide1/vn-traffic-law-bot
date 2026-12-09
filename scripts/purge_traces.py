@@ -1,32 +1,8 @@
 """Xoá trace cũ hơn số ngày giữ (ADR-0008: 90 ngày) — ticket p8/06.
-
-Trace lưu nguyên văn câu hỏi và câu trả lời của mọi người dùng, nên phải có lịch
-xoá. `feedback` gắn trace xoá theo (`ON DELETE CASCADE`); `messages` giữ lại và chỉ
-mất `trace_id` (`ON DELETE SET NULL`).
-
-    set -a; . ./.env; set +a
-    uv run python scripts/purge_traces.py --days 90 --dry-run   # in số dòng, không xoá
-    uv run python scripts/purge_traces.py --days 90             # xoá thật
-
-Lịch chạy — systemd timer, `/etc/systemd/system/purge-traces.service`:
-
-    [Unit]
-    Description=Xoá trace quá hạn giữ (ADR-0008)
-    [Service]
-    Type=oneshot
-    WorkingDirectory=/srv/traffic-law-chatbot
-    EnvironmentFile=/srv/traffic-law-chatbot/.env
-    ExecStart=/usr/bin/uv run python scripts/purge_traces.py --days 90
-
-cùng tên `.timer` (`OnCalendar=daily`, `Persistent=true`) rồi
-`systemctl enable --now purge-traces.timer`. Hoặc cron của user chạy compose:
-
-    30 3 * * * cd /srv/traffic-law-chatbot && set -a && . ./.env && set +a \\
-        && uv run python scripts/purge_traces.py --days 90
-
-In số dòng ra stdout để đọc trong log (`journalctl -u purge-traces`); `--dry-run`
-trước khi hạ `--days` xuống lần đầu.
-"""
+uv run python scripts/purge_traces.py --days 90 --dry-run   # in số dòng, không xoá
+uv run python scripts/purge_traces.py --days 90             # xoá thật
+ExecStart=/usr/bin/uv run python scripts/purge_traces.py --days 90
+&& uv run python scripts/purge_traces.py --days 90"""
 
 from __future__ import annotations
 

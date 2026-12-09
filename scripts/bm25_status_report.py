@@ -1,13 +1,6 @@
 """Chạy BM25 áp trạng thái trên **đủ 19 đơn vị** (ticket 18, phần còn lại).
-
-    uv run python scripts/bm25_status_report.py
-    uv run python scripts/bm25_status_report.py --provisions PATH
-
-In ra: số chunk trước/sau khi áp trạng thái (kèm lý do rơi), kiểm bất biến
-(provision `bi_bai_bo` không vào index, `bi_sua_doi` vào kèm `status`/`via`),
-thời gian + RAM đỉnh khi dựng index, và top-5 của bộ truy vấn thật kèm cờ
-"có provision bị bãi bỏ lọt vào kết quả hay không".
-"""
+uv run python scripts/bm25_status_report.py
+uv run python scripts/bm25_status_report.py --provisions PATH"""
 
 import argparse
 import re
@@ -85,13 +78,7 @@ def _repealed_texts(rows: list[dict]) -> list[str]:
 def _leak_report(
     index: ChunkIndex, rows: list[dict]
 ) -> tuple[int, int, list[str]]:
-    """Kiểm rò văn bản đã bãi bỏ theo **danh tính provision**, không theo câu chữ.
-
-    Trả (dòng payload còn sót, ca trùng câu với provision sống, ca không giải thích).
-    Quét câu chữ thô sinh dương tính giả khi văn bản nguồn **lặp nguyên câu**: 236/2026
-    thêm lại đúng câu của Điểm b Khoản 3 (đã bãi bỏ) vào Điểm b Khoản 9 còn hiệu lực
-    của 151/2024 — câu đó trong chunk Khoản 9 là của provision sống.
-    """
+    """Kiểm rò văn bản đã bãi bỏ theo **danh tính provision**, không theo câu chữ."""
     by_id = {row["id"]: row for row in rows if row.get("id")}
     norm = lambda text: re.sub(r"\s+", " ", text).strip()  # noqa: E731
     live_texts = {

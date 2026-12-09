@@ -1,21 +1,4 @@
-"""Đối chiếu hai nguồn độc lập của cùng một văn bản (cổng kiểm chứng ADR-0017 mục 3).
-
-Với văn bản có **cả** HTML toàn văn vbpl **và** PDF Công báo/ký số (manifest), parse
-hai nguồn bằng đúng parser đã làm sạch (`parse_vbpl_html`, `parse_vbhn_pdf`) rồi so
-**từng provision theo ID**: provision chỉ có ở một nguồn (kèm lý do nếu chữ nằm ở
-nguồn kia dưới dạng node khác — `prov-content`, `annex`, `preamble`), provision khác
-nội dung sau chuẩn hoá khoảng trắng/dấu câu, và khác biệt **con số**.
-
-Vì sao "cổng hạ" (coarse): parser PDF raise trên một số PDF thật — văn bản sửa đổi
-nhiều văn bản (vùng trích `prov-content` chỉ HTML mới có class), biểu mẫu Phụ lục
-chưa nhận được `annex`, lớp OCR hỏng. Khi parse provision không chạy hết, công cụ
-hạ xuống so cấp văn bản (tập số Điều + **đa tập con số**) trên text thô đã lọc
-nhiễu, ghi rõ lý do hạ và số trang/đoạn của từng con số lệch. Không tự sửa chữ
-pháp lý (ADR-0017).
-
-Nguồn file lấy từ registry (`docs/corpus/units.toml`) + quét thư mục `sources/`,
-không hardcode đường dẫn.
-"""
+"""Đối chiếu hai nguồn độc lập của cùng một văn bản (cổng kiểm chứng ADR-0017 mục 3)."""
 
 from __future__ import annotations
 

@@ -1,50 +1,6 @@
 """Đo faithfulness (nhóm 07) trên 100 câu dev — ticket p10-07a, ADR-0032 addendum A9.
-
-Ba thứ phải có **trước** lượt chấm (A9): danh sách 100 qid cố định trong repo, rubric ba
-mức, và judge là model **khác** model sinh. Script này làm cả ba:
-
-    # 1) dựng lại danh sách qid từ 6 tệp dev set đã commit, so byte với tệp đã commit
-    uv run python scripts/eval_faithfulness.py verify
-
-    # 2) cả pipeline: qid → sinh qua SSE của app đang chạy → chấm → báo cáo
-    export OPENROUTER_API_KEY=$(docker exec vn-traffic-law-bot-api-1 \\
-        printenv OPENROUTER_API_KEY)
-    uv run python scripts/eval_faithfulness.py all --register 2 \\
-      --out-dir /home/tontide1/coding/vn-traffic-law-bot/artifacts/p10-07a
-
-Luật chọn 100 qid (ghi trong từng dòng của tệp, `seed` + `chon`): nối **đúng thứ tự**
-`DEV_SETS`, đánh số 1..N trong từng tệp, lấy `random.Random(20261116).sample(pool, 100)`
-rồi xếp lại theo số thứ tự để tệp đọc được từ trên xuống. qid = `"{tệp}:{dòng}"`.
-
-Sinh câu trả lời đi qua **luồng SSE thật** của app (`POST /api/chat`), không sửa
-`answer/turn.py` và không gọi thẳng OpenRouter cho bước sinh. Ba thứ lấy từ đâu:
-
-- câu trả lời + Bằng chứng + Trích dẫn: từ chính sự kiện `answer`/`evidence` của SSE;
-- chi phí (`usage.cost`) và model sinh: từ `traces` trong PostgreSQL theo `trace_id` của
-  sự kiện `done` — SSE không mang chi phí;
-- nhãn ba mức: một lần gọi model judge trên (Bằng chứng, Câu trả lời), độc lập với
-  Kiểm tra trích dẫn của pipeline.
-
-Rubric (ADR-0032 addendum A9), judge trả đúng một trong bốn nhãn:
-
-- `du_can_cu`: mọi mệnh đề pháp lý đều có trong Bằng chứng;
-- `thieu_can_cu`: có mệnh đề không có căn cứ trong Bằng chứng;
-- `trai_bang_chung`: có mệnh đề trái với Bằng chứng;
-- `khong_co_menh_de`: không có mệnh đề pháp lý nào (Từ chối/xã giao) — **ghi riêng**,
-  không tính vào ba mức. Lượt có `status` là `refusal`/`xa_giao`/`error` cũng nằm ngoài
-  ba mức và được đếm theo `status`, không gọi judge.
-
-Trần chi phí: mặc định **$0,15** cho cả lượt sinh + lượt chấm. Chạm trần thì dừng ngay,
-ghi phần đã có, in tổng chi phí và thoát mã 2 — không tiêu thêm.
-
-Hạn mức: app giới hạn guest 20 câu/giờ/IP và tài khoản 100 câu/ngày, nên 100 câu không
-đi đường guest được. `--register N` tạo N tài khoản qua `POST /api/auth/register` (20
-tài khoản/giờ/IP) và giữ chúng **trong bộ nhớ của lượt chạy** — mật khẩu **không** được
-ghi ra đĩa (chỉ email được in ra để đối chiếu); muốn chạy tiếp một lượt đã dừng thì
-truyền lại `--account email:mật-khẩu` — resume mà không có tài khoản thì script **dừng**
-thay vì lặng lẽ chạy guest (guest không lưu hội thoại). Khi một tài khoản hết hạn mức
-(`vuot_han_muc`) script chuyển sang tài khoản kế tiếp và hỏi lại đúng câu đó.
-"""
+uv run python scripts/eval_faithfulness.py verify
+uv run python scripts/eval_faithfulness.py all --register 2 \\"""
 
 from __future__ import annotations
 
@@ -108,9 +64,6 @@ NHAN_LABEL = {
 }
 
 # Model chấm **khác** model sinh (`deepseek/deepseek-v4.1-flash-1017`, trace ghi lại
-# từng lượt). Đo 16/11/2026 trên một câu thật: $0,000135/lượt, p50 ~4,7 s. Model sinh
-# thật của từng câu được kiểm lại: nếu lượt nào rơi model dự phòng trùng judge, dòng đó
-# mang cờ `judge_trung_model_sinh`.
 JUDGE_MODEL = "z-ai/glm-5.3-flash"
 # Câu có Bằng chứng rất dài (>12k ký tự) làm phần thinking của judge chạm trần rồi hết
 # token trước khi ra JSON; model dự phòng chỉ dùng cho đúng câu đó và `judge.model` ghi
@@ -308,13 +261,7 @@ def register_accounts(base_url: str, count: int) -> list[dict]:
 
 
 def load_accounts(args) -> list[dict]:
-    """Tài khoản của lượt chạy: từ `--account`, hoặc đăng ký mới (chỉ trong bộ nhớ).
-
-    Không ghi mật khẩu ra đĩa: file `accounts.json` cũ để lại plaintext credential
-    của tài khoản demo trong thư mục artifact (p10-fix F12). Chạy tiếp một lượt đã dừng
-    thì `answers.jsonl` giữ tiến độ, còn tài khoản thì đăng ký lại hoặc truyền
-    `--account`.
-    """
+    """Tài khoản của lượt chạy: từ `--account`, hoặc đăng ký mới (chỉ trong bộ nhớ)."""
     if args.account:
         return [
             {"email": email, "password": password}
@@ -331,13 +278,7 @@ def load_accounts(args) -> list[dict]:
 
 
 def clients_for(accounts: Sequence[dict], base_url: str) -> list[httpx.Client]:
-    """Một client (giữ phiên) cho mỗi tài khoản; không có tài khoản ⇒ guest.
-
-    Cookie phiên của app đặt cờ `Secure`, mà httpx (đúng chuẩn) không gửi cookie đó
-    qua `http://` ⇒ lượt lặng lẽ thành **guest** (20 câu/giờ, và app không lưu hội
-    thoại nên mất `evidence` trong DB). Vì vậy lấy đúng token vừa nhận rồi gửi lại
-    bằng header, và **kiểm** bằng `/api/auth/me` thay vì tin là đã đăng nhập.
-    """
+    """Một client (giữ phiên) cho mỗi tài khoản; không có tài khoản ⇒ guest."""
     clients: list[httpx.Client] = []
     for account in accounts:
         client = httpx.Client(base_url=base_url, timeout=300)
@@ -507,9 +448,7 @@ def generate(args, qids: Sequence[dict], out_dir: Path, *, spent: float = 0.0) -
     if args.limit:
         todo = todo[: args.limit]
     # Resume mà không có tài khoản: guest không lưu hội thoại (mất `evidence` trong DB)
-    # và chỉ 20 câu/giờ ⇒ lượt chạy đứt giữa đường với `tai_khoan = None`, đúng lỗi đã
-    # đo ở ticket 07a §4. Chặn **trước** khi mở client/DB; lượt đầu (chưa có dòng nào)
-    # vẫn được chạy guest.
+    # (ticket 07a)
     if rows and todo and not accounts:
         raise SystemExit(
             "resume cần --account email:mật-khẩu hoặc --register N (không chạy guest"
@@ -602,13 +541,7 @@ def _judge_once(model: str, user: str, max_tokens: int = JUDGE_MAX_TOKENS) -> di
 
 
 def judge(args, rows: Sequence[dict], out_path: Path | None = None) -> dict:
-    """Chấm từng câu trả lời bằng model khác model sinh theo rubric ba mức.
-
-    Trần chi phí tính trên **tổng** (sinh + chấm): phần đã tiêu của lượt sinh được
-    cộng vào trước khi chấm câu đầu. Câu đã có nhãn thì bỏ qua ⇒ chạy lại chỉ chấm
-    phần còn thiếu. Phản hồi rỗng/cắt cụt (`finish_reason=length`) được thử lại một
-    lần; vẫn hỏng thì để trống nhãn và ghi lý do, KHÔNG gán bừa một mức.
-    """
+    """Chấm từng câu trả lời bằng model khác model sinh theo rubric ba mức."""
     from datetime import date
 
     ngay = date.today().isoformat()

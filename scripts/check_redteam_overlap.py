@@ -1,12 +1,6 @@
 """Kiểm bộ red-team (hoặc fixture khác) không trùng câu với dev set (6 tệp) và gold set.
-
-    uv run python scripts/check_redteam_overlap.py
-    uv run python scripts/check_redteam_overlap.py \\
-        --fixture tests/fixtures/p4-analyzer-scope/ngoai-corpus.jsonl
-
-So sau khi chuẩn hoá (chữ thường, gộp khoảng trắng): trùng khớp hoặc gần trùng
-(Jaccard theo từ >= 0,8). Có trùng thì thoát mã 1.
-"""
+uv run python scripts/check_redteam_overlap.py
+uv run python scripts/check_redteam_overlap.py \\"""
 
 from __future__ import annotations
 

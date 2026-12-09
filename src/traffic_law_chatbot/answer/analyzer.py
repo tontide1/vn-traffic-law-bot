@@ -1,14 +1,5 @@
 """Analyzer: một lần gọi LLM → ý định, câu viết lại, câu hỏi con.
-
-ADR-0004 + addendum 14/10/2026.
-
-Đầu ra JSON được kiểm schema ở đây, vì Gemini `json_object` không ép kiểu object
-(HANDOFF 12/10); sai schema hoặc lỗi gọi → `hoi_luat` + câu thô, ghi lý do,
-không ném lỗi.
-
-Env (chỉ đọc `os.environ`, không tự đọc `.env`): `ANALYZER_HISTORY_MAX_CHARS` (trần ký
-tự mỗi câu trong lịch sử, mặc định 1000); biến LLM xem `answer/llm.py`.
-"""
+(ADR-0004)"""
 
 import hashlib
 import json

@@ -1,26 +1,5 @@
 """Một lần gọi LLM cho một vai (`analyzer` | `generator`) — ADR-0022.
-
-Mọi quyết định của một lần gọi nằm ở đây: model hiệu dụng, prompt theo model, chuyển
-model dự phòng tuần tự, usage và chi phí.
-Đổi model thì đổi luôn prompt (chỉ app biết prompt theo model, ADR-0022), nên không có
-router tự chọn model.
-
-`fallbacks` rỗng (mặc định) = single-model: harness đo RQ1–RQ3 gọi đúng một model; chỉ
-API truyền `LLM_FALLBACK_MODELS`.
-
-Mọi model đi thẳng OpenRouter (`https://openrouter.ai/api/v1`) bằng httpx, không qua SDK
-trung gian (ADR-0028). Ghim nhà cung cấp chỉ dùng cho lượt đo RQ (harness truyền
-`pin_providers`), sản phẩm để OpenRouter tự chọn.
-
-Khoá OpenRouter **không** đọc trực tiếp ở đây: đi qua
-`api.settings.resolve_openrouter_key()` (DB thắng env, đổi từ trang admin không cần
-restart — vé p8/03).
-
-Env (chỉ đọc `os.environ`, không tự đọc `.env`): `LLM_MODEL` (khi `model` để trống),
-`LLM_BASE_URL` (mặc định endpoint OpenRouter), `LLM_<VAI>_EFFORT`
-(`reasoning.effort`, để trống = không gửi), `APP_PROFILE` + `LLM_RESPONSE_CACHE_TTL`
-(bộ đệm phản hồi OpenRouter, chỉ bật ở profile `demo`).
-"""
+(ADR-0028)"""
 
 from __future__ import annotations
 
@@ -48,12 +27,7 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 # Trần an toàn, không phải độ dài câu trả lời (prompt lo việc đó). Gemini/DeepSeek
-# tính cả token thinking vào trần nên đặt rộng; thiếu trần thì OpenRouter giữ chỗ credit
-# theo max của model (ADR-0027 addendum 21/10/2026). Đo 31/10/2026 trên dev 20 câu
-# (thinking low): analyzer reasoning_tokens trung bình 576–760, đỉnh **2048** = chạm
-# đúng trần ⇒ 1–2/20 JSON bị cắt giữa chừng và rơi fallback; generator đỉnh 3598/4096.
-# Nâng cả hai lên 8192 (`MAX_TOKENS` chỉ là trần, không phải chi phí): analyzer còn ~4×
-# headroom, generator ~2×.
+# (ADR-0027)
 MAX_TOKENS = {"analyzer": 8192, "generator": 8192}
 
 

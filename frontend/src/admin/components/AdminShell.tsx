@@ -2,7 +2,6 @@ import { LogOut, Menu, MessageSquare, Moon, PanelLeftClose, ScrollText, Settings
 import { useState, type ReactNode } from "react";
 import { Brand } from "./Brand";
 
-/** Năm tab nghiệp vụ của trang quản trị; ticket p9-03 đổ nội dung vào từng tab. */
 export const ADMIN_TABS = [
   ["accounts", "Tài khoản", Users],
   ["traces", "Trace", ScrollText],

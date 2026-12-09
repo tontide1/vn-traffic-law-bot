@@ -1,24 +1,5 @@
 """Parser HTML toàn văn vbpl.vn → provision (cây Chương › Mục › Điều › Khoản › Điểm).
-
-Chiến lược (ticket 02): chạy regex trên các đoạn <p> theo thứ tự DOM; class
-`prov-*` chỉ dùng để đối chiếu, riêng `prov-content` được truyền xuống
-`provision_parser` dưới dạng kind="content" (nội dung văn bản bị sửa đổi,
-ticket 05) — nhiều file markup yếu nên không dựa hết vào class. Bảng <table>
-giữ nguyên dạng text (kind="table").
-
-Phần nhận dạng provision nằm ở `provision_parser` (dùng chung với parser PDF,
-ticket 03); ID theo ADR-0012.
-
-Đặc thù HTML do LibreOffice chuyển từ .doc (đơn vị 15, ticket 06):
-- không có `ld+json` → `parse_vbpl_html` nhận `doc_id` tường minh (VBHN định
-  danh kèm ngày theo ADR-0002);
-- footnote nằm trong các `<div id="sdfootnoteN">` ở cuối file: phải tách khỏi
-  thân trước khi phân provision (text footnote trích Điều/Khoản của văn bản sửa
-  đổi nên sinh ID trùng, ADR-0012) và giữ thành node kind="footnote" như parser
-  PDF; số chỉ footnote dính trong thân ("…bưu chính15;") bị bỏ khỏi text thân
-  và dùng để gắn footnote với provision chứa nó;
-- khối chữ ký / nơi nhận ở cuối văn bản là một <table>, không thuộc Điều cuối.
-"""
+(ADR-0002, ADR-0012)"""
 
 import html as html_mod
 import re
@@ -51,13 +32,8 @@ def _strip_tags(fragment: str) -> str:
 
 
 def _walk_blocks(html: str) -> Iterator[tuple[str, str, list[int]]]:
-    """Duyệt DOM theo thứ tự, yield ("text"|"content"|"table", text, số chỉ footnote).
-
-    "content" = đoạn mang class `prov-content` của vbpl: nội dung văn bản bị sửa
-    đổi trích trong chỉ thị sửa đổi, không phải provision (ticket 05).
-    Chữ số của anchor footnote trong thân bị bỏ khỏi text (như parser PDF bỏ số
-    chỉ) vì có thể đứng ngay sau ký hiệu điểm ("c)12") làm sai `_ITEM_RE`.
-    """
+    """Duyệt DOM theo thứ tự, yield ("text"|"content"|"table", text, số chỉ
+    footnote)."""
     for match in _BLOCK_RE.finditer(html):
         if match.group(2) is None:
             yield "table", _strip_tags(match.group(3)), []
@@ -127,13 +103,8 @@ def parse_vbpl_html(
     owners: list[dict | None] | None = None,
 ) -> list[dict]:
     """Parser HTML: trả về danh sách provision (schema xem `provision_parser`)
-    cộng các node kind="footnote".
-
-    doc_id bắt buộc với HTML không có metadata ld+json (LibreOffice, ticket 06);
-    không truyền thì suy ra từ HTML như trước.
-    log: nhật ký làm sạch, xem `classify_text_blocks` (ADR-0017).
-    owners: block → node chứa đoạn, xem `classify_text_blocks`.
-    """
+        cộng các node kind="footnote".
+    (ADR-0017)"""
     body, notes = _split_footnotes(_legal_body(html))
     blocks = list(_walk_blocks(_cut_signature(body)))
     if doc_id is None:

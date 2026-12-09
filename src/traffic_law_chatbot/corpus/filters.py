@@ -1,27 +1,5 @@
 """Bộ lọc theo Điều cho văn bản sửa đổi nhiều văn bản (ticket 11).
-
-Văn bản như 184/2025/NĐ-CP hay 13/2025/TT-BCA sửa hàng chục văn bản, trong đó chỉ
-một vài văn bản nằm trong corpus. Phần còn lại không phục vụ câu hỏi nào mà vẫn
-chiếm chỗ trong chunk/index, nên registry khai một bộ lọc **theo cấu trúc cây
-provision** (không quét text phẳng, ADR-0017):
-
-- `chapters`: chỉ giữ các Chương được liệt kê — 24/2026/TT-BXD chỉ còn Chương III
-  (sửa 47/2024/TT-BGTVT; các chương khác đã nằm trong VBHN 29/VBHN-BXD và không đủ
-  cho đơn vị index nào khác).
-- `targets_in_corpus`: chỉ giữ Điều (hoặc cả Chương) nêu **số hiệu đầy đủ** của một
-  văn bản thuộc **chính các đơn vị của văn bản sửa đổi** (xem
-  `build.article_scope_numbers`) — 184/2025 → Điều 27 (151/2024/NĐ-CP),
-  13/2025 → Điều 6, 10, 11, 37/2026 → Chương I (79/2024/TT-BCA). 13/2025 Điều 12
-  sửa 79/2024/TT-BCA bị bỏ: 79/2024 thuộc đơn vị 15 và nội dung đã nằm trong
-  41/VBHN-BCA được index (ADR-0002).
-
-Khớp số hiệu đầy đủ, không khớp phần số trần: "36/2024" xuất hiện ở cả
-Luật 36/2024/QH15 lẫn Thông tư 36/2024/TT-BGTVT.
-
-Mọi node bị bỏ ghi một dòng nhật ký `action="filter"` (pattern, địa chỉ, text) để
-cổng "không mất chữ" giải thích được từng đoạn biến mất. Chương/Mục không có ID
-(ADR-0012) nên chúng được đánh dấu bỏ theo chính node, không theo ID.
-"""
+(ADR-0002, ADR-0012, ADR-0017)"""
 
 from dataclasses import dataclass
 

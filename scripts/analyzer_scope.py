@@ -1,21 +1,6 @@
 """Đo quy mô lỗi phạm vi của analyzer trên dev 256 — đăng ký trước ở ticket P4-19.
-
-    set -a; . ./.env; set +a
-    LLM_ANALYZER_EFFORT=low uv run python scripts/analyzer_scope.py --limit 3    # probe
-    LLM_ANALYZER_EFFORT=low uv run python scripts/analyzer_scope.py \\
-        --model deepseek/deepseek-v4.1-flash-1017 --out artifacts/p4-analyzer/scope.json
-    uv run python scripts/analyzer_scope.py \\
-        --from-json artifacts/p4-analyzer/scope.json      # dựng lại bảng, không gọi API
-
-Mỗi câu gọi `analyzer.analyze` **đúng một lần**, không lịch sử (đường sản phẩm: lượt
-đầu), rồi tính `turn._co_dia_chi` với bộ truy hồi thật (Qdrant + Postgres). Ba nhóm
-loại trừ nhau: `intent_dung` | `duoc_dia_chi_cuu` | `bi_chan_that`.
-
-Ticket 19 đăng ký: đây là **đo quy mô**, không chọn ngưỡng, không sửa analyzer.
-
-Ticket 20 (`--ngoai-corpus`, bộ đối chứng âm 40 câu): cùng một lần gọi mỗi câu, không
-tính `_co_dia_chi` vì câu ngoài corpus không có địa chỉ nào để phân giải.
-"""
+LLM_ANALYZER_EFFORT=low uv run python scripts/analyzer_scope.py --limit 3    # probe
+LLM_ANALYZER_EFFORT=low uv run python scripts/analyzer_scope.py \\"""
 
 from __future__ import annotations
 

@@ -1,28 +1,4 @@
-"""Bộ bất biến chống chunk sai (ADR-0016, ADR-0017) — ticket 10 dựng trên 168.
-
-`violations(rows, chunks)` trả về danh sách lỗi (rỗng = đạt). Các cổng:
-
-1. **Thân chunk đúng bằng payload**: thân của chunk gốc `P` phải là **đa tập** text
-   của các provision trong cây con `P` mà không có chunk gốc nào bên dưới (payload).
-   So theo định danh provision, không so chuỗi: NĐ 168 có những Điểm khác nhau
-   nhưng text giống hệt (Điều 6 và Điều 8), so chuỗi sẽ báo lỗi giả.
-2. **Không mất chữ**: mọi provision trong phạm vi (dưới một Điều) phải xuất hiện
-   trong chữ của ít nhất một chunk; provision là gốc chunk/tiêu đề/Lời dẫn thì
-   nằm ở header của một chunk trong cây con của nó.
-3. **Lời dẫn được mang**: mỗi chunk chứa text của mọi provision cha (Điều, Khoản)
-   — cổng giữ con số pháp lý ở Lời dẫn của Khoản khi Điểm bị tách chunk.
-4. **Con số pháp lý**: mọi dãy số trong text của một provision xuất hiện trong ít
-   nhất một chunk liên quan (chính nó, cha, hoặc con).
-5. **Trần**: không chunk nào vượt `max_len`; mặc định cũng không vượt
-   `leaf_max_tokens` (trần cho lá không tách được).
-6. **Nhiễu**: không chunk nào chứa dòng footer vbpl (khớp nguyên dòng, ADR-0017).
-7. **ID**: `chunk_id` duy nhất; `provision_id` có trong `provisions.jsonl`.
-8. **Không bịa chữ**: mọi dòng header phải là nhãn văn bản hoặc text của một
-   provision trong `provisions.jsonl` (thân đã bị cổng 1 khống chế).
-9. **Không lặp thân vào header**: đoạn thân ≥ 40 ký tự (đã bỏ số thứ tự đầu) không
-   được nằm nguyên văn trong header của chính chunk đó — Khoản lá có text ở thân thì
-   header chỉ còn nhãn + tiêu đề Điều + Lời dẫn các tổ tiên.
-"""
+"""Bộ bất biến chống chunk sai (ADR-0016, ADR-0017) — ticket 10 dựng trên 168."""
 
 import re
 from collections import Counter, defaultdict

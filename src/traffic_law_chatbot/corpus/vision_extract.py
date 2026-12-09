@@ -1,20 +1,5 @@
 """Trích bảng biểu trong văn bản corpus bằng model vision (ticket P1-08).
-
-Một "unit" = toàn bộ các trang mà một bảng vắt qua; gửi cả unit trong một lượt
-gọi để model gộp được tiêu đề cột/tên bảng từ trang đầu (đã kiểm chứng ở pilot:
-tách trang làm mất header, gộp trang thì không).
-
-Artifact sinh ra (`docs/corpus/extracted/*.md`) mang nhãn `kind: annex_extracted`
-kèm `extracted_by`, `source_pages`, prompt nguyên văn và kết quả kiểm tự động —
-KHÔNG phải provision gốc, không được trích dẫn như nguyên văn.
-
-CLI:
-    uv run python -m traffic_law_chatbot.corpus.vision_extract \\
-        --pdf docs/corpus/sources/74-VBHN-TT-BXD.congbao.pdf \\
-        --doc-id 74/2026/VBHN-TT-BXD --title "Bảng 1+2 - Điều 6" --pages 4-5
-    # đóng gói lại artifact từ output đã có sẵn (không gọi model):
-    ... --raw /tmp/p1-08-pilot/out-74-vbhn-4and5.md
-"""
+uv run python -m traffic_law_chatbot.corpus.vision_extract \\"""
 
 from __future__ import annotations
 
@@ -82,9 +67,6 @@ def check_numbers(extracted: str, source_text: str) -> list[str]:
 
 
 # Nhãn bảng phải đứng ở **vị trí nhãn**: đầu dòng, hoặc ngay sau mục "a)"/"b)"…
-# (có thể có số footnote xen giữa: "c)6 Bảng số 3:"). Neo như vậy để không bắt nhầm
-# câu dẫn chiếu trong văn xuôi ("quy định tại Bảng số 1 của Thông tư này"). Nhận cả
-# cách viết "Bảng số N" (Bộ Xây dựng — 27/VBHN-BXD tr.8–12) lẫn "Bảng N".
 _LABEL_RE = re.compile(
     r"(?:^[ \t]*|[a-zđ]\)[ \t]*)\d*[a-z]?[ \t]*"
     r"B[ảa]ng[ \t]*(?:số[ \t]*)?(\d+[a-zA-Z]?)",
@@ -107,13 +89,7 @@ def source_table_labels(source_text: str) -> list[str]:
 
 
 def extracted_table_labels(body: str) -> list[str]:
-    """Nhãn "Bảng N" của **phần thân** bản trích: dòng nhãn đứng ngay trước mỗi bảng.
-
-    Bẫy đã gặp ở ticket 08: bản trích thiếu hẳn một bảng vẫn có "Bảng 1" trong
-    tiêu đề (`title:` ở front-matter và dòng `## …`), nên phép kiểm chỉ đếm nhãn ở
-    phần thân, ngay trước dòng bắt đầu bảng Markdown (`| … |`), bỏ qua dòng tiêu
-    đề `#` và dòng trống.
-    """
+    """Nhãn "Bảng N" của **phần thân** bản trích: dòng nhãn đứng ngay trước mỗi bảng."""
     labels: list[str] = []
     lines = body.splitlines()
     for index, line in enumerate(lines):

@@ -68,9 +68,6 @@ _N, _R, _P = 2**15, 8, 1
 _MAXMEM = 64 * 1024 * 1024
 
 # ADR-0008: chặn spam tài khoản và dò mật khẩu. Hai bucket riêng, cửa sổ trượt nên
-# hết cửa sổ là dùng lại được — đây là chặn theo IP, không khoá tài khoản vĩnh viễn.
-# 20/giờ/IP (addendum 14/11/2026 mục 3): phòng demo đi chung một IP NAT, hạn mức 5
-# làm người thứ 6 bị 429 cả tiếng. Chốt chặn tiền vẫn là `DAILY_BUDGET_USD`.
 REGISTER_LIMIT = 20  # tài khoản/giờ/IP
 REGISTER_WINDOW_SECONDS = 3600.0
 LOGIN_LIMIT = 10  # lượt/phút/IP

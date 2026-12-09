@@ -28,7 +28,6 @@ export interface LookupHit {
   hieu_luc: string | null; snippet: string; score: number;
 }
 
-/** Toàn văn một văn bản; `doc_id` chứa dấu `/` nên phải mã hoá vào path. */
 export const fetchDocument = (docId: string) =>
   call<DocumentDetail>("GET", `/api/documents/${encodeURIComponent(docId)}`);
 

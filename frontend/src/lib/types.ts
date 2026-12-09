@@ -43,7 +43,6 @@ export type SseEvent =
 
 export type SseEventName = SseEvent["event"];
 
-/** Một lượt hỏi–đáp, dạng lưu ở localStorage (guest). */
 export interface Turn {
   id: string;
   question: string;
@@ -57,16 +56,13 @@ export interface Turn {
   errorReason: string | null;
   errorMessage: string | null;
   traceId: number | null;
-  /** Bước đang chạy khi pending: analyzing → retrieving → evidence → generating → checking. */
   step: "analyzing" | "retrieving" | "evidence" | "generating" | "checking" | null;
   rating: 1 | -1 | null;
-  /** Bước đang chạy khi gặp `error` (để hiện dấu ✕ đúng bước). */
   errStep: Turn["step"];
 }
 
 export interface Conversation {
   id: string;
-  /** Tài khoản: id hội thoại trong PG (có sau `done` lượt đầu); guest: không có. */
   serverId?: number;
   title: string;
   updatedAt: number;

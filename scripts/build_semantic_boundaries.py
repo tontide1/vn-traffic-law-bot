@@ -1,33 +1,6 @@
 """Ngưỡng cắt của arm A7 — nhúng **từng câu** rồi ghi `sentences.jsonl` (P10-04).
-
-Đặc tả đăng ký trước: ADR-0033 §1 (A7) + addendum B9. Script này chỉ làm **một**
-việc: biến text nối của mỗi văn bản thành ranh giới câu + khoảng cách `1 − cos` của
-cặp câu **liền kề trong cùng `doc_id`**, để bước dựng chunk
-(`scripts/build_window_artifacts.py --arm A7`) vẫn thuần CPU và tất định.
-
-    uv run --extra embed python scripts/build_semantic_boundaries.py \\
-        --out artifacts/p10-strategy/A7
-
-Ghi `sentences.jsonl` (mỗi dòng một văn bản):
-
-- `doc_id`, `spans` (offset ký tự của từng câu trong text nối của văn bản),
-- `distances` (`len(spans) - 1` giá trị, `distances[i]` = `1 − cos(câu i, câu i+1)`),
-- `n_tokens` (token của từng câu, để đọc lại số câu bị model cắt cụt).
-
-Ba quyết định không mở lại:
-
-- Nhúng **chữ thô của câu**, cùng model corpus (`AITeamVN/Vietnamese_Embedding`),
-  **không prefix/instruction**, không header, pooling CLS + L2 như `embed_index`
-  ⇒ `cos` = tích vô hướng. Đây là "đổi cắt + đổi cách tạo vector câu" của A7.
-- Ranh giới câu dùng **đúng** `_semantic_sentences` của script dựng chunk (cùng luật
-  `chunker.sentence_pieces`, ADR-0033 addendum B4) — nạp lại module đó thay vì chép
-  regex, để ranh giới ở bước nhúng và bước cắt không bao giờ lệch.
-- Không cặp nào vắt qua `doc_id`: mỗi văn bản nhúng riêng, `distances` tính trong
-  nội bộ văn bản đó.
-
-Chạy lại cho **cùng** `sentences.jsonl`: `model.encode` tất định trên cùng máy/model
-(fp16, batch cố định), nên ngưỡng Q90 và mọi điểm cắt tái lập được từng bit.
-"""
+(ADR-0033)
+uv run --extra embed python scripts/build_semantic_boundaries.py \\"""
 
 from __future__ import annotations
 

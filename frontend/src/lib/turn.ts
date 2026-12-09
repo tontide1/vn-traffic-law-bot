@@ -8,7 +8,6 @@ export function newTurn(question: string): Turn {
   };
 }
 
-/** Áp một sự kiện SSE lên lượt đang chạy (thuần, trả bản mới). */
 export function applyEvent(t: Turn, ev: SseEvent): Turn {
   switch (ev.event) {
     case "analyzing": return { ...t, step: "analyzing" };
@@ -23,13 +22,11 @@ export function applyEvent(t: Turn, ev: SseEvent): Turn {
   }
 }
 
-/** Stream đứt / người dùng dừng mà chưa có `done`. */
 export function abortTurn(t: Turn, reason: "da_dung" | "mat_ket_noi"): Turn {
   if (t.status !== "pending") return { ...t, step: null };
   return { ...t, status: "error", errorReason: reason, errorMessage: null, errStep: t.step, step: null };
 }
 
-/** 6 lượt gần nhất có câu trả lời, gửi kèm request (spec: guest gửi lịch sử, server không lưu). */
 export function historyPayload(turns: Turn[]): [string, string][] {
   return turns
     .filter((t) => (t.status === "answer" || t.status === "answer_warning") && t.text)

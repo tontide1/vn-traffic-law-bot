@@ -1,12 +1,5 @@
 """Hợp đồng `scripts/export_metrics.py`: registry 12 nhóm, sinh idempotent (p10-02).
-
-Test ở biên CLI (`main`) + biên dữ liệu (bảng khai `GROUPS`), vì thứ cần đúng là **tệp
-sinh ra** và **con trỏ phân giải được**, không phải từng hàm dựng chuỗi.
-
-Điều phải canh: 12 nhóm đúng thứ tự ADR-0032; mỗi ô một con trỏ trỏ tệp **đã commit**;
-ô `không đo được` trỏ lý do và không mang số đo; cùng `--date` ⇒ byte-identical;
-chạy trên cây **không có** nguồn vẫn sinh tệp có nhãn + lý do (không bịa số).
-"""
+(ADR-0032)"""
 
 from __future__ import annotations
 
@@ -261,14 +254,8 @@ def test_bang_trong_p6_09_sinh_tu_registry(module):
 
 def test_tep_registry_da_commit_khop_output_cua_generator(module):
     """`docs/research/metrics.md` đã commit == output generator cùng ngày sinh.
-
-    Test idempotent ở trên chỉ so hai lượt chạy trong tmp, nên một tệp commit lệch
-    nguồn vẫn xanh — đúng ca A11 chèn 2 dòng vào ADR-0032 làm hai con trỏ `:49` trỏ
-    sang nhóm khác mà 1.159 test không bắt được. Ở đây dựng lại từ chính ngày sinh ghi
-    trong tệp: sửa tay bất kỳ con trỏ/dòng nào là đỏ. Chạy lại bằng lệnh trong tệp:
-
-        uv run python scripts/export_metrics.py --date <ngày sinh>
-    """
+    (ADR-0032)
+    uv run python scripts/export_metrics.py --date <ngày sinh>"""
     committed = (REPO / "docs" / "research" / "metrics.md").read_text(encoding="utf-8")
     match = re.search(r"^\| Ngày sinh \| (\d{4}-\d{2}-\d{2}) \|$", committed, re.M)
     assert match, "registry mất dòng `| Ngày sinh | … |`"

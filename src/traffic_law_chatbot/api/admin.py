@@ -1,15 +1,4 @@
-"""Trang admin (ticket P4-10): tài khoản, trace, feedback, chi phí theo ngày.
-
-Mọi endpoint đều đi qua `require_admin` ở cấp router: chưa đăng nhập hoặc tài khoản bị
-khoá → 401, đăng nhập nhưng không phải admin → 403. Mọi lệnh **ghi** còn phải qua
-`require_csrf` (vé p8/04).
-
-Phần **Tài khoản** (vé p8/04): cấp/thu `is_admin`, xoá tài khoản (trace giữ + ẩn danh),
-usage 30 ngày theo tài khoản.
-
-Phần **Cấu hình** (vé p8/03): khoá OpenRouter lưu mã hoá trong PG (`api/settings.py`).
-GET chỉ trả bản che; PUT đòi header `X-Requested-With` và ghi audit.
-"""
+"""Trang admin (ticket P4-10): tài khoản, trace, feedback, chi phí theo ngày."""
 
 from __future__ import annotations
 
@@ -323,7 +312,6 @@ def stats_daily(
 
 
 
-# ---- Cấu hình: khoá OpenRouter (vé p8/03) ----
 
 
 def _jev_state() -> dict:

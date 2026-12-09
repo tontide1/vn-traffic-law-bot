@@ -37,7 +37,6 @@ export function SortTh<T>({
   );
 }
 
-/** Th tiêu đề tĩnh (không sắp xếp). */
 export function StaticTh({ label, align = "left", hide = "" }: { label: string; align?: "left" | "right"; hide?: string }) {
   return (
     <th scope="col" className={`${thBase} ${hide} ${align === "right" ? "text-right" : ""}`}>
@@ -65,7 +64,6 @@ export function useSort<T>(rows: T[], get: Record<string, (r: T) => string | num
   return { sorted, sort, onSort };
 }
 
-/** Hàng trạng thái nằm trong thân bảng: đang tải (gạch xám), rỗng, hoặc lỗi kèm nút thử lại. */
 export function TableState({ colSpan, error, empty, loading, onRetry, emptyText, skeleton = 6 }: {
   colSpan: number;
   error: string | null;
@@ -128,7 +126,6 @@ export function TablePager({ offset, setOffset, rows, total, pageSize }: {
   );
 }
 
-/** Chip trạng thái tròn nhỏ: chấm màu + nhãn, dùng cho trạng thái trace/feedback/rating. */
 export function Badge({ dot, tone, children }: { dot: string; tone: string; children: ReactNode }) {
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${tone}`}>
@@ -138,7 +135,6 @@ export function Badge({ dot, tone, children }: { dot: string; tone: string; chil
   );
 }
 
-/** Vùng bảng có viền: bảng cuộn ngang độc lập, chân bảng (phân trang) nằm ngoài cuộn. */
 export function TableShell({ toolbar, pager, children }: { toolbar?: ReactNode; pager?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">

@@ -1,29 +1,6 @@
 """
 S1 — tra theo **địa chỉ pháp lý** trong câu hỏi (hàm thuần, tất định).
-
-Dùng lại `corpus.legal_address` (ticket 14) để phân tích địa chỉ, **không viết lại
-parser**; mô-đun này chỉ lo phần câu hỏi còn thiếu so với provision:
-
-- câu hỏi không có "vị trí hiện tại" ⇒ địa chỉ tương đối (`tuong_doi`) không phân
-  giải được;
-- người dùng viết tắt (`VBHN 65/2026`, `Thông tư 47/2024`, `VBHN 41`,
-  `VBHN 29/2026`) mà `legal_address` không coi là neo văn bản ⇒ thêm bộ dò lỏng,
-  khớp theo tiền tố số hiệu + năm trong `doc_id` của registry;
-- ánh xạ số hiệu → **văn bản đang index** qua `build_index_map` (VBHN thay mặt văn
-  bản gốc, ADR-0002);
-- trả **ứng viên có thứ tự + lý do** (đúng Điểm > đúng Khoản > đúng Điều > đúng
-  văn bản) và `resolution`. Câu **không có** địa chỉ ⇒ rỗng (không bịa).
-
-`resolution` (mức câu):
-- `khong_co_dia_chi` — không tìm thấy địa chỉ nào;
-- `phan_giai_duoc` — có ít nhất một ứng viên là provision thật trong corpus;
-- `ngoai_corpus` — có địa chỉ nhưng văn bản/provision không có trong corpus;
-- `van_ban` — chỉ nêu văn bản: **không sinh ứng viên** (nhồi cả danh sách Điều đã
-  đo được là có hại), nhưng `mentions` giữ `doc_id` để tầng trên boost;
-- `provision_khong_co` — văn bản có trong corpus nhưng provision được hỏi không
-  (ví dụ bị bộ lọc theo Điều loại);
-- `khong_phan_giai` — có số nhưng thiếu mảnh (ví dụ "khoản 2" mà không rõ văn bản).
-"""
+(ADR-0002)"""
 
 from __future__ import annotations
 
@@ -134,10 +111,6 @@ class _RelView:
 
 
 # Chuỗi **giống địa chỉ** để đo nhu cầu thật (spec P3, mục *Vết*): chỉ ghi vết
-# những chuỗi parser không bắt, KHÔNG sinh ứng viên từ chúng. Phần mức văn bản
-# không nằm ở đây: `legal_address` phân giải số hiệu ở đường riêng
-# (`find_doc_mentions`) và không lộ span, nên chỉ đo được mức Điều/Khoản/Điểm —
-# đúng các ca trong ticket (ví dụ danh sách điểm "điểm b c" chỉ lấy Điểm b).
 _MISSED_PATTERNS = (
     ("article", re.compile(r"điều\s+(\d+[a-z]?)", re.IGNORECASE)),
     ("clause", re.compile(r"khoản\s+(\d+[a-z]?)", re.IGNORECASE)),
@@ -284,13 +257,7 @@ class AddressIndex:
 
     @classmethod
     def from_artifact(cls, directory: Path) -> AddressIndex | None:
-        """Dựng chỉ mục địa chỉ từ thư mục artifact của Bản corpus (ticket P3-13).
-
-        Đọc `provisions.jsonl` (bắt buộc), `documents.jsonl` và `relations.jsonl`
-        (nếu có) — cùng bộ tệp mà bộ dựng đã ghi, nên chỉ mục khớp artifact đang
-        phục vụ thay vì registry hiện hành. Trả `None` khi thiếu `provisions.jsonl`
-        (artifact kiểu fixture cũ); caller tự quyết định bỏ S1 hay báo lỗi.
-        """
+        """Dựng chỉ mục địa chỉ từ thư mục artifact của Bản corpus (ticket P3-13)."""
         provisions = directory / "provisions.jsonl"
         if not provisions.exists():
             return None
@@ -409,17 +376,9 @@ class AddressIndex:
             hit = False
             if article is None:
                 # Chỉ nêu VĂN BẢN (không Điều): KHÔNG sinh ứng viên nào. Nhồi cả
-                # danh sách Điều (đo được: 7–39 ứng viên) đẩy kết quả đúng của
-                # retriever nội dung ra khỏi top-k (kết quả âm trên
-                # `devset-v1-llm-addr`, 7 câu chỉ nêu số hiệu). Ngữ cảnh "văn bản
-                # này có liên quan" vẫn được ghi ở `mentions` để tầng trên boost
-                # theo `doc_id` mà không chiếm chỗ trong xếp hạng.
                 return False
             base0 = f"{doc}:Điều{article}"
             # Base trần và mọi base mang hậu tố `#pN` của văn bản này (P3-07:
-            # ID thật là `{doc}#p1:Điều…`, còn địa chỉ trong câu hỏi không nêu
-            # `#p1`). Địa chỉ phân giải về đúng một ID nên không trùng giữa
-            # các phần; thứ tự cụ thể giảm dần giữ nguyên qua `add`.
             bases = (base0,) + tuple(
                 f"{doc}{s}:Điều{article}" for s in self._suffixes.get(doc, ())
             )

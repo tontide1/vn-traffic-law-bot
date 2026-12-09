@@ -1,43 +1,8 @@
 """Arm A10 late chunking — vector chunk = mean-pool token trong span của Điều (P10-06).
-
-Đặc tả đăng ký trước: ADR-0033 addendum B8 + ticket
-`.scratch/p10-evaluation/issues/06-a10-late-chunking-arm.md`.
-
-    # 0) probe 20 Điều: model nhúng có trả hidden state **theo token** không
-    uv run --extra embed python scripts/build_late_collection.py probe --out <ART>
-
-    # 1) chỉ tính text Điều + span + cửa sổ (CPU, không GPU) để soi trước
-    uv run python scripts/build_late_collection.py spans --out <ART>
-
-    # 2) dựng artifact + nhúng token-level + nạp collection riêng `a10`
-    uv run --extra embed python scripts/build_late_collection.py build --out <ART>
-
-Bốn quyết định không mở lại (B8):
-
-- **Đơn vị nhúng là một Điều**, text **headerless** (nối text các node con theo thứ
-  tự tài liệu; Điều không còn node con — Điều bị bãi bỏ — thì dùng đúng dòng tiêu đề
-  của nó). Trần của model là `MAX_SEQ_LENGTH = 2048` **tính cả** `[CLS]`/`[SEP]` nên
-  phần nội dung mỗi cửa sổ là 2046 token; Điều dài hơn bị cắt thành các cửa sổ liền
-  nhau (B8 gọi là "cửa sổ 2048").
-- **Vector chunk = mean-pool token trong span của chunk con** (ranh giới chunk vẫn của
-  A0), chuẩn hoá L2 — **khác CLS của A0** (`embed_index.embed_texts`).
-- Span vắt qua ranh giới cửa sổ: pool **theo từng cửa sổ** rồi lấy **trung bình có
-  trọng số độ dài** của các vector đã pool, chuẩn hoá lại.
-- A10 **dùng lại `chunks.jsonl` của A0** (copy byte-identical) nhưng **collection
-  Qdrant riêng** (`a10`), không ghi đè collection sản phẩm. `embed_index.index_chunks`
-  **không** bị sửa: đây là đường nhúng duy nhất biết tới token-level.
-
-Span của chunk lấy bằng so text (đã chuẩn hoá khoảng trắng) của `body` chunk trong
-text Điều, không dựng lại bằng luật chunker: `chunks.jsonl` của A0 đã áp trạng thái
-hiệu lực (418 chunk mang `via`) nên vài thân chunk là bản đã cắt dòng bãi bỏ; khi so
-cả khối trượt thì so theo từng dòng và lấy bao đóng của các dòng tìm được (đếm riêng
-ở `report.json` → `spans`).
-
-Phần **token/cửa sổ là CPU** (`tokenizers`, cùng file `tokenizer.json` mà
-`corpus.embed_tokenizer` đã ghim hash), nên `late_truncated` và bất biến "token của
-span giải mã ra đúng thân chunk" kiểm được **không cần GPU**; GPU chỉ còn một việc:
-lấy hidden state từng token trong cửa sổ.
-"""
+(ADR-0033)
+uv run --extra embed python scripts/build_late_collection.py probe --out <ART>
+uv run python scripts/build_late_collection.py spans --out <ART>
+uv run --extra embed python scripts/build_late_collection.py build --out <ART>"""
 
 from __future__ import annotations
 
@@ -109,7 +74,6 @@ SHARED_FILES = (
 )
 
 
-# --- text Điều + span của chunk (thuần CPU) ---------------------------------
 
 
 def _subtree_texts(node: dict, children: dict[str, list[dict]]) -> list[str]:
@@ -325,18 +289,11 @@ def combine(pools: Sequence[tuple[Sequence[float], int]]) -> list[float]:
     return [value / norm for value in acc]
 
 
-# --- kế hoạch token/cửa sổ (thuần CPU) --------------------------------------
 
 
 @dataclass(frozen=True)
 class LatePlan:
-    """Kế hoạch nhúng token-level: token của từng Điều + span của từng chunk.
-
-    `ids`: token id **nội dung** (không `[CLS]`/`[SEP]`) của từng Điều;
-    `per_chunk`: `chunk_id → {article_id, token_start, token_end, article_windows,
-    span_windows}`. `article_windows > 1` nghĩa là Điều bị cắt cửa sổ — cột
-    `late_truncated` của artifact.
-    """
+    """Kế hoạch nhúng token-level: token của từng Điều + span của từng chunk."""
 
     ids: dict[str, list[int]]
     per_chunk: dict[str, dict]
@@ -395,7 +352,6 @@ def late_truncated_ratio(plan: LatePlan) -> tuple[int, int, float]:
     return multi, total, (multi / total if total else 0.0)
 
 
-# --- nhúng token-level (GPU) ------------------------------------------------
 
 
 def _batches(items: Sequence, size: int) -> Iterable[Sequence]:
@@ -410,13 +366,7 @@ def embed_late(
     batch_size: int = 4,
     progress: Callable[[int, int], None] | None = None,
 ) -> tuple[dict[str, list[float]], dict]:
-    """Vector của từng chunk = mean-pool hidden state của token trong span của nó.
-
-    Mỗi Điều cắt `ids` của `plan` thành các cửa sổ `plan.window` token nội dung; mỗi
-    cửa sổ vào model với `[CLS]` + nội dung + `[SEP]` (trần `MAX_SEQ_LENGTH`). Hidden
-    state **lớp cuối** của token nội dung được pool theo span; span vắt qua cửa sổ
-    thì pool từng cửa sổ rồi trung bình có trọng số độ dài (`combine`).
-    """
+    """Vector của từng chunk = mean-pool hidden state của token trong span của nó."""
     import torch
 
     transformer = model[0].auto_model
@@ -499,7 +449,6 @@ def _vectors_sha256(chunks: Sequence[dict], vectors: dict[str, list[float]]) -> 
     return digest.hexdigest()
 
 
-# --- probe token-level ------------------------------------------------------
 
 
 def probe(model, articles: dict[str, str], limit: int = PROBE_ARTICLES) -> dict:
@@ -588,7 +537,6 @@ def probe(model, articles: dict[str, str], limit: int = PROBE_ARTICLES) -> dict:
     }
 
 
-# --- dựng artifact ----------------------------------------------------------
 
 
 def sha256_file(path: Path) -> str:

@@ -1,33 +1,5 @@
 """Bộ phân tích địa chỉ pháp lý trong văn bản (ticket 14).
-
-Seam công khai: `parse_legal_references(text, current, known_docs)` nhận một
-đoạn text của provision kèm vị trí hiện tại (văn bản, Điều, Khoản, Điểm) và
-trả về danh sách đích nguyên tử. Tất định (stdlib + regex), không dùng LLM
-(ADR-0004). Dùng chung cho ticket 15 (tham chiếu chéo) và 16 (sửa đổi/bãi bỏ);
-không đọc `relations.jsonl` hay chunk.
-
-Quy ước phân giải (`resolution`):
-- `tuong_doi`: không nêu văn bản đích (kể cả chỉ nêu Điều như "khoản 2
-  Điều 19") → văn bản hiện tại; không nêu Điều ("khoản 1", "điểm b")
-  → theo vị trí hiện tại.
-- `cung_van_ban`: phạm vi có chữ "này" ("Điều này", "khoản này",
-  "Nghị định này", "Thông tư này") → văn bản hiện tại.
-- `tuong_minh`: số hiệu tường minh ("Điều 5 Nghị định số 168/2024/NĐ-CP")
-  → tra thẳng trong corpus (`known_docs`).
-- `ten_thuong_goi`: văn bản đích qua bảng viết tay `common_names`
-  (tên → số hiệu gốc; ánh xạ gốc → văn bản đang index do tầng trên qua registry).
-- `khong_phan_giai`: có con số nhưng thiếu mảnh cấu trúc (ví dụ "điểm b"
-  mà không rõ khoản) hoặc văn bản đích nêu tên mà bảng không có.
-
-Đích ngoài corpus hoặc không phân giải được vẫn được trả về với
-`target_id = None` kèm đoạn gốc, không loại bỏ (để đo bỏ sót).
-
-Danh sách và khoảng ("điểm a, điểm b khoản 1", "từ điểm a đến điểm e",
-"khoản 1 và khoản 2") tách thành từng đích nguyên tử. Phạm vi đứng cuối
-("… khoản 5 Điều này", "… Điều 12.", "… của Nghị định này") áp cho mọi nhóm
-trước nó trong cùng câu. Đầu mục ghi địa chỉ của chính provision
-("Điều 25. …" ở text của Điều 25) được bỏ qua, không tính là tham chiếu.
-"""
+(ADR-0004)"""
 
 from __future__ import annotations
 
@@ -122,9 +94,6 @@ def tail_index(ids) -> dict[str, str]:
 
 _DOC_TYPE = r"(nghị định|thông tư|quyết định|luật|bộ luật|pháp lệnh)"
 # Số hiệu gãy ở gạch nối ("TT- BGTVT", 72/2025): gạch nối chỉ nhận khi theo
-# sau là chữ hoa, nên "TT-BGTVT" và "TT- BGTVT" đều khớp trọn còn "TT- như đã
-# nêu" dừng ở "TT" mà không nuốt từ tiếp theo. `(?-i:…)` giữ nhóm chữ hoa nhạy
-# hoa-thường vì mẫu này còn nhúng vào pattern IGNORECASE (`_EXPLICIT_RE`).
 _DOCNUM = r"\d+\s*/\s*(?:\d{4}\s*/\s*)?[A-ZĐ][\w/]*(?:-\s*(?-i:[A-ZĐ])[\w/]*)*"
 
 # "Điều"/"khoản"/"điểm" đều không phân biệt hoa thường: quét corpus cho thấy
@@ -378,9 +347,6 @@ def _parse_sentence(
         return []
 
     # Liên kết khoản → điều: đầu khoản lấy đầu điều gần nhất đứng sau nó,
-    # nếu không có thì lấy Điều hiện tại. Nhóm trong ngoặc đơn là chi tiết của
-    # Điều đứng ngay trước "(" ("Điều 13 (điểm a khoản 4; …)"): đầu khoản trong
-    # ngoặc lấy Điều mở ngoặc, trừ khi trong ngoặc có Điều tường minh đứng sau.
     dieu_heads = [h for h in sh if h.kind == "dieu"]
     parens = _paren_spans(text, s_start, s_end)
 

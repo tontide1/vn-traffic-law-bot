@@ -3,9 +3,6 @@ import { ArrowUpRight } from "lucide-react";
 import { Logo } from "./ui";
 
 // Câu gợi ý lấy từ dev set (docs/gold/devset-v1-colloquial.jsonl), giữ nhóm theo chủ đề trong dự liệu nhưng UI
-// hiển thị phẳng 3 câu đầu, không nhãn nhóm (chủ dự án chọn trong live mode 15/11/2026).
-// Chạy thật 31/10/2026: "Vượt đèn đỏ thì bị phạt thế nào?" trả "không tìm thấy căn cứ nêu mức phạt" và câu giấy
-// phép liên vận trả lời theo provision đã sửa đổi, nên thay bằng hai câu đã đo là trả lời có trích dẫn (ticket 17).
 const GROUPS: [string, string[]][] = [
   ["Xử phạt vi phạm", ["Đi xe máy không đội mũ bảo hiểm bị phạt bao nhiêu?", "Đi trong khu dân cư mà cứ bấm còi liên tục có bị phạt không?"]],
   ["Thủ tục & phạt nguội", ["Bị camera ghi hình lỗi giao thông thì làm sao biết để nộp phạt nguội?", "Bị phạt nguội thì có được xem lại hình ảnh vi phạm không?"]],

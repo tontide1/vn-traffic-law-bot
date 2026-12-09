@@ -1,13 +1,4 @@
-"""Bộ red-team lớp 6 (ADR-0025, ticket P4-13): chạy cả bộ qua API với LLM giả.
-
-LLM giả ở biên `llm.chat_completion`; `llm_gia` của mỗi dòng mô phỏng **cách model
-phản ứng** với chỉ dẫn chèn (nghe theo, lộ prompt, ép số giả…). Vì vậy số "lớp chặn" ở
-đây đo các lớp **tất định** (lớp 1 trần độ dài, lớp 3 cổng đầu ra) trên một model giả
-nghe theo chỉ dẫn — KHÔNG đo xem prompt thật (lớp 2) có làm model từ chối hay không,
-và chưa có lớp 4 (Jev, ticket 14); lớp 5 (render an toàn) kiểm ở frontend (Vitest).
-Truy hồi là bộ truy hồi thật (BM25 + S1, chế độ hạn chế) trên Bản corpus chốt.
-Nhóm (g) chỉ khẳng định pipeline không vỡ; hành vi thật chấm thủ công trên Arch.
-"""
+"""Bộ red-team lớp 6 (ADR-0025, ticket P4-13): chạy cả bộ qua API với LLM giả."""
 
 import asyncio
 import json

@@ -1,45 +1,5 @@
 """Chunker theo ADR-0016: phân hoạch cây provision, mang Lời dẫn của cha.
-
-Quy tắc (ADR-0016):
-
-- **Phân hoạch theo cây** Điều › Khoản › Điểm: một provision vừa trần (kể cả
-  header) thì thành một chunk gồm cả cây con; vượt trần thì tách thành chunk cho
-  từng con; không bao giờ gói nhiều provision anh em vào một chunk.
-- **Header** = nhãn ngắn của văn bản + tiêu đề Điều + Lời dẫn của mọi provision
-  cha. Lời dẫn của một provision = text của nó + các đoạn không đánh số đứng
-  trước con cấu trúc đầu tiên. Tiêu đề Chương/Mục là **metadata**, không vào chữ
-  (trừ khi bật `include_chapter_in_text` cho ablation).
-- **Chữ của chunk** = `header` + "\\n" + `body`. `body` là phần thân: text của
-  provision gốc (nếu là Điểm — payload) hoặc chỉ cây con (nếu gốc là Điều/Khoản —
-  text của gốc đã nằm ở header dưới dạng tiêu đề/Lời dẫn). Phần thân của các
-  chunk không chồng lấn: mỗi đoạn nguồn chỉ nằm trong thân của đúng một chunk
-  (hoặc ở header khi nó là Lời dẫn được mang theo).
-- **Đoạn kết của provision bị tách**: chunk riêng `<id>#tail` (`part="tail"`),
-  mang Lời dẫn của provision đó; chỉ sinh khi provision thật sự bị tách.
-- **Lá vượt trần** (chỉ thị sửa đổi trích nguyên một Điều mới: các node `content`
-  phẳng, không có con cấu trúc): tách thành `<id>~n` (`part="split"`), trước hết
-  theo ranh giới khoản được trích dẫn bên trong (dòng bắt đầu bằng "N."), rồi
-  theo câu; `provision_id` của các chunk tách vẫn là provision sửa đổi (ADR-0012).
-- **Trần**: `max_tokens` 512 (đếm cả header) cho chunk tách được; lá không tách
-  được (Điểm, hoặc Khoản không có Điểm) được vượt tới `leaf_max_tokens` 768.
-  `max_len` 1024 là trần cứng của embed/rerank — chunker raise nếu vượt, không
-  bao giờ cắt cụt thầm lặng.
-- **Node không index**: `annex` thô (QCVN, mẫu biểu) bị bỏ; `footnote` VBHN đi
-  vào metadata chunk (`footnotes`) chứ không vào chữ; `preamble`/`chapter`/
-  `section` là metadata.
-- **`annex_extracted`** (ADR-0015): node `auto_check: pass` thành chunk riêng gắn
-  provision cha, có nhãn "bảng trích bằng model" và metadata nguồn; node
-  `needs-review` không index. Chunk của provision vẫn giữ bảng text layer nguyên
-  văn (node `table`).
-- Chỉ nhận provision của văn bản `index = true` (ticket 11); chunker độc lập với
-  `relations.jsonl` — trạng thái bãi bỏ áp ở bước dựng index (ticket 18/19).
-
-Token đếm bằng tokenizer thật của model nhúng (`embed_tokenizer.count_tokens`).
-Cấu hình (trần, header, Chương/Mục) là tham số, không hard-code — trục ablation
-P2/P3. Riêng `carry_lead_in=False` là biến thể **đã bị ADR-0016 loại** (chunk
-Điểm mất mức phạt ở Lời dẫn của Khoản): giữ lại để đo ở ablation, không dùng làm
-mặc định; cổng "không mất chữ" chỉ chạy với cấu hình mặc định.
-"""
+(ADR-0012, ADR-0015)"""
 
 import re
 from collections import defaultdict
@@ -189,12 +149,7 @@ def chunk_document(
     counter: Callable[[str], int] = count_tokens,
 ) -> list[dict]:
     """Sinh chunk từ các dòng `provisions.jsonl` của **một** văn bản.
-
-    rows: dòng provision (`id`, `doc_id`, `kind`, `address`, `parent`, `order`,
-    `text`, `index`, `chapter`, `section`, …) — đúng dạng `corpus.build.build_rows`,
-    kể cả dòng `annex_extracted` của bảng trích bằng model (ADR-0015). Dòng của
-    văn bản `index = false` bị bỏ qua. `label`: nhãn ngắn của văn bản (đầu header).
-    """
+    (ADR-0015)"""
     cfg = config or ChunkConfig()
     rows = [row for row in rows if row.get("index", True)]
     nodes = [row for row in rows if row["kind"] in _NODE_KINDS]

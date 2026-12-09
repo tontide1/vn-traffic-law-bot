@@ -1,23 +1,6 @@
 """Quét ngưỡng Q1 (chặn sớm) + Q2 (đi tắt) — đăng ký trước ở ticket P4-14.
-
-    set -a; . ./.env; set +a
-    JEV_ENABLED=1 uv run python scripts/jev_q12_threshold.py --limit 3     # probe
-    JEV_ENABLED=1 uv run python scripts/jev_q12_threshold.py \\
-        --out artifacts/p4-jev/q12-sweep.json
-    uv run python scripts/jev_q12_threshold.py \\
-        --from-json artifacts/p4-jev/q12-sweep.json     # dựng lại bảng, không gọi API
-
-Ba bộ câu (đăng ký trước): **A1** dev 256 câu (đúng 6 tệp của lượt quét Q4), **A2** 30
-câu kho dựng sẵn, **A3** 25 câu xã giao/ngoài phạm vi viết tay.
-
-Lượt 09/11/2026 (sau khi sửa Q3 — ticket 14) đăng ký tiêu chí mới "0 id sai trên A2 +
-0 lần `di_tat` trên dev"; hàng `1.01` trong `Q1_GRID` là Q1 tắt, chính là điều kiện của
-tiêu chí đó.
-
-Mỗi câu gọi `JevGate.run` **một lần** với ngưỡng mở hết rồi quét ngưỡng **offline**:
-dựng lại `JevResult` từ `trace` và gọi `jev.decide` (hàm thuần) cho từng cặp ngưỡng —
-không gọi API lần hai. Script chỉ in số, **không** tự chọn ngưỡng; tiêu chí ở ticket 14.
-"""
+JEV_ENABLED=1 uv run python scripts/jev_q12_threshold.py --limit 3     # probe
+JEV_ENABLED=1 uv run python scripts/jev_q12_threshold.py \\"""
 
 from __future__ import annotations
 

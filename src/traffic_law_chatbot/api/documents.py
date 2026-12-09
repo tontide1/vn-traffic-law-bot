@@ -1,17 +1,4 @@
-"""Trang "Văn bản pháp luật" (ticket P4-11) và tra cứu văn bản.
-
-Hai nhóm việc, cùng một router:
-
-- `GET /api/documents`: danh sách văn bản của Bản corpus đang nạp. Công khai, chỉ đọc
-  bảng `documents`; không trả `status_note` vì đó là ghi chú vận hành của việc dựng
-  corpus, không phải câu chữ hiển thị cho người dùng.
-- `GET /api/documents/search`: tra cứu theo từ khoá, dùng **cùng** chỉ mục BM25 của chat
-  (`Retriever.lookup`) nên kết quả chỉ gồm điều còn hiệu lực, không cần PostgreSQL.
-- `GET /api/documents/{doc_id}`: toàn văn một văn bản, đọc bảng `provisions` theo thứ tự
-  văn bản (tab "Toàn văn" của panel).
-
-`/search` phải khai báo TRƯỚC `/{doc_id:path}`, nếu không "search" bị coi là `doc_id`.
-"""
+"""Trang "Văn bản pháp luật" (ticket P4-11) và tra cứu văn bản."""
 
 from __future__ import annotations
 

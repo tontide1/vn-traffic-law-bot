@@ -1,9 +1,6 @@
 import type { SseEvent } from "./types";
 
-/**
- * Parser SSE tự viết (POST nên không dùng EventSource). Nhận chuỗi tuỳ ý (có thể cắt giữa dòng),
- * gọi onMessage cho mỗi khối `event:` + `data:` kết thúc bằng dòng trống.
- */
+/** Parser SSE tự viết (POST nên không dùng EventSource). Nhận chuỗi tuỳ ý (có thể cắt giữa dòng), */
 export function createSseParser(onMessage: (event: string, data: string) => void) {
   let buf = "";
   let event = "message";

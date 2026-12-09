@@ -6,11 +6,7 @@ export interface Point {
   y: number;
 }
 
-/**
- * Mốc lưới trục Y: chia `intervals` khoảng đều nhau với bước "đẹp" (1/2/5 × 10^k) sao cho
- * mốc cuối ≥ `max`. Mốc cuối chính là trần trục — nhờ vậy nhãn trục luôn là số tròn, không
- * phải 12345,67.
- */
+/** Mốc lưới trục Y: chia `intervals` khoảng đều nhau với bước "đẹp" (1/2/5 × 10^k) sao cho */
 export function niceTicks(max: number, intervals = 4): number[] {
   if (!Number.isFinite(max) || max <= 0) return [0, 1];
   const raw = max / intervals;
@@ -20,21 +16,17 @@ export function niceTicks(max: number, intervals = 4): number[] {
   return Array.from({ length: intervals + 1 }, (_, i) => Number((size * i).toPrecision(12)));
 }
 
-/** Trần trục Y (mốc lưới cuối cùng) cho dữ liệu có giá trị lớn nhất `max`. */
 export const niceMax = (max: number, intervals = 4): number =>
   niceTicks(max, intervals).at(-1) ?? 1;
 
-/** Toạ độ X của điểm thứ `i` trong `n` điểm, trải đều trong `[left, left + width]`. */
 export function xAt(i: number, n: number, left: number, width: number): number {
   if (n <= 1) return left + width / 2;
   return left + (i * width) / (n - 1);
 }
 
-/** Toạ độ Y của giá trị `value` trên thang `0..top` (trục Y hướng xuống như SVG). */
 export const yAt = (value: number, top: number, bottom: number, height: number): number =>
   bottom - (value / (top || 1)) * height;
 
-/** Path đường gãy nối các điểm; `null` cắt đoạn (ngày không có số liệu). */
 export function linePath(points: (Point | null)[]): string {
   let path = "";
   let pen = false;
@@ -49,7 +41,6 @@ export function linePath(points: (Point | null)[]): string {
   return path.trim();
 }
 
-/** Path vùng kín: đường gãy + đóng xuống `baseline` (để tô nền). */
 export function areaPath(points: (Point | null)[], baseline: number): string {
   const solid = points.filter((p): p is Point => p !== null);
   if (!solid.length) return "";
@@ -58,10 +49,7 @@ export function areaPath(points: (Point | null)[], baseline: number): string {
   return `${linePath(solid)} L${round(last.x)},${round(baseline)} L${round(first.x)},${round(baseline)} Z`;
 }
 
-/**
- * Nối chồng cho cột stacked: `rows[col][layer]` → `[from, to]` của từng lớp trong cột.
- * Giữ đúng thứ tự lớp của input; lớp có giá trị 0 vẫn trả về đoạn rỗng (from = to).
- */
+/** Nối chồng cho cột stacked: `rows[col][layer]` → `[from, to]` của từng lớp trong cột. */
 export function stackOffsets(rows: number[][]): [number, number][][] {
   return rows.map((col) => {
     let run = 0;

@@ -1,12 +1,4 @@
-"""Seam cấu hình + khoá OpenRouter trong PG (vé p8/03), ở biên HTTP và biên resolver.
-
-Hợp đồng đã chốt: DB thắng env; khoá đi qua tham số (không mutate `os.environ`);
-`JevGate` dựng lại khi `version` đổi; GET chỉ trả bản che; PUT đòi CSRF, thiếu
-`SETTINGS_KEY` thì 503; khoá không lọt vào trace/response; đường **đọc** khoá không mở
-transaction trên connection dùng chung với event loop.
-
-Như test_admin: PG thật (marker `pg`), rollback cuối test để DB dev không giữ dữ liệu.
-"""
+"""Seam cấu hình + khoá OpenRouter trong PG (vé p8/03), ở biên HTTP và biên resolver."""
 
 from __future__ import annotations
 
@@ -475,13 +467,7 @@ def test_khoa_khong_lot_vao_trace_hay_log(conn, retriever, monkeypatch, caplog):
 
 
 class _DemTransaction:
-    """Bọc connection để đếm số lần mở transaction (`conn.transaction()`).
-
-    Connection của app là autocommit và **dùng chung** cho event loop (ghi trace) lẫn
-    worker thread (`retriever.search` → `noul_config` → resolve khoá). Đường đọc chỉ
-    được phép chạy SELECT trần; mở `transaction()` ở đó sẽ phát BEGIN/COMMIT thật và
-    nuốt lệnh của thread kia.
-    """
+    """Bọc connection để đếm số lần mở transaction (`conn.transaction()`)."""
 
     def __init__(self, inner) -> None:
         self._inner = inner

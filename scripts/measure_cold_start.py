@@ -1,33 +1,6 @@
 """Đo từ `docker compose restart api` tới khi API dùng được (nhóm D, HANDOFF.md:95–107).
-
-Vì sao: `start_period: 120s` (`docker-compose.yml:72`) là phỏng đoán, và chưa có
-số thật cho gián đoạn khi phải restart `api` giữa demo. Script chỉ restart
-**một** service `api`, không đụng postgres/qdrant/web/tunnel, không đọc `.env`,
-không in biến môi trường.
-
-Bốn mốc, đo từ host:
-
-- `restart_cmd_ms` — thời gian `docker compose restart api` trả về (container đã
-  start lại).
-- `startup_complete_ms` — từ `State.StartedAt` tới dòng log
-  `Application startup complete` (app thật sự phục vụ được, không chỉ process
-  còn sống).
-- `client_200_ms` — từ trước lệnh restart tới `/api/health` đầu tiên trả 200
-  **qua nginx** (`--origin`), tức gián đoạn mà người dùng thấy; `failed_polls`
-  là số lần nhận mã khác 200.
-- `healthy_ms` — từ `State.StartedAt` tới `Health.Status == healthy`; độ phân giải bằng
-  `interval` healthcheck (15 s), nên đây là cận trên của "app sẵn sàng".
-
-`--first-turn` gửi thêm một câu hỏi mới ngay sau khi healthy để kiểm
-"healthy ≠ trả lời được" (lượt này gọi LLM thật, tốn khoảng $0,001). Script không
-tự retry lượt đó.
-
-    python scripts/measure_cold_start.py --attempts 2 --first-turn
-    python scripts/measure_cold_start.py --origin http://127.0.0.1:8080
-
-Mã thoát 1 khi `/api/health` không xanh trước khi đo, restart lỗi, hoặc quá `--timeout`
-mà chưa có `/api/health` 200 (hoặc lượt `--first-turn` không có `event: done`).
-"""
+python scripts/measure_cold_start.py --attempts 2 --first-turn
+python scripts/measure_cold_start.py --origin http://127.0.0.1:8080"""
 
 from __future__ import annotations
 

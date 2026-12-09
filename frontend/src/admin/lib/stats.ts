@@ -2,7 +2,6 @@
 // vùng visualize: số liệu theo ngày đã gộp ở backend, không suy từ danh sách trace phân trang.
 import { call } from "./api";
 
-/** Đúng sáu value của `traces.status` (migration 002), thứ tự cố định. */
 export const TRACE_STATUSES = [
   "answer",
   "answer_warning",
@@ -49,7 +48,6 @@ export interface DayStats {
 export type TotalStats = Omit<DayStats, "day">;
 
 export interface Stats {
-  /** Đủ `days` ngày lịch liên tiếp, cũ nhất trước; ngày không có lượt vẫn có dòng 0. */
   days: DayStats[];
   totals: TotalStats;
 }

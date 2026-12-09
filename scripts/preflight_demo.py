@@ -1,18 +1,4 @@
-"""Preflight trước demo (nhóm C, HANDOFF.md:73–93).
-
-Chạy trong container `api` (qua `make preflight`) để dùng đúng env/khoá mà app đang
-chạy; cũng chạy được trên host nếu env khớp. Fail-fast, in PASS/WARN/FAIL:
-
-1. `/api/health` sống và Qdrant/PG ok.
-2. Mã Bản corpus trong health khớp artifact đã commit.
-3. Khoá OpenRouter hiệu dụng (DB thắng env), chỉ in bản che.
-4. Credit OpenRouter qua `GET /api/v1/key`; ngưỡng mặc định $0,50.
-5. Tổng `traces.cost_usd` hôm nay (UTC) so `DAILY_BUDGET_USD`.
-6. Một lượt `/api/chat` thật (trừ khi `--skip-turn`).
-
-Bước 6 tốn khoảng $0,001. Không đọc `.env`, không in khoá, không restart,
-không ghi DB ngoài trace của lượt chat thật.
-"""
+"""Preflight trước demo (nhóm C, HANDOFF.md:73–93)."""
 
 from __future__ import annotations
 

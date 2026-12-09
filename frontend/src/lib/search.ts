@@ -1,19 +1,11 @@
-/** So khớp văn bản tiếng Việt không phân biệt dấu cho tìm kiếm phía client.
- *
- * Cùng phép biến đổi với `unaccent` ở PostgreSQL và `retrieval/fold.py` ở Python; lệch
- * một chỗ là kết quả của khách (lọc local) khác tài khoản (lọc server).
- */
+/** Cùng phép biến đổi với `unaccent` ở PostgreSQL và `retrieval/fold.py` ở Python; lệch */
 
 export const foldVietnamese = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
 export interface Snippet { before: string; hit: string; after: string }
 
-/** Đoạn quanh chỗ khớp đầu tiên, tách riêng phần khớp để UI tô sáng; `null` nếu không khớp.
- *
- * Bỏ dấu làm đổi độ dài chuỗi nên phải giữ bảng ánh xạ về chỉ số gốc, không được cắt
- * chuỗi đã bỏ dấu rồi hiển thị.
- */
+/** Bỏ dấu làm đổi độ dài chuỗi nên phải giữ bảng ánh xạ về chỉ số gốc, không được cắt */
 export function snippetAround(text: string, q: string, width = 60): Snippet | null {
   const needle = foldVietnamese(q).trim();
   if (!needle) return null;

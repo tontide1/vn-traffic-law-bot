@@ -1,35 +1,8 @@
 """Nhúng chunk (AITeamVN/Vietnamese_Embedding) và nạp vào Qdrant (ticket 19).
-
-Luật trạng thái hiệu lực **không chép lại ở đây**: `index_chunks` đọc `chunks.jsonl`
-(đã áp trạng thái, xem `chunk_file`); các lệnh báo cáo chunk hoá lại bằng
-`prepare_chunks`, gọi thẳng `chunk_index.apply_status` của ticket 18 (một chỗ duy
-nhất cho luật đó).
-
-Cấu hình model (theo `## Comments` ticket 19 — nghiên cứu đã đối chiếu model card,
-`sentence_bert_config.json`, `1_Pooling/config.json`, `modules.json`):
-
-- **không tách từ**, không tiền tố/instruction: đưa **chữ thô** của chunk vào model;
-- phải **đặt tường minh `max_seq_length = 2048`** (mặc định của repo model là 8192,
-  di sản BGE-M3; trần đã train/khuyên dùng là 2048);
-- pooling **CLS** rồi **Normalize L2** (modules: Transformer → Pooling → Normalize)
-  ⇒ dot == cosine; **1024 chiều**; chỉ dense;
-- fp16 trên GPU.
-
-Điểm Qdrant id = `uuid5(NAMESPACE, chunk_id)` ⇒ nạp lại **idempotent**.
-
-CLI::
-
-    uv run python -m traffic_law_chatbot.retrieval.embed_index index --recreate
-    uv run python -m traffic_law_chatbot.retrieval.embed_index search "câu hỏi" -k 5
-    uv run python -m traffic_law_chatbot.retrieval.embed_index report
-    uv run python -m traffic_law_chatbot.retrieval.embed_index rerank
-
-Tài liệu đã tra bằng ctx7 theo phiên bản pin (`/qdrant/qdrant-client`,
-`/huggingface/sentence-transformers`): `create_collection(vectors_config=VectorParams(
-size, distance=Distance.COSINE))`, `upsert(points=[PointStruct(id, vector, payload)],
-wait=True)`, `query_points(query=..., limit=...)` → `.points`, và `SentenceTransformer(
-..., model_kwargs={"torch_dtype": ...})` + `encode(..., normalize_embeddings=True)`.
-"""
+uv run python -m traffic_law_chatbot.retrieval.embed_index index --recreate
+uv run python -m traffic_law_chatbot.retrieval.embed_index search "câu hỏi" -k 5
+uv run python -m traffic_law_chatbot.retrieval.embed_index report
+uv run python -m traffic_law_chatbot.retrieval.embed_index rerank"""
 
 from __future__ import annotations
 

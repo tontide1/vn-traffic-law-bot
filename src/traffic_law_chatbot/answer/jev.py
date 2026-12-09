@@ -1,30 +1,5 @@
 """Cổng quyết định Jev đầu lượt (ADR-0024) + tín hiệu injection lớp 4 (ADR-0025 mục 4).
-
-Một lần gọi Jev (TypeSafe) trả xác suất cho bốn câu hỏi: Q1 ý định, Q2 khớp Câu trả lời
-dựng sẵn (top-k + "không khớp"), Q3 loại phương tiện, Q4 injection.
-`decide` là hàm thuần chọn nhánh: `chan_q4` | `chan_som` | `di_tat` | `pipeline`.
-Jev không bao giờ chặn đường chính: lỗi/timeout/hết quota ⇒ `pipeline` (xử ở
-`JevGate.run`, không ném lỗi).
-
-`ask_jev` gọi `POST https://openrouter.ai/api/v1/systemone` bằng httpx — OpenRouter mở
-đúng System One API, cùng `model`/`state`/`questions` và cùng `answers`/`usage` như
-TypeSafe, nhưng khoá và tiền tính vào tài khoản OpenRouter (ADR-0024 addendum
-01/11/2026; docs OpenRouter *Jev SDK* + *System One*, đọc 01/11/2026). Không dùng SDK:
-một request JSON, httpx đã có. Mọi thứ khác nhận hàm gọi qua tham số `ask` để test bơm
-Jev giả; ticket 15 dùng lại `ask_jev` + `JevResult`.
-
-Env (chỉ đọc `os.environ`): `JEV_ENABLED` (mặc định **bật** — ADR-0030; đặt `false`
-để tắt), `JEV_API_KEY` (rỗng thì dùng khoá OpenRouter qua
-`api.settings.resolve_openrouter_key()` — DB thắng env, vé p8/03), `JEV_MODEL`
-(mặc định `jev-latest` — **alias trượt phiên bản**;
-ghim `typesafe/jev-1.14-20261014` khi chốt ngưỡng), `JEV_BASE_URL` (để trống =
-OpenRouter; chỉ đặt khi trỏ nơi khác lúc test), `JEV_TIMEOUT_SECONDS` (mặc định **3 s**
-— biến dùng chung cổng quyết định và bước rerank RJ; p95 bước rerank 1 530–1 542 ms,
-trần 2 s còn 1/255 lượt hạ cấp `timeout`, trần 3 s thì 0/255:
-`docs/note/ghi-chu-ha-cap-rj.md:75-98` + addendum ADR-0026 07/11/2026), các ngưỡng
-`JEV_THRESHOLD_*` và `JEV_MATCH_FLOOR`. Ngưỡng chốt 09/11/2026 (ticket 14): Q4 = 0,7; Q1
-**tắt** (1.01 — không ngưỡng nào trong {0,7 · 0,9 · 0,95} đạt P1); Q2 = 0,9.
-"""
+(ADR-0026, ADR-0030)"""
 
 from __future__ import annotations
 
@@ -75,10 +50,6 @@ INTENTS = ("hoi_luat", "xa_giao", "ngoai_pham_vi")
 # "xe đạp điện", còn "xe đạp máy" chỉ có trong văn bản (ticket 14, đăng ký 09/11/2026).
 VEHICLE_CHOICES = ("xe máy", "ô tô", "xe đạp", "xe đạp điện", "xe máy chuyên dùng")
 # Định nghĩa ngắn: criteria `{v: v}` cũ không cho Jev phân biệt xe đạp với xe đạp điện
-# (pb18). Căn cứ: "Xe đạp máy, gồm cả xe đạp điện, là xe đạp có trợ lực từ động cơ,
-# nguồn động lực bị ngắt khi dừng đạp hoặc khi xe đạt 25 km/h" — 55/VBHN-VPQH@2026-03-23
-# Điều34.Khoản2.Điểmb (docs/corpus/artifacts/provisions.jsonl:9955); xe mô tô / xe gắn
-# máy ở :9950-9951 là cái người dân gọi là "xe máy".
 _VEHICLE_CRITERIA = {
     "xe máy": "Xe hai bánh chạy bằng động cơ mà người dân gọi là xe máy, xe mô tô, "
     "xe tay ga (luật gọi là xe mô tô, xe gắn máy)",
@@ -95,13 +66,8 @@ _TRUE = {"1", "true", "yes", "on"}
 
 @dataclass(frozen=True)
 class Thresholds:
-    """Ngưỡng đã chốt 09/11/2026 (ticket 14); Q4 đo trên dev 07/11/2026 (27/31, 0/256).
-
-    Q1 tắt vì 0,7 · 0,9 · 0,95 đều chặn sớm câu thật (0,95 vẫn 17/256 câu dev),
-    không ngưỡng nào đạt P1. `1.01` chứ không `1.0`: `decide` so `>=` và Jev trả `p`
-    đúng bằng 1,000.
-    Q2 = 0,9: 30/30 đi tắt đúng id trên 30 câu kho, dev 256 câu 0 lần đi tắt.
-    """
+    """Ngưỡng đã chốt 09/11/2026 (ticket 14); Q4 đo trên dev 07/11/2026 (27/31,
+    0/256)."""
 
     intent: float = 1.01  # Q1 chặn sớm: 1.01 = tắt (p tối đa là 1,0)
     match: float = 0.9  # Q2 đi tắt
@@ -288,15 +254,7 @@ async def ask_jev(
     base_url: str | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> JevResult:
-    """Gọi TypeSafe/Jev một lần cho Q1–Q4 (`POST /v1/systemone`, docs 18/10/2026).
-
-    `candidates` = [(id, câu hỏi dựng sẵn)] là các lựa chọn của Q2 (rỗng ⇒ bỏ Q2,
-    coi như "không khớp"). `base_url`: `None` = `JEV_BASE_URL` trong env, để trống là
-    OpenRouter (khoá: `JEV_API_KEY`, không thì khoá OpenRouter hiệu dụng). Ném
-    `JevError`:
-    `het_quota` (429/529: docs không có mã riêng cho hết quota), `timeout`, `loi`
-    (còn lại). `client`: test bơm transport giả.
-    """
+    """Gọi TypeSafe/Jev một lần cho Q1–Q4 (`POST /v1/systemone`, docs 18/10/2026)."""
     body = {"state": question, "model": model, "questions": _questions(candidates)}
     url = endpoint(base_url)
     data, ms, rid = await _post(
@@ -409,14 +367,7 @@ async def ask_jev_noul(
     cfg: NoulConfig,
     client: httpx.AsyncClient | None = None,
 ) -> NoulResult:
-    """Một request System One toàn câu hỏi **Noul**, trả xác suất theo id.
-
-    `questions`: id → body đã dựng
-    (`{"type": "noul", "instructions": …, "criteria": …}`).
-    Id không gửi cho model, chỉ dùng để ghép câu trả lời (docs Noul, đọc 06/11/2026).
-    Request shape dùng cho rerank theo cookbook *Re-ranking* của TypeSafe (một câu Noul
-    cho mỗi cặp câu hỏi–đoạn, xác suất giảm dần). Ném `JevError` như `ask_jev`.
-    """
+    """Một request System One toàn câu hỏi **Noul**, trả xác suất theo id."""
     body = {"state": state, "model": cfg.model, "questions": dict(questions)}
     url = endpoint(cfg.base_url)
     data, ms, rid = await _post(

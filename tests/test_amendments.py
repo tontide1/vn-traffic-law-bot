@@ -1,9 +1,4 @@
 # Test trích xuất quan hệ sửa đổi/bổ sung/thay thế/bãi bỏ (ticket 16).
-#
-# Quy ước test-audit: mỗi test kiểm hành vi quan sát được qua seam công khai
-# (`extract_amendment_relations`, `infer_provision_status`) trên CHUỖI THẬT do
-# parser HTML hiện có sinh ra từ văn bản sửa đổi; đáp án do agent đối chiếu với
-# nguồn (văn bản sửa đổi + văn bản đích). Không sửa parser để cho qua.
 import functools
 import re
 from pathlib import Path
@@ -20,9 +15,6 @@ SOURCES = Path(__file__).resolve().parent.parent / "docs" / "corpus" / "sources"
 _QUOTED_RE = re.compile('“(.+?)”|"(.+?)"')
 
 # Ngoại lệ tường minh của kiểm "cụm cũ phải có trong đích": hiện trống.
-# (Vòng 2 từng liệt 7 đích 37-Điều5; vòng 3 chứng minh cả Điều 3–6 thuộc 82/2024
-# và 02/2018 nên toàn bộ null ngoài corpus — kiểm này bỏ qua null. Giữ cơ chế
-# để ca mới rơi vào là đỏ ngay.)
 QUOTE_CHECK_EXCEPTIONS = {}
 
 ND168 = "168/2024/NĐ-CP"
@@ -116,9 +108,6 @@ def test_thay_the_cum_tu_multiple_targets():
 
 def test_bo_cum_tu_is_thay_the_not_bai_bo():
     # 238 Điều19.Khoản12 'Bỏ cụm từ "…" tại điểm b, điểm d khoản 7 Điều 32, cụm
-    # từ "điểm e, điểm g khoản 7;" tại điểm đ khoản 18 Điều 32' → provision vẫn
-    # tồn tại (bị sửa), KHÔNG phải bi_bai_bo. Địa chỉ nằm TRONG cụm từ trích
-    # ("điểm e, điểm g khoản 7") không được thành đích.
     rels = extract238()
     got = [r for r in rels if r.source_id.endswith("Điều19.Khoản12")]
     assert {(r.kind, r.target_id) for r in got} == {
@@ -217,9 +206,6 @@ def test_broken_hyphen_does_not_swallow_next_word():
 
 def test_fallback_to_original_space_when_indexed_doc_unparsed():
     # Quyết định 5 (cơ chế, không phụ thuộc registry đã nạp VBHN nào):
-    # `index_map` trỏ 36/2024 về VBHN-29 nhưng VBHN chưa có tập ID (không có
-    # trong `targets_by_doc`) thì fallback về số hiệu gốc, giữ link valid trên
-    # text hiện có thay vì null oan.
     rels = extract_amendment_relations(
         list(provisions("72/2025/TT-BXD", "72-2025-TT-BXD.vbpl.html")),
         amending_doc="72/2025/TT-BXD",

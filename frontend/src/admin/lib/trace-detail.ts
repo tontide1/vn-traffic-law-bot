@@ -1,7 +1,6 @@
 // Đọc số liệu chi tiết của một trace từ `detail` (JSONB backend trả nguyên khối). Hàm thuần,
 // không React: test được bằng object, và tab Trace không phải biết hình dạng JSONB.
 
-/** Bước đã biết, theo đúng thứ tự thời gian của một lượt trả lời. */
 const STEP_ORDER = [
   "analyzer",
   "retrieval",
@@ -57,13 +56,11 @@ export function timingSteps(detail: unknown): TimingStep[] {
   return steps;
 }
 
-/** Thời gian tổng của lượt (`detail.ms.total`); `null` khi trace không ghi. */
 export function timingTotal(detail: unknown): number | null {
   const total = detailOf(detailOf(detail)["ms"])["total"];
   return typeof total === "number" ? total : null;
 }
 
-/** Token + chi phí từng lần gọi: analyzer, mỗi lần sinh, và Jev (chỉ có chi phí). */
 export function usageRows(detail: unknown): UsageRow[] {
   const d = detailOf(detail);
   const rows: UsageRow[] = [];

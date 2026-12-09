@@ -388,7 +388,6 @@ def test_verify_compound_subset_matches_committed_files():
     assert result["rows"] > 0
 
 
-# --- Ticket P3-06: tầng L3 liên quan (L3/llm-ref) và đời thường (L2/colloquial) ---
 
 NEW_TIER_NAMES = ("devset-v1-llm-ref.jsonl", "devset-v1-colloquial.jsonl")
 EXISTING_DEV_NAMES = (

@@ -1,6 +1,4 @@
 // Dấu sản phẩm: chép từ `src/components/ui.tsx` vì chat và quản trị không import chéo
-// trong mã nguồn (spec P9). Đổi logo thì phải sửa cả hai bản. Đây là bản compact 40-viewBox
-// cho kích thước nhỏ; bản lớn ở chat (Home) vẫn dùng 68-viewBox.
 export function Brand({ size = 28 }: { size?: number }) {
   return (
     <svg fill="none" width={size} height={size} viewBox="0 0 40 40" aria-hidden>

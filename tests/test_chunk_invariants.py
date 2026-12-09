@@ -83,15 +83,12 @@ def test_violations_catch_broken_chunks(corpus):
     assert any("header lạ" in p for p in violations(rows, invented_header, label=label))
 
 
-# --- Ticket 12: cổng bất biến trên **mọi** văn bản index=true ---
 
 INDEX_DOCS = tuple(
     doc for doc in registry.load_documents() if doc.loaded and doc.index
 )
 # Số chunk đo trên **28 văn bản index=true** (08/10/2026, cấu hình mặc định
-# ADR-0016; trước khi nạp 12 văn bản PDF là 1512 trên 16 văn bản HTML). Đây là
-# baseline hồi quy: đổi con số này thì phải giải thích vì sao (đổi tham số chunker
-# hoặc đổi artifact corpus).
+# (ADR-0016)
 TOTAL_CHUNKS_INDEX = 3199
 SPLIT_LEAVES = {
     "105/2026/TT-BCA:Điều2",

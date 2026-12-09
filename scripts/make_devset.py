@@ -1,19 +1,7 @@
 """Dev set v1 cho P2 (ADR-0009): ~80 câu L1–L2 từ provision chọn ngẫu nhiên phân
 tầng theo văn bản (gold = chính provision đó) + ~20 câu L3 từ cặp provision có
 quan hệ tham_chieu/sua_doi khác văn bản.
-
-Tái chạy: `uv run python scripts/make_devset.py --seed 20261009` (seed ghi vào
-mọi dòng). Câu hỏi sinh bằng TEMPLATE cố định từ metadata (địa chỉ, nhãn, tên
-Chương/Mục) — KHÔNG gọi LLM: đã đo LLM (temperature 0) vẫn diễn đạt lại khác
-nhau giữa các lần gọi (bằng chứng trong REPORT), không đạt cổng "cùng seed ⇒
-cùng câu". Template không rò chữ provision vào câu hỏi (chỉ dùng metadata) và
-luôn byte-tất định; chất lượng máy móc hơn nên dev set chỉ dùng để tune, không
-dùng để báo cáo (đúng ADR-0009).
-Lọc gần trùng bằng Jaccard trên token của `retrieval.tokenizer` (ngưỡng
-`--threshold`, mặc định 0.8): trong dev set với nhau (luôn chạy) và với
-`docs/gold/gold-100.md` (bảng Markdown của omp: cột "Câu hỏi"; bỏ qua +
-ghi rõ nếu file chưa có).
-"""
+Tái chạy: `uv run python scripts/make_devset.py --seed 20261009` (seed ghi vào"""
 
 from __future__ import annotations
 
@@ -1104,9 +1092,7 @@ def verify_llm_subset(
 
 
 # Tầng dev set do LLM sinh: L3 liên quan và đời thường/0-hit (ticket P3-06)
-# Tái dùng pipeline LLM hiện có (generate_llm / parse_llm_question /
-# filter_llm_rows / tệp -raw / cờ verify). Không dùng gold set để chọn provision
-# hay chỉnh prompt (ADR-0009): mẫu lấy từ `relations.jsonl` và bảng chuẩn hoá.
+# (ADR-0009)
 
 LLM_REF_SEED = 20261013
 N_LLM_REF = 40

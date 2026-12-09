@@ -1,21 +1,8 @@
 """Ba chẩn đoán biên của ADR-0029 §4 trên **một** artifact chunk (P10-08a).
-
-Bảng chẩn đoán 12 cấu hình của ADR-0033 §4 cần đúng ba phép đếm đã đăng ký
-(`cat_provision`, `missing_lead_in`, `money_kept`). Phép đếm **không** viết lại ở đây:
-script nạp `scripts/build_window_artifacts.py` và gọi đúng hàm đã sinh ra
-`report.json` của từng arm. Vì vậy arm nào report không có hàng đó (A1, A9, A10)
-vẫn ra số bằng cùng một luật đếm, không chép tay từ chỗ khác.
-
-    uv run python scripts/chunk_diagnostics.py --artifacts docs/corpus/artifacts  # A0
-    uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p6-a1 --json
-    uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p10-strategy/A8
-
-Kiểu chunk được **suy từ tệp**, không từ tên arm: có `provision_spans` ⇒ cửa sổ
-(`_diagnose_windows`); thêm `parent_id` ⇒ lá A8 (cộng Parent-Child Coverage); còn lại
-⇒ cây provision (`_diagnose_a0`, dùng cho A0/A1/A9). Guard: `provisions.jsonl` phải
-đúng sha256 bản `2026-10-08@bfc575b04422` (bất biến ADR-0033 §5) — sai thì abort,
-không in số.
-"""
+(ADR-0033)
+uv run python scripts/chunk_diagnostics.py --artifacts docs/corpus/artifacts  # A0
+uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p6-a1 --json
+uv run python scripts/chunk_diagnostics.py --artifacts artifacts/p10-strategy/A8"""
 
 from __future__ import annotations
 

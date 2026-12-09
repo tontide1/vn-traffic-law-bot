@@ -1,28 +1,7 @@
 """Hai đại lượng khung hoá RQ4 (ticket P7-02): phủ đích tham chiếu + trần cấu trúc.
-
-**A. Phủ đích tham chiếu** — bản *trung thực* của "cross-reference preservation"
-(StrucChunk): trong các cặp `tham_chieu` mức provision mà **cả hai đầu còn
-`index`**, tỉ lệ cặp có **text của provision đích** thật sự nằm trong một chunk
-chứa provision nguồn. Ba cột in cùng nhau:
-
-- `phủ@tautology` — **định nghĩa của paper, cài lại để so**: chunk "phủ" nếu text
-  chứa marker `§<số>` / `Section <số>` / `Article <số>` hoặc `title` của đích.
-  Augmentation luôn ghi `→ §{ref}` ⇒ true theo cấu trúc; cột này đo phần **tự
-  khen**, KHÔNG phải metric của repo.
-- `phủ@200` — tiền tố `min(len, 200)` ký tự của text đích nằm trong chunk.
-- `phủ@full` — nguyên văn text đích nằm trong chunk.
-
-**B. Trần cấu trúc** — tỉ lệ provision gold có `count_tokens(text) > 512` (trần
-cứng arm A2/A3), kèm mốc 768/1024 (trần A1/A0), trên dev và gold-100. Đếm **theo
-provision** (cặp câu × provision) và báo cả số provision duy nhất.
-
-Thuần Python: không Qdrant, không GPU, không gọi API. Đọc artifact đã commit
-(`provisions.jsonl`, `relations.jsonl`, `chunks.jsonl`); không parse lại nguồn.
-
-    uv run python scripts/crossref_metrics.py
-    uv run python scripts/crossref_metrics.py --artifacts <dir> --out /tmp/ref.json
-    uv run python scripts/crossref_metrics.py --sample 60   # in cặp cho QA đọc tay
-"""
+uv run python scripts/crossref_metrics.py
+uv run python scripts/crossref_metrics.py --artifacts <dir> --out /tmp/ref.json
+uv run python scripts/crossref_metrics.py --sample 60   # in cặp cho QA đọc tay"""
 
 from __future__ import annotations
 

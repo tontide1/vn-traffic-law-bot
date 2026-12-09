@@ -1,11 +1,5 @@
 """Cổng cho phần cắt trước seam (việc 5) + nhật ký nhiễu PDF (việc 3), ticket 17;
-cổng mức dòng cho nhánh PDF (ticket 21).
-
-Nhánh HTML kiểm được ngay trên 25 file thật (nhẹ). Nhánh PDF kiểm bằng fixture nhỏ, một
-phép đọc `pdftotext` vài trang, và cổng mức dòng trên **5 PDF thật nhỏ** (một trang
-thường, một trang có bảng, một trang có header Công báo, một trang errata, một trang
-lớp OCR hỏng) — 5 PDF này parse hết trong vài giây.
-"""
+cổng mức dòng cho nhánh PDF (ticket 21)."""
 
 import functools
 import re
@@ -163,11 +157,7 @@ def test_chapter_title_rule_rejects_number_and_symbol_lines():
     assert not re.search(r"^\d+$", chapter.get("title") or "")
 
 
-# --- Cổng mức dòng cho nhánh PDF (ticket 21) ---------------------------------------
 # 6 PDF thật, chọn để chạm đủ năm tình huống: trang thường; trang có bảng (ô số đứng
-# riêng — 47-BGTVT trang 65); trang có header/số trang Công báo (nhiễu phải vào nhật
-# ký); trang trong `_PAGE_ERRATA` (51-BGTVT#p4 trang 95); trang lớp OCR hỏng
-# (36-BYT trang 1, dòng "//È IƯ"). Parse hết trong khoảng 12 giây.
 PDF_BLOCK_CASES = (
     ("74-VBHN-TT-BXD.congbao.pdf", "74/2026/VBHN-TT-BXD@2026-09-15"),
     ("105-2026-TT-BCA.congbao.pdf", "105/2026/TT-BCA"),

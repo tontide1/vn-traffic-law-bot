@@ -1,6 +1,4 @@
 // Endpoint nghiệp vụ của ứng dụng quản trị (ticket p9-03). Đây là client **duy nhất** của
-// quản trị: mọi call đi qua `call` của `./api`, nên lệnh ghi tự mang `X-Requested-With`
-// (backend coi đó là dấu hiệu CSRF, thiếu ⇒ 403) và 401 tự đưa người dùng về màn đăng nhập.
 import { call } from "./api";
 
 export const PAGE = 50;

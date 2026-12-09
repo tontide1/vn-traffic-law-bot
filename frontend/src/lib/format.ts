@@ -14,10 +14,8 @@ export const HIEU_LUC: Record<string, string> = {
 
 export const hieuLucLabel = (s: string) => HIEU_LUC[s] ?? s;
 
-/** Nhãn chip trong câu trả lời: "Điều 7" (rỗng nếu chunk không có điều). */
 export const citeTag = (c: Chunk | undefined) => c?.dieu ?? "";
 
-/** Tách số hiệu văn bản trong địa chỉ để hiển thị font mono (vd. "168/2024/NĐ-CP"). */
 export function splitSoHieu(dia_chi: string, so_hieu: string | null): [string, string | null, string] {
   if (!so_hieu) return [dia_chi, null, ""];
   const i = dia_chi.indexOf(so_hieu);

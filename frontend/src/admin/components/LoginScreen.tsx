@@ -18,11 +18,7 @@ const errorText = (e: unknown) => {
   return "Không kết nối được máy chủ, hãy thử lại.";
 };
 
-/**
- * `notice`: lý do đã có sẵn trước khi người dùng gõ gì (vd. bị thu quyền giữa phiên).
- * `onAttempt`: lượt đăng nhập mới là một ý định mới ⇒ chủ ứng dụng xoá `notice`, nếu không
- * form sẽ hiện đồng thời hai cảnh báo mâu thuẫn (notice cũ + lỗi vừa xảy ra).
- */
+/** `notice`: lý do đã có sẵn trước khi người dùng gõ gì (vd. bị thu quyền giữa phiên). */
 export function LoginScreen({
   onDone,
   notice,

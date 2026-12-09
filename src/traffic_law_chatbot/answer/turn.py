@@ -1,29 +1,5 @@
 """Hàm một lượt: câu hỏi + lịch sử → analyzer → truy hồi → generator → kiểm tra.
-
-Không phụ thuộc FastAPI (spec P4): API và harness gọi thẳng. Sinh lại G1 một lần khi
-kiểm tra trượt (ADR-0021) **hoặc** khi câu trả lời không qua cổng đầu ra lớp 3
-(ADR-0025): phải có ít nhất một `[n]` hợp lệ, trừ câu cố định "không tìm thấy căn cứ".
-Vẫn không qua thì lượt kết thúc bằng Từ chối (`errors` rỗng, bản nháp bị bỏ) và trace
-ghi `chan_boi = 3`. G0 bỏ hẳn bước kiểm, chỉ dùng để đo RQ3.
-
-Sự kiện tiến trình đi qua `on_event(name, payload)` (callback đồng bộ, API đẩy vào
-`asyncio.Queue` của SSE): `analyzing` → `retrieving` → `evidence` → `generating` →
-`checking` → `answer` | `refusal` | `error` → `done`. Xã giao: `analyzing` → `answer`
-(không truy hồi, không generator); ngoài phạm vi: `analyzing` → `refusal`. Sinh lại phát
-thêm một `generating` với `retry: true`.
-
-Câu chữ cố định (câu xã giao, câu Từ chối) do **UI render** theo `status` (spec P4, mục
-UI): lõi trả `text = ""` cho hai trạng thái đó, chỉ giữ câu báo lỗi hệ thống.
-Câu hỏi có địa chỉ pháp lý phân giải được trong corpus thì **không từ chối** dù analyzer
-xếp `ngoai_pham_vi`: tra theo cấu trúc không phụ thuộc ý định (ADR-0004).
-
-Env: `RETRIEVAL_PROFILE` (`jev` | `none_rerank` | `rerank`, mặc định `jev` —
-ADR-0030) chọn Biến thể khi `config` để trống; `LLM_MODEL` cho hai lần gọi LLM.
-`model`/`fallbacks` (ADR-0022) truyền thẳng xuống analyzer và generator
-(`answer/llm.py`; `fallbacks` rỗng = single-model cho harness); trace ghi
-`model` + `prompt_sha256` **thật** của từng lần gọi. `generator` = `None` là bình
-thường khi lượt không gọi generator (xa_giao / refusal / lỗi trước bước sinh).
-"""
+(ADR-0004, ADR-0021, ADR-0022, ADR-0025, ADR-0030)"""
 
 from __future__ import annotations
 
@@ -75,13 +51,7 @@ class TurnResult:
 
 def default_config() -> VariantConfig:
     """Biến thể mặc định theo profile trong môi trường (ADR-0030: mặc định `jev`).
-
-    Profile `jev` bắt buộc có khoá gọi Jev: bước xếp lại của RJ ném lỗi **cấu hình**
-    ra ngoài `try` (ADR-0026 — hạ cấp toàn lượt sẽ ra số của hybrid đội `config_hash`
-    của RJ), nên máy không có khoá mà vẫn để `jev` thì mọi lượt chết ở bước xếp lại.
-    Thiếu khoá ⇒ rơi về `none_rerank`; trace vẫn ghi `variant` thật nên số không bị
-    đọc nhầm thành số của Jev.
-    """
+    (ADR-0026)"""
     profile = os.environ.get(PROFILE_ENV, "jev")
     if profile == "jev" and not jev.co_khoa():
         profile = "none_rerank"
@@ -99,16 +69,7 @@ def _ms(started: float) -> float:
 
 def _co_dia_chi(retriever: Retriever, question: str) -> bool:
     """Câu hỏi có địa chỉ pháp lý phân giải được trong corpus (parser S1).
-
-    Dùng đúng parser của bộ truy hồi (`AddressIndex.lookup`), không viết lại; có ứng
-    viên nghĩa là tra được bằng cấu trúc nên ý định của analyzer không được chặn lượt
-    (ADR-0004: tra theo cấu trúc không phụ thuộc ý định).
-
-    Câu **chỉ nêu số hiệu văn bản** (không Điều/Khoản) không sinh ứng viên provision
-    — `AddressIndex.emit` cố ý không nhồi cả danh sách Điều — nhưng vẫn là câu hỏi về
-    văn bản **có trong corpus**, nên không chặn: đo 09/11/2026 (ticket 19) thấy 2/256
-    câu dev rơi đúng ca này. `ngoai_corpus`/`khong_phan_giai` thì vẫn chặn.
-    """
+    (ADR-0004)"""
     if retriever.address is None:
         return False
     found = retriever.address.lookup(question)

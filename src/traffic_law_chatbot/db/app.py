@@ -228,13 +228,7 @@ def add_turn(
 
 
 def conversations_of(conn, account_id: int, q: str | None = None) -> list[dict]:
-    """Hội thoại của tài khoản, mới nhất trước; `q` khác rỗng thì lọc theo từ khoá.
-
-    `q` khớp tiêu đề **hoặc** nội dung tin nhắn, không phân biệt dấu (`unaccent`, nên
-    gõ "khong doi mu" vẫn khớp "không đội mũ"). Mỗi hội thoại trả tối đa một tin nhắn
-    khớp (`match_*`) để UI dựng snippet; dùng `strpos` thay `LIKE` để không phải escape
-    `%` trong câu SQL.
-    """
+    """Hội thoại của tài khoản, mới nhất trước; `q` khác rỗng thì lọc theo từ khoá."""
     with conn.cursor(row_factory=dict_row) as cur:
         if not q:
             cur.execute(
@@ -367,14 +361,7 @@ def delete_account(
     actor_id: int | None = None,
     purge_questions: bool = False,
 ) -> dict:
-    """Xoá tài khoản trong MỘT transaction, giữ lại trace đã ẩn danh.
-
-    Hội thoại xoá trước (messages CASCADE theo), rồi trace về `account_id = NULL`,
-    ghi audit, cuối cùng mới xoá account — audit ghi trước để `actor_id` còn thoả khoá
-    ngoại khi người thao tác cũng chính là tài khoản bị xoá.
-    `purge_questions` xoá thêm `cau_hoi_tho` trong `traces.detail` (phần còn lại của
-    detail giữ nguyên).
-    """
+    """Xoá tài khoản trong MỘT transaction, giữ lại trace đã ẩn danh."""
     with conn.transaction(), conn.cursor() as cur:
         if purge_questions:
             cur.execute(
@@ -477,14 +464,7 @@ _LATENCY_FILTER = "status NOT IN ('error', 'budget') AND latency_ms > 0"
 
 
 def _token_sum(field: str) -> str:
-    """SQL token của một lượt: lần gọi analyzer + mọi lần sinh.
-
-    `field` là đường dẫn trong object `usage` của OpenRouter, viết bằng dấu chấm
-    (`prompt_tokens`, `prompt_tokens_details.cached_tokens`,
-    `completion_tokens_details.reasoning_tokens`) — chỉ nhận hằng trong module này.
-    Jev (System One) chỉ trả `cost_usd`, không có `usage`, nên không góp token — đừng
-    suy token từ chi phí.
-    """
+    """SQL token của một lượt: lần gọi analyzer + mọi lần sinh."""
     parts = field.split(".")
     path = "".join(f"->'{p}'" for p in parts[:-1]) + f"->>'{parts[-1]}'"
     return (
@@ -563,15 +543,7 @@ def _stats_row(row: dict | None, feedback: dict | None) -> dict:
 
 
 def stats_daily(conn, *, days: int) -> dict:
-    """Số liệu gộp cho biểu đồ quản trị: `days` ngày lịch liên tiếp (giờ VN) + tổng.
-
-    Ngày **không có lượt vẫn có dòng 0** — biểu đồ nối tắt qua lỗ hổng thời gian là
-    biểu đồ nói dối. Tổng kỳ tính bằng `GROUPING SETS` trên cùng một truy vấn, nên
-    p50/p95 của tổng kỳ là percentile thật, không phải trung bình của percentile ngày.
-
-    Khác `cost_by_day` (chỉ ngày có lượt, mới nhất trước): hàm này cho cửa sổ cố định,
-    cũ nhất trước, để vẽ trục thời gian.
-    """
+    """Số liệu gộp cho biểu đồ quản trị: `days` ngày lịch liên tiếp (giờ VN) + tổng."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS today")
         today = cur.fetchone()["today"]

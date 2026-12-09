@@ -14,7 +14,6 @@ const HEADING_KINDS = new Set(["chapter", "section"]);
 /** Nhãn "Chương I"/"Mục 1" nằm dính ngay đầu `text` (parser không tách):
  * "Chương INHỮNG QUY ĐỊNH CHUNG", "Mục 1\u00a0VI PHẠM…" (238/238 dòng khớp). */
 const LABEL_RE = /^(Chương|Mục|Phần)\s+([IVXL]+|\d+)\s*[.:]?\s*/i;
-/** Loại văn bản dán liền tiêu đề: "NGHỊ ĐỊNHQuy định xử phạt…" (2/1.323 dòng preamble). */
 const DOC_TYPES = [
   "THÔNG TƯ LIÊN TỊCH", "THÔNG TƯ", "NGHỊ ĐỊNH", "NGHỊ QUYẾT", "QUYẾT ĐỊNH",
   "BỘ LUẬT", "LUẬT", "PHÁP LỆNH", "CHỈ THỊ", "QUY CHẾ", "THÔNG BÁO",
@@ -137,7 +136,6 @@ export function DocumentsView({ onBack }: { onBack: () => void }) {
   // Đọc trước khi JSX thu hẹp kiểu `detail` (nhánh không-detail nó là `never`).
   const openedDocId = detail?.document.doc_id ?? null;
 
-  /** Toàn văn một văn bản trong panel phải; cả bảng và kết quả tìm kiếm đều mở bằng cách này. */
   const detailPanel = detail || detailLoading || detailError ? (
     <SidePanel wide title={detail?.document.ten ?? "Đang tải văn bản…"} onClose={closeDetail}
       meta={detail && (

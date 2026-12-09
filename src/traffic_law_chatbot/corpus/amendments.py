@@ -1,17 +1,5 @@
-"""Quan hệ sửa đổi/bổ sung/thay thế/bãi bỏ ở mức provision (ticket 16, phần trích xuất).
-
-Seam công khai (thuần, tất định, không LLM):
-- `extract_amendment_relations`: provision do parser HTML sinh (văn bản sửa đổi)
-  → danh sách quan hệ mức provision. Địa chỉ đích ghép từ tiêu đề Điều của văn
-  bản sửa đổi (mục tiêu chung) + chỉ thị (phần còn lại), qua bộ phân tích địa
-  chỉ ticket 14. `target_id` chỉ đặt khi ID có trong tập provision đích;
-  ngoài corpus hoặc không xác minh được thì null kèm đoạn gốc.
-- `infer_provision_status`: quan hệ + tập ID đích → trạng thái mỗi provision
-  (`con_hieu_luc` / `bi_bai_bo` / `bi_sua_doi` kèm `via` là các provision sửa đổi).
-
-Chưa làm (chờ ticket 11): sinh `relations.jsonl`, ghi trạng thái vào
-`provisions.jsonl` trong bộ dựng.
-"""
+"""Quan hệ sửa đổi/bổ sung/thay thế/bãi bỏ ở mức provision (ticket 16, phần trích
+xuất)."""
 
 from __future__ import annotations
 
@@ -120,26 +108,7 @@ def extract_amendment_relations(
     targets_by_doc: dict[str, set[str] | frozenset] | None = None,
     index_map: dict[str, str] | None = None,
 ) -> list[AmendmentRelation]:
-    """Trích quan hệ từ provision của văn bản sửa đổi (xem docstring mô-đun).
-
-    Một văn bản sửa đổi có nhiều đích (13/2025 sửa 65, 72, 73): truyền thêm
-    `targets_by_doc` (số hiệu → tập ID); thiếu thì dùng `target_doc` duy nhất.
-    `index_map` (số hiệu gốc → văn bản đang index, vd 79/2024 → VBHN-41) để
-    đích trỏ vào text được index; ngoài map thì giữ nguyên số hiệu.
-
-    Tập giá trị thật (đo trên bộ dựng 25 HTML 2026-10-07: 724 quan hệ):
-    `origin` (span nằm ở đâu trong văn bản sửa đổi):
-    - `chi_thi` (683): chỉ thị ở Khoản/Điểm ("Sửa đổi điểm…", "Bãi bỏ…").
-    - `tieu_de` (36): tiêu đề Điều chỉ-thị-tiêu-đề ("Điều 13. Sửa đổi… Điều 42").
-    - `noi_dung` (5): nội dung mang động từ của Điều chỉ-thị-tiêu-đề.
-    `detail` (mức độ tác động): `toan_van` (286: cả provision), `cum_tu`
-    (325: một cụm từ), `ten` (2: tên Điều/Khoản/Điểm), `doan` (1: đoạn),
-    `phu_luc` (64: phụ lục/biểu mẫu, không phải provision),
-    `moi_vao_sau` (25)/`moi_vao_truoc` (1) và `cum_tu_vao_sau`
-    (17)/`cum_tu_vao_truoc` (3) (kèm ":<cụm từ>" chèn mới).
-    `resolution` (ticket 14): `cung_van_ban`/`tuong_doi`/`tuong_minh`/
-    `ten_thuong_goi`/`khong_phan_giai`.
-    """
+    """Trích quan hệ từ provision của văn bản sửa đổi (xem docstring mô-đun)."""
     known = set(known_docs or ()) | {amending_doc, target_doc}
     # Tập rỗng không được lấn tập có ID (caller gieo sẵn khóa rỗng cho đích
     # chưa nạp/VBHN chưa parse; `resolve_target_ids` cũng bỏ qua tập rỗng).
@@ -343,14 +312,7 @@ def resolve_target_ids(
     id_sets: dict[str, set[str]],
     index_map: dict[str, str] | None = None,
 ) -> tuple[str, set[str] | None]:
-    """(Tiền tố ID, tập kiểm chứng) của văn bản đích.
-
-    Qua `index_map` tới văn bản đang index (vd 79/2024/TT-BCA → VBHN
-    41/VBHN-BCA@2025-09-11); văn bản đang index chưa parse (VBHN PDF, tập rỗng
-    hoặc vắng mặt) thì giữ số hiệu gốc để quan hệ vẫn kiểm chứng được trên
-    text hiện có. Tập rỗng coi như vắng (caller gieo sẵn khóa rỗng cho đích
-    chưa nạp).
-    """
+    """(Tiền tố ID, tập kiểm chứng) của văn bản đích."""
     indexed = (index_map or {}).get(doc, doc)
     if id_sets.get(indexed):
         return indexed, id_sets[indexed]
@@ -799,13 +761,7 @@ def infer_provision_status(
     target_ids: set[str] | frozenset | list[str],
     relations: list[AmendmentRelation],
 ) -> dict[str, dict]:
-    """Suy trạng thái mỗi provision đích từ quan hệ (xem docstring mô-đun).
-
-    Mỗi mục: {"status", "via", "inherited_from"}. Trạng thái của quan hệ toàn
-    văn (`toan_van`) lan xuống mọi provision con cháu; `inherited_from` là ID
-    đích trực tiếp gần nhất (None với đích trực tiếp). Bãi bỏ thắng sửa đổi;
-    `via` hợp nhất nguồn trực tiếp và kế thừa.
-    """
+    """Suy trạng thái mỗi provision đích từ quan hệ (xem docstring mô-đun)."""
     ids = list(target_ids)
     direct: dict[str, list[AmendmentRelation]] = {i: [] for i in ids}
     for relation in relations:

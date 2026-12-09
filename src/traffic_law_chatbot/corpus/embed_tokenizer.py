@@ -1,22 +1,5 @@
 """Bộ đếm token của model nhúng `AITeamVN/Vietnamese_Embedding` (ADR-0016).
-
-Trần chunk (512, lá tới 768, `max_len` 1024) đo bằng **tokenizer thật của model
-nhúng**, đọc bằng thư viện `tokenizers` (nhẹ, không cần torch); API theo docs
-chính thức của Hugging Face (tra qua ctx7 ngày 07/10/2026): `Tokenizer.from_file`,
-`encode(text)` → `Encoding.ids`, và truncation/padding **mặc định tắt** (vẫn kiểm
-lại bằng assert vì file `tokenizer.json` có thể khai báo sẵn; cắt cụt thầm lặng
-làm số token sai). Đếm cả token đặc biệt của template (`<s> … </s>`) vì đó là số
-token model nhúng thật sự nhận.
-
-File `tokenizer.json` (~17 MB) **không commit**; lần đầu chạy tự tải về cache:
-
-    uv run python -m traffic_law_chatbot.corpus.embed_tokenizer
-
-- URL: https://huggingface.co/AITeamVN/Vietnamese_Embedding/resolve/main/tokenizer.json
-- SHA256: `TOKENIZER_SHA256` (ghi lúc tải, có kiểm lại mỗi lần dùng)
-- Cache: `~/.cache/traffic-law-chatbot/AITeamVN-Vietnamese_Embedding.tokenizer.json`,
-  đổi bằng `TRAFFIC_LAW_EMBED_TOKENIZER=/đường/dẫn/tokenizer.json`.
-"""
+uv run python -m traffic_law_chatbot.corpus.embed_tokenizer"""
 
 import hashlib
 import os

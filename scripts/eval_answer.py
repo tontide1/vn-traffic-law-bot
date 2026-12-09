@@ -1,52 +1,8 @@
 """Đo RQ3: G0 (không kiểm) so với G1 (kiểm trích dẫn + cổng lớp 3) trên cùng Bằng chứng.
-
-    # smoke (LLM thật cần khoá trong môi trường; dev trước, gold chỉ khi được phép)
-    uv run python scripts/eval_answer.py --gold docs/gold/devset-v1.jsonl \\
-        --model google/gemini-3.5-flash-lite --limit 5
-
-    # lượt đo thật (ADR-0022): ghim provider, slug **nguyên dạng** của OpenRouter
-    APP_PROFILE=benchmark LLM_ANALYZER_EFFORT=low LLM_GENERATOR_EFFORT=low \\
-    uv run python scripts/eval_answer.py --gold docs/gold/gold-100.md \\
-        --model deepseek/deepseek-v4.1-flash-1017 --pin-provider deepinfra
-
-    # nhiều model: mỗi model một lượt chạy riêng, bằng chứng vẫn cache chung
-    uv run python scripts/eval_answer.py --gold <gold> \\
-        --model google/gemini-3.5-flash-lite,qwen/qwen3.7-flash
-
-Mỗi câu: truy hồi **một lần** (bộ nhớ đệm theo (model, câu)), rồi chạy G0 và G1 trên
-đúng Bằng chứng đó (ADR-0021). Analyzer vẫn chạy hai lần (mỗi chế độ một lần) nên câu
-viết lại của hai chế độ có thể khác; Bằng chứng thì dùng chung.
-
-Định nghĩa (ADR-0021; chuẩn hoá con số dùng **chung**
-`citation_check.extract_legal_numbers`):
-- **con số đúng**: con số (giá trị, đơn vị) của câu trả lời có nguyên văn trong text
-  của một gold provision, gồm provision đó, provision cha (lời dẫn) và provision con.
-  Provision con được tính vì gold ở cấp Khoản/Điều (ADR-0013) mà con số nằm ở Điểm;
-  ADR-0021 chỉ nói "kèm lời dẫn của provision cha" — đây là một giả định, nới hơn chữ
-  ADR. Metric là cận trên của độ đúng.
-- **metric chính** (sửa 02/11/2026, ADR-0021 addendum): tập đo **cố định theo gold** —
-  chỉ câu mà nhánh gold có ≥1 con số (gold-100: 28/100) — rồi trung bình **theo câu**
-  của `n_correct / n_numbers` (câu không đưa ra số nào = 0). Micro
-  `Σđúng/Σsố model sinh`
-  chỉ còn để đối chiếu: mẫu số của nó do **model** quyết định nên đổi dấu kết quả —
-  `.scratch/p4-answer-product/gold-100/RESULTS.md` §9.
-- **citation P/R**: chunk `[n]` trong câu trả lời → provision; trúng gold theo nhánh
-  (ADR-0013). P = trung bình trên câu có ≥1 trích dẫn; R = trung bình trên **mọi** câu
-  (không trích = 0).
-- **bỏ cuộc**: model trả câu cố định (`citation_check.CAU_CO_DINH`) nên vẫn ra
-  `status="answer"` và **không** vào `từ chối`, đồng thời không có `[n]` nên bị loại
-  khỏi cite P. Đếm riêng, chỉ khi `degraded=false` (thiếu dense thì bỏ cuộc là hợp lý).
-  Khác lớp 3: ở đây model tự bỏ cuộc, không phải cổng chặn (`chan_boi`).
-- **không có trong chunk được trích** (phụ): lỗi `con_so_*` của `check_citations`
-  chia cho số con số.
-- Số câu bị lớp 3 chuyển thành Từ chối (`chan_boi = 3`) và tỷ lệ sinh lại in riêng.
-- **Tỷ lệ analyzer rơi về fallback** theo model; vượt `--max-fallback-rate` thì dừng
-  (provider bị ghim từ chối `json_schema` làm mọi câu rơi fallback mà số vẫn ra).
-
-Gold KHÔNG bị loại phần "không thể trúng" (khác harness truy hồi): quyết định mở, xem
-báo cáo ticket 06. Gold chính thức chỉ chạy một lần khi kiến trúc sư cho phép
-(ADR-0009).
-"""
+(ADR-0009, ADR-0013, ADR-0021, ADR-0022)
+uv run python scripts/eval_answer.py --gold docs/gold/devset-v1.jsonl \\
+uv run python scripts/eval_answer.py --gold docs/gold/gold-100.md \\
+uv run python scripts/eval_answer.py --gold <gold> \\"""
 
 from __future__ import annotations
 
@@ -290,13 +246,7 @@ def _mean(values: list[float]) -> float | None:
 
 
 def summarize(rows: list[dict]) -> dict:
-    """Metric gộp của một (model, chế độ).
-
-    `so_dung_macro`/`dung_het_so` là metric chính (tập đo = `gold_co_so`, câu bỏ cuộc
-    tính 0); `so_dung` là micro trên **số model sinh** — giữ để đối chiếu, không
-    dùng kết luận.
-    `so_*` là nhóm câu có `SỐ` trong tầng.
-    """
+    """Metric gộp của một (model, chế độ)."""
 
     def block(subset: list[dict]) -> dict:
         n_num = sum(r["n_numbers"] for r in subset)
@@ -451,13 +401,8 @@ def _print(args, questions, results, summaries) -> None:
 
 
 def _bootstrap(results, samples: int) -> dict:
-    """Paired bootstrap trên **tập đo cố định theo gold**, không theo output của model.
-
-    `diff/lo/hi/p_value` ở tầng ngoài là metric chính (tỷ lệ số đúng macro theo câu, câu
-    không đưa số nào tính 0); `nhi_phan` là metric phụ "đúng hết con số". Ghép cặp theo
-    `gold_co_so` chứ không theo `n_numbers`: lọc theo `n_numbers` là chọn mẫu sau
-    điều trị.
-    """
+    """Paired bootstrap trên **tập đo cố định theo gold**, không theo output của
+    model."""
     out = {}
     for model, data in results.items():
         rows = data["rows"]

@@ -1,16 +1,5 @@
 """Tạo admin (hoặc nâng tài khoản sẵn có lên admin + đặt mật khẩu mới) — ticket P4-09.
-
-    set -a; . ./.env; set +a
-    uv run python scripts/seed_admin.py --email admin@example.vn
-
-Mật khẩu lấy từ `ADMIN_PASSWORD` nếu có (chạy không tương tác), không thì hỏi hai lần.
-Tự chạy migration trước khi ghi.
-
-`--create-only`: tài khoản đã tồn tại thì **không** đụng vào (không đổi mật khẩu,
-không đổi quyền) — bootstrap compose dùng cờ này để mỗi `make up` không reset mật
-khẩu admin (vé p8/05).
-Muốn đặt lại mật khẩu có chủ đích thì chạy lại **không** kèm cờ (`make seed-admin`).
-"""
+uv run python scripts/seed_admin.py --email admin@example.vn"""
 
 from __future__ import annotations
 

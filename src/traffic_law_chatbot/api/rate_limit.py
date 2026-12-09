@@ -1,11 +1,4 @@
-"""Quản lý giới hạn request guest theo IP và HMAC IP (spec P4, ADR-0005).
-
-- Mặc định 20 câu/giờ/IP.
-- Header `CF-Connecting-IP` CHỈ được tin khi bật cờ `BEHIND_CLOUDFLARE`; `X-Real-IP` CHỈ
-  được tin khi bật cờ `BEHIND_PROXY` (nginx của compose, vé p8/05). Tắt cờ thì header bị
-  bỏ qua — client tự khai IP là né được hạn mức.
-- IP không bao giờ lưu thô vào DB, chỉ lưu dạng HMAC với secret của server.
-"""
+"""Quản lý giới hạn request guest theo IP và HMAC IP (spec P4, ADR-0005)."""
 
 from __future__ import annotations
 
@@ -26,14 +19,7 @@ def get_client_ip(
     behind_cloudflare: bool = False,
     behind_proxy: bool = False,
 ) -> str:
-    """Lấy IP của request theo thứ tự: CF-Connecting-IP → X-Real-IP → peer.
-
-    `behind_cloudflare`: sau Cloudflare Tunnel, tin `CF-Connecting-IP`.
-    `behind_proxy`: sau nginx của compose (vé p8/05), tin `X-Real-IP` — nginx khai
-    `proxy_set_header X-Real-IP $remote_addr` nên client không tự đặt được. Thiếu hai
-    cờ thì BỎ QUA cả hai header và lấy peer host, nếu không client tự khai IP để né
-    hạn mức và làm sai `traces.ip_hmac`.
-    """
+    """Lấy IP của request theo thứ tự: CF-Connecting-IP → X-Real-IP → peer."""
     if behind_cloudflare:
         cf_ip = headers.get("cf-connecting-ip")
         if cf_ip and cf_ip.strip():

@@ -1,11 +1,4 @@
-"""Nối parser PDF vào bộ dựng (wave 1A): nhánh `vbpl_pdf` của `build._parse`.
-
-Đỏ-trước-xanh-sau: part id đúng cho 4 part của 51/2024 và 2 part của 58,
-đơn vị một nguồn giữ doc_id trần, mọi `id` bắt đầu bằng doc_id của part, và
-trong `provisions.jsonl` mọi hàng của 58 có `doc_id` gốc trong khi `id` mang
-hậu tố part (để `_PAGE_ERRATA` tra được theo part và join `documents.jsonl`
-không lọt part id vào `doc_id`).
-"""
+"""Nối parser PDF vào bộ dựng (wave 1A): nhánh `vbpl_pdf` của `build._parse`."""
 
 import functools
 from datetime import date

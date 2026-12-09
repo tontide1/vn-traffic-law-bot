@@ -1,17 +1,5 @@
 """Dựng artifact corpus từ registry: `documents`/`provisions`/`relations` + nhật ký.
-
-Đường ống (spec P1): file nguồn → parser (làm sạch ở biên, ADR-0017) → bộ lọc theo
-Điều (văn bản sửa đổi nhiều văn bản) → `provisions.jsonl` (mã Bản corpus = ngày
-build + commit, ADR-0009) → chunker.
-
-Artifact commit nằm ở `docs/corpus/artifacts/`: `documents.jsonl`,
-`provisions.jsonl`, `relations.jsonl`, `cleaning_log.jsonl`, `sources.sha256`, và
-`chunks.jsonl` (chunk sẵn sàng index, dựng ở bước sau cùng bởi
-`retrieval.chunk_file`; ADR-0008 addendum). Bản markdown xem và bản sao để soi nằm
-ở `artifacts/corpus/` (đã bị `.gitignore`, ADR-0017: markdown không phải bản chuẩn).
-
-JSONL là sản phẩm tất định: cùng file nguồn + cùng mã Bản corpus thì byte-identical.
-"""
+(ADR-0008, ADR-0009, ADR-0017)"""
 
 import hashlib
 import json
@@ -171,9 +159,6 @@ def _parse(document: Document, log: list[dict] | None) -> list[dict]:
         return parse_vbpl_html(html, document.doc_id, log)
     if document.parser == "vbpl_pdf":
         # Nguồn = `sources` theo thứ tự part, hoặc `(source,)` khi một nguồn.
-        # Nhiều part thì doc_id của part thêm hậu tố `#pN` (khớp khoá
-        # `_PAGE_ERRATA`); một nguồn giữ doc_id trần. `doc_id` gốc (không hậu
-        # tố) do `_annotate` gán sau, để join `documents.jsonl` đúng.
         parts = (
             tuple(document.sources)
             if document.sources
@@ -214,12 +199,7 @@ def _pdf_page_count(path: Path) -> int:
 
 def article_scope_numbers(document: Document) -> tuple[str, ...]:
     """Số hiệu các văn bản thuộc **chính các đơn vị** của `document`.
-
-    Mốc cho bộ lọc `targets_in_corpus`: chỉ giữ Điều của văn bản sửa đổi khi đích
-    nằm trong phạm vi index của chính nó. Ví dụ 13/2025/TT-BCA thuộc đơn vị 13, 16,
-    17 (65/2024, 73/2024, 72/2024) nên Điều 12 sửa 79/2024 bị bỏ — 79/2024 thuộc
-    đơn vị 15 và nội dung của nó đã nằm trong 41/VBHN-BCA được index (ADR-0002).
-    """
+    (ADR-0002)"""
     units = set(document.units)
     return tuple(
         other.number
@@ -560,17 +540,7 @@ def _provision_relations(
     rows_by_doc: dict[str, list[dict]],
     code: str,
 ) -> tuple[list[dict], list]:
-    """Quan hệ mức provision cho `relations.jsonl` (+ quan hệ sửa đổi thô).
-
-    Trích CHỈ trên provision ĐÃ GIỮ sau bộ lọc (hàng artifact) để `source_id`
-    luôn có trong `provisions.jsonl`; đích ngoài corpus giữ `target_id = null`.
-    Đích trỏ vào văn bản đang index qua `index_map` của registry (vd 79/2024 →
-    VBHN-41). Sắp xếp tất định theo (`source_id`, loại, offset).
-
-    Luật cho bước nạp index (ticket 18/19, quyết định 5 lượt 1b): quan hệ có
-    đích là văn bản `index=false` nhưng đã nạp giữ `target_id` kiểm chứng
-    được; bước nạp tự bỏ qua ID không có trong chunk index.
-    """
+    """Quan hệ mức provision cho `relations.jsonl` (+ quan hệ sửa đổi thô)."""
     id_sets = {
         doc_id: {row["id"] for row in rows if row["id"]}
         for doc_id, rows in rows_by_doc.items()

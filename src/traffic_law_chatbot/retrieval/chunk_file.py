@@ -1,14 +1,5 @@
 """Tệp chunk sẵn sàng index: artifact của Bản corpus (ADR-0008, addendum 08/10/2026).
-
-Mỗi dòng của `chunks.jsonl` là một chunk **đã áp trạng thái hiệu lực** (bỏ chunk của
-provision bị bãi bỏ, cắt dòng bãi bỏ một phần; xem `chunk_index.apply_status`), kèm
-mã Bản corpus. BM25, nạp Qdrant và bộ truy hồi đọc thẳng từ tệp này nên không phải
-chunk hoá lại lúc chạy (cần tokenizer 17 MB), và ranh giới chunk không đổi theo phiên
-bản mã chunker hay tokenizer: ID chunk (và `uuid5` của điểm Qdrant) giữ nguyên.
-
-Dựng lại tệp (nhẹ: vài giây, không parse nguồn) sau khi đã có `provisions.jsonl`:
-`uv run python -m traffic_law_chatbot.retrieval.chunk_file`.
-"""
+`uv run python -m traffic_law_chatbot.retrieval.chunk_file`."""
 
 import argparse
 import json
